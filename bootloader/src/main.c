@@ -211,7 +211,7 @@ static bool record_is_valid(const uint8_t *rec, uint32_t hex_chars) {
 static int process_hex_file(bool program) {
     UINT pointer = 0;
     UINT readBytes = 0;
-    T_REC record;
+    T_REC record = { 0 };           // Fully set: GCC cannot see that start and len are set before use
     uint32_t led_counter = 0;
     bool end_of_file_found = false;
 

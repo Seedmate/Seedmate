@@ -4,7 +4,13 @@ import hashlib, os, subprocess
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 NL = chr(92) + 'n'          # the two characters backslash + n, for the C source
 src = open('../src/main.c', encoding='latin-1').read()
-fn = src[src.index('static void ui_hash('):src.index('// A complete record')]
+start = src.index('static void ui_hash(')
+depth, end = 0, src.index('{', start)          # ui_hash() alone, to its closing brace
+for end in range(end, len(src)):
+    depth += {'{': 1, '}': -1}.get(src[end], 0)
+    if depth == 0:
+        break
+fn = src[start:end + 1] + '\n'
 code = ('#include <stdio.h>\n#include <stdint.h>\n'
         'static void ui_text(int y, const char *t, uint16_t c) { (void)c; printf("%d|%s' + NL + '", y, t); }\n'
         + fn +

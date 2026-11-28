@@ -93,11 +93,8 @@ DSTATUS disk_initialize (void)
     SD_CS_LOW();
     sd_send_cmd(8, 0x000001AA, 0x87);             
     r1 = sd_get_response();
-    uint8_t cmd8_extra[4];
-    cmd8_extra[0] = spi_recv();
-    cmd8_extra[1] = spi_recv();
-    cmd8_extra[2] = spi_recv();
-    cmd8_extra[3] = spi_recv();
+    // The 4 bytes of the R7 reply are clocked out and not needed
+    for (int i = 0; i < 4; i++) (void)spi_recv();
     SD_CS_HIGH(); 
     spi_send(0xFF);
 
