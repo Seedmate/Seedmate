@@ -6,6 +6,8 @@
 ::   python sign_abandon.py
 :: Regenerate the nested segwit (BIP49) data (nested_vectors.h, "abandon nested.psbt"):
 ::   python gen_nested.py
+:: Regenerate the high R case (high_r_vectors.h, "abandon high r.psbt"):
+::   python gen_high_r.py
 :: Regenerate the nested multisig data (ms_nested_vectors.h, MSN*.TXT, MSNATTACK.PSB, "abandon nested multisig.psbt"):
 ::   python gen_ms_nested.py
 :: Regenerate the taproot (BIP86) data (taproot_vectors.h, "abandon taproot.psbt"), with the

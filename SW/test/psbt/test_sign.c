@@ -9,6 +9,7 @@
 #include "test_vectors.h"
 #include "ur_test_psbt.h"
 #include "nested_vectors.h"
+#include "high_r_vectors.h"
 #include "descriptor.h"
 #include "ms_nested_vectors.h"
 #include "taproot_vectors.h"
@@ -191,6 +192,29 @@ static void test_sign_nested(void) {
     printf("Nested segwit: signed PSBT identical to the Python signer (%u bytes)\n", len);
 }
 
+// A P2WPKH PSBT whose first nonce gives a high R and a 31 byte S: the firmware
+// keeps that signature, as embit does (gen_high_r.py), where Bitcoin Core
+// would retry; the file signed must be the one of the Python signer
+static void test_sign_high_r(void) {
+    static uint8_t buf[1024];
+    psbt_t p;
+    psbt_input_t in;
+    uint8_t digest[32], sig[PSBT_SIG_MAX_LEN];
+    uint32_t sig_len = 0, len;
+
+    memcpy(buf, high_r_psbt, sizeof(high_r_psbt));
+    CHECK(psbt_parse(buf, sizeof(high_r_psbt), &p) == PSBT_OK);
+    CHECK(psbt_get_input(&p, 0, &in) && in.has_amount && in.amount == 300000);
+    CHECK(in.prev_tx != NULL && psbt_prev_tx_matches(&in));
+    CHECK(psbt_sighash_p2wpkh(&p, 0, &in.script[2], in.amount, PSBT_SIGHASH_ALL, digest));
+    CHECK(psbt_ecdsa_sign(high_r_priv_0_0, high_r_pub_0_0, digest, PSBT_SIGHASH_ALL, sig, &sig_len, NULL));
+    CHECK(sig_len == 71 && sig[3] == 33 && sig[4] == 0x00 && sig[2 + 2 + 33 + 1] == 31);
+    len = psbt_add_partial_sig(buf, sizeof(buf), &p, 0, high_r_pub_0_0, 33, sig, sig_len);
+    CHECK(len == sizeof(high_r_signed_psbt));
+    CHECK(memcmp(buf, high_r_signed_psbt, sizeof(high_r_signed_psbt)) == 0);
+    printf("High R: signed PSBT identical to the Python signer (%u bytes)\n", len);
+}
+
 // Nested multisig (P2SH-P2WSH): the input pays to the P2SH of OP_0
 // <sha256(witness script)>, the scriptCode is the witness script, and the
 // firmware must sign like the Python signer (gen_ms_nested.py)
@@ -229,7 +253,6 @@ static void test_sign_ms_nested(void) {
     printf("Nested multisig: signed PSBT identical to the Python signer (%u bytes)\n", len);
 }
 
-// Low R grinding: same signatures as the reference, including retried ones
 // A public key from a descriptor or a PSBT with the uncompressed prefix 0x04 in
 // a 33 byte field is refused, not read for 65 bytes (audit IND-H5); a real
 // compressed key still derives
@@ -245,6 +268,8 @@ static void test_pubkey_prefix(void) {
     CHECK(!psbt_public_ckd(chain, key, 0, child_chain, child));
 }
 
+// Low R grinding: same signatures as the reference (embit's DER length rule),
+// including retried ones
 static void test_low_r_grinding(void) {
     uint8_t sig[PSBT_SIG_MAX_LEN];
     uint32_t sig_len = 0;
@@ -254,11 +279,14 @@ static void test_low_r_grinding(void) {
         CHECK(psbt_ecdsa_sign(ur_test_priv_0_0, pub_0_0, ur_test_grind_digest[i], PSBT_SIGHASH_ALL, sig, &sig_len, NULL));
         CHECK(sig_len == ur_test_grind_sig_len[i] + 1u);
         CHECK(memcmp(sig, ur_test_grind_sig[i], ur_test_grind_sig_len[i]) == 0);
-        CHECK(sig[4] < 0x80 && sig_len <= 72);          // R without the 0x00 pad
+        CHECK(sig_len <= 71);                           // DER of at most 70 bytes, as embit
         if (ur_test_grind_retries[i] > 0) retried++;
     }
     CHECK(retried > 0);
-    printf("Low R: %d signatures match, %u needed retries\n", UR_TEST_GRIND_COUNT, retried);
+    // The last vector: a high R (0x00 pad) and a 31 byte S, kept as embit keeps
+    // it, where Bitcoin Core would retry
+    CHECK(sig[3] == 33 && sig[4] == 0x00 && sig[5] >= 0x80 && sig[2 + 2 + 33 + 1] == 31);
+    printf("Low R: %d signatures match embit's rule, %u needed retries, 1 high R kept\n", UR_TEST_GRIND_COUNT, retried);
 }
 
 static void hexn(const char *hex, uint8_t *out, int n) {
@@ -406,6 +434,7 @@ int main(void) {
     test_sign_ms_nested();
     test_pubkey_prefix();
     test_low_r_grinding();
+    test_sign_high_r();
     test_bip340_vectors();
     test_bip341_vectors();
     test_sign_taproot();

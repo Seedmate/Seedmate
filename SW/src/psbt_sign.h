@@ -9,8 +9,8 @@
  *   - BIP143 signature hash, streamed from the PSBT buffer (no copies).
  *   - txid check of a NON_WITNESS_UTXO against the input's outpoint.
  *   - ECDSA over secp256k1 with RFC6979 deterministic nonces, low S
- *     (BIP146) and low R grinding, DER encoded: the same signatures as
- *     Bitcoin Core, libsecp256k1 and embit. Built on the vendored
+ *     (BIP146) and low R grinding as embit does (DER of at most 70 bytes),
+ *     so the same signatures as SeedSigner and Krux. Built on the vendored
  *     bignum/ecdsa code.
  *
  *   Key derivation and the decision of what to sign live in main.c.

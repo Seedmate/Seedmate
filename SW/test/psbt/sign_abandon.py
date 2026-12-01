@@ -92,8 +92,11 @@ def rfc6979_k(priv, h, extra=b''):
         v = hmac.new(k, v, hashlib.sha256).digest()
 
 def sign(priv, h, grind_out=None):
-    """Bitcoin Core / libsecp256k1 / embit signing: RFC6979, low S, and low R
-    grinding (retry with a 32-byte little-endian counter as extra entropy)."""
+    """embit signing (SeedSigner, Krux): RFC6979, low S, and low R grinding:
+    retry with a 32-byte little-endian counter as extra entropy while the DER
+    signature is longer than 70 bytes (embit ec.PrivateKey.sign). Bitcoin Core
+    retries while R >= 2^255 instead, so a high R with an S under 2^248 is
+    kept here and retried there."""
     counter = 0
     while True:
         extra = struct.pack('<I', counter) + bytes(28) if counter else b''
@@ -101,7 +104,7 @@ def sign(priv, h, grind_out=None):
         r = point_mul(k)[0] % N
         s = pow(k, -1, N) * (int.from_bytes(h, 'big') + r * priv) % N
         if s > N // 2: s = N - s        # Low S (BIP146)
-        if r < 2**255:                  # Low R: DER r without the 0x00 pad
+        if len(der(r, s)) <= 70:        # embit's rule, not r < 2^255
             if grind_out is not None: grind_out.append(counter)
             return r, s
         counter += 1
@@ -303,8 +306,9 @@ with open('ur_test_psbt.h', 'w', newline='\r\n') as f:
 
     # Low R grinding: digests whose first nonce gives a high R need retries
     f.write('// Signatures by m/84h/0h/0h/0/0 of SHA256("grind" || i), with the number of\n')
-    f.write('// low R retries each needed (0 = plain RFC6979)\n')
-    f.write('#define UR_TEST_GRIND_COUNT 12\n')
+    f.write('// low R retries each needed (0 = plain RFC6979); the last one, of\n')
+    f.write('// SHA256("grind70" || j), has a high R and a 31 byte S: embit keeps it\n')
+    f.write('#define UR_TEST_GRIND_COUNT 13\n')
     digests, sigs, grinds = [], [], []
     for i in range(12):
         h = sha256(b'grind' + bytes([i]))
@@ -313,6 +317,17 @@ with open('ur_test_psbt.h', 'w', newline='\r\n') as f:
         assert verify(point_mul(priv), h, r, s)
         digests.append(h); sigs.append(der(r, s)); grinds.append(g_out[0])
     assert max(grinds) >= 2, 'want a case with at least two retries'
+    # The first digest whose first nonce gives a high R and an S under 2^248:
+    # embit keeps that 70 byte signature, Bitcoin Core would retry (one in 512)
+    for j in range(65536):
+        h = sha256(b'grind70' + j.to_bytes(2, 'big'))
+        g_out = []
+        r, s = sign(priv, h, g_out)
+        if g_out[0] == 0 and r >= 2**255:
+            break
+    assert verify(point_mul(priv), h, r, s) and len(der(r, s)) == 70
+    print('high R kept for grind70 digest', j)
+    digests.append(h); sigs.append(der(r, s)); grinds.append(0)
     f.write('static const uint8_t ur_test_grind_digest[UR_TEST_GRIND_COUNT][32] = {\n')
     for h in digests: f.write('    {' + ', '.join('0x%02x' % b for b in h) + '},\n')
     f.write('};\n')

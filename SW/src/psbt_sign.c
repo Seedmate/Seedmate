@@ -354,7 +354,7 @@ static bool ecdsa_verify(const ecdsa_curve *curve, const uint8_t pub_key[33],
 bool psbt_ecdsa_sign(const uint8_t priv_key[32], const uint8_t pub_key[33], const uint8_t digest[32],
                      uint8_t sighash_type, uint8_t *sig, uint32_t *sig_len, void (*on_verify)(void)) {
     const ecdsa_curve *curve = &secp256k1;
-    uint8_t h1[32], extra[32], r_be[32], s_be[32];
+    uint8_t h1[32], extra[32], r_be[32], s_be[32], der[35];
     bignum256 z, r, s;
     bool ok = false;
 
@@ -366,14 +366,18 @@ bool psbt_ecdsa_sign(const uint8_t priv_key[32], const uint8_t pub_key[33], cons
     bn_mod(&z, &curve->order);
     bn_write_be(&z, h1);
 
-    // Low R grinding as Bitcoin Core, libsecp256k1 and embit do: retry with a
-    // little-endian counter as extra entropy until R has its top bit clear
+    // Low R grinding as embit does (SeedSigner, Krux, the reference of
+    // testqrs.com): retry with a little-endian counter as extra entropy until
+    // the DER signature takes at most 70 bytes. Bitcoin Core retries while R
+    // has its top bit set instead; the two differ only when a high R comes
+    // with an S under 2^248 (one signature in 512), which embit keeps
     memset(extra, 0, sizeof(extra));
     for (uint32_t counter = 0; counter < 256 && !ok; counter++) {
         extra[0] = (uint8_t)counter;
         if (!ecdsa_sign_rfc6979(curve, priv_key, &z, h1, counter ? extra : NULL, &r, &s)) break;
         bn_write_be(&r, r_be);
-        ok = (r_be[0] & 0x80) == 0;
+        bn_write_be(&s, s_be);
+        ok = der_integer(r_be, der) + der_integer(s_be, der) <= 68;     // 2 + r + s <= 70
     }
 
     // Check the result with the public key before releasing it: a glitched
@@ -382,7 +386,6 @@ bool psbt_ecdsa_sign(const uint8_t priv_key[32], const uint8_t pub_key[33], cons
     ok = ok && ecdsa_verify(curve, pub_key, &r, &s, &z);
 
     if (ok) {
-        bn_write_be(&s, s_be);
         uint32_t len = der_integer(r_be, &sig[2]);
         len += der_integer(s_be, &sig[2 + len]);
         sig[0] = 0x30;
@@ -391,6 +394,7 @@ bool psbt_ecdsa_sign(const uint8_t priv_key[32], const uint8_t pub_key[33], cons
         *sig_len = 3 + len;
     }
     memzero(&s, sizeof(s));
+    memzero(s_be, sizeof(s_be));
     return ok;
 }
 
