@@ -151,6 +151,7 @@ bool seedqr_enabled = false;        // Permanent settings (settings.c), loaded a
 bool sdwrite_enabled = false;       // Writing seeds to the SD card
 bool decoy_enabled = false;         // Off by default: a new user would only see a snake game
 bool stopwatch_enabled = false;     // STOPWATCH in CREATE: its entropy cannot be checked
+bool prevtx_optional = false;       // SIGN WITHOUT PREV TX: inputs without their previous tx are signed, with a warning
 int settings_pointer = 0;
 
 
@@ -6006,7 +6007,10 @@ static void psbt_view_input(const psbt_t *psbt, uint32_t index) {
     fast_itoa(in.prev_vout, &line[20]);
     text_at(5, 15, line, ST7735_CYAN);
 
-    psbt_view_amount_line(25, "AMOUNT: ", in.has_amount, in.amount, ST7735_WHITE);
+    // An amount from WITNESS_UTXO alone is a claim, except on taproot (BIP341)
+    psbt_view_amount_line(25, "AMOUNT: ", in.has_amount, in.amount,
+                          (in.amount_from_witness && psbt_script_type(in.script, in.script_len) != PSBT_SCRIPT_P2TR)
+                              ? ST7735_YELLOW : ST7735_WHITE);
     if (in.has_amount) {
         text_at(5, 35, in.amount_from_witness ? "UTXO: WITNESS ONLY" : "UTXO: FULL PREV TX",
                  ST7735_CYAN);
@@ -6926,8 +6930,10 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
     // about the amounts across two signings and raise the fee (CVE-2020-14199),
     // and a legacy one commits to none; with the amount of another party's input
     // unknown, the fee shown would be a guess. After the outputs, so a wrong
-    // change key is named first
-    if (plan->amounts_unverified) {
+    // change key is named first. SIGN WITHOUT PREV TX in SETTINGS (off from the
+    // factory) signs anyway, with "AMOUNTS NOT VERIFIED" on the confirmation;
+    // legacy inputs were refused above in any case
+    if (plan->amounts_unverified && !prevtx_optional) {
         plan->refuse = "PREVIOUS TX MISSING";
         return;
     }
@@ -7052,8 +7058,9 @@ static bool psbt_confirm_signing(const psbt_t *psbt, const psbt_sign_plan_t *pla
     // Warnings first, always shown: all of them above the grid, or one line here
     // and the list on a page of its own, the last one before SIGN (audit IND-H17:
     // with a long address and several warnings the last ones went under the grid)
-    const char *warn[4];
+    const char *warn[5];
     int nw = 0;
+    if (plan->amounts_unverified) warn[nw++] = "AMOUNTS NOT VERIFIED";
     if (plan->change_unverified) warn[nw++] = "CHANGE NOT VERIFIED";
     if (plan->high_change_index) warn[nw++] = "HIGH CHANGE INDEX";
     if (plan->burns) warn[nw++] = "BURNS BTC";
@@ -7511,11 +7518,31 @@ static bool gm861_write_zone(uint16_t addr, uint8_t value) {
 #define GM861_ZONE_SETUP        0x0003
 #define GM861_SETUP_CODES_OFF   0x02
 static void gm861_lock_setting_codes(void) {
+#if GM861_SETUP_TEST
+    return;                         // Test build: setting codes stay open
+#else
     uint8_t v;
     if (gm861_read_zone(GM861_ZONE_SETUP, &v) && !(v & GM861_SETUP_CODES_OFF)) {
         (void)gm861_write_zone(GM861_ZONE_SETUP, (uint8_t)(v | GM861_SETUP_CODES_OFF));
     }
+#endif
 }
+
+#if GM861_SETUP_TEST
+// "SCAN 0003=xx 000D=xx" for the test build, "--" when the scanner does not answer
+void gm861_zone_text(char *line) {
+    static const uint16_t zones[2] = {GM861_ZONE_SETUP, 0x000D};
+    static const char hex[] = "0123456789ABCDEF";
+    strcpy(line, "SCAN 0003=-- 000D=--");
+    for (int i = 0; i < 2; i++) {
+        uint8_t v;
+        if (gm861_read_zone(zones[i], &v)) {
+            line[10 + 8 * i] = hex[v >> 4];
+            line[11 + 8 * i] = hex[v & 15];
+        }
+    }
+}
+#endif
 
 // A zone bit changed for the UR scan, with the value to put back
 typedef struct {
@@ -8457,7 +8484,7 @@ static void check_scanned_address(void) {
 // Permanent settings (settings.c): changes are confirmed, then saved in flash
 // ============================================================================
 
-static uint16_t setting_pending;    // Flags to save when the user confirms
+static uint32_t setting_pending;    // Flags to save when the user confirms
 
 // AUTO UNLOAD in the flags: 7 (three bits at 1, a blank page or an older
 // firmware's record) is NEVER, 6 the first time, 5 the second...
@@ -8475,7 +8502,7 @@ static uint8_t idle_from_flags(uint8_t flags) {
 }
 
 // KEF ITERATIONS of the flags: out of range (a damaged record) is the default
-static uint8_t kef_steps_from(uint16_t flags) {
+static uint8_t kef_steps_from(uint32_t flags) {
     uint8_t steps = SETTING_KEF_STEPS(flags);
     return (steps >= 1 && steps <= cKEF_STEPS_MAX) ? steps : 1;
 }
@@ -8483,27 +8510,32 @@ static uint8_t kef_steps_from(uint16_t flags) {
 // The flags with another AUTO UNLOAD option, or other KEF ITERATIONS steps; the
 // rest kept. 16 bits: the KEF field is the high byte (audit IND-H2: a cast to 8
 // bits here reset KEF ITERATIONS to 10,000 when AUTO UNLOAD was changed)
-static uint16_t flags_with_idle(uint16_t flags, uint8_t option) {
-    return (uint16_t)((flags & ~SETTING_IDLE_MASK) | idle_field(option));
+static uint32_t flags_with_idle(uint32_t flags, uint8_t option) {
+    return (flags & ~(uint32_t)SETTING_IDLE_MASK) | idle_field(option);
 }
 
-static uint16_t flags_with_kef(uint16_t flags, uint8_t steps) {
-    return (uint16_t)((flags & ~SETTING_KEF_MASK) | SETTING_KEF_FIELD(steps));
+static uint32_t flags_with_kef(uint32_t flags, uint8_t steps) {
+    return (flags & ~(uint32_t)SETTING_KEF_MASK) | SETTING_KEF_FIELD(steps);
 }
 
-static uint16_t settings_flags_now(void) {
-    return (uint16_t)(SETTING_KEF_FIELD(kef_steps) |
-                      idle_field(idle_option) | SETTING_LEGACY_DECOY | (decoy_enabled ? 0u : SETTING_DECOY_OFF) |
-                      (seedqr_enabled ? 0u : SETTING_SEEDQR_OFF) | (sdwrite_enabled ? 0u : SETTING_SDWRITE_OFF) |
-                      (stopwatch_enabled ? 0u : SETTING_STOPWATCH_OFF));
+// The settings in use as stored flags (the bytes of a record not used keep 1)
+static uint32_t settings_flags_now(void) {
+    return (SETTINGS_DEFAULT & ~(SETTING_KEF_MASK | SETTING_IDLE_MASK | SETTING_DECOY_OFF | SETTING_SEEDQR_OFF |
+                                 SETTING_SDWRITE_OFF | SETTING_STOPWATCH_OFF | SETTING_PREVTX_OFF)) |
+           SETTING_KEF_FIELD(kef_steps) | idle_field(idle_option) | (decoy_enabled ? 0u : SETTING_DECOY_OFF) |
+           (seedqr_enabled ? 0u : SETTING_SEEDQR_OFF) | (sdwrite_enabled ? 0u : SETTING_SDWRITE_OFF) |
+           (stopwatch_enabled ? 0u : SETTING_STOPWATCH_OFF) | (prevtx_optional ? 0u : SETTING_PREVTX_OFF);
 }
 
 // Asks to confirm the change of the selected setting (SeedQR, SD write or decoy game)
 static void ask_setting_change(void) {
-    uint16_t flags = settings_flags_now();
+    uint32_t flags = settings_flags_now();
     bool new_on;
 
-    if (settings_pointer == cSETTINGS_SEEDQR) {
+    if (settings_pointer == cSETTINGS_PREVTX) {
+        flags ^= SETTING_PREVTX_OFF;
+        new_on = (flags & SETTING_PREVTX_OFF) == 0;
+    } else if (settings_pointer == cSETTINGS_SEEDQR) {
         flags ^= SETTING_SEEDQR_OFF;
         new_on = (flags & SETTING_SEEDQR_OFF) == 0;
     } else if (settings_pointer == cSETTINGS_SDWRITE) {
@@ -11664,7 +11696,8 @@ int main ( void ){
     SYS_Initialize ( NULL );
     battery_init();                         // Band gap and ADC for the battery voltage
     {
-        uint16_t saved = settings_load();   // Permanent settings; no record = factory defaults
+        uint32_t saved = settings_load();   // Permanent settings; no record = factory defaults
+        prevtx_optional = (saved & SETTING_PREVTX_OFF) == 0;
         decoy_enabled = (saved & SETTING_DECOY_OFF) == 0;
         stopwatch_enabled = (saved & SETTING_STOPWATCH_OFF) == 0;
         seedqr_enabled = (saved & SETTING_SEEDQR_OFF) == 0;
@@ -12060,7 +12093,7 @@ int SSS_N = 9;
                     print_generic_menu(menu_resource, cRESOURCE_n_opt, resource_pointer);
                     estado = RESOURCE_MENU;
                 } else if (main_pointer == cMAIN_SETTINGS) {
-                   
+                    if (settings_pointer >= cSETTINGS_SEED_FIRST) settings_pointer = cSETTINGS_SEED;    // Left from the submenu
                     print_settings_screen(settings_pointer);
                     estado = SEL_SETTINGS;                        
                 }
@@ -14369,9 +14402,22 @@ int SSS_N = 9;
                                 ask_setting_change();               // ON -> OFF
                             }
                         }
+                        else if (settings_pointer == cSETTINGS_PREVTX) {
+                            if (!prevtx_optional) {
+                                print_prevtx_warning();             // OFF -> ON: warning first
+                                estado = WARNING_SD_SETTING;        // Same keys as the SD warning
+                            } else {
+                                ask_setting_change();               // ON -> OFF
+                            }
+                        }
                         else if (settings_pointer == cSETTINGS_DECOY || settings_pointer == cSETTINGS_STOPWATCH) {
                             ask_setting_change();
                         }
+                    else if (settings_pointer == cSETTINGS_SEED) {
+                        settings_pointer = cSETTINGS_SEED_FIRST;   // Opens SEED SETTINGS
+                        black_screen();
+                        print_settings_screen(settings_pointer);
+                    }
                     else if (settings_pointer == cSETTINGS_IDLE) {
                         idle_setting_run();
                     }
@@ -14389,16 +14435,22 @@ int SSS_N = 9;
                     }
                     break;
                 case BACK_BT:
-                    transition_to_main();
+                    if (settings_pointer >= cSETTINGS_SEED_FIRST) {    // SEED SETTINGS back to SETTINGS
+                        settings_pointer = cSETTINGS_SEED;
+                        black_screen();
+                        print_settings_screen(settings_pointer);
+                    } else {
+                        transition_to_main();
+                    }
                     break;
-                case UP_BT:                     // Circular: the first goes to the last
-                    settings_pointer = (settings_pointer > 0) ? settings_pointer - 1 : cSETTINGS_n_opt - 1;
+                case UP_BT:                     // Circular within the list on screen
+                case DOWN_BT: {
+                    int first = (settings_pointer >= cSETTINGS_SEED_FIRST) ? cSETTINGS_SEED_FIRST : 0;
+                    int n = first ? cSETTINGS_SEED_n : cSETTINGS_n_opt;
+                    settings_pointer = first + (settings_pointer - first + ((pulsed_bt == UP_BT) ? n - 1 : 1)) % n;
                     print_settings_screen(settings_pointer);
                     break;
-                case DOWN_BT:                   // and the last to the first
-                    settings_pointer = (settings_pointer < cSETTINGS_n_opt - 1) ? settings_pointer + 1 : 0;
-                    print_settings_screen(settings_pointer);
-                    break;
+                }
                 default:
                     break;
             }
@@ -14746,6 +14798,7 @@ int SSS_N = 9;
                 if (settings_save(setting_pending)) {
                     decoy_enabled = (setting_pending & SETTING_DECOY_OFF) == 0;
                     stopwatch_enabled = (setting_pending & SETTING_STOPWATCH_OFF) == 0;
+                    prevtx_optional = (setting_pending & SETTING_PREVTX_OFF) == 0;
                     seedqr_enabled = (setting_pending & SETTING_SEEDQR_OFF) == 0;
                     sdwrite_enabled = (setting_pending & SETTING_SDWRITE_OFF) == 0;
                     idle_option = idle_from_flags((uint8_t)setting_pending);

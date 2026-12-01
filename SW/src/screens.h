@@ -83,6 +83,7 @@ void version_display(void);
 void print_generic_menu(const char* const *options, int n_opt, int sel);
 extern const char* const menu_idle[];
 extern const char menu_settings_kef[];
+extern const char menu_settings_seed[];
 void print_titled_menu(const char *title, const char* const *options, int n_opt, int sel);
 void black_screen(void);
 void white_screen(void);
@@ -121,6 +122,7 @@ int draw_seed_qr_view(const unsigned char *data, size_t size, bool compact, int 
 int draw_text_qr_view(const char *text, int tile);
 void print_text_seed_warning(void);
 void print_sd_warning(const char *ok_label);
+void print_prevtx_warning(void);
 #define FORMAT_SHAMIR 0             // print_format_warning() kinds
 #define FORMAT_OBFUS  1
 #define FORMAT_CARDS  2

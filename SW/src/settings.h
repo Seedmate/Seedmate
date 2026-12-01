@@ -19,9 +19,11 @@
  *   factory default, so no initialization is needed and settings added in
  *   later firmware keep their default for older records.
  *
- *   Record: A5 flags ~flags kef FF FF FF 5A. kef is the KEF iteration
+ *   Record: A5 flags ~flags kef flags2 FF FF 5A. kef is the KEF iteration
  *   count of the encrypted QR export, stored as SETTING_KEF_FIELD(): 0xFF
- *   (blank, or a record of an older firmware) is the default. A record that
+ *   (blank, or a record of an older firmware) is the default. flags2 is a
+ *   second byte of flags, 1 = factory default as the first (0xFF in a
+ *   record of a firmware before 2026-12-01, so all of them default). A record that
  *   does not match (power lost while writing) is ignored.
  *   The only function that writes flash takes a slot number, so it cannot
  *   touch anything outside the page. Host tests in ../test/settings/.
@@ -53,15 +55,17 @@
 #define SETTING_KEF_MASK    0xFF00u
 #define SETTING_KEF_FIELD(steps) ((uint16_t)((uint8_t)~((steps) - 1u) << 8))
 #define SETTING_KEF_STEPS(flags) ((uint8_t)(~((flags) >> 8) + 1u))
-#define SETTINGS_DEFAULT    0xFFFFu
+// Third byte (flags2 of the record), 1 = factory default
+#define SETTING_PREVTX_OFF  0x10000u            // A PSBT input without its previous tx is refused (default)
+#define SETTINGS_DEFAULT    0xFFFFFFu
 
-// Flags (low byte) and KEF field (high byte) of the newest valid record, or
-// SETTINGS_DEFAULT if there is none
-uint16_t settings_load(void);
+// Flags (low byte), KEF field (second byte) and flags2 (third byte) of the
+// newest valid record, or SETTINGS_DEFAULT if there is none
+uint32_t settings_load(void);
 
 // Saves flags as a new record (nothing is written if they are the current
 // ones). Returns false if the flash did not take it: the settings in flash
 // are then unchanged.
-bool settings_save(uint16_t flags);
+bool settings_save(uint32_t flags);
 
 #endif // SETTINGS_H

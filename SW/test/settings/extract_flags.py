@@ -3,7 +3,7 @@ ITERATIONS steps, flags_with_idle() / flags_with_kef()) into flags_extract.inc,
 so test_settings.c checks the firmware's own code (audit IND-H2)."""
 SRC = '../../src/main.c'
 START = '#define IDLE_DEFAULT_OPTION'
-END = 'static uint16_t settings_flags_now(void) {'
+END = '// The settings in use as stored flags'
 text = open(SRC, encoding='utf-8').read().replace('\r\n', '\n')
 a = text.index(START)
 open('flags_extract.inc', 'w', encoding='utf-8', newline='\n').write(

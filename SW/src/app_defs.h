@@ -12,6 +12,12 @@
 
 #define cVersion "v2.0b1"
 
+// 1 only in a test build to set up a scanner already mounted: the setting
+// codes of the GM861 stay open (no gm861_lock_setting_codes()), so TOOLS > QR
+// READER can scan one, and SETTINGS > MCU SERIAL NUMBER shows its zone bits
+// 0x0003 and 0x000D in yellow. Never in a release.
+#define GM861_SETUP_TEST 0
+
 // Battery voltage, as VDD in mV (HR-PWR-006, SR-REL-003): the regulator gives
 // 3.3 V while the cells last; under BATTERY_LOW_MV the main menu says LOW
 // BATT, under BATTERY_STOP_MV nothing is written to the SD card (which needs
@@ -66,15 +72,23 @@
 #define cDICE_MODE_n_opt 2
 #define cHASH_MODE_n_opt 2
 #define cRESOURCE_n_opt 5
-#define cSETTINGS_n_opt 8
-#define cSETTINGS_SEEDQR 0
-#define cSETTINGS_SDWRITE 1
+// SETTINGS ids, in the order shown: the main list (0..cSETTINGS_n_opt - 1),
+// then the SEED SETTINGS submenu (cSETTINGS_SEED_FIRST, cSETTINGS_SEED_n
+// entries). settings_pointer holds the id of the entry selected, so it also
+// says which of the two lists is on screen.
+#define cSETTINGS_n_opt 6
+#define cSETTINGS_SEED 0
+#define cSETTINGS_PREVTX 1
 #define cSETTINGS_DECOY 2
-#define cSETTINGS_STOPWATCH 3
-#define cSETTINGS_IDLE 4
-#define cSETTINGS_KEF 5
-#define cSETTINGS_MCU_SERIAL 6
-#define cSETTINGS_UPDATE_FW 7
+#define cSETTINGS_IDLE 3
+#define cSETTINGS_MCU_SERIAL 4
+#define cSETTINGS_UPDATE_FW 5
+#define cSETTINGS_SEED_FIRST 6
+#define cSETTINGS_SEED_n 4
+#define cSETTINGS_SEEDQR 6
+#define cSETTINGS_SDWRITE 7
+#define cSETTINGS_STOPWATCH 8
+#define cSETTINGS_KEF 9
 #define cKEF_ITER_STEP 10000u       // KEF ITERATIONS: steps of 10,000, the minimum of the format
 #define cKEF_STEPS_MAX 30           // Up to 300,000 (about 2 minutes)
 #define cIDLE_n_opt 5               // AUTO UNLOAD: never, 5, 10, 20, 30 minutes

@@ -42,6 +42,7 @@ const uint16_t bmp_add_symbol[7]   = { 0x1000, 0x1000, 0x1000, 0xFE00, 0x1000, 0
 // ============================================================================
 // Names by function id (cMAIN_*), not by position in the menus
 const char menu_settings_kef[] = "KEF ITERATIONS";
+const char menu_settings_seed[] = "SEED SETTINGS";
 const char* const menu_idle[cIDLE_n_opt] = {"NEVER", "5 MINUTES", "10 MINUTES", "20 MINUTES", "30 MINUTES"};
 const char* const menu_main[]     = {"CREATE NEW SEED WORDS", "LOAD SEED WORDS", "BIP85 CHILD SEED", "SHAMIR SECRET SHARE", "SEED WORD XOR", "OBFUSCATION", "MNEMONIC TO CARDS", "SD CARD", "RESOURCES", "SETTINGS", "OPSEC", "TOOLS"};
 const uint8_t main_menu_ids[cMAIN_n_opt] = {cMAIN_create, cMAIN_LOAD, cMAIN_BIP85, cMAIN_OPSEC, cMAIN_TOOLS, cMAIN_ERASESD, cMAIN_QR, cMAIN_SETTINGS};
@@ -82,9 +83,11 @@ static const char* const help_tools[] = {"SEE WHAT A QR CONTAINS", "TURN A TEXT 
 static const char* const help_erase[] = {"DELETE SLOT BY SLOT", "REQUIRED FOR VAULT & SEEDS", "OVERWRITE EVERY SECTOR"};
 static const char* const help_backup[] = {"SAVE SEED INTO SD", "GENERATE A QR OF THE SEED", "SMALLER SEED QR",
     "DON'T LOSE THE PASSWORD", "QUIZ TO VALIDATE A BACKUP"};
-static const char* const help_settings[cSETTINGS_n_opt] = {"ALLOW SEED QR CODES", "ALLOW OBFUSCATED SD SEEDS",
-    "A GAME AT POWER ON", "ENTROPY WITH BUTTON PUSHES", "WIPE ALL AFTER NO USE", "STRENGTH OF KEF BACKUPS",
-    "ID, STACK, LOCK, BATTERY", "INSTALL UPDATE.HEX FROM SD"};
+// By SETTINGS id: the main list, then the SEED SETTINGS submenu
+static const char* const help_settings[cSETTINGS_SEED_FIRST + cSETTINGS_SEED_n] = {"SEEDQR, SD, STOPWATCH, KEF",
+    "ALLOW PSBT WITHOUT PREV TX", "A GAME AT POWER ON", "WIPE ALL AFTER NO USE", "ID, STACK, LOCK, BATTERY",
+    "INSTALL UPDATE.HEX FROM SD", "ALLOW SEED QR CODES", "ALLOW OBFUSCATED SD SEEDS", "ENTROPY WITH BUTTON PUSHES",
+    "STRENGTH OF KEF BACKUPS"};
 
 void draw_hex16(unsigned int x, unsigned int y, uint16_t numero, int N, unsigned int color, unsigned int bg, unsigned int size) {
     char hex_text[5]; // 4 hex digits plus null terminator
@@ -1545,34 +1548,37 @@ void sel_sd_block_screen_merge(int sel,int id) {
 }
 
 void print_settings_screen(int sel) {
-    char* text_seedqr = seedqr_enabled ? "SEEDQR ON " : "SEEDQR OFF";
-    char* text_sdwrite = sdwrite_enabled ? "UNENCRYPTED SD SAVE ON " : "UNENCRYPTED SD SAVE OFF";
-    char* text_decoy = decoy_enabled ? "DECOY GAME ON " : "DECOY GAME OFF";
-    char* text_stopwatch = stopwatch_enabled ? "STOPWATCH SEED ON " : "STOPWATCH SEED OFF";
-    uint16_t color_seedqr = (sel == cSETTINGS_SEEDQR) ? ST7735_ORANGE : ST7735_WHITE;
-    uint16_t color_sdwrite = (sel == cSETTINGS_SDWRITE) ? ST7735_ORANGE : ST7735_WHITE;
-    uint16_t color_decoy = (sel == cSETTINGS_DECOY) ? ST7735_ORANGE : ST7735_WHITE;
-    uint16_t color_stopwatch = (sel == cSETTINGS_STOPWATCH) ? ST7735_ORANGE : ST7735_WHITE;
-    uint16_t color_idle = (sel == cSETTINGS_IDLE) ? ST7735_ORANGE : ST7735_WHITE;
-    uint16_t color_kef = (sel == cSETTINGS_KEF) ? ST7735_ORANGE : ST7735_WHITE;
-    char text_idle[26];
-    uint16_t color_serial = (sel == cSETTINGS_MCU_SERIAL) ? ST7735_ORANGE : ST7735_WHITE;
-    uint16_t color_fw = (sel == cSETTINGS_UPDATE_FW) ? ST7735_ORANGE : ST7735_WHITE;
+    char text_idle[26], text_kef[26];
+    const char *rows[cSETTINGS_n_opt];
+    int first, n;
 
-    draw_title((char*)menu_main[cMAIN_SETTINGS], ST7735_LIGHTGREY);
-    text_at(1, 13, text_seedqr, color_seedqr);
-    text_at(1, 23, text_sdwrite, color_sdwrite);
-    text_at(1, 33, text_decoy, color_decoy);
-    text_at(1, 43, text_stopwatch, color_stopwatch);
-    strcpy(text_idle, "AUTO UNLOAD: ");
-    strcat(text_idle, menu_idle[idle_option]);
-    text_at(1, 53, text_idle, color_idle);
-    strcpy(text_idle, menu_settings_kef);
-    strcat(text_idle, ": ");
-    u16_to_str((unsigned int)kef_steps * cKEF_ITER_STEP, &text_idle[strlen(text_idle)]);
-    text_at(1, 63, text_idle, color_kef);
-    text_at(1, 73, "MCU SERIAL NUMBER", color_serial);
-    text_at(1, 83, "UPDATE FIRMWARE", color_fw);
+    if (sel >= cSETTINGS_SEED_FIRST) {          // SEED SETTINGS submenu
+        first = cSETTINGS_SEED_FIRST;
+        n = cSETTINGS_SEED_n;
+        rows[0] = seedqr_enabled ? "SEEDQR ON " : "SEEDQR OFF";
+        rows[1] = sdwrite_enabled ? "UNENCRYPTED SD SAVE ON " : "UNENCRYPTED SD SAVE OFF";
+        rows[2] = stopwatch_enabled ? "STOPWATCH SEED ON " : "STOPWATCH SEED OFF";
+        strcpy(text_kef, menu_settings_kef);
+        strcat(text_kef, ": ");
+        u16_to_str((unsigned int)kef_steps * cKEF_ITER_STEP, &text_kef[strlen(text_kef)]);
+        rows[3] = text_kef;
+        draw_title((char*)menu_settings_seed, ST7735_LIGHTGREY);
+    } else {
+        first = 0;
+        n = cSETTINGS_n_opt;
+        rows[0] = menu_settings_seed;
+        rows[1] = prevtx_optional ? "SIGN WITHOUT PREV TX ON " : "SIGN WITHOUT PREV TX OFF";
+        rows[2] = decoy_enabled ? "DECOY GAME ON " : "DECOY GAME OFF";
+        strcpy(text_idle, "AUTO UNLOAD: ");
+        strcat(text_idle, menu_idle[idle_option]);
+        rows[3] = text_idle;
+        rows[4] = "MCU SERIAL NUMBER";
+        rows[5] = "UPDATE FIRMWARE";
+        draw_title((char*)menu_main[cMAIN_SETTINGS], ST7735_LIGHTGREY);
+    }
+    for (int i = 0; i < n; i++) {
+        text_at(1, 13 + 10 * i, (char*)rows[i], (first + i == sel) ? ST7735_ORANGE : ST7735_WHITE);
+    }
     draw_help(help_settings[sel], ST7735_CYAN);
 
     // Versions at the bottom left, next to the button grid: this firmware and
@@ -1604,6 +1610,19 @@ void print_seedqr_warning(const char *ok_label) {
 
 // Yellow warning before a seed is written to the SD card (or the setting that
 // allows it is enabled); BACK cancels, OK does ok_label
+// Yellow warning before SIGN WITHOUT PREV TX is turned on; BACK cancels, OK goes on
+void print_prevtx_warning(void) {
+    black_screen();
+    draw_title("SIGN WITHOUT PREV TX", ST7735_LIGHTGREY);
+    text_at(1, 20, "WITHOUT ITS PREVIOUS TX,", ST7735_YELLOW);
+    text_at(1, 32, "THE AMOUNT OF AN INPUT IS", ST7735_YELLOW);
+    text_at(1, 44, "NOT VERIFIED: A HOSTILE", ST7735_YELLOW);
+    text_at(1, 56, "WALLET CAN HIDE A HIGH FEE", ST7735_YELLOW);
+    text_at(1, 68, "(CVE-2020-14199).", ST7735_YELLOW);
+    text_at(1, 80, "TAPROOT IS NOT AFFECTED", ST7735_WHITE);
+    grid_confirm("ON");
+}
+
 void print_sd_warning(const char *ok_label) {
     black_screen();
     text_at(1, 10, "SEED ON SD: NOT ENCRYPTED", ST7735_YELLOW);
@@ -1793,6 +1812,12 @@ void print_setting_confirm(int row, bool new_on, int idle_sel) {
         name = idle_name;
         l1 = "FOR THE NEXT ENCRYPTED";
         l2 = "QR CODES (KEF)";
+    } else if (row == cSETTINGS_PREVTX) {
+        name = new_on ? "SIGN WITHOUT PREV TX: ON" : "SIGN WITHOUT PREV TX: OFF";
+        l1 = "INPUTS WITHOUT PREV TX ARE";
+        l2 = new_on ? "SIGNED, THEIR AMOUNTS AND" : "REFUSED";
+        l3 = new_on ? "THE FEE NOT VERIFIED" : "";
+        if (new_on) body = ST7735_YELLOW;
     } else if (row == cSETTINGS_SEEDQR) {
         name = new_on ? "SEEDQR: ON" : "SEEDQR: OFF";
         l1 = new_on ? "SEEDQR WILL SHOW YOUR" : "SEEDQR WILL BE";
@@ -1869,6 +1894,15 @@ void print_mcu_serial_screen(void) {
     // VDD measured against the band gap: 3.3 V while the regulator holds
     bool measured = battery_text(line);
     text_at(1, 54, line, !measured ? ST7735_RED : battery_is_low() ? ST7735_YELLOW : ST7735_CYAN);
+
+#if GM861_SETUP_TEST
+    {
+        extern void gm861_zone_text(char *line);
+        text_at(1, 66, "SCANNER SETUP TEST BUILD", ST7735_YELLOW);
+        gm861_zone_text(line);
+        text_at(1, 78, line, ST7735_YELLOW);
+    }
+#endif
 
     grid_OK_back();                 // Either key returns to SETTINGS
 }

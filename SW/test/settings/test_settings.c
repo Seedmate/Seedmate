@@ -95,18 +95,35 @@ int main(void) {
     // KEF iterations in the high byte: 0xFF (blank or older record) is 1 step
     CHECK(SETTING_KEF_STEPS(SETTINGS_DEFAULT) == 1);
     for (unsigned steps = 1; steps <= 30; steps++) {
-        uint16_t f = (uint16_t)((SETTINGS_DEFAULT & ~SETTING_KEF_MASK) | SETTING_KEF_FIELD(steps));
+        uint32_t f = (SETTINGS_DEFAULT & ~SETTING_KEF_MASK) | SETTING_KEF_FIELD(steps);
         CHECK(SETTING_KEF_STEPS(f) == steps);
     }
     fresh_page();
     memcpy(page[0], (uint8_t[8]){0xA5, 0xF7, 0x08, 0xFF, 0xFF, 0xFF, 0xFF, 0x5A}, 8);   // Older firmware's record
     written[0] = 1;
-    CHECK(settings_load() == 0xFFF7 && SETTING_KEF_STEPS(settings_load()) == 1);
+    CHECK(settings_load() == 0xFFFFF7 && SETTING_KEF_STEPS(settings_load()) == 1);
+    CHECK(settings_load() & SETTING_PREVTX_OFF);            // flags2 0xFF: refused, the default
     {
-        uint16_t f = (uint16_t)(0xF7 | SETTING_KEF_FIELD(30));
+        uint32_t f = 0xFF00F7 | SETTING_KEF_FIELD(30);
         CHECK(settings_save(f) && settings_load() == f && SETTING_KEF_STEPS(settings_load()) == 30);
-        CHECK(settings_save((uint16_t)(f | 0x08)) && SETTING_KEF_STEPS(settings_load()) == 30);   // Kept with other changes
-        CHECK(settings_save((uint16_t)(f | 0x08)) && writes == 2);                                  // Same value: no write
+        CHECK(settings_save(f | 0x08) && SETTING_KEF_STEPS(settings_load()) == 30);   // Kept with other changes
+        CHECK(settings_save(f | 0x08) && writes == 2);                                  // Same value: no write
+    }
+
+    // SIGN WITHOUT PREV TX lives in the third byte (flags2, record byte 4):
+    // turned on and off it keeps every other setting, and they keep it
+    fresh_page();
+    {
+        uint32_t f = flags_with_idle(flags_with_kef(SETTINGS_DEFAULT & ~(uint32_t)SETTING_SEEDQR_OFF, 12), 2);
+        CHECK(settings_save(f & ~(uint32_t)SETTING_PREVTX_OFF));
+        CHECK(page[0][4] == 0xFE && page[0][5] == 0xFF && page[0][6] == 0xFF);
+        CHECK(!(settings_load() & SETTING_PREVTX_OFF) && kef_steps_from(settings_load()) == 12 &&
+              idle_from_flags((uint8_t)settings_load()) == 2 && !(settings_load() & SETTING_SEEDQR_OFF));
+        CHECK(settings_save(flags_with_kef(settings_load(), 3)) && !(settings_load() & SETTING_PREVTX_OFF));
+        CHECK(settings_save(flags_with_idle(settings_load(), 0)) && !(settings_load() & SETTING_PREVTX_OFF));
+        CHECK(settings_save(settings_load() | SETTING_PREVTX_OFF) && (settings_load() & SETTING_PREVTX_OFF) &&
+              kef_steps_from(settings_load()) == 3 && !(settings_load() & SETTING_SEEDQR_OFF));
+        CHECK(double_writes == 0);
     }
 
     // Changing AUTO UNLOAD keeps KEF ITERATIONS and every other flag, and the
@@ -114,14 +131,16 @@ int main(void) {
     for (unsigned steps = 1; steps <= cKEF_STEPS_MAX; steps++) {
         for (uint8_t opt = 0; opt < cIDLE_n_opt; opt++) {
             for (unsigned low = 0; low < 0x20; low++) {      // The flag bits below the AUTO UNLOAD field
-                uint16_t f = (uint16_t)(SETTING_KEF_FIELD(steps) | idle_field(opt) | low);
+                uint32_t f = SETTING_KEF_FIELD(steps) | idle_field(opt) | low | (low & 1 ? SETTING_PREVTX_OFF : 0);
                 for (uint8_t o2 = 0; o2 < cIDLE_n_opt; o2++) {
-                    uint16_t g = flags_with_idle(f, o2);
-                    CHECK(kef_steps_from(g) == steps && idle_from_flags((uint8_t)g) == o2 && (g & 0x1F) == low);
+                    uint32_t g = flags_with_idle(f, o2);
+                    CHECK(kef_steps_from(g) == steps && idle_from_flags((uint8_t)g) == o2 && (g & 0x1F) == low &&
+                          (g & SETTING_PREVTX_OFF) == (f & SETTING_PREVTX_OFF));
                 }
                 for (unsigned s2 = 1; s2 <= cKEF_STEPS_MAX; s2 += 7) {
-                    uint16_t g = flags_with_kef(f, (uint8_t)s2);
-                    CHECK(kef_steps_from(g) == s2 && idle_from_flags((uint8_t)g) == opt && (g & 0x1F) == low);
+                    uint32_t g = flags_with_kef(f, (uint8_t)s2);
+                    CHECK(kef_steps_from(g) == s2 && idle_from_flags((uint8_t)g) == opt && (g & 0x1F) == low &&
+                          (g & SETTING_PREVTX_OFF) == (f & SETTING_PREVTX_OFF));
                 }
             }
         }

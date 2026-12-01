@@ -91,6 +91,7 @@ static bool bip84_account_cached = true;
 static uint32_t bip84_master_fingerprint;
 static uint32_t bip84_account_index = 0;
 static bool bip84_multisig_mode = false;
+static bool prevtx_optional = false;           // SIGN WITHOUT PREV TX (SETTINGS)
 #define SCRIPT_LEGACY 0
 #define SCRIPT_NESTED 1
 #define SCRIPT_NATIVE 2
@@ -256,9 +257,9 @@ static int check_ms_addresses(void) {
 
 // --- One run ---------------------------------------------------------------------
 enum { MODE_SINGLE, MODE_MULTI, MODE_MULTI_DESC, MODE_NESTED, MODE_NMULTI, MODE_NMULTI_DESC, MODE_TAPROOT, MODE_LEGACY,
-       MODE_TESTNET, MODE_SINGLE_DESC, MODE_COUNT };
+       MODE_TESTNET, MODE_SINGLE_DESC, MODE_PREVTX, MODE_COUNT };
 static const char *mode_name[MODE_COUNT] = {"single", "multi", "multi+desc", "nested", "nmulti", "nmulti+desc", "taproot", "legacy",
-                                            "testnet", "single+desc"};
+                                            "testnet", "single+desc", "single+prevtx"};
 
 static bool mode_desc(int mode) { return mode == MODE_MULTI_DESC || mode == MODE_NMULTI_DESC || mode == MODE_SINGLE_DESC; }
 
@@ -282,6 +283,7 @@ static void run(const uint8_t *data, uint32_t len, int mode, outcome_t *r) {
     bip84_receive_node_cache = nested ? nested_receive : taproot ? taproot_receive : legacy ? legacy_receive : native_receive;
     bip84_change_node_cache = nested ? nested_change : taproot ? taproot_change : legacy ? legacy_change : native_change;
     bip84_testnet = mode == MODE_TESTNET;       // Native single sig at m/84'/1'/0'
+    prevtx_optional = mode == MODE_PREVTX;      // Native single sig, SIGN WITHOUT PREV TX on
     if (bip84_testnet) {
         bip84_receive_node_cache = testnet_receive;
         bip84_change_node_cache = testnet_change;
