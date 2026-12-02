@@ -1902,9 +1902,10 @@ void print_mcu_serial_screen(void) {
         gm861_zone_text(line);
         text_at(1, 78, line, ST7735_YELLOW);
     }
-#endif
-
+    grid_labels("BACK", NULL, "OK", NULL, NULL, "DUMP");     // RIGHT: the zone bit dump
+#else
     grid_OK_back();                 // Either key returns to SETTINGS
+#endif
 }
 
 void print_card_encoding_screen(void) {

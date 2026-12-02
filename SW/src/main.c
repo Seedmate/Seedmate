@@ -7560,7 +7560,14 @@ static void gm861_flush(void) {
     }
 }
 
-// Receives exactly len bytes, or false after GM861_REPLY_TIMEOUT_MS
+#if GM861_SETUP_TEST
+static uint32_t gm861_reply_ms = GM861_REPLY_TIMEOUT_MS;     // Shorter while the test build dumps
+#define GM861_REPLY_MS gm861_reply_ms
+#else
+#define GM861_REPLY_MS GM861_REPLY_TIMEOUT_MS
+#endif
+
+// Receives exactly len bytes, or false after GM861_REPLY_MS
 static bool gm861_receive(uint8_t *reply, uint32_t len) {
     uint32_t start = _CP0_GET_COUNT();
     uint32_t n = 0;
@@ -7568,7 +7575,7 @@ static bool gm861_receive(uint8_t *reply, uint32_t len) {
         if (U2STAbits.OERR) U2STAbits.OERR = 0;
         if (U2STAbits.URXDA) {
             reply[n++] = (uint8_t)U2RXREG;
-        } else if ((uint32_t)(_CP0_GET_COUNT() - start) >= GM861_REPLY_TIMEOUT_MS * CORE_TICKS_PER_MS) {
+        } else if ((uint32_t)(_CP0_GET_COUNT() - start) >= GM861_REPLY_MS * CORE_TICKS_PER_MS) {
             return false;
         }
     }
@@ -7606,23 +7613,159 @@ static bool gm861_write_zone(uint16_t addr, uint8_t value) {
 // docs/scanner-setup.md can be scanned.
 #define GM861_ZONE_SETUP        0x0003
 #define GM861_SETUP_CODES_OFF   0x02
+// RAW OUTPUT ("Output Data code format RAW OUTPUT", manual V1.2.4 section
+// 6.5): bytes passed as they are in the code. Without it the scanner
+// transcodes byte mode data it takes for Shift-JIS into GBK (output encoding
+// of zone bit 0x000D), so a Compact SeedQR could load another seed with no
+// error (found on 2026-12-01). The manual does not say where it is kept: a
+// dump of the zone bits of one sensor before and after its setting code was
+// scanned (2026-12-02, test build) shows zone bit 0x00BC going from 0x00 to
+// 0x08, nothing else changed. 0x000D itself reads 0xA0 with and without it.
+#define GM861_ZONE_RAW          0x00BC
+#define GM861_RAW_OUTPUT        0x08
+// RAW OUTPUT confirmed by the scanner at the last scan; while not, a code with
+// a byte over 0x7F (binary: a Compact SeedQR) is not trusted
+static bool gm861_raw_ok = false;
+
 static void gm861_lock_setting_codes(void) {
-#if GM861_SETUP_TEST
-    return;                         // Test build: setting codes stay open
-#else
     uint8_t v;
+#if !GM861_SETUP_TEST                       // Test build: setting codes stay open, RAW as it is
     if (gm861_read_zone(GM861_ZONE_SETUP, &v) && !(v & GM861_SETUP_CODES_OFF)) {
         (void)gm861_write_zone(GM861_ZONE_SETUP, (uint8_t)(v | GM861_SETUP_CODES_OFF));
     }
+    // RAW OUTPUT in its RAM too, read back: an older sensor without it keeps
+    // the bit clear, and binary codes are then refused
+    if (gm861_read_zone(GM861_ZONE_RAW, &v) && !(v & GM861_RAW_OUTPUT)) {
+        (void)gm861_write_zone(GM861_ZONE_RAW, (uint8_t)(v | GM861_RAW_OUTPUT));
+    }
 #endif
+    gm861_raw_ok = gm861_read_zone(GM861_ZONE_RAW, &v) && (v & GM861_RAW_OUTPUT);
+}
+
+// A code read while RAW OUTPUT is not confirmed whose bytes may have been
+// changed by the scanner: any byte over 0x7F (text codes have none)
+static bool qr_bytes_unsafe(const uint8_t *b, int len) {
+    if (gm861_raw_ok) return false;
+    for (int i = 0; i < len; i++) {
+        if (b[i] > 0x7F) return true;
+    }
+    return false;
 }
 
 #if GM861_SETUP_TEST
-// "SCAN 0003=xx 000D=xx" for the test build, "--" when the scanner does not answer
-void gm861_zone_text(char *line) {
-    static const uint16_t zones[2] = {GM861_ZONE_SETUP, 0x000D};
+// Zone bit dump of the test build (SETTINGS > MCU SERIAL NUMBER, RIGHT):
+// 0x0000-0x01FF and 0x0700-0x070F, the ranges of the manual's table, in
+// pages of 8 rows of 8; OK reads again and marks in yellow every byte that
+// changed since the dump before (to find where a setting code is kept, e.g.
+// RAW OUTPUT: dump, scan the code with QR READER, dump again). "--": no reply.
+#define DUMP_LOW   0x200u
+#define DUMP_N     (DUMP_LOW + 16u)
+#define DUMP_ROWS  (DUMP_N / 8u)
+static uint8_t dump_prev[DUMP_N], dump_prev_bad[DUMP_N / 8u];
+static bool dump_prev_ok = false;
+
+static uint16_t dump_addr(uint32_t i) {
+    return (uint16_t)((i < DUMP_LOW) ? i : 0x0700u + (i - DUMP_LOW));
+}
+
+static void dump_read(uint8_t *cur, uint8_t *bad) {
+    char text[24];
+    black_screen();
+    draw_title("ZONE BIT DUMP", ST7735_LIGHTGREY);
+    text_at(5, 25, "READING THE SCANNER", ST7735_CYAN);
+    memset(bad, 0, DUMP_N / 8u);
+    gm861_reply_ms = 30;                    // A zone bit that does not exist does not answer
+    for (uint32_t i = 0; i < DUMP_N; i++) {
+        if (!gm861_read_zone(dump_addr(i), &cur[i])) {
+            cur[i] = 0;
+            bad[i / 8u] |= (uint8_t)(1u << (i % 8u));
+        }
+        if ((i & 31u) == 0) {
+            strcpy(text, "ZONE ");
+            strcat_num(text, i);
+            strcat(text, " OF ");
+            strcat_num(text, DUMP_N);
+            text_at(5, 40, text, ST7735_CYAN);
+            led_busy();
+        }
+    }
+    gm861_reply_ms = GM861_REPLY_TIMEOUT_MS;
+    led_done();
+}
+
+static void dump_page(const uint8_t *cur, const uint8_t *bad, uint32_t page, uint32_t changed) {
     static const char hex[] = "0123456789ABCDEF";
-    strcpy(line, "SCAN 0003=-- 000D=--");
+    char text[28];
+    black_screen();
+    strcpy(text, "ZONE BITS ");
+    strcat_num(text, page + 1);
+    strcat(text, "/");
+    strcat_num(text, (DUMP_ROWS + 7u) / 8u);
+    draw_title(text, ST7735_LIGHTGREY);
+    for (uint32_t r = 0; r < 8u && page * 8u + r < DUMP_ROWS; r++) {
+        uint32_t row = page * 8u + r;
+        uint16_t a = dump_addr(row * 8u);
+        int y = 13 + 10 * (int)r;
+        text[0] = hex[(a >> 8) & 15];
+        text[1] = hex[(a >> 4) & 15];
+        text[2] = hex[a & 15];
+        text[3] = '\0';
+        text_at(1, y, text, ST7735_CYAN);
+        for (uint32_t k = 0; k < 8u; k++) {
+            uint32_t i = row * 8u + k;
+            bool no = (bad[i / 8u] >> (i % 8u)) & 1u;
+            bool diff = dump_prev_ok && (no != (bool)((dump_prev_bad[i / 8u] >> (i % 8u)) & 1u) ||
+                                         (!no && cur[i] != dump_prev[i]));
+            text[0] = no ? '-' : hex[cur[i] >> 4];
+            text[1] = no ? '-' : hex[cur[i] & 15];
+            text[2] = '\0';
+            text_at(25 + 16 * (int)k, y, text, diff ? ST7735_YELLOW : no ? 0x8410 : ST7735_WHITE);
+        }
+    }
+    strcpy(text, dump_prev_ok ? "CHANGED: " : "FIRST DUMP");
+    if (dump_prev_ok) strcat_num(text, changed);
+    text_at(1, 95, text, ST7735_CYAN);
+    grid_labels("BACK", NULL, "READ", page > 0 ? "PAG-" : NULL, NULL,
+                page + 1u < (DUMP_ROWS + 7u) / 8u ? "PAG+" : NULL);
+}
+
+static void gm861_dump_run(void) {
+    uint32_t cap, page = 0, changed = 0;
+    uint8_t *cur = fountain_scratch_buffer(&cap);           // Free in SETTINGS
+    uint8_t *bad = cur + DUMP_N;
+    dump_read(cur, bad);
+    while (1) {
+        changed = 0;
+        for (uint32_t i = 0; dump_prev_ok && i < DUMP_N; i++) {
+            bool no = (bad[i / 8u] >> (i % 8u)) & 1u;
+            if (no != (bool)((dump_prev_bad[i / 8u] >> (i % 8u)) & 1u) || (!no && cur[i] != dump_prev[i])) changed++;
+        }
+        dump_page(cur, bad, page, changed);
+        int bt = wait_any_key();
+        while (BT1 == 0 || BT_OK == 0 || BT2 == 0 || BT6 == 0) SYS_Tasks();
+        if (bt == BACK_BT) break;
+        if (bt == LEFT_BT && page > 0) page--;
+        if (bt == RIGHT_BT && page + 1u < (DUMP_ROWS + 7u) / 8u) page++;
+        if (bt == OK_BT) {                      // The current dump becomes the one compared with
+            memcpy(dump_prev, cur, DUMP_N);
+            memcpy(dump_prev_bad, bad, sizeof(dump_prev_bad));
+            dump_prev_ok = true;
+            dump_read(cur, bad);
+        }
+    }
+    // Kept for the next visit: the last dump is what the next one is compared with
+    memcpy(dump_prev, cur, DUMP_N);
+    memcpy(dump_prev_bad, bad, sizeof(dump_prev_bad));
+    dump_prev_ok = true;
+    memset(cur, 0, DUMP_N + DUMP_N / 8u);
+}
+
+// "SCAN 0003=xx 00BC=xx" for the test build (setting codes lock and RAW
+// OUTPUT, bit 3 of 0x00BC), "--" when the scanner does not answer
+void gm861_zone_text(char *line) {
+    static const uint16_t zones[2] = {GM861_ZONE_SETUP, GM861_ZONE_RAW};
+    static const char hex[] = "0123456789ABCDEF";
+    strcpy(line, "SCAN 0003=-- 00BC=--");
     for (int i = 0; i < 2; i++) {
         uint8_t v;
         if (gm861_read_zone(zones[i], &v)) {
@@ -9603,7 +9746,10 @@ static void print_reader_screen(void) {
     int ver = -1;
     uint8_t prog[40];
     size_t prog_len = 0;
-    if (reader_hex) {
+    if (reader_hex && qr_bytes_unsafe(reader_data, reader_len)) {
+        kind = "SCANNER CHANGES BYTES";     // Without RAW OUTPUT the bytes shown may differ
+        color = ST7735_YELLOW;
+    } else if (reader_hex) {
         if (compact_seedqr_len(reader_data, reader_len) > 0) {     // As LOAD takes it
             kind = "LOOKS LIKE COMPACT SEEDQR";
             color = ST7735_YELLOW;
@@ -14964,6 +15110,13 @@ int SSS_N = 9;
             }
             break;
             case SHOW_MCU_SERIAL:
+#if GM861_SETUP_TEST
+                if (pulsed_bt == RIGHT_BT) {            // Test build: the zone bit dump
+                    gm861_dump_run();
+                    print_mcu_serial_screen();
+                    break;
+                }
+#endif
                 if (pulsed_bt == OK_BT || pulsed_bt == BACK_BT) {
                     black_screen();
                     print_settings_screen(settings_pointer);
@@ -15083,8 +15236,12 @@ int SSS_N = 9;
                                 // Move Y cursor down after payload printing is done
                                 //cur_y += 12;
 
+                                // Bytes the scanner may have changed: never a seed (a
+                                // Compact SeedQR would load another one, with no error)
+                                bool unsafe = qr_bytes_unsafe(&rx_buf[data_start], payload_len);
                                 // Execute validation
-                                kef_load_t kef_result = kef_load_from_qr((const char *)&rx_buf[data_start], payload_len);
+                                kef_load_t kef_result = unsafe ? KEF_LOAD_NOT_KEF :
+                                                        kef_load_from_qr((const char *)&rx_buf[data_start], payload_len);
                                 if (kef_result == KEF_LOAD_CANCELLED) {
                                     memzero(rx_buf, rx_cap);
                                     black_screen();
@@ -15092,8 +15249,8 @@ int SSS_N = 9;
                                     pulsed_bt = NONE;
                                     break;
                                 }
-                                bool valid_res = kef_result == KEF_LOAD_OK ||
-                                                 validate_and_load_qr(&rx_buf[data_start], payload_len);
+                                bool valid_res = !unsafe && (kef_result == KEF_LOAD_OK ||
+                                                             validate_and_load_qr(&rx_buf[data_start], payload_len));
 
                                 // Print validation result
                                 //text_at(0, cur_y, "VAL RES:", ST7735_WHITE);
@@ -15151,6 +15308,9 @@ int SSS_N = 9;
                                     } else {
                                         redraw_show_seed_with_offset();
                                     }
+                                } else if (unsafe) {
+                                    text_at(10, 40, "SCANNER CHANGES BYTES", ST7735_RED);
+                                    text_at(10, 50, "USE A STANDARD SEEDQR", ST7735_RED);
                                 } else {
                                     text_at(10, 40, qr_refusal ? qr_refusal : "NO SEED OR BAD CHECKSUM", ST7735_RED);
                                 }

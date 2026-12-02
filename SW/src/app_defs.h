@@ -15,7 +15,7 @@
 // 1 only in a test build to set up a scanner already mounted: the setting
 // codes of the GM861 stay open (no gm861_lock_setting_codes()), so TOOLS > QR
 // READER can scan one, and SETTINGS > MCU SERIAL NUMBER shows its zone bits
-// 0x0003 and 0x000D in yellow. Never in a release.
+// 0x0003 and 0x00BC (RAW OUTPUT) in yellow, and RIGHT there dumps every zone bit. Never in a release.
 #define GM861_SETUP_TEST 0
 
 // Battery voltage, as VDD in mV (HR-PWR-006, SR-REL-003): the regulator gives
