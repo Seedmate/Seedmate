@@ -16,7 +16,7 @@
 
 #define PF_FS_FAT12		0	/* FAT12 */
 #define PF_FS_FAT16		1	/* FAT16 */
-#define PF_FS_FAT32		0	/* FAT32 */
+#define PF_FS_FAT32		1	/* FAT32: SDHC cards come with it (Seedmate, 2026-12-02) */
 
 
 /*---------------------------------------------------------------------------/

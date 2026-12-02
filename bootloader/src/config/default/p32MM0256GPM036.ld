@@ -152,7 +152,7 @@ SECTIONS
      it takes the update flow helpers before .boot_ui takes the rest. */
   .boot_hole :
   {
-    *pff.o(.text.pf_read .text.check_fs)
+    *pff.o(.text.pf_read)       /* check_fs() moved to the main area when FAT32 made both too big */
   } > boot_hole_mem
 
   .boot_ui_data :

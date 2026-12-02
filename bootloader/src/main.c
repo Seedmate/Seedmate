@@ -351,7 +351,7 @@ int main(void)
     ui_text(82, "READING SD CARD", UI_CYAN);
     DSTATUS init_status = disk_initialize();
     if (init_status != 0) fail_app_intact(init_status, "SD CARD NOT READY");
-    if (pf_mount(&fs) != FR_OK) fail_app_intact(2, "SD CARD NOT FAT16");
+    if (pf_mount(&fs) != FR_OK) fail_app_intact(2, "NOT FAT16 OR FAT32");
 
     // Pass 1: read and check the whole file without touching the flash. A
     // damaged card or file is found here, while the current app still works.

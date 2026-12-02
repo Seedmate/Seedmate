@@ -10,7 +10,7 @@
 #ifndef APP_DEFS_H
 #define APP_DEFS_H
 
-#define cVersion "v2.0b1"
+#define cVersion "v2.0rc1"
 
 // 1 only in a test build to set up a scanner already mounted: the setting
 // codes of the GM861 stay open (no gm861_lock_setting_codes()), so TOOLS > QR

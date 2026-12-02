@@ -1,0 +1,117 @@
+# Seedmate firmware - release notes
+
+## v2.0rc1 (release candidate 1, 2026-12-02)
+
+The first release candidate of the firmware for Seedmate Lynx (v2 hardware,
+PIC32MM0256GPM036). It turns the offline seed calculator into an offline
+Bitcoin signer: the device keeps no secrets, every seed is typed, scanned or
+read from a card each session and wiped when it is unloaded.
+
+Not the final 2.0: the whole device validation
+(`docs/validation/firmware_validation.html`) is run on this build, and what
+it finds goes into the next candidate.
+
+### Seeds
+
+- CREATE: 12 or 24 words from coins, dice (raw or a dice string hashed),
+  BIP39 words, poker cards, MIX ENTROPY (XOR of 2 to 4 sources) and, when
+  turned on in SETTINGS, the STOPWATCH. Coins, dice and cards are checked for
+  fairness at the end, with a warning that never blocks.
+- LOAD: by keyboard, from a seed card, or by QR: SeedQR, Compact SeedQR,
+  the words as text, and Krux encrypted QR (KEF).
+- SEED BACKUP: VERIFY TRANSCRIPT checks the paper copy word by word (asked
+  for before the wallet of a new seed opens; it can be skipped), SeedQR and Compact SeedQR (off by
+  default), encrypted backup (KEF, readable by Krux) as QR or on a seed card,
+  and the unencrypted card slot (off by default).
+- OPSEC: Shamir shares, SEED WORD XOR, obfuscation and MNEMONIC TO CARDS,
+  each with a warning that other wallets cannot read the result; the backup
+  tool page recovers them without the device.
+- BIP85 child seeds.
+
+### Wallet and signing
+
+- Single sig native segwit, nested segwit, taproot (key path) and legacy;
+  multisig native and nested segwit (BIP48) with up to 7 cosigners; accounts
+  0 to 255; mainnet, or testnet and signet.
+- XPUB / ZPUB pages with QR (text or UR crypto-account) and the descriptor
+  to a file card; receive and change addresses with QR; SCAN ADDRESS checks a
+  scanned address against the wallet, also multisig.
+- Multisig descriptors: import by QR (UR, BBQr or text, Sparrow's printed
+  PDF), file card or vault, reviewed with the receive address 0 to compare;
+  change and inputs are then checked against every cosigner key. EXPORT
+  DESCRIPTOR as animated QR or file.
+- SIGN: PSBTs by animated QR (UR or BBQr) or file card. Every input and
+  output is checked before the review: a flow diagram, one page per output
+  with the whole address, the change verified against the keys, the fee and
+  its rate, and warnings for a high fee, burned coins or a far change index.
+  Signatures are deterministic and verified before release; ECDSA follows the
+  low R rule of embit, so they are byte-identical to SeedSigner and Krux and
+  can be checked on testqrs.com. The signed PSBT goes out as animated QR or a
+  new file, never over the original.
+- A PSBT or descriptor of another network, mode, script type or account
+  offers to switch the wallet config to it, showing the change first.
+- An input without its previous transaction is refused (its amount and the
+  fee could not be verified, CVE-2020-14199), except taproot; SETTINGS > SIGN
+  WITHOUT PREV TX allows it after a warning, with "AMOUNTS NOT VERIFIED" on
+  the confirmation. Legacy inputs always need it.
+- REVIEW PSBT (TOOLS) shows a PSBT without a seed and without signing.
+- Passphrase from keyboard, QR or the vault.
+- DERIVE: BIP85 child seed and password, Nostr keys (NIP-06).
+
+### Vault
+
+- Notes, logins, passphrases, card details, EFF passwords and multisig
+  descriptors, encrypted on the seed card with a key derived from the seed
+  and passphrase (AES-256-GCM). No secret is ever stored in the device,
+  only its settings.
+
+### Tools
+
+- QR READER (shows any code, loads nothing), QR FROM TEXT, EFF PASSWORD from
+  dice, REVIEW PSBT.
+
+### SD cards
+
+- Seed cards are prepared with INITIALIZE CARD and can be wiped with WIPE ALL
+  CARD; seeds written by the first Seedmate still load. Files (PSBTs,
+  descriptors, firmware updates) go on another card, FAT16 or FAT32: a card
+  of 4 to 32 GB works as it comes from the shop.
+
+### Security
+
+- Firmware updates from the SD card, checked by the bootloader: SHA-256 shown
+  before anything is erased, LMS signature ("OFFICIAL FIRMWARE" or a red
+  warning that still allows other firmware), the whole file checked before
+  the flash is touched; it reads FAT16 and FAT32 cards. The bootloader and
+  the app are write protected while the app runs, and the bootloader itself
+  is only ever written with a programmer.
+- AUTO UNLOAD wipes everything after a time without a key (10 minutes from
+  the factory). Every return to the main menu wipes the secrets and the stack.
+- The QR scanner is locked against setting codes and set to pass bytes as
+  they are (RAW OUTPUT) before every scan: from the factory it could change
+  the bytes of a Compact SeedQR and load another seed. A scanner that does
+  not keep RAW OUTPUT is not trusted with binary codes.
+- Low battery: a warning under 3.10 V, no writes to the SD card under 2.95 V.
+- The build is reproducible: the same `.hex` from any clone
+  (`docs/reproducible-build.md`).
+
+### Known limits
+
+- Taproot signs the key path only: no taproot multisig, no miniscript, no
+  legacy (P2SH) multisig.
+- A PSBT up to 8,750 bytes; animated UR codes of low density only (BBQr low
+  and medium); at most 35 UR parts.
+- Cards over 32 GB come formatted exFAT, which the device does not read:
+  format them FAT32 first.
+- An older firmware can be installed (no version check, by decision).
+
+### Build
+
+- SHA-256 of `UPDATE.HEX` (`BIP39_MCC.X.production.hex`) built from the
+  sources of this release:
+  `f7b7a7cfd5aa07c174e8689e97540e67b5f704381f439f57d6e1c17a69a362b1`.
+- Flash 233,685 B of 243,712 (95.9 %), RAM 24,024 B of 32,768 (73.3 %).
+- Bootloader (programmed at manufacturing, with FAT32 since 2026-12-02):
+  SHA-256 of `bootloader.production.hex`
+  `23a34cb73ae9584305fe2bb6113de262c6abcd3b751be11413da8e5be7fe4e54`.
+- Signature: not signed yet (to be recorded in `signatures/SIGNATURES.md`).
