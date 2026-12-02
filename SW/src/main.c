@@ -5262,11 +5262,17 @@ static bool psbt_other_single_script(const psbt_keypath_t *kp) {
     return psbt_bip84_path(kp, &account) && psbt_path_element(kp, 0) != (single_purpose() | PSBT_HARDENED);
 }
 
+// Script type (SCRIPT_*) of a single sig or multisig path
+static uint8_t psbt_path_script(const psbt_keypath_t *kp) {
+    uint32_t e = psbt_path_element(kp, (kp->path_len == 6) ? 3 : 0) & ~PSBT_HARDENED;
+    return (e == 49 || e == 1) ? SCRIPT_NESTED : (e == 86) ? SCRIPT_TAPROOT : (e == 44) ? SCRIPT_LEGACY : SCRIPT_NATIVE;
+}
+
 // The refusal that names the script type of such a path
 static const char *psbt_switch_text(const psbt_keypath_t *kp) {
-    uint32_t e = psbt_path_element(kp, (kp->path_len == 6) ? 3 : 0) & ~PSBT_HARDENED;
-    return (e == 49 || e == 1) ? "SWITCH TO NESTED SEGWIT" : (e == 86) ? "SWITCH TO TAPROOT" :
-           (e == 44) ? "SWITCH TO LEGACY" : "SWITCH TO NATIVE SEGWIT";
+    static const char *const text[4] = {"SWITCH TO LEGACY", "SWITCH TO NESTED SEGWIT", "SWITCH TO NATIVE SEGWIT",
+                                        "SWITCH TO TAPROOT"};
+    return text[psbt_path_script(kp)];
 }
 
 // The same, restricted to the selected account and script type
@@ -6459,6 +6465,8 @@ static bool desc_review(const desc_wallet_t *w, int mine, const char *ok_label) 
 // is one of the cosigners, shows it and loads it on OK. Not inlined: the
 // parsed copy lives on the stack only during the call.
 static void descriptor_check_and_load(const desc_wallet_t *w);
+static bool config_apply(uint32_t account, bool multi, uint8_t script, bool testnet);
+static bool config_switch_ask(const char *subject, uint32_t account, bool multi, uint8_t script, bool testnet);
 
 // EXPORT DESCRIPTOR (multisig ADDRESSES, active descriptor): the loaded wallet
 // as an output descriptor text file on a file card, the same text as the file
@@ -6528,33 +6536,55 @@ static __attribute__((noinline)) void import_descriptor_from_sd(void) {
     memzero(&w, sizeof(w));
 }
 
+// Offers to switch the wallet config to the one a descriptor needs (multisig,
+// the same account unless given): 1 switched, 0 BACK, -1 a derivation was
+// cancelled (said on screen)
+static int descriptor_switch(uint32_t account, uint8_t script, bool testnet) {
+    if (!config_switch_ask("THIS DESCRIPTOR IS FOR", account, true, script, testnet)) return 0;
+    if (config_apply(account, true, script, testnet)) return 1;
+    psbt_sd_message("DESCRIPTOR REFUSED", "SWITCH CANCELLED");
+    return -1;
+}
+
 // Checks that this seed's multisig key at the current account is one of the
 // cosigners of a parsed wallet and shows it for review: true if OK (labelled
-// 'ok_label') was pressed. Any refusal is explained on screen.
-static bool descriptor_check(const desc_wallet_t *w, const char *ok_label) {
+// 'ok_label') was pressed. Any refusal is explained on screen. With
+// 'may_switch' (loading it in multisig mode), a descriptor of another
+// network, script type or account is offered a switch of the wallet config
+// to it first (not while another descriptor is loaded, which sets the
+// network and the script type, as in CONFIG).
+static bool descriptor_check(const desc_wallet_t *w, const char *ok_label, bool may_switch) {
     char text[24];
 
-    // The network and the script type of the descriptor must be the ones chosen in CONFIG
-    if (w->testnet != bip84_testnet) {
-        psbt_sd_message("DESCRIPTOR REFUSED", w->testnet ? "SWITCH TO TESTNET" : "SWITCH TO MAINNET");
-        return false;
-    }
-    if (w->nested != single_nested()) {
-        psbt_sd_message("DESCRIPTOR REFUSED", w->nested ? "SWITCH TO NESTED SEGWIT" : "SWITCH TO NATIVE SEGWIT");
-        return false;
-    }
-
-    // Our cosigner key: the xpub of m/48'/0'/account'/2' (1' nested, m/48'/1' testnet) of this seed
-    int mine = -1, mine_fp = -1;
-    for (int i = 0; i < w->key_count; i++) {
-        if (memcmp(w->keys[i].public_key, ms_account_node.public_key, 33) == 0 &&
-            memcmp(w->keys[i].chain_code, ms_account_node.chain_code, 32) == 0) {
-            mine = i;
-        } else if (desc_key_fingerprint(&w->keys[i]) == bip84_master_fingerprint) {
-            mine_fp = i;
+    for (uint8_t n = 0;; n++) {
+        bool can_switch = may_switch && bip84_multisig_mode && n < 3;
+        // The network and the script type of the descriptor must be the ones chosen in CONFIG
+        if (w->testnet != bip84_testnet || w->nested != single_nested()) {
+            if (can_switch && !ms_wallet_loaded) {
+                int s = descriptor_switch(bip84_account_index, w->nested ? SCRIPT_NESTED : SCRIPT_NATIVE, w->testnet);
+                if (s > 0) continue;
+                return false;
+            }
+            if (w->testnet != bip84_testnet) {
+                psbt_sd_message("DESCRIPTOR REFUSED", w->testnet ? "SWITCH TO TESTNET" : "SWITCH TO MAINNET");
+            } else {
+                psbt_sd_message("DESCRIPTOR REFUSED", w->nested ? "SWITCH TO NESTED SEGWIT" : "SWITCH TO NATIVE SEGWIT");
+            }
+            return false;
         }
-    }
-    if (mine < 0) {
+
+        // Our cosigner key: the xpub of m/48'/0'/account'/2' (1' nested, m/48'/1' testnet) of this seed
+        int mine = -1, mine_fp = -1;
+        for (int i = 0; i < w->key_count; i++) {
+            if (memcmp(w->keys[i].public_key, ms_account_node.public_key, 33) == 0 &&
+                memcmp(w->keys[i].chain_code, ms_account_node.chain_code, 32) == 0) {
+                mine = i;
+            } else if (desc_key_fingerprint(&w->keys[i]) == bip84_master_fingerprint) {
+                mine_fp = i;
+            }
+        }
+        if (mine >= 0) return desc_review(w, mine, ok_label);
+
         const desc_key_t *k = (mine_fp >= 0) ? &w->keys[mine_fp] : NULL;
         if (k != NULL && k->origin_len == 4 && k->origin[0] == (48 | 0x80000000u) &&
             k->origin[1] == (coin_type() | 0x80000000u) && k->origin[3] == (ms_script_index() | 0x80000000u) &&
@@ -6563,6 +6593,10 @@ static bool descriptor_check(const desc_wallet_t *w, const char *ok_label) {
             uint32_t account = k->origin[2] & 0x7FFFFFFFu;
             if (account > BIP84_ACCOUNT_MAX) {
                 strcpy(text, ACCOUNT_OVER_TEXT);
+            } else if (can_switch) {
+                int s = descriptor_switch(account, bip84_script, bip84_testnet);
+                if (s > 0) continue;
+                return false;
             } else {
                 strcpy(text, "SWITCH TO ACCOUNT ");
                 strcat_num(text, account);
@@ -6574,12 +6608,11 @@ static bool descriptor_check(const desc_wallet_t *w, const char *ok_label) {
         psbt_sd_message("DESCRIPTOR REFUSED", text);
         return false;
     }
-    return desc_review(w, mine, ok_label);
 }
 
 // The same check and review, then OK makes it the active multisig wallet
 static void descriptor_check_and_load(const desc_wallet_t *w) {
-    if (descriptor_check(w, "LOAD")) {
+    if (descriptor_check(w, "LOAD", true)) {
         ms_wallet = *w;
         ms_wallet_loaded = true;
         ms_wallet_loads++;
@@ -6676,7 +6709,15 @@ typedef struct {
     bool high_fee;              // Fee over PSBT_HIGH_FEE_* of what is spent or sent
     bool burns;                 // An OP_RETURN output carries an amount
     bool other_mode_out;        // An output to our key of the other mode (audit S3)
+    uint8_t switch_kind;        // What switching the wallet config would fix (PSBT_SWITCH_*)
+    bool switch_multi;          // PSBT_SWITCH_CONFIG: the config of the first input
+    uint8_t switch_script;      // that is ours under another mode, script or account
+    uint32_t switch_account;
 } psbt_sign_plan_t;
+
+#define PSBT_SWITCH_NONE    0
+#define PSBT_SWITCH_NETWORK 1   // The other network: every key path is of it
+#define PSBT_SWITCH_CONFIG  2   // Mode, script type and account of switch_*
 
 // Coin type 'coin' (0' mainnet, 1' testnet/signet) in a BIP44-style path:
 // m/44', 49', 84', 86' or 48' then the coin type
@@ -6782,6 +6823,11 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
     // shown in the wrong form (a PSBT with both is refused either way)
     if (psbt_has_coin(psbt, bip84_testnet ? 0 : 1)) {
         plan->refuse = bip84_testnet ? "SWITCH TO MAINNET" : "SWITCH TO TESTNET";
+        // A switch helps only if no key path is of this network too, and not
+        // while a multisig descriptor sets the network (as in CONFIG)
+        if (!psbt_has_coin(psbt, bip84_testnet ? 1 : 0) && !(bip84_multisig_mode && ms_wallet_loaded)) {
+            plan->switch_kind = PSBT_SWITCH_NETWORK;
+        }
         return;
     }
     if (!psbt_get_fee(psbt, &plan->fee)) {
@@ -6792,6 +6838,7 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
     uint32_t checks = psbt->input_count + psbt->output_count;
     char label[24];
     bool other_type = false;                    // An input of a script type we do not sign
+    bool target_set = false;                    // switch_* hold the config of an input
     uint32_t max_index = 0;                     // Highest address index among our inputs
 
     for (uint32_t i = 0; i < psbt->input_count; i++) {
@@ -6841,14 +6888,23 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
             plan->foreign++;
         } else if (!single_path && !multi_path) {
             plan->foreign++;                    // Our fingerprint on a path we do not sign
-        } else if (multi_path != bip84_multisig_mode) {
-            plan->other_mode++;
-        } else if (psbt_other_single_script(&kp)) {
-            plan->other_script++;
-            plan->switch_text = psbt_switch_text(&kp);
-        } else if (account != bip84_account_index) {
-            plan->other_account++;
-            plan->other_account_index = account;
+        } else if (multi_path != bip84_multisig_mode || psbt_other_single_script(&kp) ||
+                   account != bip84_account_index) {
+            if (multi_path != bip84_multisig_mode) {
+                plan->other_mode++;
+            } else if (psbt_other_single_script(&kp)) {
+                plan->other_script++;
+                plan->switch_text = psbt_switch_text(&kp);
+            } else {
+                plan->other_account++;
+                plan->other_account_index = account;
+            }
+            if (!target_set) {                  // The config of the first such input
+                target_set = true;
+                plan->switch_multi = multi_path;
+                plan->switch_script = psbt_path_script(&kp);
+                plan->switch_account = account;
+            }
         } else if (!mine) {
             plan->foreign++;
         } else if (in.finalized || psbt_input_has_sig_from(psbt, i, kp.key, kp.key_len) ||
@@ -6868,6 +6924,13 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
         }
     }
     if (plan->signable == 0) {
+        // Only these refusals can be fixed by switching to the config of
+        // switch_* (the caller offers it): only to an account CONFIG offers,
+        // and not to another multisig script type while a descriptor sets it
+        if (target_set && plan->switch_account <= BIP84_ACCOUNT_MAX &&
+            !(bip84_multisig_mode && ms_wallet_loaded && plan->switch_multi && plan->switch_script != bip84_script)) {
+            plan->switch_kind = PSBT_SWITCH_CONFIG;
+        }
         if (plan->other_mode > 0) {
             plan->refuse = bip84_multisig_mode ? "SWITCH TO SINGLE SIG" : "SWITCH TO MULTI SIG";
         } else if (plan->other_script > 0) {
@@ -7408,6 +7471,32 @@ static void psbt_review_and_sign(uint8_t *buf, uint32_t len, uint32_t capacity) 
     // Every input and output is checked first, so the review shows the results
     psbt_progress_begin("CHECKING PSBT");
     psbt_plan_signing(&psbt, &plan);
+    // A PSBT of another network, mode, script type or account: offer to
+    // switch the wallet config to it (shown, OK to apply, BACK leaves), then
+    // check it again. At most three switches, each to another config.
+    for (uint8_t n = 0; n < 3 && plan.refuse != NULL && plan.switch_kind != PSBT_SWITCH_NONE; n++) {
+        uint32_t account = bip84_account_index;
+        bool multi = bip84_multisig_mode, testnet = bip84_testnet;
+        uint8_t script = bip84_script;
+        if (plan.switch_kind == PSBT_SWITCH_NETWORK) {
+            testnet = !testnet;
+        } else {
+            multi = plan.switch_multi;
+            script = plan.switch_script;
+            account = plan.switch_account;
+        }
+        if (account == bip84_account_index && multi == bip84_multisig_mode && script == bip84_script &&
+            testnet == bip84_testnet) {
+            break;                              // Nothing to switch: the refusal stands
+        }
+        if (!config_switch_ask("THIS PSBT IS FOR", account, multi, script, testnet)) return;
+        if (!config_apply(account, multi, script, testnet)) {
+            psbt_sd_message("CANNOT SIGN", "SWITCH CANCELLED");
+            return;
+        }
+        psbt_progress_begin("CHECKING PSBT");
+        psbt_plan_signing(&psbt, &plan);
+    }
     if (plan.refuse != NULL) {
         strcpy(text, plan.refuse);
         psbt_sd_message("CANNOT SIGN", text);
@@ -8861,6 +8950,8 @@ static int wait_any_key(void) {
 
 #define CONFIG_ROWS 4           // ACCOUNT, MODE, SCRIPT, NETWORK
 
+static bool config_apply(uint32_t account, bool multi, uint8_t script, bool testnet);
+
 static uint8_t config_script_min(bool multi) {
     return multi ? SCRIPT_NESTED : SCRIPT_LEGACY;
 }
@@ -9002,8 +9093,15 @@ static void config_run(void) {
         }
         config_draw(false, row, account, multi, script, testnet);
     }
+    (void)config_apply(account, multi, script, testnet);
+}
 
-    // SAVE: the account first, so a multisig account is derived for the new index
+// Applies a wallet config (CONFIG > SAVE, or a switch a PSBT or a descriptor
+// asked for), deriving what it needs with progress. False when a derivation
+// was cancelled: the config is then not the one asked for (the script and the
+// network stay as they were, and the mode with them; audit R3).
+static bool config_apply(uint32_t account, bool multi, uint8_t script, bool testnet) {
+    // The account first, so a multisig account is derived for the new index
     if (account != bip84_account_index) set_account_index(account);
     if (script != bip84_script || testnet != bip84_testnet) {
         // Another script type or coin type: the single sig account derives
@@ -9030,6 +9128,40 @@ static void config_run(void) {
         if (!precompute_multisig_account()) bip84_multisig_mode = false;    // Cancelled
     }
     ms_script_refresh();                        // The multisig account of the script type
+    return bip84_account_index == account && bip84_multisig_mode == multi && bip84_script == script &&
+           bip84_testnet == testnet;
+}
+
+// Asks to switch the wallet config to the one a PSBT or a descriptor needs
+// ('subject': "THIS PSBT IS FOR"): the new mode, script, account and network,
+// and the account path before and after. True if SET (OK) was pressed; BACK
+// changes nothing.
+static bool config_switch_ask(const char *subject, uint32_t account, bool multi, uint8_t script, bool testnet) {
+    char text[28];
+
+    black_screen();
+    draw_title("SWITCH WALLET CONFIG", ST7735_LIGHTGREY);
+    text_at(1, 14, (char *)subject, ST7735_WHITE);
+    text_at(1, 26, "MODE:", ST7735_WHITE);
+    text_at(50, 26, multi ? "MULTI SIG" : "SINGLE SIG", ST7735_WHITE);
+    text_at(1, 36, "SCRIPT:", ST7735_WHITE);
+    text_at(50, 36, (char *)script_name[script], ST7735_WHITE);
+    text_at(1, 46, "ACCOUNT:", ST7735_WHITE);
+    fast_itoa(account, text);
+    text_at(50, 46, text, ST7735_WHITE);
+    text_at(1, 56, "NETWORK:", ST7735_WHITE);
+    text_at(50, 56, testnet ? "TESTNET" : "MAINNET", testnet ? ST7735_YELLOW : ST7735_WHITE);
+    strcpy(text, "NOW ");
+    config_path(&text[4], bip84_script, bip84_multisig_mode, bip84_account_index, bip84_testnet);
+    text_at(1, 70, text, ST7735_CYAN);
+    strcpy(text, "NEW ");
+    config_path(&text[4], script, multi, account, testnet);
+    text_at(1, 80, text, ST7735_CYAN);
+    grid_confirm("SET");
+    int bt;
+    do bt = psbt_wait_key(); while (bt != OK_BT && bt != BACK_BT);
+    while (BT1 == 0 || BT_OK == 0) SYS_Tasks();     // The key does not reach what follows
+    return bt == OK_BT;
 }
 
 // Digit 0..9 from the timer: its first nibble below 10
@@ -9911,8 +10043,11 @@ static __attribute__((noinline)) vault_status_t vault_load_descriptor(int k) {
         r = VAULT_ERR_ENTRY;
         goto out;
     }
-    if (!bip84_multisig_mode) {
-        vault_message("SWITCH TO MULTI SIG", ST7735_RED, "SET MODE TO MULTISIG", "IN THE WALLET MENU");
+    // In single sig mode, the switch to multisig (with the script and network
+    // of the descriptor) is offered first; BACK leaves the mode as it is
+    if (!bip84_multisig_mode && descriptor_switch(bip84_account_index, w.nested ? SCRIPT_NESTED : SCRIPT_NATIVE,
+                                                  w.testnet) <= 0) {
+        r = VAULT_CANCELLED;
     } else if (precompute_multisig_account()) {
         descriptor_check_and_load(&w);      // Review, refusal or loaded, all on screen
     }
@@ -10033,7 +10168,7 @@ static __attribute__((noinline)) vault_status_t vault_descriptor_from_qr(uint16_
     if (d != DESC_OK) {
         strcpy(text, desc_error_text(d));
         psbt_sd_message("DESCRIPTOR REFUSED", text);
-    } else if (descriptor_check(&w, "SAVE")) {
+    } else if (descriptor_check(&w, "SAVE", false)) {
         r = vault_save_descriptor(&w, keep);
         if (*keep == 0) *keep = 1;
     }

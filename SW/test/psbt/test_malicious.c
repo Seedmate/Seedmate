@@ -271,29 +271,85 @@ typedef struct {
 
 static uint8_t buf[32768];
 
-static void run(const uint8_t *data, uint32_t len, int mode, outcome_t *r) {
-    psbt_t psbt;
-    psbt_sign_plan_t plan;
-
-    memcpy(buf, data, len);
-    bool nested = mode == MODE_NESTED || mode == MODE_NMULTI || mode == MODE_NMULTI_DESC;
-    bip84_multisig_mode = mode == MODE_MULTI || mode == MODE_MULTI_DESC || mode == MODE_NMULTI || mode == MODE_NMULTI_DESC;
-    bool taproot = mode == MODE_TAPROOT, legacy = mode == MODE_LEGACY;
-    bip84_script = nested ? SCRIPT_NESTED : taproot ? SCRIPT_TAPROOT : legacy ? SCRIPT_LEGACY : SCRIPT_NATIVE;
+// The wallet config of a run: mode, script type, network (testnet keys exist
+// for native single sig only), account 0, descriptor loaded or not
+static void set_config(bool multi, uint8_t script, bool testnet, bool desc) {
+    bool nested = script == SCRIPT_NESTED, taproot = script == SCRIPT_TAPROOT, legacy = script == SCRIPT_LEGACY;
+    bip84_multisig_mode = multi;
+    bip84_script = script;
     bip84_receive_node_cache = nested ? nested_receive : taproot ? taproot_receive : legacy ? legacy_receive : native_receive;
     bip84_change_node_cache = nested ? nested_change : taproot ? taproot_change : legacy ? legacy_change : native_change;
-    bip84_testnet = mode == MODE_TESTNET;       // Native single sig at m/84'/1'/0'
-    prevtx_optional = mode == MODE_PREVTX;      // Native single sig, SIGN WITHOUT PREV TX on
+    bip84_testnet = testnet;
     if (bip84_testnet) {
         bip84_receive_node_cache = testnet_receive;
         bip84_change_node_cache = testnet_change;
     }
     ms_receive_node_cache = nested ? ms1_receive : ms2_receive;
     ms_change_node_cache = nested ? ms1_change : ms2_change;
-    ms_wallet_loaded = mode_desc(mode);
+    ms_wallet_loaded = desc;
+}
+
+// The switch of the wallet config a refusal offers (psbt_review_and_sign()
+// in main.c): only for a "SWITCH TO" refusal, and once applied the same PSBT
+// is never refused again for the same switch. Simulated when the keys of the
+// target config exist here (account 0, testnet only native single sig).
+static int switch_offers, switch_simulated, switch_then_sign, switch_bad;
+static uint8_t last_switch_kind;                // Of the last run, for --file
+
+static void check_switch(const psbt_t *psbt, const psbt_sign_plan_t *plan, const char *name, int mode) {
+    last_switch_kind = plan->switch_kind;
+    if (plan->switch_kind == PSBT_SWITCH_NONE) return;
+    switch_offers++;
+    if (plan->refuse == NULL || strncmp(plan->refuse, "SWITCH TO ", 10) != 0) {
+        printf("SWITCH   %s %s: offered for \"%s\"\n", name, mode_name[mode], plan->refuse ? plan->refuse : "-");
+        switch_bad++;
+        return;
+    }
+    bool multi = bip84_multisig_mode, testnet = bip84_testnet, desc = ms_wallet_loaded;
+    uint8_t script = bip84_script;
+    uint32_t account = 0;
+    if (plan->switch_kind == PSBT_SWITCH_NETWORK) {
+        testnet = !testnet;
+    } else {
+        multi = plan->switch_multi;
+        script = plan->switch_script;
+        account = plan->switch_account;
+        if (multi ? (script != SCRIPT_NESTED && script != SCRIPT_NATIVE) : script > SCRIPT_TAPROOT) {
+            printf("SWITCH   %s %s: target script %u not of its mode\n", name, mode_name[mode], script);
+            switch_bad++;
+            return;
+        }
+    }
+    if (account != 0 || (testnet && (multi || script != SCRIPT_NATIVE))) return;   // No keys here
+    psbt_sign_plan_t again;
+    set_config(multi, script, testnet, desc && multi);
+    psbt_plan_signing(psbt, &again);
+    switch_simulated++;
+    if (again.refuse == NULL) {
+        switch_then_sign++;
+    } else if (again.switch_kind == plan->switch_kind && again.switch_multi == plan->switch_multi &&
+               again.switch_script == plan->switch_script && again.switch_account == plan->switch_account &&
+               plan->switch_kind == PSBT_SWITCH_CONFIG) {
+        printf("SWITCH   %s %s: the same switch asked again (%s)\n", name, mode_name[mode], again.refuse);
+        switch_bad++;
+    }
+}
+
+static void run(const uint8_t *data, uint32_t len, int mode, outcome_t *r, const char *name) {
+    psbt_t psbt;
+    psbt_sign_plan_t plan;
+
+    memcpy(buf, data, len);
+    bool nested = mode == MODE_NESTED || mode == MODE_NMULTI || mode == MODE_NMULTI_DESC;
+    bool multi = mode == MODE_MULTI || mode == MODE_MULTI_DESC || mode == MODE_NMULTI || mode == MODE_NMULTI_DESC;
+    bool taproot = mode == MODE_TAPROOT, legacy = mode == MODE_LEGACY;
+    set_config(multi, nested ? SCRIPT_NESTED : taproot ? SCRIPT_TAPROOT : legacy ? SCRIPT_LEGACY : SCRIPT_NATIVE,
+               mode == MODE_TESTNET, mode_desc(mode));     // Testnet: native single sig at m/84'/1'/0'
+    prevtx_optional = mode == MODE_PREVTX;      // Native single sig, SIGN WITHOUT PREV TX on
 
     r->ours = 0;
     r->refused = true;
+    last_switch_kind = PSBT_SWITCH_NONE;
     psbt_status_t st = psbt_parse(buf, len, &psbt);
     if (st != PSBT_OK) {
         snprintf(r->text, sizeof(r->text), "PARSE %s", psbt_status_name(st));
@@ -302,7 +358,12 @@ static void run(const uint8_t *data, uint32_t len, int mode, outcome_t *r) {
     psbt_plan_signing(&psbt, &plan);
     if (plan.refuse != NULL) {
         snprintf(r->text, sizeof(r->text), "REFUSE %s", plan.refuse);
+        check_switch(&psbt, &plan, name, mode);
         return;
+    }
+    if (plan.switch_kind != PSBT_SWITCH_NONE) {
+        printf("SWITCH   %s %s: offered without a refusal\n", name, mode_name[mode]);
+        switch_bad++;
     }
     r->refused = false;
     for (uint32_t o = 0; o < psbt.output_count && o < PSBT_OWNER_CACHE; o++) {
@@ -399,7 +460,7 @@ static int run_corpus(const char *gaps) {
         for (int mode = 0; mode < MODE_COUNT; mode++) {
             outcome_t r;
             char line[320];
-            run(file_buf, len, mode, &r);
+            run(file_buf, len, mode, &r, name);
             snprintf(line, sizeof(line), "%s\t%s\t%s", name, mode_name[mode], r.text);
             check_line(line);
             if (!r.refused) any_signs = true;
@@ -490,8 +551,8 @@ int main(int argc, char **argv) {
         fclose(f);
         for (int m = 0; m < MODE_COUNT; m++) {
             outcome_t r;
-            run(data, len, m, &r);
-            printf("%-12s %s\n", mode_name[m], r.text);
+            run(data, len, m, &r, argv[2]);
+            printf("%-12s %s%s\n", mode_name[m], r.text, (r.refused && last_switch_kind) ? "  (switch offered)" : "");
         }
         return 0;
     }
@@ -506,6 +567,9 @@ int main(int argc, char **argv) {
     int problems = check_ms_addresses();
     problems += run_corpus(gaps);
     problems += run_bip174(gaps);
+    printf("switch: %d offers, %d simulated, %d then sign, %d problems\n", switch_offers, switch_simulated,
+           switch_then_sign, switch_bad);
+    problems += switch_bad;
     if (update) {
         fclose(update);
         return 0;
