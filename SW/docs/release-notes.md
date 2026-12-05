@@ -82,7 +82,8 @@ it finds goes into the next candidate.
 - Firmware updates from the SD card, checked by the bootloader: SHA-256 shown
   before anything is erased, LMS signature ("OFFICIAL FIRMWARE" or a red
   warning that still allows other firmware), the whole file checked before
-  the flash is touched; it reads FAT16 and FAT32 cards. The bootloader and
+  the flash is touched; it reads FAT16 and FAT32 cards. At every boot it
+  checks that the app in the flash is still the one it installed. The bootloader and
   the app are write protected while the app runs, and the bootloader itself
   is only ever written with a programmer.
 - AUTO UNLOAD wipes everything after a time without a key (10 minutes from
@@ -111,7 +112,7 @@ it finds goes into the next candidate.
   sources of this release:
   `f7b7a7cfd5aa07c174e8689e97540e67b5f704381f439f57d6e1c17a69a362b1`.
 - Flash 233,685 B of 243,712 (95.9 %), RAM 24,024 B of 32,768 (73.3 %).
-- Bootloader (programmed at manufacturing, with FAT32 since 2026-12-02):
+- Bootloader (programmed at manufacturing; FAT32 and the boot check of the app):
   SHA-256 of `bootloader.production.hex`
-  `23a34cb73ae9584305fe2bb6113de262c6abcd3b751be11413da8e5be7fe4e54`.
+  `5a2658bf4c01e4686fe4540eca8ed4b8c02f7c80f32af64fdc1fa35bd682eecf`.
 - Signature: not signed yet (to be recorded in `signatures/SIGNATURES.md`).

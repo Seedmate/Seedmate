@@ -205,13 +205,13 @@ hexflash_status_t hexflash_commit(void) {
 // Runs one NVM operation (NVMOP in op) with the unlock sequence
 static bool nvm_execute(uint32_t op) {
     NVMCON = 0x4000u | op;          // WREN + operation
-    __builtin_disable_interrupts();
+    __builtin_disable_interrupts();     // Never enabled in the bootloader (audit IND-H15)
+    NVMKEY = 0;                         // Audit IND-L4
     NVMKEY = 0xAA996655;
     NVMKEY = 0x556699AA;
     NVMCONSET = 0x8000;             // WR
     while (NVMCONbits.WR);
     NVMCONCLR = 0x4000;
-    __builtin_enable_interrupts();
     return (NVMCON & 0x3000u) == 0; // WRERR / LVDERR
 }
 

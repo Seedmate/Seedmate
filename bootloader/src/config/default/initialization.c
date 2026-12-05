@@ -167,10 +167,9 @@ void SYS_Initialize ( void* data )
 	SPI1_Initialize();
 
 
-    EVIC_Initialize();
-
-	/* Enable global interrupts */
-    (void)__builtin_enable_interrupts();
+    /* Seedmate (audit IND-H15): no interrupt is used, so neither the
+       interrupt controller nor global interrupts are turned on; the vector
+       table would overlap .boot_ui_data */
 
 
 

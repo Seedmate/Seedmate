@@ -37,8 +37,10 @@
 // by the update and read at every boot. Erased when an update starts; its last
 // double-word goes last, so a half written record does not count.
 //   Words 0..7: SHA-256 of the file. Word 8: BOOT_OFFICIAL if the signature was
-//   valid. Word 9: BOOT_STATE_MAGIC. A blank page means nothing is known (the app
-//   came from a programmer): treated as unofficial. ---
+//   valid. Word 9: BOOT_STATE_MAGIC. Words 10..17: SHA-256 of the app area as
+//   it was in the flash after the update, checked at every boot (2026-12-02).
+//   A blank page means nothing is known (the app came from a programmer):
+//   treated as unofficial, and nothing to check. ---
 #define BOOT_STATE_PHYS     0x1D002800u
 #define BOOT_STATE          ((const volatile uint32_t *)0xBD002800u)
 #define BOOT_STATE_MAGIC    0x54534D53u
@@ -156,13 +158,49 @@ static bool state_official(void) {
     return state_known() && BOOT_STATE[8] == BOOT_OFFICIAL;
 }
 
-static bool state_write(const uint8_t hash[32], bool official) {
-    uint32_t w[8];
-    memcpy(w, hash, sizeof(w));
-    for (uint32_t i = 0; i < 8u; i += 2u) {
-        if (!nvm_write_dw(BOOT_STATE_PHYS + i * 4u, w[i], w[i + 1u])) return false;
+// SHA-256 of the whole app area as it is in the flash, from its vectors up to
+// the settings page; read uncached (KSEG1), so right after the update no line
+// read before it can stand in for what was written
+#define APP_AREA_SIZE (HEXFLASH_APP_PHYS_END - HEXFLASH_APP_PHYS_BASE)    // 121 pages of 2 KB
+static void flash_hash(uint8_t out[32]) {
+    const uint8_t *app = (const uint8_t *)(HEXFLASH_APP_PHYS_BASE | 0xA0000000u);
+    boot_sha_init();
+    for (uint32_t done = 0; done < APP_AREA_SIZE; done += 0x800u) {     // With the progress bar
+        ui_progress(done, APP_AREA_SIZE);
+        boot_sha_update(app + done, 0x800u);
+    }
+    boot_sha_final(out);
+}
+
+// The file hash, the flash hash, then the double-word with the magic last
+static bool state_write(const uint8_t hash[32], const uint8_t flash[32], bool official) {
+    uint32_t w[16];
+    memcpy(w, hash, 32);
+    memcpy(&w[8], flash, 32);
+    for (uint32_t i = 0; i < 16u; i += 2u) {
+        if (!nvm_write_dw(BOOT_STATE_PHYS + (i < 8u ? i : i + 2u) * 4u, w[i], w[i + 1u])) return false;
     }
     return nvm_write_dw(BOOT_STATE_PHYS + 32u, official ? BOOT_OFFICIAL : 0u, BOOT_STATE_MAGIC);
+}
+
+// At every boot of an app installed by this bootloader: the app area must be
+// what the update wrote. Otherwise (the flash changed since: a programmer, a
+// fault) a red warning; OK still starts it, as an unofficial app
+static void app_check(void) {
+    uint8_t h[32];
+    ui_init();
+    ui_screen("WARNING");
+    ui_text(82, "CHECKING THE APP", UI_CYAN);
+    flash_hash(h);
+    if (memcmp(h, (const void *)&BOOT_STATE[10], sizeof(h)) == 0) {
+        ui_text(70, "APP OK", UI_GREEN);           // The result, seen before the app starts
+        delay_ms(700);
+        return;
+    }
+    ui_text(14, "APP CHANGED IN FLASH", UI_RED);
+    ui_text(82, "", UI_WHITE);
+    ui_grid(false, true);
+    (void)wait_ok_back(false);
 }
 
 // Shown at every boot of an app without a valid signature. OK starts it.
@@ -174,10 +212,10 @@ static void warn_unofficial(void) {
     if (state_known()) {
         uint32_t w[8];
         for (int i = 0; i < 8; i++) w[i] = BOOT_STATE[i];
-        ui_text(42, "SHA-256 OF ITS UPDATE.HEX", UI_WHITE);
+        ui_text(42, "SHA-256 OF UPDATE.HEX", UI_WHITE);
         ui_hash(52, (const uint8_t *)w, UI_YELLOW);
     } else {
-        ui_text(42, "NO SIGNATURE RECORD", UI_YELLOW);
+        ui_text(42, "NO RECORD", UI_YELLOW);
     }
     ui_grid(false, true);
     (void)wait_ok_back(false);
@@ -320,6 +358,7 @@ int main(void)
     if (!forced && !no_app && *UPDATE_FLAG_ADDR != MAGIC_WORD_UPDATE) {
         // No update requested: the application starts, after a warning if it
         // was not installed with a valid signature
+        if (state_known()) app_check();
         if (!state_official()) warn_unofficial();
         JumpToApp();
     }
@@ -340,7 +379,7 @@ int main(void)
 
     ui_init();
     ui_screen("FIRMWARE UPDATE");
-    if (forced) ui_text(20, "FORCED WITH OK + BACK", UI_CYAN);
+    if (forced) ui_text(20, "FORCED UPDATE", UI_CYAN);
     else if (no_app) ui_text(20, "NO APP INSTALLED", UI_YELLOW);
     delay_ms(1000);
 
@@ -412,15 +451,16 @@ int main(void)
     err = hexflash_commit();        // The reset block, last
     if (err != 0) fail_app_erased(err, error_text(err));
 
-    // Final verification check to ensure Flash is not entirely blank
-    if (*(uint32_t *)USER_APP_RESET_ADDRESS == 0xFFFFFFFF) {
-        fail_app_erased(8, "FLASH IS EMPTY");
-    }
+    // (A blank reset block after the commit needs no check of its own here: the
+    // next boot finds no app and tries the update again.)
 
+    // Recorded last, and only now: what was written is the file that was
+    // checked, with the hash of the flash it left, checked at every boot
+    ui_text(82, "CHECKING THE APP", UI_CYAN);
+    flash_hash(written_hash);
     ui_text(82, "", UI_WHITE);
-    // Recorded last, and only now: what was written is the file that was checked
-    if (!state_write(file_hash, problem == NULL)) {
-        finish(6, "UPDATE DONE", UI_GREEN, "NOT RECORDED: UNOFFICIAL", UI_YELLOW);
+    if (!state_write(file_hash, written_hash, problem == NULL)) {
+        finish(6, "UPDATE DONE", UI_GREEN, "NOT RECORDED", UI_YELLOW);
     }
     finish(7, "UPDATE DONE", UI_GREEN, "OK STARTS THE NEW APP", UI_WHITE);
 
