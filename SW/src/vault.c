@@ -312,6 +312,9 @@ vault_status_t vault_reserve(uint8_t s[512], uint8_t parts, uint16_t sectors[], 
     }
     if (found < parts) return VAULT_ERR_FULL;
 
+    // A counter that would wrap around comes only from a header changed on
+    // the card: refused, never written back (audit IND-H12)
+    if (session.counter > UINT64_MAX - parts) return VAULT_ERR_DAMAGED;
     // The nonces are recorded as used before any record is written
     *first_counter = session.counter + 1;
     put_be64(&s[VAULT_HDR_COUNTER], session.counter + parts);

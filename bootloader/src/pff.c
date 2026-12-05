@@ -820,7 +820,7 @@ FRESULT pf_mount (
 	FATFS *fs		/* Pointer to new file system object */
 )
 {
-	BYTE fmt, buf[36];
+	BYTE fmt, buf[38];
 	DWORD bsect, fsize, tsect, mclst;
 
 
@@ -848,26 +848,27 @@ FRESULT pf_mount (
 	if (fmt) return FR_NO_FILESYSTEM;	/* No valid FAT patition is found */
 
 	/* Initialize the file system object */
-	if (disk_readp(buf, bsect, 13, sizeof (buf))) return FR_DISK_ERR;
+	if (disk_readp(buf, bsect, 11, sizeof (buf))) return FR_DISK_ERR;	/* Seedmate: from offset 11, the sector size too */
+	if (ld_word(buf+BPB_BytsPerSec-11) != 512) return FR_NO_FILESYSTEM;	/* Seedmate (audit IND-M7): 512 byte sectors only */
 
-	fsize = ld_word(buf+BPB_FATSz16-13);				/* Number of sectors per FAT */
-	if (!fsize) fsize = ld_dword(buf+BPB_FATSz32-13);
+	fsize = ld_word(buf+BPB_FATSz16-11);				/* Number of sectors per FAT */
+	if (!fsize) fsize = ld_dword(buf+BPB_FATSz32-11);
 
 	/* Seedmate (audit IND-M7): 1 or 2 FATs and a FAT size that cannot wrap
 	   around when multiplied, checked against the volume size below */
-	if (buf[BPB_NumFATs-13] == 0 || buf[BPB_NumFATs-13] > 2 || fsize >= 0x80000000UL) return FR_NO_FILESYSTEM;
-	fsize *= buf[BPB_NumFATs-13];						/* Number of sectors in FAT area */
-	fs->fatbase = bsect + ld_word(buf+BPB_RsvdSecCnt-13); /* FAT start sector (lba) */
-	fs->csize = buf[BPB_SecPerClus-13];					/* Number of sectors per cluster */
+	if (buf[BPB_NumFATs-11] == 0 || buf[BPB_NumFATs-11] > 2 || fsize >= 0x80000000UL) return FR_NO_FILESYSTEM;
+	fsize *= buf[BPB_NumFATs-11];						/* Number of sectors in FAT area */
+	fs->fatbase = bsect + ld_word(buf+BPB_RsvdSecCnt-11); /* FAT start sector (lba) */
+	fs->csize = buf[BPB_SecPerClus-11];					/* Number of sectors per cluster */
 	/* Seedmate: only a power of two (audit P1); zero trapped in the division below */
 	if (!fs->csize || (fs->csize & (fs->csize - 1))) return FR_NO_FILESYSTEM;
-	fs->n_rootdir = ld_word(buf+BPB_RootEntCnt-13);		/* Nmuber of root directory entries */
-	tsect = ld_word(buf+BPB_TotSec16-13);				/* Number of sectors on the file system */
-	if (!tsect) tsect = ld_dword(buf+BPB_TotSec32-13);
+	fs->n_rootdir = ld_word(buf+BPB_RootEntCnt-11);		/* Nmuber of root directory entries */
+	tsect = ld_word(buf+BPB_TotSec16-11);				/* Number of sectors on the file system */
+	if (!tsect) tsect = ld_dword(buf+BPB_TotSec32-11);
 	/* Seedmate (audit IND-M7): the system area must fit in the volume */
-	if (tsect <= ld_word(buf+BPB_RsvdSecCnt-13) + fsize + fs->n_rootdir / 16) return FR_NO_FILESYSTEM;
+	if (tsect <= ld_word(buf+BPB_RsvdSecCnt-11) + fsize + fs->n_rootdir / 16) return FR_NO_FILESYSTEM;
 	mclst = (tsect						/* Last cluster# + 1 */
-		- ld_word(buf+BPB_RsvdSecCnt-13) - fsize - fs->n_rootdir / 16
+		- ld_word(buf+BPB_RsvdSecCnt-11) - fsize - fs->n_rootdir / 16
 		) / fs->csize + 2;
 	fs->n_fatent = (CLUST)mclst;
 
@@ -879,7 +880,7 @@ FRESULT pf_mount (
 	fs->fs_type = fmt;
 
 	if (_FS_32ONLY || (PF_FS_FAT32 && fmt == FS_FAT32)) {
-		fs->dirbase = ld_dword(buf+(BPB_RootClus-13));	/* Root directory start cluster */
+		fs->dirbase = ld_dword(buf+(BPB_RootClus-11));	/* Root directory start cluster */
 	} else {
 		fs->dirbase = fs->fatbase + fsize;				/* Root directory start sector (lba) */
 	}

@@ -228,6 +228,16 @@ static void format_tests(void) {
     check(vault_open(s, NULL) == VAULT_ERR_DAMAGED, "no header: open refused");
     check(vault_reserve(s, 1, sec, &counter) == VAULT_ERR_CLOSED, "no header: nothing written");
 
+    // A counter set to its maximum on the card (CRC fixed): the next reserve
+    // would wrap it to 0; refused and nothing written (audit IND-H12)
+    FRESH_CARD();
+    memset(&card[VAULT_HEADER_SECTOR][VAULT_HDR_COUNTER], 0xFF, 8);
+    fix_crc(card[VAULT_HEADER_SECTOR]);
+    memcpy(saved, card[VAULT_HEADER_SECTOR], 512);
+    check(vault_open(s, NULL) == VAULT_OK, "counter at its maximum: opens");
+    check(vault_reserve(s, 1, sec, &counter) == VAULT_ERR_DAMAGED, "counter that would wrap: refused");
+    check(memcmp(card[VAULT_HEADER_SECTOR], saved, 512) == 0, "counter that would wrap: header not written");
+
     // Full vault: every sector but the last one used
     FRESH_CARD();
     memset(&card[VAULT_HEADER_SECTOR][VAULT_HDR_BITMAP], 0xFF, VAULT_BITMAP_LEN);

@@ -4,8 +4,8 @@
     <memory name="program">                 
       <units>bytes</units>                 
       <length>16112</length>                 
-      <used>10600</used>                     
-      <free>5512</free>                     
+      <used>10592</used>                     
+      <free>5520</free>                     
     </memory>                              
     <memory name="data">              
       <units>bytes</units>                 

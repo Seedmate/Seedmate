@@ -199,7 +199,7 @@ static bool state_write(const uint8_t hash[32], const uint8_t flash[32], bool of
 static void app_check(void) {
     uint8_t h[32];
     ui_init();
-    ui_screen("WARNING");
+    ui_screen("");                  // No title: a healthy boot is no warning (the red line below says it when it is)
     ui_text(82, "CHECKING THE APP", UI_CYAN);
     flash_hash(h);
     if (memcmp(h, (const void *)&BOOT_STATE[10], sizeof(h)) == 0) {
@@ -235,7 +235,7 @@ static void warn_unofficial(void) {
 // holds the signature, whose values the check overwrites.
 static const char *signature_problem(const uint8_t file_hash[32]) {
     UINT got = 0;
-    if (pf_open("UPDATE.SIG") != FR_OK) return "NO UPDATE.SIG ON THE CARD";
+    if (pf_open("UPDATE.SIG") != FR_OK) return "NO UPDATE.SIG";
     if (pf_read(asciiBuffer, BOOT_LMS_SIG_SIZE + 1u, &got) != FR_OK) return "CANNOT READ UPDATE.SIG";
     if (got != BOOT_LMS_SIG_SIZE) return "BAD SIGNATURE FILE";
     ui_progress(0, BOOT_LMS_CHAINS);

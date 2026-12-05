@@ -29,6 +29,7 @@ Issue Date: 30/03/2011
    a bug in the fast buffer operations on big endian systems.
 */
 
+#include "memzero.h"            /* Seedmate (audit IND-H10) */
 #include "aesgcm.h"
 #include "consteq.h"
 #include "mode_hdr.h"
@@ -355,6 +356,9 @@ ret_type gcm_compute_tag(                   /* compute authentication tag   */
 {   uint32_t i = 0, ln = 0;
     gf_t tbuf = {0};
 
+    /* Seedmate (audit IND-H10): a tag of 1 to 16 bytes only */
+    if(tag_len == 0 || tag_len > BLOCK_SIZE)
+        return RETURN_ERROR;
     if(ctx->txt_acnt != ctx->txt_ccnt && ctx->txt_ccnt > 0)
         return RETURN_ERROR;
 
@@ -514,7 +518,12 @@ ret_type gcm_decrypt_message(               /* decrypt an entire message    */
     gcm_auth_header(hdr, hdr_len, ctx);
     gcm_decrypt(msg, msg_len, ctx);
     rr = gcm_compute_tag(local_tag, tag_len, ctx);
-    return (rr != RETURN_GOOD || !consteq(tag, local_tag, tag_len)) ? RETURN_ERROR : RETURN_GOOD;
+    rr = (rr != RETURN_GOOD || !consteq(tag, local_tag, tag_len)) ? RETURN_ERROR : RETURN_GOOD;
+    /* Seedmate (audit IND-H10): no unauthenticated plaintext left behind */
+    if(rr != RETURN_GOOD)
+        memzero(msg, msg_len);
+    memzero(local_tag, sizeof(local_tag));
+    return rr;
 }
 
 #if defined(__cplusplus)

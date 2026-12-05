@@ -7,6 +7,8 @@
 //     gives
 //   - the Compact SeedQR checks of validate_and_load_qr() (audit A5): line end
 //     bytes only after the 16 / 32, and printable text refused
+//   - RANDOM WORD PICK: the last word with the right checksum is the only one
+//     matches_last_word_checksum() takes (SR-ENT-006)
 // Build and run from this folder (one line for gcc):
 //   python extract_words.py
 //   gcc -std=c99 -O1 -Wall -Wextra -I../../src -I../../src/SSS -o test_wordlists test_wordlists.c
@@ -186,6 +188,47 @@ int main(void) {
         CHECK(!validate_and_load_qr(bad1, (int)strlen((char *)bad1)));      // Wrong checksum
         uint8_t bad2[] = "ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON AB!UT";
         CHECK(!validate_and_load_qr(bad2, (int)strlen((char *)bad2)));      // Not a word
+    }
+
+    // RANDOM WORD PICK (SR-ENT-006): the words picked go in with
+    // write_11bit_value(); of all 2048 words, matches_last_word_checksum() takes
+    // only the one with the entropy bits of the word picked and the checksum of
+    // the seed (computed here on its own); the abandon seeds end in about / art
+    {
+        uint32_t r = 7;
+        long picks = 0;
+        for (int round = 0; round < 400; round++) {
+            int sel = round & 1, words = 12 + 12 * sel, n = 16 + 16 * sel, cs = 4 + 4 * sel;
+            int idx[24];
+            for (int w = 0; w < words; w++) {
+                r ^= r << 13; r ^= r >> 17; r ^= r << 5;
+                idx[w] = (round < 2) ? 0 : (int)(r % 2048);      // rounds 0, 1: abandon only
+            }
+            memset(data_array_256b, 0, sizeof(data_array_256b));
+            for (int w = 0; w < words; w++) write_11bit_value(data_array_256b, w + 1, idx[w]);
+            // Own computation: entropy bits of the word picked, then the checksum
+            BYTE ent[32] = {0}, h[32];
+            for (int bit = 0; bit < n * 8; bit++) {
+                int v = (idx[bit / 11] >> (10 - bit % 11)) & 1;
+                if (v) ent[bit / 8] |= (BYTE)(0x80 >> (bit % 8));
+            }
+            CHECK(memcmp(ent, data_array_256b, (size_t)n) == 0);
+            sha256_init(&ctx);
+            sha256_update(&ctx, ent, (size_t)n);
+            sha256_final(&ctx, h);
+            int want = (idx[words - 1] & ~((1 << cs) - 1)) | (h[0] >> (8 - cs));
+            int matches = 0, which = -1;
+            for (int k = 0; k < 2048; k++) {
+                char wbuf[9];
+                strcpy(wbuf, plain[k]);
+                if (matches_last_word_checksum(data_array_256b, wbuf, sel)) { matches++; which = k; }
+            }
+            CHECK(matches == 1 && which == want);
+            if (round == 0) CHECK(strcmp(plain[which], "about") == 0);
+            if (round == 1) CHECK(strcmp(plain[which], "art") == 0);
+            picks++;
+        }
+        printf("random word pick: %ld seeds, one last word each\n", picks);
     }
 
     if (failures == 0) {

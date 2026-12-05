@@ -63,6 +63,7 @@ static void hmac_sha256(const uint8_t key[32], const uint8_t *msg1, uint32_t len
     sha256_update(&ctx, out, 32);
     sha256_final(&ctx, out);
     memzero(pad, sizeof(pad));
+    memzero(&ctx, sizeof(ctx));         // It held the padded key (audit IND-H10)
 }
 
 // ============================================================================
@@ -500,6 +501,7 @@ static void tagged_scalar(const char *tag, const uint8_t *a, const uint8_t *b, c
     bn_read_be(h, out);
     bn_mod(out, &secp256k1.order);
     memzero(h, sizeof(h));
+    memzero(&ctx, sizeof(ctx));         // It held the key or nonce data (audit IND-H10)
 }
 
 // BIP86 output key point Q = P + t*G, P the even-y point of the internal key

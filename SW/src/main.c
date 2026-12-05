@@ -822,30 +822,35 @@ void debug_print_sss_state(void) {
 }
 #endif
 
+// The coefficients of the split: SHA-256 of the key press pool, the secret
+// being split (data_array_256b, already loaded by every caller), the core
+// timer and the index. With the secret in it, nobody without the secret can
+// predict a coefficient, whatever the pool holds (audit IND-C3)
 void expand_sss_coefficients(void) {
     SHA256_CTX ctx;
+    uint32_t now = _CP0_GET_COUNT();
     for (uint8_t i = 0; i < 5; i++) {
         uint8_t index_byte = i + 1; // Indices 1, 2, 3, 4, 5
         sha256_init(&ctx);
         // Feed with the pool collected during button presses
-        sha256_update(&ctx, sss_entropy_pool, 32);  
+        sha256_update(&ctx, sss_entropy_pool, 32);
+        sha256_update(&ctx, data_array_256b, 16 + size_pointer * 16);
+        sha256_update(&ctx, (const BYTE *)&now, sizeof(now));
         // Add the index (1..5) to derive a different coefficient each time
         sha256_update(&ctx, &index_byte, 1);
         sha256_final(&ctx, coefficient_buffers[i]);
     }
-    
+
     // --- DEBUG INJECTION POINT ---
     // Print the state before wiping the buffers
     #if SSS_DEBUG
         debug_print_sss_state();
     #endif
-    
-    // Secure wipe of the SHA256 context in RAM
-    volatile uint8_t *p = (volatile uint8_t *)&ctx;
-    for(size_t j = 0; j < sizeof(SHA256_CTX); j++) p[j] = 0;
-    
-    // Clear the pool so future splits do not reuse the same entropy
-    for(int j = 0; j < 32; j++) sss_entropy_pool[j] = 0;
+
+    // The context held the secret; the pool is cleared so a later split does
+    // not reuse the same entropy
+    memzero(&ctx, sizeof(ctx));
+    memzero(sss_entropy_pool, sizeof(sss_entropy_pool));
 }
 
 // State definitions
@@ -4118,6 +4123,37 @@ static uint8_t kef_out_pointer;
 // (KEF) after its key, as an encrypted QR, or an XOR one. 0 loaded, 1 SD
 // error, 2 no seed (or a damaged encrypted text), 3 cancelled by the user
 // (the screen must be drawn again).
+// Seed slot of the SD card: the entropy (16 or 32 bytes, no word checksum)
+// XOR one key byte, the sum of the stored bytes plus 1 (so a blank card is
+// not a seed), the size and the key. Obfuscation, not encryption. Host bench
+// in test/opsec/.
+static void sd_seed_encode(BYTE sector[512], const BYTE *entropy, int size, BYTE key) {
+    int n = 16 + 16 * size;
+    memzero(sector, 512);
+    sector[cSD_XOR_ADDR] = key;
+    for (int i = 0; i < n; i++) {
+        sector[i] = entropy[i] ^ key;
+        sector[cSD_CHECKSUM_ADDR] += sector[i];
+    }
+    sector[cSD_CHECKSUM_ADDR] += 1;
+    sector[cSD_SIZE_ADDR] = (BYTE)size;
+}
+
+// The size of the seed in a slot (cSIZE_12 or cSIZE_24) with its entropy in
+// 'entropy', or -1 (entropy wiped) if the checksum or the size is wrong: the
+// size byte comes from the card too, anything else would be used as a length
+static int sd_seed_decode(const BYTE sector[512], BYTE entropy[32]) {
+    BYTE sum = 1;
+    BYTE key = sector[cSD_XOR_ADDR];
+    for (int i = 0; i < 32; i++) {
+        entropy[i] = sector[i] ^ key;
+        sum += sector[i];
+    }
+    if (sum == sector[cSD_CHECKSUM_ADDR] && sector[cSD_SIZE_ADDR] <= cSIZE_24) return sector[cSD_SIZE_ADDR];
+    memzero(entropy, 32);
+    return -1;
+}
+
 static int load_and_verify_sd_slot(int absolute_slot) {
     if (!sd_read_block(absolute_slot, buffer)) {
         sd_init();
@@ -4134,16 +4170,9 @@ static int load_and_verify_sd_slot(int absolute_slot) {
             if (r == KEF_LOAD_OK) return 0;
             return (r == KEF_LOAD_CANCELLED) ? 3 : 2;
         }
-        BYTE checksum_SD = 1;
-        BYTE XOR_SD = buffer[cSD_XOR_ADDR];
-        for (int i = 0; i < 32; i++) {
-            data_array_256b[i] = buffer[i] ^ XOR_SD;
-            checksum_SD += buffer[i];
-        }
-        // The size byte comes from the card too: anything but 12 or 24 words
-        // would be used as a length
-        bool ok = checksum_SD == buffer[cSD_CHECKSUM_ADDR] && buffer[cSD_SIZE_ADDR] <= cSIZE_24;
-        if (ok) size_pointer = buffer[cSD_SIZE_ADDR];
+        int size = sd_seed_decode(buffer, data_array_256b);
+        bool ok = size >= 0;
+        if (ok) size_pointer = size;
         memzero(buffer, sizeof(buffer));    // The slot read: only data_array_256b keeps the seed (audit IND-H11)
         if (ok) return 0; // Success
         memzero(data_array_256b, sizeof(data_array_256b));
@@ -4520,6 +4549,12 @@ void transition_to_input(int sel_ptr) {
 // Stores the seed just loaded (data_array_256b, size_pointer) as the next XOR
 // input or Shamir share, read from 'source'. After the last one the result is
 // computed into data_array_256b. The same step for keyboard, SD and QR.
+// XOR of the seeds, byte by byte: the last input (in data) with the ones kept
+// before it; the inputs not used are all zero (host bench in test/opsec/)
+static void xor_combine(BYTE *data, const BYTE *a, const BYTE *b, const BYTE *c, int len) {
+    for (int i = 0; i < len; i++) data[i] ^= a[i] ^ b[i] ^ c[i];
+}
+
 static int multi_input_store(int source, uint8_t **shares_input, uint8_t *share_indices,
                              uint8_t *sss_result, size_t len) {
     int n = multi_input_count();
@@ -4535,9 +4570,7 @@ static int multi_input_store(int source, uint8_t **shares_input, uint8_t *share_
             xor_merge_words_available++;
             return MULTI_MORE;
         }
-        for (int i = 0; i < 16 + size_pointer * 16; i++) {
-            data_array_256b[i] ^= xor_merge_word1[i] ^ xor_merge_word2[i] ^ xor_merge_word3[i];
-        }
+        xor_combine(data_array_256b, xor_merge_word1, xor_merge_word2, xor_merge_word3, 16 + size_pointer * 16);
         return MULTI_DONE;
     }
 
@@ -4562,6 +4595,77 @@ static void multi_input_wipe(uint8_t **shares_input, uint8_t *sss_result, size_t
     for (int i = 0; i < cN_MAX; i++) memzero(shares_input[i], len);
     memzero(sss_result, len);
     shares_loaded = 0;
+}
+
+// TRIPLE MNEMONIC: keeps the first 128 bits, fixes the checksum of the first
+// 12 words, then counts up the bits 132..255 until the second half (bits
+// 132..259) is a valid 12 word seed too, and writes the checksum of the 24
+// words. No screen, so the host bench runs it (test/opsec/).
+static void triple_search(BYTE data_array_256b[36]) {
+    // 1. Fixing Word 12 (first 128 bits checksum)
+    BYTE hash12_first[SHA256_BLOCK_SIZE];
+    SHA256_CTX ctx;
+    sha256_init(&ctx);
+    sha256_update(&ctx, data_array_256b, 16);
+    sha256_final(&ctx, hash12_first);
+
+    for (int b = 0; b < 4; b++) {
+        int bit = (hash12_first[0] >> (7 - b)) & 1;
+        set_bit(data_array_256b, 128 + b, bit);
+    }
+
+    // 2. Bruteforcing the second half entropy
+    while (1) {
+        SYS_Tasks(); // Keep watchdog/system happy
+        
+        // Hash full 256 bits for Word 24
+        BYTE hash24[SHA256_BLOCK_SIZE];
+        sha256_init(&ctx);
+        sha256_update(&ctx, data_array_256b, 32);
+        sha256_final(&ctx, hash24);
+
+        for (int b = 0; b < 8; b++) {
+            int bit = (hash24[0] >> (7 - b)) & 1;
+            set_bit(data_array_256b, 256 + b, bit);
+        }
+
+        // Hash the 128 bits of the second seed
+        BYTE second_half_entropy[16] = {0};
+        for (int b = 0; b < 128; b++) {
+            int bit = read_entropy_bit(data_array_256b, 132 + b);
+            if (bit) second_half_entropy[b / 8] |= (1 << (7 - (b % 8)));
+        }
+        
+        BYTE hash12_second[SHA256_BLOCK_SIZE];
+        sha256_init(&ctx);
+        sha256_update(&ctx, second_half_entropy, 16);
+        sha256_final(&ctx, hash12_second);
+
+        // Check if both hashes match
+        bool match = true;
+        for (int b = 0; b < 4; b++) {
+            int bit_array = read_entropy_bit(data_array_256b, 260 + b);
+            int bit_hash = (hash12_second[0] >> (7 - b)) & 1;
+            if (bit_array != bit_hash) {
+                match = false;
+                break;
+            }
+        }
+
+        if (match) break;
+
+        // Increment the 256-bit entropy starting backwards
+        int pos = 255;
+        while (pos >= 132) {
+            if (read_entropy_bit(data_array_256b, pos) == 0) {
+                set_bit(data_array_256b, pos, 1);
+                break;
+            } else {
+                set_bit(data_array_256b, pos, 0);
+                pos--;
+            }
+        }
+    }
 }
 
 // Helper to transition to the SEL_SIZE screen
@@ -6556,12 +6660,29 @@ static int descriptor_switch(uint32_t account, uint8_t script, bool testnet) {
 static bool descriptor_check(const desc_wallet_t *w, const char *ok_label, bool may_switch) {
     char text[24];
 
+    // None of the keys has our master fingerprint: not a wallet of this seed,
+    // refused before any switch of the config is offered for it
+    // The account of our key in the descriptor goes in the same switch as the
+    // network and the script type, so the user is asked once
+    bool ours = false;
+    uint32_t its_account = bip84_account_index;
+    for (int i = 0; i < w->key_count; i++) {
+        const desc_key_t *k = &w->keys[i];
+        if (desc_key_fingerprint(k) != bip84_master_fingerprint) continue;
+        ours = true;
+        if (k->origin_len == 4 && k->origin[0] == (48 | 0x80000000u)) its_account = k->origin[2] & 0x7FFFFFFFu;
+    }
+    if (!ours || its_account > BIP84_ACCOUNT_MAX) {     // The account: up to 10 digits (audit IND-H5)
+        psbt_sd_message("DESCRIPTOR REFUSED", ours ? ACCOUNT_OVER_TEXT : "MY KEY IS NOT IN IT");
+        return false;
+    }
+
     for (uint8_t n = 0;; n++) {
         bool can_switch = may_switch && bip84_multisig_mode && n < 3;
         // The network and the script type of the descriptor must be the ones chosen in CONFIG
         if (w->testnet != bip84_testnet || w->nested != single_nested()) {
             if (can_switch && !ms_wallet_loaded) {
-                int s = descriptor_switch(bip84_account_index, w->nested ? SCRIPT_NESTED : SCRIPT_NATIVE, w->testnet);
+                int s = descriptor_switch(its_account, w->nested ? SCRIPT_NESTED : SCRIPT_NATIVE, w->testnet);
                 if (s > 0) continue;
                 return false;
             }
@@ -9244,6 +9365,7 @@ static void config_run(void) {
 // was cancelled: the config is then not the one asked for (the script and the
 // network stay as they were, and the mode with them; audit R3).
 static bool config_apply(uint32_t account, bool multi, uint8_t script, bool testnet) {
+    uint32_t old_account = bip84_account_index;
     // The account first, so a multisig account is derived for the new index
     if (account != bip84_account_index) set_account_index(account);
     if (script != bip84_script || testnet != bip84_testnet) {
@@ -9271,8 +9393,15 @@ static bool config_apply(uint32_t account, bool multi, uint8_t script, bool test
         if (!precompute_multisig_account()) bip84_multisig_mode = false;    // Cancelled
     }
     ms_script_refresh();                        // The multisig account of the script type
-    return bip84_account_index == account && bip84_multisig_mode == multi && bip84_script == script &&
-           bip84_testnet == testnet;
+    bool done = bip84_account_index == account && bip84_multisig_mode == multi && bip84_script == script &&
+                bip84_testnet == testnet;
+    // Cancelled: the account goes back too (public derivations from the cached
+    // coin nodes, nothing to cancel), so nothing of the switch is left
+    if (!done && bip84_account_index != old_account) {
+        set_account_index(old_account);
+        ms_script_refresh();
+    }
+    return done;
 }
 
 // Asks to switch the wallet config to the one a PSBT or a descriptor needs
@@ -11487,17 +11616,7 @@ static int sd_count_seeds(const char *title) {
 // Writes the seed on screen to a sector and shows the result beside its slot (list row).
 // The entropy is XORed with a timer byte: obfuscation, not encryption.
 static void sd_write_seed(uint32_t sector, int row) {
-    uint8_t xor_key = (uint8_t)TMR1;
-    int n = 16 + 16 * size_pointer;
-
-    memzero(buffer, sizeof(buffer));
-    buffer[cSD_XOR_ADDR] = xor_key;
-    for (int i = 0; i < n; i++) {
-        buffer[i] = data_array_256b[i] ^ xor_key;       // Raw entropy without the seed-word checksum
-        buffer[cSD_CHECKSUM_ADDR] += buffer[i];
-    }
-    buffer[cSD_CHECKSUM_ADDR] += 1;                     // Avoid checksum 0 on a clean SD card
-    buffer[cSD_SIZE_ADDR] = (uint8_t)size_pointer;
+    sd_seed_encode(buffer, data_array_256b, size_pointer, (uint8_t)TMR1);
     if (sd_write_block(sector, buffer)) {
         text_at(70, 20 + 10*row, "WRITE SUCCESS", ST7735_GREEN);
     } else {
@@ -14557,71 +14676,8 @@ int SSS_N = 9;
                 text_at(20, 50, "COMPUTING TRIPLE", ST7735_CYAN);
                 text_at(20, 65, "MNEMONIC...", ST7735_CYAN);
                 
-                // 1. Fixing Word 12 (first 128 bits checksum)
-                BYTE hash12_first[SHA256_BLOCK_SIZE];
-                SHA256_CTX ctx;
-                sha256_init(&ctx);
-                sha256_update(&ctx, data_array_256b, 16);
-                sha256_final(&ctx, hash12_first);
+                triple_search(data_array_256b);
 
-                for (int b = 0; b < 4; b++) {
-                    int bit = (hash12_first[0] >> (7 - b)) & 1;
-                    set_bit(data_array_256b, 128 + b, bit);
-                }
-
-                // 2. Bruteforcing the second half entropy
-                while (1) {
-                    SYS_Tasks(); // Keep watchdog/system happy
-                    
-                    // Hash full 256 bits for Word 24
-                    BYTE hash24[SHA256_BLOCK_SIZE];
-                    sha256_init(&ctx);
-                    sha256_update(&ctx, data_array_256b, 32);
-                    sha256_final(&ctx, hash24);
-
-                    for (int b = 0; b < 8; b++) {
-                        int bit = (hash24[0] >> (7 - b)) & 1;
-                        set_bit(data_array_256b, 256 + b, bit);
-                    }
-
-                    // Hash the 128 bits of the second seed
-                    BYTE second_half_entropy[16] = {0};
-                    for (int b = 0; b < 128; b++) {
-                        int bit = read_entropy_bit(data_array_256b, 132 + b);
-                        if (bit) second_half_entropy[b / 8] |= (1 << (7 - (b % 8)));
-                    }
-                    
-                    BYTE hash12_second[SHA256_BLOCK_SIZE];
-                    sha256_init(&ctx);
-                    sha256_update(&ctx, second_half_entropy, 16);
-                    sha256_final(&ctx, hash12_second);
-
-                    // Check if both hashes match
-                    bool match = true;
-                    for (int b = 0; b < 4; b++) {
-                        int bit_array = read_entropy_bit(data_array_256b, 260 + b);
-                        int bit_hash = (hash12_second[0] >> (7 - b)) & 1;
-                        if (bit_array != bit_hash) {
-                            match = false;
-                            break;
-                        }
-                    }
-
-                    if (match) break;
-
-                    // Increment the 256-bit entropy starting backwards
-                    int pos = 255;
-                    while (pos >= 132) {
-                        if (read_entropy_bit(data_array_256b, pos) == 0) {
-                            set_bit(data_array_256b, pos, 1);
-                            break;
-                        } else {
-                            set_bit(data_array_256b, pos, 0);
-                            pos--;
-                        }
-                    }
-                }
-                
                 // Back up the full 24-word generated entropy
                 for(int i=0; i<36; i++) triple_backup_256b[i] = data_array_256b[i];
 
