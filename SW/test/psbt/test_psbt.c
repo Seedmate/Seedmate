@@ -215,6 +215,40 @@ static void test_base64(void) {
     CHECK(b64_decode("TWFuTWFu", 8, out, 6) == 6);
 }
 
+// Audit IND-M9: nothing after the last map, SIGHASH_TYPE of 4 bytes only, and
+// a signature never added as a 65th entry of an input map
+static void test_strict(void) {
+    static uint8_t buf[sizeof(v1) + 1200];
+    psbt_t p;
+    uint32_t len = sizeof(v1);
+
+    memcpy(buf, v1, len);
+    buf[len] = 0x00;
+    CHECK(psbt_parse(buf, len + 1, &p) == PSBT_ERR_FORMAT);         // A byte after the last map
+    CHECK(psbt_parse(buf, len, &p) == PSBT_OK);
+
+    static const uint8_t three[3] = {1, 0, 0};
+    uint32_t n = psbt_add_input_field(buf, sizeof(buf), &p, 0, 0x03, NULL, 0, three, 3);
+    CHECK(n > 0 && psbt_parse(buf, n, &p) == PSBT_ERR_FORMAT);      // SIGHASH_TYPE of 3 bytes
+
+    memcpy(buf, v1, len);
+    CHECK(psbt_parse(buf, len, &p) == PSBT_OK);
+    uint32_t start = psbt_input_field_count(&p, 0);
+    CHECK(start > 0 && start < PSBT_MAP_MAX_ENTRIES);
+    for (uint8_t i = 0; psbt_input_field_count(&p, 0) < PSBT_MAP_MAX_ENTRIES; i++) {
+        uint8_t key[2] = {0x00, i};                                 // Proprietary entries, each its own key
+        uint8_t val[1] = {i};
+        uint32_t m = psbt_add_input_field(buf, sizeof(buf), &p, 0, 0xFC, key, 2, val, 1);
+        if (m == 0 || psbt_parse(buf, m, &p) != PSBT_OK) { CHECK(0); break; }
+        len = m;
+    }
+    CHECK(psbt_input_field_count(&p, 0) == PSBT_MAP_MAX_ENTRIES);
+    uint8_t sig[71] = {0x30};
+    uint8_t pub[33] = {0x02};
+    CHECK(psbt_add_partial_sig(buf, sizeof(buf), &p, 0, pub, 33, sig, 71) == 0);  // A 65th entry: refused
+    CHECK(psbt_parse(buf, len, &p) == PSBT_OK);
+}
+
 int main(void) {
     psbt_t p;
     psbt_input_t in;
@@ -223,6 +257,7 @@ int main(void) {
 
     test_v1(v1, sizeof(v1));
     test_v1(v1_cbor, sizeof(v1_cbor));
+    test_strict();
 
     // NON_WITNESS_UTXO input, legacy outputs and OP_RETURN
     CHECK(psbt_parse(v2, sizeof(v2), &p) == PSBT_OK);

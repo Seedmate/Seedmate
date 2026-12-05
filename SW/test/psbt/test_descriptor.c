@@ -403,10 +403,58 @@ static void test_number_overflow(void) {
     CHECK(desc_parse(t, (uint32_t)strlen(t), &w) == DESC_OK, "2^31 - 1 is still a path element");
 }
 
+// Audit IND-M9: SLIP-132 key type against the script type, Policy and Format
+// once, origins longer than the wallet keeps, duplicates in a vault copy, a
+// file without a final line end, and the bounds of the library functions
+static void test_strictness(void) {
+    static char t[2200];
+    desc_wallet_t w;
+    uint8_t blob[DESC_PACK_MAX];
+
+    strcpy(t, cold_text);
+    replace_once(t, "Format: P2WSH", "Format: P2SH-P2WSH");
+    CHECK(desc_parse(t, (uint32_t)strlen(t), &w) == DESC_ERR_KEY_TYPE, "Zpub keys in a nested Coldcard file refused");
+    strcpy(t, msn_cold_text);
+    replace_once(t, "Format: P2SH-P2WSH", "Format: P2WSH");
+    CHECK(desc_parse(t, (uint32_t)strlen(t), &w) == DESC_ERR_KEY_TYPE, "Ypub keys in a native Coldcard file refused");
+    strcpy(t, cold_text);
+    replace_once(t, "Format: P2WSH\n", "Format: P2WSH\nFormat: P2SH-P2WSH\n");
+    CHECK(desc_parse(t, (uint32_t)strlen(t), &w) == DESC_ERR_FORMAT, "Format given twice refused");
+    strcpy(t, cold_text);
+    replace_once(t, "Policy: 2 of 3\n", "Policy: 2 of 3\nPolicy: 1 of 3\n");
+    CHECK(desc_parse(t, (uint32_t)strlen(t), &w) == DESC_ERR_FORMAT, "Policy given twice refused");
+    strcpy(t, cold_text);
+    size_t n = strlen(t);
+    while (n > 0 && t[n - 1] == '\n') t[--n] = '\0';
+    CHECK(desc_parse(t, (uint32_t)n, &w) == DESC_OK, "Coldcard file without a final line end parses");
+
+    const char *line = strstr(desc_text, "wsh(");
+    size_t k = 0;
+    while (line[k] && line[k] != '#' && line[k] != '\n') { t[k] = line[k]; k++; }
+    t[k] = '\0';
+    replace_once(t, "/48h/0h/0h/2h]", "/48h/0h/0h/2h/0h]");
+    CHECK(desc_parse(t, (uint32_t)strlen(t), &w) == DESC_ERR_ORIGIN, "origin of 5 steps refused");
+
+    CHECK(desc_parse(desc_text, (uint32_t)strlen(desc_text), &w) == DESC_OK, "descriptor parses");
+    w.keys[1] = w.keys[0];
+    uint32_t len = desc_pack(&w, blob);
+    desc_wallet_t w2;
+    CHECK(len > 0 && !desc_unpack(blob, len, &w2), "vault copy with the same key twice refused");
+
+    uint8_t keys[DESC_MAX_KEYS + 1][33];
+    uint8_t script[3 + 34 * (DESC_MAX_KEYS + 1)];
+    memset(keys, 2, sizeof(keys));
+    CHECK(desc_witness_script(keys, DESC_MAX_KEYS + 1, 2, true, script) == 0, "witness script of 8 keys refused");
+    CHECK(desc_witness_script(keys, 3, 0, true, script) == 0 && desc_witness_script(keys, 3, 4, true, script) == 0,
+          "witness script with m = 0 or m > n refused");
+    printf("strictness: key types, repeated lines, long origins, vault duplicates, bounds\n");
+}
+
 int main(void) {
     check_repeated_key_array();
     test_number_overflow();
     test_nested_multisig();
+    test_strictness();
     test_single_sig_checksums();
     desc_wallet_t w;
     uint8_t script[3 + 34 * DESC_MAX_KEYS];

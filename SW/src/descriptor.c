@@ -131,6 +131,11 @@ static bool b58check_decode_xkey(const char *s, uint32_t n, uint8_t out[78]) {
     return true;
 }
 
+// SLIP-132 script kind of the last key read_xpub() took: 1 nested (Ypub,
+// Upub), 2 native (Zpub, Vpub), 0 either (xpub, tpub); checked against the
+// script type of the wallet (audit IND-M9)
+static uint8_t xpub_kind;
+
 static desc_result_t read_xpub(cursor_t *c, desc_key_t *k) {
     uint8_t raw[78];
     const char *start = c->p;
@@ -141,6 +146,8 @@ static desc_result_t read_xpub(cursor_t *c, desc_key_t *k) {
     k->testnet = (version == VER_TPUB || version == VER_VPUB_MS || version == VER_UPUB_MS);
     if (!k->testnet && version != VER_XPUB && version != VER_ZPUB_MS && version != VER_YPUB_MS) return DESC_ERR_KEY;
     if (raw[45] != 0x02 && raw[45] != 0x03) return DESC_ERR_KEY;
+    xpub_kind = (version == VER_YPUB_MS || version == VER_UPUB_MS) ? 1 :
+                (version == VER_ZPUB_MS || version == VER_VPUB_MS) ? 2 : 0;
 
     k->depth = raw[4];                      // Kept to write the same key back (desc_format())
     memcpy(k->parent_fp, &raw[5], 4);
@@ -237,6 +244,7 @@ static desc_result_t parse_descriptor(const char *s, uint32_t len, desc_wallet_t
         if (w->key_count == DESC_MAX_KEYS) return DESC_ERR_TOO_MANY;
         desc_result_t r = parse_desc_key(&c, &w->keys[w->key_count]);
         if (r != DESC_OK) return r;
+        if (xpub_kind != 0 && xpub_kind != (w->nested ? 1 : 2)) return DESC_ERR_KEY_TYPE;
         w->key_count++;
     }
     if (!accept_str(&c, "))") || (w->nested && !accept(&c, ')')) || c.p != c.end) return DESC_ERR_FORMAT;
@@ -269,6 +277,7 @@ static desc_result_t parse_coldcard(const char *s, uint32_t len, desc_wallet_t *
     desc_key_t origin;              // Derivation of the keys that follow
     uint32_t m = 0, n = 0;
     bool have_policy = false, p2wsh = false;
+    uint8_t kinds = 0;              // SLIP-132 kinds of the keys (bit 0 nested, bit 1 native)
     const char *line = s, *text_end = s + len;
 
     memset(&origin, 0, sizeof(origin));
@@ -279,13 +288,13 @@ static desc_result_t parse_coldcard(const char *s, uint32_t len, desc_wallet_t *
         cursor_t c = { line, eol };
         while (c.end > c.p && (c.end[-1] == ' ' || c.end[-1] == '\t')) c.end--;
         skip_spaces(&c);
-        line = eol + 1;
+        line = (eol < text_end) ? eol + 1 : text_end;   // Never past the end (audit IND-M9)
 
         if (is_line_end(&c) || *c.p == '#') continue;
         if (accept_label(&c, "NAME:")) continue;
         if (accept_label(&c, "POLICY:")) {
-            // "2 of 3" (also "2/3")
-            if (!read_uint(&c, &m)) return DESC_ERR_FORMAT;
+            // "2 of 3" (also "2/3"), once
+            if (have_policy || !read_uint(&c, &m)) return DESC_ERR_FORMAT;
             skip_spaces(&c);
             if (!accept_label(&c, "OF") && !accept(&c, '/')) return DESC_ERR_FORMAT;
             skip_spaces(&c);
@@ -295,7 +304,8 @@ static desc_result_t parse_coldcard(const char *s, uint32_t len, desc_wallet_t *
             if (!accept(&c, 'm') && !accept(&c, 'M')) return DESC_ERR_FORMAT;
             if (!read_path(&c, &origin) || !is_line_end(&c)) return DESC_ERR_FORMAT;
         } else if (accept_label(&c, "FORMAT:")) {
-            // P2WSH, or nested: P2SH-P2WSH (P2WSH-P2SH in older Coldcard files)
+            // P2WSH, or nested: P2SH-P2WSH (P2WSH-P2SH in older Coldcard files), once
+            if (p2wsh) return DESC_ERR_FORMAT;
             if (accept_label(&c, "P2SH-P2WSH") || accept_label(&c, "P2WSH-P2SH")) {
                 w->nested = true;
             } else if (!accept_label(&c, "P2WSH")) {
@@ -316,11 +326,13 @@ static desc_result_t parse_coldcard(const char *s, uint32_t len, desc_wallet_t *
             desc_result_t r = read_xpub(&c, k);
             if (r != DESC_OK) return r;
             if (!is_line_end(&c)) return DESC_ERR_FORMAT;
+            if (xpub_kind != 0) kinds |= (uint8_t)(1u << (xpub_kind - 1));
             w->key_count++;
         }
     }
     if (!have_policy || w->key_count == 0) return DESC_ERR_FORMAT;
     if (!p2wsh) return DESC_ERR_SCRIPT;     // A missing Format means P2SH for Coldcard
+    if (kinds & (w->nested ? 2u : 1u)) return DESC_ERR_KEY_TYPE;
     if (m == 0 || m > n || n != w->key_count) return DESC_ERR_THRESHOLD;
     w->threshold = (uint8_t)m;
     return DESC_OK;
@@ -558,6 +570,9 @@ static desc_result_t desc_finish(desc_result_t r, desc_wallet_t *out) {
     out->testnet = out->keys[0].testnet;
     for (uint8_t i = 0; r == DESC_OK && i < out->key_count; i++) {
         if (out->keys[i].testnet != out->testnet) r = DESC_ERR_NETWORK;
+        // Longer than the array: it would be cut here, and the vault would not
+        // load it back (audit IND-M9)
+        if (out->keys[i].origin_len > DESC_ORIGIN_MAX) r = DESC_ERR_ORIGIN;
         for (uint8_t j = i + 1; j < out->key_count; j++) {
             if (memcmp(out->keys[i].public_key, out->keys[j].public_key, 33) == 0) r = DESC_ERR_DUPLICATE;
         }
@@ -595,7 +610,7 @@ desc_result_t desc_parse(const char *text, uint32_t len, desc_wallet_t *out) {
                          : parse_descriptor(a, (uint32_t)(b - a), out);
             break;
         }
-        p = eol + 1;
+        p = (eol < end) ? eol + 1 : end;
     }
 
     return desc_finish(r, out);
@@ -615,6 +630,8 @@ const char *desc_error_text(desc_result_t r) {
         case DESC_ERR_THRESHOLD: return "BAD M-OF-N";
         case DESC_ERR_PATH:      return "KEY PATH NOT /0/*";
         case DESC_ERR_DUPLICATE: return "DUPLICATE KEY";
+        case DESC_ERR_KEY_TYPE:  return "XPUB TYPE MISMATCH";
+        case DESC_ERR_ORIGIN:    return "KEY PATH TOO LONG";
         default:                 return "UNKNOWN FORMAT";
     }
 }
@@ -623,6 +640,7 @@ uint32_t desc_witness_script(const uint8_t keys[][33], uint8_t n, uint8_t m, boo
     uint8_t order[DESC_MAX_KEYS];
     uint32_t len = 0;
 
+    if (n == 0 || n > DESC_MAX_KEYS || m == 0 || m > n) return 0;      // Library bound (audit IND-M9)
     for (uint8_t i = 0; i < n; i++) order[i] = i;
     if (sorted) {
         // BIP67: compressed keys in lexicographic order (insertion sort, n <= 7)
@@ -680,7 +698,7 @@ uint32_t desc_format(const desc_wallet_t *w, char *out, uint32_t cap, desc_b58ch
     uint8_t raw[78];
     char *p = out;
 
-    if (cap < DESC_FORMAT_CAP || w->key_count == 0) return 0;
+    if (cap < DESC_FORMAT_CAP || w->key_count == 0 || w->key_count > DESC_MAX_KEYS) return 0;
     p = put_str(p, w->nested ? "sh(wsh(" : "wsh(");
     p = put_str(p, w->sorted ? "sortedmulti(" : "multi(");
     p = put_u32(p, w->threshold);
@@ -794,6 +812,13 @@ bool desc_unpack(const uint8_t *in, uint32_t len, desc_wallet_t *out) {
         if (k->origin_len > DESC_ORIGIN_MAX || (k->public_key[0] != 0x02 && k->public_key[0] != 0x03)) {
             memset(out, 0, sizeof(*out));
             return false;
+        }
+        // The same key twice, as desc_finish() refuses when parsing (audit IND-M9)
+        for (int j = 0; j < i; j++) {
+            if (memcmp(out->keys[j].public_key, k->public_key, 33) == 0) {
+                memset(out, 0, sizeof(*out));
+                return false;
+            }
         }
     }
     return true;

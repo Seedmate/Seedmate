@@ -42,12 +42,13 @@ const test = (name) => console.log("  ok: " + name);
   test("word list hash");
 
   // BIP39 words
+  // Only 24 words (audit IND-M5): 12 are refused even when valid
   const abandon = "abandon ".repeat(11) + "about";
-  eq(bip39Entropy(abandon, words).entropy, new Uint8Array(16), "abandon entropy");
+  assert(/24 ARE NEEDED/.test(bip39Entropy(abandon, words).error), "12 words refused");
   eq(bip39Entropy("abandon ".repeat(23) + "art", words).entropy, new Uint8Array(32), "24 words");
-  assert(/CHECKSUM/.test(bip39Entropy("abandon ".repeat(12), words).error));
+  assert(/CHECKSUM/.test(bip39Entropy("abandon ".repeat(24), words).error));
   assert(/WORD 2/.test(bip39Entropy("abandon xyz", words).error));
-  assert(/12 OR 24/.test(bip39Entropy("abandon about", words).error));
+  assert(/24 ARE NEEDED/.test(bip39Entropy("abandon about", words).error));
   test("BIP39 validation");
 
   // RFC 8554 Test Case 2, second level tree: H5, W8, seed and C given

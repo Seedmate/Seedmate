@@ -59,7 +59,7 @@ button.main { background: #1f6f43; border-color: #2b9159; font-weight: 600; }
 
   <section>
     <h2>1. Signing words</h2>
-    <label for="words">12 or 24 BIP39 words, used only for signing firmware, never for a wallet.</label>
+    <label for="words">24 BIP39 words, used only for signing firmware, never for a wallet.</label>
     <textarea id="words" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
     <div id="words-msg" class="msg"></div>
     <button id="pub-btn" disabled>Show public key</button>
@@ -142,6 +142,12 @@ const SHA_K = new Int32Array([
 const SHA_W = new Int32Array(64);
 const SHA_S = new Int32Array(8);
 const SHA_BLOCK = new Uint8Array(64);
+// The work buffers of the last hash, which can hold the seed or a leaf secret
+function shaWipe() {
+  SHA_W.fill(0);
+  SHA_S.fill(0);
+  SHA_BLOCK.fill(0);
+}
 
 function shaCompress(b, o) {
   const w = SHA_W, k = SHA_K, s = SHA_S;
@@ -207,26 +213,35 @@ function toHex(b) { return Array.from(b, v => v.toString(16).padStart(2, "0")).j
 function fromHex(s) { return Uint8Array.from(s.match(/../g) || [], v => parseInt(v, 16)); }
 
 // --- BIP39 ---------------------------------------------------------------
-// The entropy of a 12 or 24 word mnemonic, or { error } saying what is wrong
+// The entropy of a 24 word mnemonic, or { error } saying what is wrong. Only
+// 24 words (256 bits): 12 would leave about 64 bits against a quantum search
+// (Grover), under the 128 bits of LMS_SHA256_M32_H10 (audit IND-M5)
 function bip39Entropy(text, wordlist) {
   const words = text.trim().toLowerCase().split(/\s+/).filter(w => w);
   for (let i = 0; i < words.length; i++) {
     if (wordlist.indexOf(words[i]) < 0) return { error: "WORD " + (i + 1) + " \"" + words[i] + "\" IS NOT A BIP39 WORD" };
   }
-  if (words.length !== 12 && words.length !== 24) return { error: words.length + " WORDS: 12 OR 24 ARE NEEDED" };
+  if (words.length !== 24) return { error: words.length + " WORDS: 24 ARE NEEDED" };
   const bits = [];
   for (const w of words) {
     const v = wordlist.indexOf(w);
     for (let k = 10; k >= 0; k--) bits.push((v >> k) & 1);
   }
-  const size = words.length === 12 ? 16 : 32, csBits = words.length / 3;
+  const size = 32, csBits = 8;
   const entropy = new Uint8Array(size);
   for (let i = 0; i < size * 8; i++) entropy[i >> 3] |= bits[i] << (7 - (i & 7));
   const hash = sha256(entropy);
+  shaWipe();
+  let ok = true;
   for (let i = 0; i < csBits; i++) {
-    if (bits[size * 8 + i] !== ((hash[i >> 3] >> (7 - (i & 7))) & 1)) return { error: "BAD CHECKSUM: A WORD IS WRONG OR OUT OF ORDER" };
+    if (bits[size * 8 + i] !== ((hash[i >> 3] >> (7 - (i & 7))) & 1)) ok = false;
   }
   bits.fill(0);
+  hash.fill(0);
+  if (!ok) {
+    entropy.fill(0);
+    return { error: "BAD CHECKSUM: A WORD IS WRONG OR OUT OF ORDER" };
+  }
   return { entropy };
 }
 
@@ -910,6 +925,7 @@ async function withKey(run) {
   } finally {
     key.seed.fill(0);
     if (tree) tree.fill(0);
+    shaWipe();
     $("progress").classList.add("hidden");
     busy = false;
     refresh();

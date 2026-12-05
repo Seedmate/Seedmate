@@ -165,7 +165,6 @@ static void map_skip(reader_t *r) {
 // Strict check of one map, leaving r after it (BIP174: a key appears once in
 // its scope, and a known type has a key of a fixed form). Only used by
 // psbt_parse(): the readers below can then trust what they find.
-#define PSBT_MAP_MAX_ENTRIES 64         // Also bounds the duplicate search
 enum { SCOPE_GLOBAL, SCOPE_INPUT, SCOPE_OUTPUT };
 
 // The key, and for the Taproot fields the value, have the form BIP174 and
@@ -180,6 +179,7 @@ static bool field_ok(uint8_t scope, uint8_t type, uint32_t key_len, uint32_t val
         if (type == PSBT_IN_TAP_SCRIPT_SIG) return key_len == 1 + 32 + 32 && (val_len == 64 || val_len == 65);
         if (type == PSBT_IN_TAP_BIP32_DERIVATION) return key_len == 1 + 32;
         if (type == PSBT_IN_TAP_INTERNAL_KEY || type == PSBT_IN_TAP_MERKLE_ROOT) return key_len == 1 && val_len == 32;
+        if (type == PSBT_IN_SIGHASH_TYPE) return key_len == 1 && val_len == 4;     // BIP174 (audit IND-M9)
         pubkey = type == PSBT_IN_PARTIAL_SIG || type == PSBT_IN_BIP32_DERIVATION;
         known = type <= PSBT_IN_FINAL_WITNESS;
     } else {
@@ -408,6 +408,7 @@ psbt_status_t psbt_parse(const uint8_t *data, uint32_t len, psbt_t *psbt) {
     for (uint32_t i = 0; i < psbt->output_count && st == PSBT_OK; i++) {
         st = map_check(&r, SCOPE_OUTPUT);
     }
+    if (st == PSBT_OK && r.pos != len) st = PSBT_ERR_FORMAT;    // Bytes after the last map (audit IND-M9)
     return st;
 }
 
@@ -478,27 +479,42 @@ bool psbt_get_input(const psbt_t *psbt, uint32_t index, psbt_input_t *in) {
     in->prev_tx = prev_tx;
     in->prev_tx_len = prev_tx_len;
 
-    // Prefer the full previous tx: its amount is committed by prev_txid
-    if (prev_tx != NULL &&
-        read_prev_tx_output(prev_tx, prev_tx_len, in->prev_vout,
-                            &in->amount, &in->script, &in->script_len)) {
-        in->has_amount = true;
-        in->amount_from_witness = false;
-    }
-
-    if (!in->has_amount && witness_utxo != NULL) {
+    uint64_t w_amount = 0;
+    uint32_t w_script_len = 0;
+    const uint8_t *w_script = NULL;
+    bool w_ok = false;
+    if (witness_utxo != NULL) {
         reader_t w;
         rd_init(&w, witness_utxo, 0, witness_len);
-        uint64_t amount = rd_le64(&w);
-        uint32_t script_len = rd_varint(&w);
-        const uint8_t *script = rd_bytes(&w, script_len);
-        if (!w.err && w.pos == w.end) {
-            in->amount = amount;
-            in->script = script;
-            in->script_len = script_len;
+        w_amount = rd_le64(&w);
+        w_script_len = rd_varint(&w);
+        w_script = rd_bytes(&w, w_script_len);
+        w_ok = !w.err && w.pos == w.end;
+    }
+
+    // Prefer the full previous tx: its amount is committed by prev_txid. When it
+    // is there, it alone counts: an output it does not have, or a WITNESS_UTXO
+    // that says otherwise, is a conflict, never a reason to use the other one
+    // (audit IND-M9)
+    if (prev_tx != NULL) {
+        if (read_prev_tx_output(prev_tx, prev_tx_len, in->prev_vout,
+                                &in->amount, &in->script, &in->script_len)) {
             in->has_amount = true;
-            in->amount_from_witness = true;
+            in->amount_from_witness = false;
+            if (witness_utxo != NULL &&
+                (!w_ok || w_amount != in->amount || w_script_len != in->script_len ||
+                 memcmp(w_script, in->script, w_script_len) != 0)) {
+                in->utxo_conflict = true;
+            }
+        } else {
+            in->utxo_conflict = true;
         }
+    } else if (w_ok) {
+        in->amount = w_amount;
+        in->script = w_script;
+        in->script_len = w_script_len;
+        in->has_amount = true;
+        in->amount_from_witness = true;
     }
 
     if (in->has_amount && in->amount > PSBT_MAX_MONEY) {
@@ -762,12 +778,25 @@ bool psbt_tx_txid_body(const uint8_t *tx, uint32_t len, uint32_t *body_ofs, uint
     return true;
 }
 
+uint32_t psbt_input_field_count(const psbt_t *psbt, uint32_t index) {
+    reader_t r;
+    uint8_t type;
+    uint32_t key_len, val_len, count = 0;
+    const uint8_t *val;
+    if (index >= psbt->input_count) return 0;
+    map_seek(&r, psbt, psbt->input_maps_ofs, index);
+    while (map_next(&r, &type, &key_len, &val, &val_len)) count++;
+    return count;
+}
+
 uint32_t psbt_add_input_field(uint8_t *buf, uint32_t capacity, const psbt_t *psbt, uint32_t index,
                               uint8_t type, const uint8_t *key_data, uint32_t key_data_len,
                               const uint8_t *value, uint32_t value_len) {
     if (psbt->buf != buf || index >= psbt->input_count || key_data_len + 1 >= 0xFD || value_len >= 0xFD) return 0;
 
-    // Position of this input map's 0x00 separator
+    // Position of this input map's 0x00 separator; a map already at the
+    // entry limit of psbt_parse() takes no more (audit IND-M9)
+    if (psbt_input_field_count(psbt, index) >= PSBT_MAP_MAX_ENTRIES) return 0;
     reader_t r;
     map_seek(&r, psbt, psbt->input_maps_ofs, index);
     map_skip(&r);

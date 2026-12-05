@@ -369,14 +369,14 @@ static void run(const uint8_t *data, uint32_t len, int mode, outcome_t *r, const
     for (uint32_t o = 0; o < psbt.output_count && o < PSBT_OWNER_CACHE; o++) {
         if (psbt_owner_verified((psbt_owner_t)psbt_checked.out[o])) r->ours++;
     }
-    snprintf(r->text, sizeof(r->text), "SIGN %u/%u ours=%d send=%llu change=%llu fee=%llu%s%s%s%s%s%s",
+    snprintf(r->text, sizeof(r->text), "SIGN %u/%u ours=%d send=%llu change=%llu fee=%llu%s%s%s%s%s%s%s",
              (unsigned)plan.signable, (unsigned)psbt.input_count, r->ours,
              (unsigned long long)plan.send, (unsigned long long)plan.change, (unsigned long long)plan.fee,
              plan.high_fee ? " HIGH_FEE" : "", plan.burns ? " BURNS" : "",
              plan.amounts_unverified ? " AMOUNTS_UNVERIFIED" : "",
              plan.change_unverified ? " CHANGE_UNVERIFIED" : "",
              plan.high_change_index ? " HIGH_CHANGE_INDEX" : "",
-             plan.other_mode_out ? " OTHER_MODE_OUT" : "");
+             plan.other_mode_out ? " OTHER_MODE_OUT" : "", plan.nonstandard ? " NONSTANDARD" : "");
 }
 
 // --- Files ------------------------------------------------------------------------

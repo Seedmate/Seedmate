@@ -14,7 +14,6 @@ TX-22.surplus_paths	Extra entries are ignored: only the entry checked against th
 TX-22.mixed_path_maps	Extra entries are ignored: only the entry checked against the script counts.
 TX-22.mixed_path_maps_input	Extra entries are ignored: only the entry checked against the script counts.
 TX-23.forged_input_claim	Extra entry on a foreign key is ignored; the genuine key is what signs.
-TX-04	Multisig: signs only the key it verified; change only with a descriptor.
 TX-21.ms_fp_relabeled	Change is never called ours from PSBT data alone: destination, or the descriptor proves it.
 TX-21.ms_repointed_keys	Change is never called ours from PSBT data alone: destination, or the descriptor proves it.
 TX-21.ms_repointed_spk	Change is never called ours from PSBT data alone: destination, or the descriptor proves it.
@@ -23,5 +22,4 @@ TX-22.ms_decoy_first	Decoy derivations: a change output is ours only if the desc
 TX-22.ms_decoy_last	Decoy derivations: a change output is ours only if the descriptor rebuilds its script.
 ENC-01.v2_keys_in_v0	v2 fields in a v0 PSBT are ignored: what is shown and signed is the global tx.
 ENC-02.v2_sequence_in_v0	v2 fields in a v0 PSBT are ignored: what is shown and signed is the global tx.
-ENC-04.scope_beyond_tx	v2 fields in a v0 PSBT are ignored: what is shown and signed is the global tx.
 ENC-10.v2_global_locktime_in_v0	v2 fields in a v0 PSBT are ignored: what is shown and signed is the global tx.

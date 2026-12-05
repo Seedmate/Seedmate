@@ -71,6 +71,7 @@ typedef struct {
     uint32_t sequence;
     bool has_amount;            // false when the PSBT has no UTXO data for it
     bool amount_from_witness;   // true: WITNESS_UTXO, false: NON_WITNESS_UTXO
+    bool utxo_conflict;         // The previous tx has no such output, or WITNESS_UTXO differs from it
     uint64_t amount;            // Satoshis spent by this input
     const uint8_t *script;      // scriptPubKey being spent (NULL if unknown)
     uint32_t script_len;
@@ -208,6 +209,12 @@ bool psbt_tx_txid_body(const uint8_t *tx, uint32_t len, uint32_t *body_ofs, uint
 // parsed from (psbt->buf == buf, no CBOR wrapper), with room up to
 // capacity. Returns the new PSBT length, or 0 if it does not fit. The
 // offsets in psbt are stale afterwards: parse again.
+#define PSBT_MAP_MAX_ENTRIES 64         // Entries of one map that psbt_parse() takes (also bounds its duplicate search)
+
+// Number of entries in the map of input 'index' (a signature adds one, and a
+// map holds at most PSBT_MAP_MAX_ENTRIES)
+uint32_t psbt_input_field_count(const psbt_t *psbt, uint32_t index);
+
 uint32_t psbt_add_partial_sig(uint8_t *buf, uint32_t capacity, const psbt_t *psbt, uint32_t index,
                               const uint8_t *pubkey, uint32_t pubkey_len,
                               const uint8_t *sig, uint32_t sig_len);

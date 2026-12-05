@@ -5678,9 +5678,12 @@ static void psbt_view_multisig(int y, const psbt_t *psbt, bool is_input, uint32_
     char num[4];
     psbt_keypath_t kp;
 
-    if (!psbt_multisig_info(witness_script, witness_len, &m, &n) &&
-        !psbt_multisig_info(redeem_script, redeem_len, &m, &n)) {
-        return;
+    const uint8_t *script = witness_script;
+    uint32_t script_len = witness_len;
+    if (!psbt_multisig_info(witness_script, witness_len, &m, &n)) {
+        if (!psbt_multisig_info(redeem_script, redeem_len, &m, &n)) return;
+        script = redeem_script;
+        script_len = redeem_len;
     }
     strcpy(line, "MULTISIG ");
     strcat_num(line, m);
@@ -5688,25 +5691,36 @@ static void psbt_view_multisig(int y, const psbt_t *psbt, bool is_input, uint32_
     strcat_num(line, n);
     text_at(5, y, line, ST7735_CYAN);
 
+    // Only the derivations whose key is in the script: a fingerprint of a key
+    // that does not sign it says nothing about the cosigners (audit IND-M9).
     // Three per row; the second row only has room left of the button grid:
     // a 4th fingerprint, or "+n MORE" when there are more
     uint32_t count = 0;
-    while (count < 16 && (is_input ? psbt_input_keypath(psbt, index, count, &kp)
-                                   : psbt_output_keypath(psbt, index, count, &kp))) count++;
-    for (uint32_t k = 0; k < count && k < 4; k++) {
-        if (k == 3 && count > 4) {
-            fast_itoa(count - 3, num);
-            strcpy(line, "+");
-            strcat(line, num);
-            strcat(line, " MORE");
-            text_at(1, y + 20, line, ST7735_WHITE);
-            break;
+    for (int pass = 0; pass < 2; pass++) {
+        uint32_t k = 0;
+        for (uint32_t d = 0; d < 16 && (is_input ? psbt_input_keypath(psbt, index, d, &kp)
+                                                  : psbt_output_keypath(psbt, index, d, &kp)); d++) {
+            bool in_script = false;
+            for (uint32_t i = 0; kp.key_len == 33 && i + 34 <= script_len && !in_script; i++) {
+                in_script = script[i] == 33 && memcmp(&script[i + 1], kp.key, 33) == 0;
+            }
+            if (!in_script) continue;
+            if (pass == 1) {
+                if (k == 3 && count > 4) {
+                    fast_itoa(count - 3, num);
+                    strcpy(line, "+");
+                    strcat(line, num);
+                    strcat(line, " MORE");
+                    text_at(1, y + 20, line, ST7735_WHITE);
+                    return;
+                }
+                psbt_format_fingerprint(kp.fingerprint, line);
+                text_at(1 + (k % 3) * 54, y + 10 + (k / 3) * 10, line,
+                         psbt_fp_is_mine(kp.fingerprint) ? ST7735_GREEN : ST7735_WHITE);
+            }
+            if (++k == 4 && pass == 1) return;
         }
-        if (is_input) psbt_input_keypath(psbt, index, k, &kp);
-        else psbt_output_keypath(psbt, index, k, &kp);
-        psbt_format_fingerprint(kp.fingerprint, line);
-        text_at(1 + (k % 3) * 54, y + 10 + (k / 3) * 10, line,
-                 psbt_fp_is_mine(kp.fingerprint) ? ST7735_GREEN : ST7735_WHITE);
+        count = k;
     }
 }
 
@@ -6829,6 +6843,7 @@ typedef struct {
     bool change_unverified;     // Multisig change without a descriptor: counted as sent
     bool high_fee;              // Fee over PSBT_HIGH_FEE_* of what is spent or sent
     bool burns;                 // An OP_RETURN output carries an amount
+    bool nonstandard;           // An output script of no known type (audit IND-M8)
     bool other_mode_out;        // An output to our key of the other mode (audit S3)
     uint8_t switch_kind;        // What switching the wallet config would fix (PSBT_SWITCH_*)
     bool switch_multi;          // PSBT_SWITCH_CONFIG: the config of the first input
@@ -6952,7 +6967,12 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
         return;
     }
     if (!psbt_get_fee(psbt, &plan->fee)) {
+        // The specific reason when an input's previous tx contradicts it
         plan->refuse = "FEE UNKNOWN";
+        psbt_input_t in;
+        for (uint32_t i = 0; i < psbt->input_count; i++) {
+            if (psbt_get_input(psbt, i, &in) && in.utxo_conflict) plan->refuse = "PREV TX MISMATCH";
+        }
         return;
     }
 
@@ -6970,8 +6990,9 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
             plan->refuse = "PSBT READ ERROR";
             return;
         }
-        // A full previous tx must hash to the outpoint: otherwise its amount is a lie
-        if (in.prev_tx != NULL && !psbt_prev_tx_matches(&in)) {
+        // A full previous tx must hash to the outpoint: otherwise its amount is a
+        // lie; and it must have the output spent, as WITNESS_UTXO says (IND-M9)
+        if (in.prev_tx != NULL && (in.utxo_conflict || !psbt_prev_tx_matches(&in))) {
             plan->refuse = "PREV TX MISMATCH";
             return;
         }
@@ -7040,6 +7061,10 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
             // read from the previous tx, the amount and the fee could be anything
             plan->refuse = "LEGACY NEEDS PREV TX";
             return;
+        } else if (psbt_input_field_count(psbt, i) >= PSBT_MAP_MAX_ENTRIES) {
+            // The signature would be a 65th entry, which no reader takes (IND-M9)
+            plan->refuse = "INPUT HAS 64 FIELDS";
+            return;
         } else {
             plan->signable++;
         }
@@ -7105,9 +7130,12 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
             if (owner == PSBT_OWNER_OTHER_MODE) plan->other_mode_out = true;
             plan->send += out.amount;
         }
-        if (out.amount > 0 && psbt_script_type(out.script, out.script_len) == PSBT_SCRIPT_OP_RETURN) {
+        psbt_script_type_t out_type = psbt_script_type(out.script, out.script_len);
+        if (out.amount > 0 && out_type == PSBT_SCRIPT_OP_RETURN) {
             plan->burns = true;
         }
+        if (out_type == PSBT_SCRIPT_UNKNOWN) plan->nonstandard = true;
+
     }
     // Any other input needs its previous tx (audit IND-H7): a segwit v0 signature
     // commits to the amount of its own input only, so a coordinator could lie
@@ -7242,12 +7270,13 @@ static bool psbt_confirm_signing(const psbt_t *psbt, const psbt_sign_plan_t *pla
     // Warnings first, always shown: all of them above the grid, or one line here
     // and the list on a page of its own, the last one before SIGN (audit IND-H17:
     // with a long address and several warnings the last ones went under the grid)
-    const char *warn[5];
+    const char *warn[6];
     int nw = 0;
     if (plan->amounts_unverified) warn[nw++] = "AMOUNTS NOT VERIFIED";
     if (plan->change_unverified) warn[nw++] = "CHANGE NOT VERIFIED";
     if (plan->high_change_index) warn[nw++] = "HIGH CHANGE INDEX";
     if (plan->burns) warn[nw++] = "BURNS BTC";
+    if (plan->nonstandard) warn[nw++] = "NON-STANDARD OUTPUT";
     if (plan->other_mode_out) warn[nw++] = psbt_other_mode_text();
     bool warn_page = nw > 0 && y + 9 * (nw - 1) > CONFIRM_LAST_Y;
     if (warn_page) {
