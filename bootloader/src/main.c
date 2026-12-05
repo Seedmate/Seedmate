@@ -47,7 +47,7 @@
 #define BOOT_OFFICIAL       0x5AA5C33Cu
 
 // --- Bootloader Shared Memory Flags ---
-#define UPDATE_FLAG_ADDR ((volatile uint32_t *)0x80007F00)
+#define UPDATE_FLAG_ADDR ((volatile uint32_t *)0x80007FF8)    // Above the RAM of the linker scripts (audit IND-H4)
 #define MAGIC_WORD_UPDATE 0x55AA1234
 #define UPDATE_HEX_MAX    0x100000u     // Bytes: 1 MB, an app HEX is under 700 KB
 
@@ -312,7 +312,7 @@ static int process_hex_file(bool program) {
 
         if (record.status == REC_FOUND_BUT_NOT_FLASHED) {
             if (record.len > 1000) return 5;
-            memmove(asciiBuffer, record.start, record.len);
+            for (uint32_t i = 0; i < record.len; i++) asciiBuffer[i] = record.start[i];    // Forward: start is after it
             pointer = record.len;
             record.status = REC_NOT_FOUND;
         } else {

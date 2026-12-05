@@ -162,9 +162,9 @@ void SYS_Initialize ( void* data )
 
 	GPIO_Initialize();
 
-	SPI3_Initialize();
-
-	SPI1_Initialize();
+	/* Seedmate: SPI3_Initialize() and SPI1_Initialize() not called (room in the
+	   bootloader): main() sets SPI3CON and disk_initialize() its speed, ui_init()
+	   sets SPI1; the other SPI registers are at their reset values */
 
 
     /* Seedmate (audit IND-H15): no interrupt is used, so neither the

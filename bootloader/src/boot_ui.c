@@ -79,8 +79,11 @@ void JumpToApp(void);           // main.c
 
 // The app area holds no program: factory state (only the bootloader was
 // programmed) or an update that failed after erasing
+// (both words of the reset block, read uncached: a commit cut after its
+// first word leaves no app either; audit IND-H15)
 bool app_missing(void) {
-    return *(volatile uint32_t *)USER_APP_RESET_ADDRESS == 0xFFFFFFFF;
+    const volatile uint32_t *reset = (const volatile uint32_t *)(USER_APP_RESET_ADDRESS | 0x20000000u);
+    return reset[0] == 0xFFFFFFFF || reset[1] == 0xFFFFFFFF;
 }
 
 // Restarts the chip (and so the bootloader)
@@ -137,8 +140,10 @@ void finish(int blinks, const char *what, uint16_t color, const char *detail, ui
         delay_ms(200);
     }
     (void)wait_ok_back(false);
-    if (app_missing()) software_reset();    // Nothing to start: OK tries the update again
-    JumpToApp();
+    // A restart, never a jump: every start of the app goes through the checks
+    // of a normal boot (the app check, the unofficial warning), and with no app
+    // the update is tried again (audit IND-H15, IND-M3)
+    software_reset();
 }
 
 // The update failed before the flash was touched (there may be no app yet)

@@ -137,8 +137,12 @@ hexflash_status_t hexflash_begin(void) {
     memset(reset_dw, 0xFF, sizeof(reset_dw));
     memset(dw_written, 0, sizeof(dw_written));
 
+    // The page of the reset block first (audit IND-H15): from then on a failure
+    // or a power cut leaves no app that can start, and the next boot retries,
+    // instead of starting an app whose vectors are already erased
+    if (!nvm_erase_page(HEXFLASH_APP_PHYS_RESET)) return HEXFLASH_ERR_NVM;
     for (uint32_t page = HEXFLASH_APP_PHYS_BASE; page < HEXFLASH_APP_PHYS_END; page += HEXFLASH_PAGE_SIZE) {
-        if (!nvm_erase_page(page)) return HEXFLASH_ERR_NVM;
+        if (page != HEXFLASH_APP_PHYS_RESET && !nvm_erase_page(page)) return HEXFLASH_ERR_NVM;
     }
     return HEXFLASH_OK;
 }

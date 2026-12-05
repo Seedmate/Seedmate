@@ -139,7 +139,7 @@ static bool idle_expired(void);
     // ============================================================================
     // Bootloader Shared Memory Flags
     // ============================================================================
-    #define UPDATE_FLAG_ADDR ((volatile uint32_t *)0x80007F00)
+    #define UPDATE_FLAG_ADDR ((volatile uint32_t *)0x80007FF8)    // Above the RAM of the linker scripts (audit IND-H4)
     #define MAGIC_WORD_UPDATE 0x55AA1234
 
     
