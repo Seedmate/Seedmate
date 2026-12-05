@@ -113,6 +113,16 @@ void JumpToApp(void)
     nvm_protect(&NVMBWP, _NVMBWP_BWP0_MASK | _NVMBWP_BWP1_MASK | _NVMBWP_BWP2_MASK);
     nvm_protect(&NVMPWP, (HEXFLASH_APP_PHYS_END & _NVMPWP_PWP_MASK) | _NVMPWP_PWPULOCK_MASK);
     nvm_protect(&NVMPWP, HEXFLASH_APP_PHYS_END & _NVMPWP_PWP_MASK);
+
+    // Read back (audit IND-M1): the protection and both locks must have taken.
+    // If not, the app is not started: the reason, then OK restarts and tries again
+    if ((NVMPWP & (_NVMPWP_PWP_MASK | _NVMPWP_PWPULOCK_MASK)) != (HEXFLASH_APP_PHYS_END & _NVMPWP_PWP_MASK) ||
+        (NVMBWP & (_NVMBWP_BWP0_MASK | _NVMBWP_BWP1_MASK | _NVMBWP_BWP2_MASK | _NVMBWP_BWPULOCK_MASK)) !=
+            (_NVMBWP_BWP0_MASK | _NVMBWP_BWP1_MASK | _NVMBWP_BWP2_MASK)) {
+        ui_init();
+        finish(6, "FLASH NOT LOCKED", UI_RED, NULL, 0);    // OK restarts
+    }
+    SPI1CON = 0;                    // The screen of the boot check (audit IND-M4)
     
     // 3. Turn off LED before leaving
     LED = 0;

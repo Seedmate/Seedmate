@@ -167,6 +167,7 @@ DRESULT disk_readp (
 {
     uint32_t arg = is_sdhc ? sector : (sector * 512);
 
+    if (offset + count > 512) return RES_PARERR;   // Within one sector (audit IND-M7)
     SD_CS_LOW();
     sd_send_cmd(17, arg, 0xFF); // CMD17: READ_SINGLE_BLOCK
     

@@ -401,12 +401,43 @@ function lmsVerify(pub, message, sig) {
 }
 
 // Refuses what is not an Intel HEX file; returns a reason or null
+// The checks of the bootloader's first pass (bootloader main.c and
+// hex_flash.c), so an index is never spent on a file it would refuse
+// (audit IND-M2): at most 1 MB, every record well formed with its checksum
+// and under 190 characters, address records of 2 bytes, data only in the app
+// area (0x1D003000 up to the settings page, 0x1D03F800), a program at the
+// reset block (0x1D003800), and the end record last, followed by a line end
+const HEX_MAX = 0x100000, APP_BASE = 0x1D003000, APP_END = 0x1D03F800, APP_RESET = 0x1D003800;
 function hexProblem(bytes) {
+  if (bytes.length === 0) return "THE FILE IS EMPTY";
+  if (bytes.length > HEX_MAX) return "OVER 1 MB: NOT A FIRMWARE OF THIS DEVICE";
   const text = new TextDecoder("latin1").decode(bytes);
-  const lines = text.split(/\r?\n/).filter(l => l.length > 0);
+  const lines = text.split(/\r?\n|\r/).filter(l => l.length > 0);
   if (lines.length === 0) return "THE FILE IS EMPTY";
-  for (const l of lines) if (!/^:[0-9A-Fa-f]+$/.test(l)) return "NOT AN INTEL HEX FILE";
-  if (lines[lines.length - 1].toUpperCase() !== ":00000001FF") return "THE END RECORD IS MISSING: THE FILE IS CUT";
+  let ext = 0, reset = false, end = false;
+  for (const l of lines) {
+    if (end) return "RECORDS AFTER THE END RECORD";
+    if (!/^:([0-9A-Fa-f]{2})+$/.test(l)) return "NOT AN INTEL HEX FILE";
+    if (l.length >= 190) return "A LINE LONGER THAN THE BOOTLOADER READS";
+    const r = fromHex(l.slice(1));
+    if (r.length < 5 || r.length !== r[0] + 5) return "A RECORD OF THE WRONG LENGTH";
+    if (r.reduce((s, b) => (s + b) & 0xFF, 0) !== 0) return "A RECORD WITH A BAD CHECKSUM";
+    const type = r[3];
+    if ((type === 2 || type === 4) && r[0] !== 2) return "AN ADDRESS RECORD OF THE WRONG LENGTH";
+    if (type === 4) ext = ((r[4] << 8) | r[5]) * 0x10000;
+    else if (type === 2) ext = ((r[4] << 8) | r[5]) * 16;
+    else if (type === 0 && r[0] > 0) {
+      const first = (((r[1] << 8) | r[2]) + ext) % 0x20000000;
+      const last = first + r[0] - 1;
+      if (first < APP_BASE || last >= APP_END) return "DATA OUTSIDE THE APP AREA: NOT FOR THIS DEVICE";
+      if (first <= APP_RESET && last >= APP_RESET) reset = true;
+    } else if (type === 1) {
+      if (!reset) return "NO PROGRAM AT THE RESET BLOCK";
+      end = true;
+    }
+  }
+  if (!end) return "THE END RECORD IS MISSING: THE FILE IS CUT";
+  if (!/[\r\n]$/.test(text)) return "NO LINE END AFTER THE END RECORD";
   return null;
 }
 

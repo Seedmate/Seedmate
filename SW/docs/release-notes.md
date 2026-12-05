@@ -114,5 +114,5 @@ it finds goes into the next candidate.
 - Flash 233,685 B of 243,712 (95.9 %), RAM 24,024 B of 32,768 (73.3 %).
 - Bootloader (programmed at manufacturing; FAT32 and the boot check of the app):
   SHA-256 of `bootloader.production.hex`
-  `abbaf0403d66d12736716a130db6a99e82faaca12d626b2b18eed01223c407d9`.
+  `db46da08c896e3335aed16717604f946101886966be4c9abec41bdc3af66dc49`.
 - Signature: not signed yet (to be recorded in `signatures/SIGNATURES.md`).

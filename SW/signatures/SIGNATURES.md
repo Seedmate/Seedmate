@@ -107,7 +107,7 @@ certutil -hashfile lms_sign.html SHA256
 SHA-256 of lms_sign.html, as committed:
 
 ```
-3D863AD085306EFA50A3A298C71D75AC439498A3A94A5D5E3F6F24FD32C814AE
+E577C0F1203CF8992B96A93AE7D277EAC3C399EA6922B934C24B9C29F0D837C9
 ```
 
 The hash changes with every change to the page: it is updated here in the same

@@ -34,10 +34,16 @@ make -B -f nbproject/Makefile-v2.mk SUBPROJECTS= .build-conf
 sha256sum dist/v2/production/BIP39_MCC.X.production.hex
 ```
 
-The hash must be the one published for that release (table below), which is
-also the SHA-256 the bootloader shows before it installs `UPDATE.HEX`
-(`certutil -hashfile UPDATE.HEX SHA256` gives it on Windows). The signature
-`UPDATE.SIG` signs that hash; its LMS index is recorded in `../signatures/SIGNATURES.md`.
+The hash must be the one published for that release (table below, and the
+release notes, `docs/release-notes.md`), which is also the SHA-256 the
+bootloader shows before it installs `UPDATE.HEX` (`certutil -hashfile
+UPDATE.HEX SHA256` gives it on Windows). The signature `UPDATE.SIG` signs
+that hash; its LMS index is recorded in `../signatures/SIGNATURES.md`.
+
+The hashes of this document belong to the commits they name. Any change to
+the sources gives another `.hex`, so the reference of a release is the one
+published with it, checked on its tag; the checks below are the history of
+how the method was proven.
 
 ## What was checked
 
@@ -78,6 +84,15 @@ application since 2026-11-28 (one generated file, `plib_evic.c`, adds
 `-Wno-array-bounds`: its register arithmetic is a false positive at `-O2`).
 `bootloader/Makefile` must be in git: without it a clone cannot build.
 
+The bootloader and the application of a release come from the same commit
+and go together: they share the flash layout (the app area from 0x1D003000,
+its reset block at 0x1D003800, the settings page at 0x1D03F800) and the RAM
+address of the update flag (0x80007FF8 since 2026-12-05; an application
+built before then asks for an update at 0x80007F00, which this bootloader
+does not read: such an app can still be replaced with OK + BACK held at
+power-on). The unified file of the bootloader build holds both, built from
+that commit.
+
 Checked on 2026-11-28, commit 11732f9 (not a release): two fresh clones, one
 in a folder whose path has a space, and the working tree, built from
 scratch, gave the same file (45,183 bytes, SHA-256 f7fc773a...e227), and so
@@ -90,8 +105,35 @@ options do not change the code:
 ab9e7d2248110df2b4b00d29b741becfdcb4c19303486a139d194d0f1da350c1  bootloader.production.hex  (44,463 bytes)
 ```
 
+## Checking the firmware in a unit
+
+The code protection of the microcontroller is left off on purpose (audit
+IND-C1): anyone with a PIC programmer (PICkit 4 or 5, MPLAB IPE) can read the
+flash of a unit through its programming pads and compare it with the build
+of the release. Nothing secret is read: the device keeps no seed or key.
+
+1. Open the case, connect the programmer to the programming pads (MCLR, 3.3 V,
+   GND, PGED1, PGEC1) and, in MPLAB IPE (device PIC32MM0256GPM036), use Read,
+   then File > Export > Hex to save what the unit holds. Read never writes.
+2. Rebuild the release as above (application, then bootloader).
+3. Compare the bytes of each area, an unprogrammed byte being 0xFF on both
+   sides:
+   - the application, 0x1D003000 to 0x1D03F7FF, with `UPDATE.HEX` of the
+     release (or `BIP39_MCC.X.production.hex`);
+   - the bootloader, 0x1D000000 to 0x1D0027FF and the boot flash, with
+     `bootloader.production.hex`.
+   Two areas differ from unit to unit and are left out: the bootloader's
+   state page, 0x1D002800 to 0x1D002FFF (the hashes of the last update and
+   whether it was official), and the settings page, 0x1D03F800 to 0x1D03FFFF
+   (the user's preferences).
+
+The bootloader also checks the application area at every boot against the
+hash it recorded when it installed it ("CHECKING THE APP", audit IND-C2), but
+a unit that was tampered with could lie about that; reading it with a
+programmer does not depend on the unit.
+
 ## Published releases
 
-| Version | Tag | SHA-256 of the `.hex` | LMS index |
-|---|---|---|---|
-| (none yet) | | | |
+| Version | Tag | SHA-256 of `UPDATE.HEX` | SHA-256 of `bootloader.production.hex` | LMS index |
+|---|---|---|---|---|
+| (none yet) | | | | |

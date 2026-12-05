@@ -78,7 +78,8 @@ const test = (name) => console.log("  ok: " + name);
   const tree = await buildTree(key.id, key.seed, PARAM_FIRMWARE);
   console.log("  tree of 1024 leaves: " + (Date.now() - t0) + " ms");
   const pub = publicKey(key.id, tree, PARAM_FIRMWARE);
-  const hex = ":020000040000FA\n:00000001FF\n";
+  // The smallest file the bootloader takes: one data record at the app's reset block
+  const hex = ":020000041D00DD\n:0438000000000000C4\n:00000001FF\n";
   const hexBytes = new Uint8Array(Buffer.from(hex));
   assert.strictEqual(hexProblem(hexBytes), null);
   const msg = sha256(hexBytes);
@@ -209,7 +210,31 @@ const test = (name) => console.log("  ok: " + name);
   assert(hexProblem(new Uint8Array(Buffer.from("hello\n"))));
   assert(/END/.test(hexProblem(new Uint8Array(Buffer.from(":020000040000FA\n")))));
   assert(hexProblem(new Uint8Array(0)));
+  assert(/RESET/.test(hexProblem(new Uint8Array(Buffer.from(":020000041D00DD\n:00000001FF\n")))));
+  assert(/LINE END/.test(hexProblem(new Uint8Array(Buffer.from(hex.trimEnd())))));
   test("non HEX files are refused");
+
+  // The page refuses what the bootloader's first pass refuses: the bad update
+  // files of test/bootfiles (made by its build_test.bat) and their expected codes
+  const bootDir = path.join(__dirname, "../bootfiles/out");
+  if (fs.existsSync(path.join(bootDir, "expected.txt"))) {
+    let n = 0;
+    for (const line of fs.readFileSync(path.join(bootDir, "expected.txt"), "utf8").split(/\r?\n/)) {
+      const m = line.match(/^(\d+)\s+(\S+)$/);
+      if (!m) continue;
+      const problem = hexProblem(new Uint8Array(fs.readFileSync(path.join(bootDir, m[2]))));
+      assert.strictEqual(problem !== null, m[1] !== "0", m[2] + ": " + problem);
+      n++;
+    }
+    test("same verdict as the bootloader on the " + n + " files of test/bootfiles");
+  } else {
+    console.log("  (test/bootfiles/out not built: run its build_test.bat to compare with the bootloader)");
+  }
+  const appHex = path.join(__dirname, "../../BIP39_MCC.X/dist/v2/production/BIP39_MCC.X.production.hex");
+  if (fs.existsSync(appHex)) {
+    assert.strictEqual(hexProblem(new Uint8Array(fs.readFileSync(appHex))), null);
+    test("the app build is accepted");
+  }
 
   fs.writeFileSync(path.join(__dirname, "out_pub.txt"), toHex(pub) + "\n");
   fs.writeFileSync(path.join(__dirname, "out_fw.hex"), hexBytes);

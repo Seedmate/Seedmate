@@ -826,7 +826,7 @@ FRESULT pf_mount (
 
 	FatFs = 0;
 
-	if (disk_initialize() & STA_NOINIT) {	/* Check if the drive is ready or not */
+	if (disk_initialize()) {	/* Seedmate (audit IND-M7): every error code, not only bit 0 */
 		return FR_NOT_READY;
 	}
 
@@ -853,6 +853,9 @@ FRESULT pf_mount (
 	fsize = ld_word(buf+BPB_FATSz16-13);				/* Number of sectors per FAT */
 	if (!fsize) fsize = ld_dword(buf+BPB_FATSz32-13);
 
+	/* Seedmate (audit IND-M7): 1 or 2 FATs and a FAT size that cannot wrap
+	   around when multiplied, checked against the volume size below */
+	if (buf[BPB_NumFATs-13] == 0 || buf[BPB_NumFATs-13] > 2 || fsize >= 0x80000000UL) return FR_NO_FILESYSTEM;
 	fsize *= buf[BPB_NumFATs-13];						/* Number of sectors in FAT area */
 	fs->fatbase = bsect + ld_word(buf+BPB_RsvdSecCnt-13); /* FAT start sector (lba) */
 	fs->csize = buf[BPB_SecPerClus-13];					/* Number of sectors per cluster */
@@ -861,6 +864,8 @@ FRESULT pf_mount (
 	fs->n_rootdir = ld_word(buf+BPB_RootEntCnt-13);		/* Nmuber of root directory entries */
 	tsect = ld_word(buf+BPB_TotSec16-13);				/* Number of sectors on the file system */
 	if (!tsect) tsect = ld_dword(buf+BPB_TotSec32-13);
+	/* Seedmate (audit IND-M7): the system area must fit in the volume */
+	if (tsect <= ld_word(buf+BPB_RsvdSecCnt-13) + fsize + fs->n_rootdir / 16) return FR_NO_FILESYSTEM;
 	mclst = (tsect						/* Last cluster# + 1 */
 		- ld_word(buf+BPB_RsvdSecCnt-13) - fsize - fs->n_rootdir / 16
 		) / fs->csize + 2;
