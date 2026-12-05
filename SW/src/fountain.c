@@ -17,20 +17,35 @@ static struct {
 } fountain_ram;
 #define pure_parts   fountain_ram.pure
 #define mixed_frames fountain_ram.mixed
-static uint32_t pure_lengths[MAX_FOUNTAIN_PARTS];
+#if MAX_PAYLOAD_LEN > 255
+#error "pure_lengths holds a part length in one byte"
+#endif
+static uint8_t pure_lengths[MAX_FOUNTAIN_PARTS];         // A part is at most MAX_PAYLOAD_LEN (250) bytes
 static bool has_pure[MAX_FOUNTAIN_PARTS];
 
 static uint32_t mixed_count = 0;
 
 static uint32_t total_expected = 0;
 static uint32_t pure_count = 0;
+// The series is fixed by its first frame: every part of one UR message has the
+// same message length, checksum and fragment length (audit IND-H18)
+static uint32_t series_msg_len, series_checksum, series_payload_len;
+static bool frame_refused;
 
 void fountain_init(void) {
+    // The block is lent to other functions (PSBT, vault, KEF, BBQr): nothing
+    // they left may be XORed into a part
+    memset(&fountain_ram, 0, sizeof(fountain_ram));
     memset(has_pure, 0, sizeof(has_pure));
     memset(pure_lengths, 0, sizeof(pure_lengths));
     mixed_count = 0;
     total_expected = 0;
     pure_count = 0;
+    frame_refused = false;
+}
+
+bool fountain_frame_refused(void) {
+    return frame_refused;
 }
 
 static void xor_payloads(uint8_t *dest, const uint8_t *src, uint32_t len) {
@@ -46,7 +61,7 @@ static void reduce_mixed_frame(MixedFrame *mixed, uint32_t pure_idx) {
     for (uint32_t i = 0; i < mixed->degree; i++) {
         if (mixed->fragments[i] == pure_idx) {
             xor_payloads(mixed->payload, pure_parts[pure_idx], mixed->payload_len);
-            
+
             // Safe shift without unsigned underflow
             for (uint32_t j = i; j + 1 < mixed->degree; j++) {
                 mixed->fragments[j] = mixed->fragments[j + 1];
@@ -69,26 +84,26 @@ static void remove_mixed_at(uint32_t idx) {
 // Cascades newly found pure parts against all mixed frames
 static void process_cascade(void) {
     bool newly_resolved = true;
-    
+
     while (newly_resolved) {
         newly_resolved = false;
-        
+
         uint32_t i = 0;
         while (i < mixed_count) {
             if (mixed_frames[i].degree == 0) {
                 remove_mixed_at(i);
                 continue; // Do not increment i, next element shifted into i
             }
-            
+
             if (mixed_frames[i].degree == 1) {
                 uint32_t part_idx = mixed_frames[i].fragments[0];
-                
+
                 if (part_idx < total_expected && !has_pure[part_idx]) {
                     has_pure[part_idx] = true;
-                    pure_lengths[part_idx] = mixed_frames[i].payload_len;
+                    pure_lengths[part_idx] = (uint8_t)mixed_frames[i].payload_len;
                     memcpy(pure_parts[part_idx], mixed_frames[i].payload, mixed_frames[i].payload_len);
                     pure_count++;
-                    
+
                     // Reduce all other mixed frames with this new pure part
                     for (uint32_t j = 0; j < mixed_count; j++) {
                         if (j != i) {
@@ -97,31 +112,38 @@ static void process_cascade(void) {
                     }
                     newly_resolved = true;
                 }
-                
+
                 remove_mixed_at(i);
                 continue; // Restart or check newly shifted element at i
             }
-            
+
             i++;
         }
     }
 }
 
 bool fountain_process_frame(uint32_t seq, uint32_t total, uint32_t msg_len, uint32_t checksum, const uint8_t *payload, uint32_t payload_len) {
-    if (total == 0 || total > MAX_FOUNTAIN_PARTS) return false;
+    frame_refused = true;
+    if (seq == 0 || total == 0 || total > MAX_FOUNTAIN_PARTS) return false;
     if (payload_len == 0 || payload_len > MAX_PAYLOAD_LEN) return false;
-    
+    if (msg_len == 0 || msg_len > total * payload_len) return false;
+
     if (total_expected == 0) {
         total_expected = total;
-    } else if (total != total_expected) {
-        return false;
+        series_msg_len = msg_len;
+        series_checksum = checksum;
+        series_payload_len = payload_len;
+    } else if (total != total_expected || msg_len != series_msg_len || checksum != series_checksum ||
+               payload_len != series_payload_len) {
+        return false;                       // A frame of another message
     }
-    
+    frame_refused = false;
+
     if (fountain_is_complete()) return true;
 
     uint32_t degree = 0;
     uint32_t fragments[MAX_FOUNTAIN_PARTS];
-    
+
     get_fountain_parts(seq, total, msg_len, checksum, &degree, fragments);
     if (degree == 0 || degree > total) return false;
 
@@ -143,19 +165,26 @@ bool fountain_process_frame(uint32_t seq, uint32_t total, uint32_t msg_len, uint
         uint32_t part_idx = new_frame.fragments[0];
         if (part_idx < total && !has_pure[part_idx]) {
             has_pure[part_idx] = true;
-            pure_lengths[part_idx] = new_frame.payload_len;
+            pure_lengths[part_idx] = (uint8_t)new_frame.payload_len;
             memcpy(pure_parts[part_idx], new_frame.payload, new_frame.payload_len);
             pure_count++;
-            
+
             for (uint32_t i = 0; i < mixed_count; i++) {
                 reduce_mixed_frame(&mixed_frames[i], part_idx);
             }
             process_cascade();
         }
-    } 
-    // 3. If still mixed (degree > 1), store if not a duplicate
+    }
+    // 3. If still mixed (degree > 1), store if not a duplicate: the same parts
+    // (after the reduction) are the same information, and repeats would fill
+    // the few places
     else if (new_frame.degree > 1) {
-        if (mixed_count < MAX_MIXED_FRAMES) {
+        bool seen = false;
+        for (uint32_t i = 0; i < mixed_count && !seen; i++) {
+            seen = mixed_frames[i].degree == new_frame.degree &&
+                   memcmp(mixed_frames[i].fragments, new_frame.fragments, new_frame.degree * sizeof(uint32_t)) == 0;
+        }
+        if (!seen && mixed_count < MAX_MIXED_FRAMES) {
             mixed_frames[mixed_count++] = new_frame;
         }
     }

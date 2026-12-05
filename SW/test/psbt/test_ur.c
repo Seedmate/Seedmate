@@ -9,6 +9,7 @@
 #include "ur_encode.h"
 #include "bytewords.h"
 #include "fountain.h"
+#include "sampler.h"
 #include "psbt.h"
 #include "ur_test_psbt.h"
 #include "ur_account_vectors.h"
@@ -185,10 +186,80 @@ static void test_account(void) {
     }
 }
 
+// The header and fragment of one part (for the series checks below)
+static bool parse_part(const char *text, uint32_t h[4], uint8_t *frag, uint32_t *frag_len) {
+    uint8_t b[600];
+    int n = decode_words(text, b, sizeof(b));
+    if (n < 0 || b[0] != 0x85) return false;
+    uint32_t pos = 1;
+    for (int i = 0; i < 4; i++) h[i] = cbor_uint(b, &pos);
+    *frag_len = cbor_uint(b, &pos);
+    if (pos + *frag_len != (uint32_t)n) return false;
+    memcpy(frag, &b[pos], *frag_len);
+    return true;
+}
+
+// Audit IND-H18: frames of another message refused (and said so), repeated
+// mixed frames stored once, nothing left in the lent buffer XORed into a part
+static void test_fountain_series(void) {
+    ur_encoder_t e;
+    char part[UR_PART_MAX_CHARS(100) + 1];
+    static uint8_t pure[8][100];
+    uint32_t h[4], len = 0;
+
+    CHECK(ur_encoder_init(&e, ur_test_signed_psbt, sizeof(ur_test_signed_psbt), 100));
+    CHECK(e.seq_len >= 3 && e.seq_len <= 8);
+    for (uint32_t s = 1; s <= e.seq_len; s++) {
+        ur_encoder_part(&e, s, part, sizeof(part));
+        CHECK(parse_part(part, h, pure[s - 1], &len) && h[0] == s);
+    }
+    const uint32_t total = h[1], msg_len = h[2], checksum = h[3];
+
+    // Whatever another function left in the block
+    uint32_t size;
+    memset(fountain_large_buffer(&size), 0xA5, 11952);
+    fountain_init();
+
+    // A mixed frame of degree 2 or more, made from the pure parts
+    uint32_t mixed_seq = 0, degree = 0, frags[MAX_FOUNTAIN_PARTS];
+    for (uint32_t s = total + 1; s < total + 200 && mixed_seq == 0; s++) {
+        get_fountain_parts(s, total, msg_len, checksum, &degree, frags);
+        if (degree >= 2) mixed_seq = s;
+    }
+    CHECK(mixed_seq != 0);
+    uint8_t mixed[100] = {0};
+    for (uint32_t k = 0; k < degree; k++)
+        for (uint32_t i = 0; i < len; i++) mixed[i] ^= pure[frags[k]][i];
+    for (int r = 0; r < 12; r++) {
+        CHECK(!fountain_process_frame(mixed_seq, total, msg_len, checksum, mixed, len) && !fountain_frame_refused());
+    }
+    CHECK(fountain_get_mixed_count() == 1);           // Repeats stored once
+
+    // Frames of another message: each refused and said so, nothing stored
+    CHECK(!fountain_process_frame(1, total, msg_len, checksum ^ 1, pure[0], len) && fountain_frame_refused());
+    CHECK(!fountain_process_frame(1, total, msg_len + 1, checksum, pure[0], len) && fountain_frame_refused());
+    CHECK(!fountain_process_frame(1, total, msg_len, checksum, pure[0], len - 1) && fountain_frame_refused());
+    CHECK(!fountain_process_frame(1, total + 1, msg_len, checksum, pure[0], len) && fountain_frame_refused());
+    CHECK(!fountain_process_frame(0, total, msg_len, checksum, pure[0], len) && fountain_frame_refused());
+    CHECK(fountain_get_pure_count() == 0 && fountain_get_mixed_count() == 1);
+
+    // The right parts complete it, the mixed one included, and give the PSBT
+    bool done = false;
+    for (uint32_t s = 2; s <= total; s++) {
+        done = fountain_process_frame(s, total, msg_len, checksum, pure[s - 1], len);
+        CHECK(!fountain_frame_refused());
+    }
+    CHECK(done);
+    uint8_t *msg = fountain_assemble_message(msg_len);
+    CHECK(msg != NULL && memcmp(&msg[3], ur_test_signed_psbt, sizeof(ur_test_signed_psbt)) == 0);
+    printf("Fountain series: other messages refused, %u repeats of a mixed frame stored once\n", 12u);
+}
+
 int main(void) {
     init_bytewords_lookup();
     test_sparrow_frames("sparrow_frames.txt");
     test_round_trip();
+    test_fountain_series();
     test_account();
     printf(failures ? "\n%d FAILURE(S)\n" : "\nALL TESTS PASSED\n", failures);
     return failures != 0;

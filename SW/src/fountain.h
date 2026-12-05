@@ -14,6 +14,11 @@ void fountain_init(void);
 // Process an incoming frame. Returns true if the entire dataset is now 100% complete.
 bool fountain_process_frame(uint32_t seq, uint32_t total, uint32_t msg_len, uint32_t checksum, const uint8_t *payload, uint32_t payload_len);
 
+// True if the last frame given was refused: a frame of another message (its
+// message length, checksum, fragment length or part count differ from the
+// first frame's) or out of range
+bool fountain_frame_refused(void);
+
 // Check if all parts are recovered
 bool fountain_is_complete(void);
 

@@ -21,7 +21,7 @@
  *
  *   Record: A5 flags ~flags kef flags2 FF FF 5A. kef is the KEF iteration
  *   count of the encrypted QR export, stored as SETTING_KEF_FIELD(): 0xFF
- *   (blank, or a record of an older firmware) is the default. flags2 is a
+ *   (blank, or a record of an older firmware) is the default, 100,000. flags2 is a
  *   second byte of flags, 1 = factory default as the first (0xFF in a
  *   record of a firmware before 2026-12-01, so all of them default). A record that
  *   does not match (power lost while writing) is ignored.
@@ -50,11 +50,19 @@
 #define SETTING_STOPWATCH_OFF 0x10u             // STOPWATCH hidden in CREATE (default: hidden)
 #define SETTING_IDLE_MASK   0xE0u               // AUTO UNLOAD time: 7 = 10 minutes (default), see main.c
 #define SETTING_IDLE_SHIFT  5
-// High byte: KEF iterations in steps of 10,000, as ~(steps - 1), so 0xFF is
-// 10,000 (default). Not secret: the count is written in clear in the QR.
+// High byte: KEF iterations in steps of 10,000, as ~(steps - 1); 0xFF (blank)
+// is the default, 100,000 since 2026-12-05 (audit IND-H13), so 10,000 has its
+// own code, 0x00 (out of range before: such a record never existed). A record
+// of an older firmware reads the same, except 0xFF: 10,000 then, the default
+// now. Not secret: the count is written in clear in the QR.
 #define SETTING_KEF_MASK    0xFF00u
-#define SETTING_KEF_FIELD(steps) ((uint16_t)((uint8_t)~((steps) - 1u) << 8))
-#define SETTING_KEF_STEPS(flags) ((uint8_t)(~((flags) >> 8) + 1u))
+#define KEF_DEFAULT_STEPS   10u
+#define SETTING_KEF_ONE     0x00u
+#define SETTING_KEF_FIELD(steps) ((uint16_t)(((steps) == KEF_DEFAULT_STEPS ? 0xFFu : (steps) == 1u ? SETTING_KEF_ONE : \
+                                              (uint8_t)~((steps) - 1u)) << 8))
+#define SETTING_KEF_STEPS(flags) ((uint8_t)(((flags) >> 8) & 0xFFu) == 0xFFu ? (uint8_t)KEF_DEFAULT_STEPS : \
+                                  (uint8_t)(((flags) >> 8) & 0xFFu) == SETTING_KEF_ONE ? (uint8_t)1 : \
+                                  (uint8_t)(~((flags) >> 8) + 1u))
 // Third byte (flags2 of the record), 1 = factory default
 #define SETTING_PREVTX_OFF  0x10000u            // A PSBT input without its previous tx is refused (default)
 #define SETTINGS_DEFAULT    0xFFFFFFu

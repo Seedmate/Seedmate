@@ -942,7 +942,7 @@ state_t estado = INIT;
 // ============================================================================
 
 uint8_t idle_option = 0;                    // Index in menu_idle[]; 0 = never
-uint8_t kef_steps = 1;                      // KEF ITERATIONS setting, in steps of cKEF_ITER_STEP
+uint8_t kef_steps = KEF_DEFAULT_STEPS;      // KEF ITERATIONS setting, in steps of cKEF_ITER_STEP
 static const uint8_t idle_minutes[cIDLE_n_opt] = {0, 5, 10, 20, 30};
 #define IDLE_TICKS_PER_S (CPU_CLOCK_FREQUENCY / 2u)
 static jmp_buf idle_jump;                   // The state machine loop of main()
@@ -7438,6 +7438,28 @@ static void psbt_save_progress(bool verifying, uint32_t done, uint32_t total) {
 // stem: the file is stem.txt (stem-2.txt...); NULL: a signed PSBT named
 // after the file it came from. what: the kind of file, on the confirmation;
 // title: the top line of its screens.
+// Starts the card in the slot and mounts its FAT volume, refusing a card
+// initialized for seeds (no file system: files never go there); the reason
+// on screen when it cannot. Run again after the confirmation, so a card
+// changed meanwhile is checked as the first was (audit IND-H14).
+static bool sd_file_card_open(void) {
+    if (!sd_init() && !sd_init()) {             // A card just put in may miss the first start
+        psbt_sd_message("SD CARD ERROR", "NO CARD");
+        return false;
+    }
+    bool seed_card = sd_read_block(cSD_MARKER_SECTOR, buffer) && sd_marker_valid(buffer);
+    memzero(buffer, sizeof(buffer));
+    if (seed_card) {
+        psbt_sd_message("THIS IS A SEED CARD", "USE ANOTHER CARD");
+        return false;
+    }
+    if (!sd_files_mount()) {
+        psbt_sd_message("SD CARD ERROR", "NO FAT16/32 ON THE CARD");
+        return false;
+    }
+    return true;
+}
+
 static void sd_save_file(const uint8_t *data, uint32_t len, const char *stem, const char *what, const char *title) {
     char name[SD_FILES_NAME_LEN];
     char text[28];
@@ -7450,21 +7472,7 @@ static void sd_save_file(const uint8_t *data, uint32_t len, const char *stem, co
     black_screen();
     draw_title(title, ST7735_LIGHTGREY);
     text_at(5, 25, "READING SD CARD...", ST7735_CYAN);
-    if (!sd_init() && !sd_init()) {             // A card just put in may miss the first start
-        psbt_sd_message("SD CARD ERROR", "NO CARD");
-        return;
-    }
-    // A card initialized for seeds has no file system: files never go there
-    if (sd_read_block(cSD_MARKER_SECTOR, buffer) && sd_marker_valid(buffer)) {
-        memzero(buffer, sizeof(buffer));
-        psbt_sd_message("THIS IS A SEED CARD", "USE ANOTHER CARD");
-        return;
-    }
-    memzero(buffer, sizeof(buffer));
-    if (!sd_files_mount()) {
-        psbt_sd_message("SD CARD ERROR", "NO FAT16/32 ON THE CARD");
-        return;
-    }
+    if (!sd_file_card_open()) return;
     if (!(stem ? sd_files_free_name(stem, ".txt", name) : sd_files_new_name(psbt_source_name, name))) {
         sd_files_unmount();
         psbt_sd_message("SD CARD ERROR", "NO FREE FILE NAME");
@@ -7487,6 +7495,10 @@ static void sd_save_file(const uint8_t *data, uint32_t len, const char *stem, co
         sd_files_unmount();
         return;
     }
+    // The card may have been changed while the question was on screen: the
+    // same checks again on the card now in the slot (a name taken there is
+    // refused by the save itself, "THE NAME IS TAKEN")
+    if (!sd_file_card_open()) return;
 
     psbt_progress_begin("SAVE TO SD CARD");
     progress_line(25, name);
@@ -7948,6 +7960,15 @@ static void scan_rx_store(uint8_t b) {
 
 static void scan_rx_callback(uintptr_t context) {
     (void)context;
+    // The error interrupt calls this too: then no byte arrived (overrun,
+    // framing or parity), and storing the previous one again would hide a
+    // lost byte from a code without a CRC (a Compact SeedQR). Marked as an
+    // overflow instead, which the readers refuse (audit IND-H18).
+    if (UART2_ErrorGet() != UART_ERROR_NONE) {
+        scan_rx_overflow = true;
+        UART2_Read(&scan_rx_byte, 1);
+        return;
+    }
     scan_rx_store(scan_rx_byte);
     // The driver takes one byte per request and has already cleared the
     // interrupt flag: drain whatever else is waiting in the hardware FIFO,
@@ -8276,6 +8297,7 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
                                     uint8_t *fragment_data = &decoded_bytes[cursor];
                                     
                                     bool complete = fountain_process_frame(cbor_seq, cbor_total, cbor_msg_len, cbor_checksum, fragment_data, frag_len);
+                                    if (fountain_frame_refused()) scan_notice("UR OF ANOTHER MESSAGE");
                                     
                                     // Progress = recovered fragments / total fragments
                                     if (cbor_total > 0) {
@@ -8857,7 +8879,7 @@ static uint8_t idle_from_flags(uint8_t flags) {
 // KEF ITERATIONS of the flags: out of range (a damaged record) is the default
 static uint8_t kef_steps_from(uint32_t flags) {
     uint8_t steps = SETTING_KEF_STEPS(flags);
-    return (steps >= 1 && steps <= cKEF_STEPS_MAX) ? steps : 1;
+    return (steps >= 1 && steps <= cKEF_STEPS_MAX) ? steps : KEF_DEFAULT_STEPS;
 }
 
 // The flags with another AUTO UNLOAD option, or other KEF ITERATIONS steps; the
@@ -10101,6 +10123,14 @@ static vault_status_t vault_create(void) {
         if (bt == BACK_BT) return VAULT_CANCELLED;
         if (bt == OK_BT) break;
     }
+
+    // The card may have been changed while the question was on screen: it
+    // must still be initialized and its header sector blank (audit IND-H14)
+    SD_ready = sd_init() || sd_init();
+    if (!SD_ready || !vault_io_read(cSD_MARKER_SECTOR, buffer)) return VAULT_ERR_READ;
+    if (!vault_io_marker_valid(buffer)) return VAULT_ERR_NO_MARKER;
+    if (!vault_io_read(VAULT_HEADER_SECTOR, buffer)) return VAULT_ERR_READ;
+    for (int i = 0; i < 512; i++) if (buffer[i] != 0) return VAULT_ERR_CHANGED;
 
     uint8_t id[VAULT_ID_LEN];
     uint64_t counter;

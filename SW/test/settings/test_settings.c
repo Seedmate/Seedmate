@@ -92,16 +92,24 @@ int main(void) {
     CHECK(!settings_save(0xFC));
     CHECK(settings_load() == 0xFB);
 
-    // KEF iterations in the high byte: 0xFF (blank or older record) is 1 step
-    CHECK(SETTING_KEF_STEPS(SETTINGS_DEFAULT) == 1);
+    // KEF iterations in the high byte: 0xFF (blank or older record) is the
+    // default, 10 steps (100,000, audit IND-H13); 1 step has its own code 0x00;
+    // every other count is coded as an older firmware wrote it
+    CHECK(SETTING_KEF_STEPS(SETTINGS_DEFAULT) == 10 && KEF_DEFAULT_STEPS == 10);
+    CHECK(SETTING_KEF_FIELD(10) == 0xFF00 && SETTING_KEF_FIELD(1) == 0x0000);
     for (unsigned steps = 1; steps <= 30; steps++) {
         uint32_t f = (SETTINGS_DEFAULT & ~SETTING_KEF_MASK) | SETTING_KEF_FIELD(steps);
-        CHECK(SETTING_KEF_STEPS(f) == steps);
+        CHECK(SETTING_KEF_STEPS(f) == steps && kef_steps_from(f) == steps);
+        if (steps != 1) {
+            uint32_t old = (SETTINGS_DEFAULT & ~SETTING_KEF_MASK) | ((uint32_t)(uint8_t)~(steps - 1u) << 8);
+            CHECK(kef_steps_from(old) == steps);                    // Older firmware's code
+        }
     }
+    CHECK(kef_steps_from((SETTINGS_DEFAULT & ~SETTING_KEF_MASK) | 0x8000) == 10);   // Out of range: default
     fresh_page();
     memcpy(page[0], (uint8_t[8]){0xA5, 0xF7, 0x08, 0xFF, 0xFF, 0xFF, 0xFF, 0x5A}, 8);   // Older firmware's record
     written[0] = 1;
-    CHECK(settings_load() == 0xFFFFF7 && SETTING_KEF_STEPS(settings_load()) == 1);
+    CHECK(settings_load() == 0xFFFFF7 && SETTING_KEF_STEPS(settings_load()) == 10);
     CHECK(settings_load() & SETTING_PREVTX_OFF);            // flags2 0xFF: refused, the default
     {
         uint32_t f = 0xFF00F7 | SETTING_KEF_FIELD(30);
