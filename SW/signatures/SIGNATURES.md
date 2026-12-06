@@ -98,13 +98,19 @@ git add -f -- SW/signatures || exit 1
 ## The signing page
 
 Before typing the words, check that the page is this one: a changed copy looks
-the same and could send the words away (audit T3). On the signing computer:
+the same and could send the words away (audit T3). Compare its hash with a
+copy that did not travel with it: whoever could change the page on the USB
+stick could change this file too (audit IND-L5). Take the hash below from git
+on another computer (the repository page of this file), or write it down on
+paper when the page is committed, and compare with that. On the signing
+computer:
 
 ```
 certutil -hashfile lms_sign.html SHA256
 ```
 
-SHA-256 of lms_sign.html, as committed:
+SHA-256 of lms_sign.html, as committed (the reference to check against an
+independent copy, not the copy on the stick):
 
 ```
 71237ABB726C1A7DB1689CFCC7AE6199ECC01F65A1A48FFB592E06D33D161A62
@@ -117,7 +123,10 @@ from changing its line endings, which would change the hash.
 
 Use a computer that stays offline until the browser is closed, a private window
 with no extensions, and type the words (never paste them from a clipboard
-manager). Close the browser afterwards.
+manager). Close the browser afterwards: the words stay in its memory as text
+that the page cannot overwrite until the browser process ends (audit IND-L6).
+Better still, a system started live from a USB stick with no persistence, so
+nothing of the session is left once it is shut down.
 
 ## Indexes used
 

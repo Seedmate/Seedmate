@@ -1,4 +1,7 @@
-# Seedmate vault - design (in progress, see section 12)
+# Seedmate vault - specification
+
+Implemented (section 12); this document describes the firmware as it is
+(brought up to date on 2026-12-06, audit IND-L5). Device tests VLT-* and MS-08.
 
 The vault keeps small secrets on the seed SD card (notes, logins, card data,
 passphrases, multisig wallets), encrypted with a key that only the loaded seed
@@ -29,8 +32,8 @@ The vault needs a valid card marker to write, like the seeds. It does not
 depend on the SD WRITE setting (that one is only about seeds). INITIALIZE CARD
 and WIPE ALL CARD destroy the vault (their warnings already say so).
 
-ERASE SECTOR (SD CARD menu) is limited to the seed slots (sectors 0..199): today
-it can zero any sector, which would break vault records, the header or the
+ERASE SECTOR (SD CARD menu) only takes the seed slots 2..200 (sectors 1..199,
+"NOT A SEED" otherwise), so it cannot break vault records, the header or the
 marker behind the vault's back.
 
 ## 2. Key
@@ -44,12 +47,13 @@ vault_key = BIP85 HEX, 32 bytes, index 8377      (m/83696968'/128169'/32'/8377')
   and the passphrase alone, with any BIP85 tool.
 - 8377 = "SM" (ASCII 83, 77): a fixed index nobody uses by chance for something else.
 - The slow part is the seed (PBKDF2, 2048 rounds of HMAC-SHA512, seconds); the
-  BIP85 step is a few HMACs. The BIP32 root is not kept today, so the vault key
-  is derived **together with the wallet keys** in `bip84_derive_keys()` (the
-  same PBKDF2 run, no second wait) and kept in a 32 byte static next to the key
-  cache, bound to the same `bip84_seed_tag`. A new passphrase derives it again
-  with the other keys; UNLOAD SEED and `transition_to_main()` wipe it. Opening
-  the vault then costs only reading the card.
+  BIP85 step is a few HMACs. The vault key is derived **together with the
+  wallet keys** in `bip84_derive_keys()` (the same PBKDF2 run, no second wait)
+  and kept in a 32 byte static next to the key cache, bound to the same
+  `bip84_seed_tag`. A new passphrase derives it again with the other keys;
+  UNLOAD SEED and `transition_to_main()` wipe it, and so does
+  `load_wallet_keys()` when it drops the keys of another seed. Opening the
+  vault then costs only reading the card.
 
 ## 3. Cipher
 
@@ -99,9 +103,12 @@ vault_key = BIP85 HEX, 32 bytes, index 8377      (m/83696968'/128169'/32'/8377')
   seed (a copy, a second card), or the same card initialized again, would
   otherwise start at the same counter and reuse nonces with the same key,
   which breaks AES-GCM (XOR of the texts, forged records).
-- A card without a valid header (initialized by an older firmware, or damaged)
-  is not written: "VAULT MAP DAMAGED, INITIALIZE THE CARD". Reading what can
-  be read still works.
+- A card whose header sector is blank (initialized before the vault existed)
+  is offered "CREATE AN EMPTY VAULT" (nothing else on the card is touched; the
+  marker and the blank sector are checked again after MAKE). A header with a
+  bad magic, version or CRC is refused as a whole, "VAULT MAP DAMAGED", and
+  nothing is read or written: the bitmap cannot be trusted to say which
+  sectors are records.
 - The bitmap says which sectors are taken, not by whom: several vaults (other
   passphrases) can share a card without overwriting each other. It reveals how
   many sectors are used, nothing else.
@@ -142,8 +149,9 @@ content is hidden):
   size of the text editor buffer; no buffer is enlarged). One sector.
 - Descriptors: body = compact binary wallet (see 7). One or two sectors.
 - A record that does not authenticate with this vault's key belongs to another
-  seed or passphrase (or is damaged): it is skipped, and the list says how many
-  there are ("3 ENTRIES OF OTHER KEYS").
+  seed or passphrase (or is damaged): it is skipped. It is counted
+  (`vault_others`) but the count is not shown: the screen does not reveal that
+  other seeds or passphrases keep a vault on the card.
 
 ## 5b. Finding the entries of the loaded seed, and robustness
 
@@ -156,7 +164,7 @@ Opening the vault:
 2. For every sector marked in the bitmap (free sectors are not read): read it
    and try to decrypt it with the vault key.
    - Tag verifies: ours. Keep its sector and title in the list.
-   - Tag fails: another seed or passphrase (or damaged). Skip it, count it.
+   - Tag fails: another seed or passphrase (or damaged). Skip it (counted, not shown).
 3. Sort the list alphabetically (insertion sort, in place, no recursion).
 
 Done once when the vault is opened; while it is open the list is in RAM and
@@ -164,8 +172,9 @@ only the entry being viewed, edited or deleted is read again.
 
 Time per marked sector: reading 512 B (about 1-2 ms) and AES-GCM over 476 B in
 software (about 3-6 ms), so about 0.1-0.2 s for 20 entries, 1.3-2 s for 255,
-8-12 s for a full card shared by several passphrases. To be measured on the
-device; progress bar "READING ENTRIES n OF m" meanwhile.
+8-12 s for a full card shared by several passphrases (estimates; device test
+VLT-*). Meanwhile "READING THE ENTRIES" and "ENTRY n OF m" with a progress bar;
+this step cannot be cancelled.
 
 Possible later optimization, only if many entries of other passphrases make it
 slow: a short keyed tag in clear per record (e.g. 4 bytes of HMAC(key, sector))
@@ -227,16 +236,24 @@ binary copy of it (`desc_pack()` / `desc_unpack()` in `descriptor.c`), never
 the descriptor text:
 
 ```
-format = 1 (1) | threshold (1) | key count (1) | flags (1: bit 0 sorted, bit 1 had a checksum) |
+format = 2 (1) | threshold (1) | key count (1) |
+flags (1: bit 0 sorted, bit 1 had a checksum, bit 2 nested, bit 3 testnet) |
 per key: fingerprint (4) | origin_len (1) | origin (4 x 4, big endian) |
-         chain code (32) | public key (33)                     = 86 bytes each
+         chain code (32) | public key (33) |
+         has xpub data (1) | depth (1) | parent fingerprint (4) | child (4)   = 96 bytes each
 ```
+
+Format 1 (86 bytes per key, without the xpub data; saved before 2026-11-18)
+still unpacks, but such a wallet cannot be exported back as its BIP389 line.
+`desc_unpack()` is strict: an unknown format, a length that does not match,
+an origin longer than 4 steps, a key that is not compressed or the same key
+twice is refused.
 
 - The origin path is kept: it gives "SWITCH TO ACCOUNT n" when our key is
   there for another account, as with IMPORT DESCRIPTOR.
 - Body of the first record: the sector of the second record (2 bytes, big
   endian, 0 if there is none), then the packed wallet; the second record
-  holds the rest. Up to 5 keys fit in one record (434 of 450 bytes); 6 and 7
+  holds the rest. Up to 4 keys fit in one record (388 of 450 bytes); 5 to 7
   keys take two records (parts 0x12 and 0x22), each encrypted and
   authenticated on its own. The list shows only the first; DEL frees both.
 - Saving and loading go one record at a time through `buffer`; the packed
@@ -252,9 +269,11 @@ per key: fingerprint (4) | origin_len (1) | origin (4 x 4, big endian) |
   sig mode; the review has OK = SAVE and the active wallet is not changed)
   or CURRENT MS DESCRIPTOR (the wallet loaded now; dark gray and skipped when
   there is none). Not from SD: the vault card holds no file system. Title
-  "MULTISIG m OF n XXXX" (4 hex digits of a SHA256 of the packed wallet), one
-  confirmation with the cosigner fingerprints (ours in green). LOAD outside
-  multisig mode says "SWITCH TO MULTI SIG".
+  "MULTISIG m OF n XXXX" ("TESTNET m OF n XXXX" on testnet; 4 hex digits of a
+  SHA256 of the packed wallet), one confirmation with the cosigner
+  fingerprints (ours in green). LOAD in single sig mode first offers the
+  switch of the wallet config to multisig (SWITCH WALLET CONFIG, as for a
+  PSBT), then the review.
 - Also loaded from IMPORT DESCRIPTOR > FROM VAULT (multisig menu): the list of
   the vault's DESCRIPTOR entries only; after a wallet is loaded it returns to
   the IMPORT DESCRIPTOR menu, BACK in the review returns to the list.
@@ -282,9 +301,11 @@ EFF password; the screens' own texts stay upper case.
 
 All of them with the button grid (rule 6), titles centered in light gray (rule 7).
 
-**Opening** (wallet menu > VAULT): "VAULT xxxxxxxx" (master fingerprint of the
-seed + passphrase in use), progress bar with the step ("DERIVING THE KEY",
-"READING ENTRIES n OF m"), BACK cancels.
+**Opening** (wallet menu > VAULT): the card is started again (it may have been
+changed for a file card since), "VAULT xxxxxxxx" (master fingerprint of the
+seed + passphrase in use), "READING THE ENTRIES" and "ENTRY n OF m" with the
+progress bar. The key is already derived with the wallet keys; this step
+cannot be cancelled.
 
 **List** (alphabetical by title):
 
@@ -299,13 +320,16 @@ seed + passphrase in use), progress bar with the step ("DERIVING THE KEY",
                           [DEL ][ v ][EDIT]
 ```
 
+The count at the bottom left is of our entries only.
+
 - UP / DOWN move (pages when there are more than fit), BACK leaves the vault.
 - On an entry: OK = LOAD (view), LEFT = DEL, RIGHT = EDIT.
 - On NEW ENTRY: OK = NEW; LEFT and RIGHT do nothing and are not shown.
 - First time: "EMPTY VAULT" and only NEW ENTRY.
 - Coming back from an entry, the cursor stays on it.
 
-**New entry menu**: NOTE, LOGIN, PASSPHRASE, CREDIT CARD, EFF PASSWORD.
+**New entry menu**: NOTE, LOGIN, PASSPHRASE, CREDIT CARD, EFF PASSWORD,
+MULTISIG DESCRIPTOR (section 7).
 - Templates open the editor with the template text and the cursor on the title.
 - EFF PASSWORD opens the EFF dice generator; at the end the editor opens with
   `PASSWORD: <generated>` as text and the cursor on the title.
@@ -326,8 +350,12 @@ old ones (a write error never loses the entry).
 overwritten with zeros and its bit cleared.
 
 **Errors**, in plain words: "CARD NOT INITIALIZED", "SD READ ERROR",
-"SD WRITE ERROR", "VAULT FULL" (no free sector or 255 entries), "ENTRY DAMAGED"
-(fails authentication while it was expected to be ours), "TITLE NEEDED".
+"SD WRITE ERROR", "VAULT MAP DAMAGED" (bad header, or a write counter that
+would wrap), "CARD CHANGED" (another card, or the header changed, since the
+vault was opened), "VAULT FULL" (no free sector or 255 entries), "ENTRY
+DAMAGED" (fails authentication while it was expected to be ours, or its
+fields are out of range), "TITLE NEEDED", "BATTERY TOO LOW" (a write refused
+under 2.95 V).
 
 Plain text (note, title, key) is wiped from RAM after viewing or editing and
 when leaving the vault.
@@ -389,7 +417,7 @@ working between steps.
    limit, printable ASCII only). Useful already for the passphrase.
 7. *(done; also a card initialized before the vault existed, whose header
    sector is blank, is offered "CREATE AN EMPTY VAULT" without touching
-   anything else; the list counts other keys' records as "+n OTHERS")*
+   anything else; other keys' records are counted but not shown)*
    **Vault screens, notes**: VAULT in the wallet menu, opening with progress
    and the fingerprint, "EMPTY VAULT", list (LOAD / DEL / EDIT / NEW, paging,
    cursor kept), view with scroll and QR (VIEW only), new entry menu with
@@ -402,9 +430,10 @@ working between steps.
    chosen one in full and USE makes it the passphrase)* **PASSPHRASE** entries: empty note with the preset title, text-only QR
    *(these two done with step 7)*, PASSPHRASE > FROM VAULT lists them and loads the text.
 10. *(done, saved from NEW ENTRY > MULTISIG DESCRIPTOR, see section 7)* **DESCRIPTOR** entries: SAVE TO VAULT on the descriptor review, one or two
-    records through `buffer`, listed in both modes but loaded only in multisig
-    ("SWITCH TO MULTI SIG"), always through `descriptor_check_and_load()`.
-11. **Documentation and device tests**: `CLAUDE.md`; on real cards: timings,
-    full vault, two passphrases on one card, card swapped with the vault open.
+    records through `buffer`, listed in both modes; in single sig the switch to
+    multisig is offered first; always through `descriptor_check_and_load()`.
+11. *(done: `CLAUDE.md`, this document, device tests VLT-* and MS-08; to run
+    on real cards: timings, full vault, two passphrases on one card, card
+    swapped with the vault open)* **Documentation and device tests**.
 12. Later: the VAULT section of the offline HTML backup page, checked against
     `gen_vault.py`.
