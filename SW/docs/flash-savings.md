@@ -301,11 +301,26 @@ labels), `full_text_editor()` 4,952 B, `psbt_review_and_sign()` 4,354 B,
 | A10 | Deduplicate Base58, HMAC-SHA256, `cbor_head`, hex formatters, and `pow10_table` | ~850 - 1,100 B | Medium | Low |
 | A11 | `draw_lines()` for the 54 multi-line `text_at()` runs + bounded `fmt_buf()` formatter | ~3,000 - 4,200 B | Medium | Low |
 | A12 | Pack `.rodata.str1.4` strings (1,806 B alignment padding) and trim space-padded duplicates | ~1,200 - 1,800 B | Medium | Low |
-| A13 | Replace 30 inline button-debounce loops with `wait_ok_or_back()` + table-drive `main()` menus | ~2,500 - 4,000 B | High | Med-High |
+| A13 | Replace 30 inline button-debounce loops with `wait_ok_back()` + table-drive `main()` menus | ~2,500 - 4,000 B | High | Med-High |
 
-Applying only **A1 through A7** (all localized, low-risk changes) recovers
-roughly **5.5 to 6.5 KB**, nearly doubling free `kseg0_program_mem` from 8.1 KB
-to ~14 KB without touching the `main()` state machine or curve arithmetic.
+#### Cumulative savings grouped by risk tier (`1 KB = 1,024 B`, current free: `8,287 B` / `8.1 KB`)
+
+1. **Lowest risk (`Low`: A1, A2, A3, A4, A5, A6, A10, A11, A12) — `~9,100 - 12,100 B` net (`8.9 - 11.8 KB`):**
+   - Do not touch cryptographic primitives or the `main()` state machine; limited to dead tables/ISRs, compiler flags, mechanical deduplication, and UI drawing/formatting helpers.
+   - Raw sum is `9,434 - 12,500 B`; subtracting `~350 - 400 B` of overlap between `A11` (`draw_lines()` joining multi-line literals with `\n`) and `A12` (`.rodata.str1.4` 4-byte alignment padding) leaves **`~9,100 - 12,100 B`** (plus `~380 B` separately in the bootloader from `A4` and `44 B` of RAM from `A2`).
+   - *Quick local subset (`A1`–`A6`, low effort, no wide UI call-site sweep):* **`4,384 - 5,400 B` (`4.3 - 5.3 KB`)**.
+
+2. **Some risk (`Low-Med` / `Medium`: A7, A8, A9) — `~3,450 B` (`3.4 KB`):**
+   - Modify cryptographic primitives (`gf_mul` in AES-GCM, `gf256_mul` in Shamir, `ripemd160_compress`, and affine `point_add` / `point_double` in ECDSA). Covered by host test suites (`test_vault`, `test_kef`, `test_opsec`, `test_sign`, `test_derive`), but require strict test-vector, constant-time, and on-device signing-latency (`SIG-16`) verification.
+
+3. **High risk (`Med-High`: A13) — `2,500 - 4,000 B` (`2.4 - 3.9 KB`):**
+   - Modifies button polling and menu state transitions inside the 312-`case` `main()` switch (`~600 - 900 B` of moderate risk for `wait_ok_back()`, plus `~1,900 - 3,100 B` of higher risk for table-driving pure menu states, which requires full on-device navigation re-validation).
+
+| Cumulative tier | Net flash saved | Resulting free `kseg0` (today `8.1 KB`) | Resulting `kseg0` usage (today `96.6%`) |
+|---|---:|---:|---:|
+| **Lowest risk only** (`Low`) | `~9,100 - 12,100 B` (`8.9 - 11.8 KB`) | **~17.0 - 19.9 KB** | **91.6% - 92.9%** |
+| **Lowest + Some risk** (`Low` .. `Medium`) | `~12,550 - 15,550 B` (`12.3 - 15.2 KB`) | **~20.4 - 23.3 KB** | **90.2% - 91.5%** |
+| **All candidates** (`A1`–`A13`) | `~15,050 - 19,550 B` (`14.7 - 19.1 KB`) | **~22.8 - 27.2 KB** | **88.6% - 90.4%** |
 
 ---
 

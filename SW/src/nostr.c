@@ -30,6 +30,6 @@ bool nostr_bech32(const char *hrp, const uint8_t key[32], char *out) {
     if (bits > 0) data[n++] = (uint8_t)((acc << (5 - bits)) & 31u);
     bool ok = bech32_encode(out, hrp, data, (size_t)n, BECH32_ENCODING_BECH32) == 1;
     memzero(data, sizeof(data));
-    acc = 0;
+    memzero(&acc, sizeof(acc));             // A plain store would be dropped by the compiler (audit IND-L2)
     return ok;
 }

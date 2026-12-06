@@ -49,3 +49,44 @@
 # 9. Piezas antiguas o que no son de Lynx: NUNCA se suben al repo
 HW/Assembly/3D/old/
 HW/Assembly/3D/old/**
+
+# 10. Host benches, validation records, signed releases and hardware
+#     deliverables (before, each had to be added with git add -f)
+!SW/test/**/*.py
+!SW/test/**/*.js
+!SW/test/**/*.bat
+!SW/test/**/*.json
+!SW/test/**/*.txt
+!SW/test/**/*.TXT
+!SW/test/**/*.psbt
+!SW/test/**/*.PSB
+!bootloader/test/**/*.py
+!bootloader/test/**/*.js
+!bootloader/test/**/*.bat
+!SW/docs/validation/*.json
+!SW/docs/templates/*.svg
+!SW/tools/*.txt
+!SW/signatures/.gitattributes
+!SW/signatures/*/UPDATE.HEX
+!SW/signatures/*/UPDATE.SIG
+!**/*.X/Makefile
+!bootloader/Makefile
+!HW/**/bom/*.xlsx
+!HW/**/P&P/*.xlsx
+!HW/**/gerbers/*.zip
+!HW/**/manufacturing/**
+
+# 11. Never in git, whatever the rules above: outputs the benches write,
+#     FreeCAD backups, MPLAB X private settings (absolute paths of the
+#     computer) and the old Lynx parts
+SW/test/**/out/
+SW/test/**/out_*.txt
+SW/test/**/*_report.txt
+SW/test/**/frames.txt
+SW/test/**/anim_frames.txt
+SW/test/**/backup_vectors.json
+*.FCBak
+SW/docs/qa/*-changes-*.html
+**/nbproject/private/
+HW/Assembly/3D/old/
+HW/Assembly/3D/old/**

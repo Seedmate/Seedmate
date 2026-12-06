@@ -80,6 +80,10 @@ MEMORY
   configsfrs_BFC017C0         : ORIGIN = 0xBFC017C0, LENGTH = 0x1C
 }
 
+/* boot_ui_code_mem uses the area of the debug executive: a build for the
+   debugger would put both in the same place (audit IND-L3) */
+ASSERT(!DEFINED(_DEBUGGER), "The bootloader cannot be built for the debugger: boot_ui_code_mem holds the debug executive area")
+
 SECTIONS
 {
   .config_BFC01744 : { KEEP(*(.config_BFC01744)) KEEP(*(.config_9FC01744)) } > config_BFC01744

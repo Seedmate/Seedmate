@@ -182,7 +182,7 @@ void
 {
     uint32_t    n;
 
-    if( Context->curlen > sizeof(Context->buf) )
+    if( Context->curlen >= sizeof(Context->buf) )      // A full buffer is never left (audit IND-L2)
     {
        return;
     }

@@ -213,6 +213,13 @@ static void test_base64(void) {
     CHECK(b64_decode("TQ==TWFu", 4, out, sizeof(out)) == -1);
     CHECK(b64_decode("TWFuTWFu", 8, out, 5) == -1);
     CHECK(b64_decode("TWFuTWFu", 8, out, 6) == 6);
+    // Audit IND-L2: padding only as the 3rd / 4th character, and no bits set
+    // after the last byte
+    CHECK(b64_decode("====", 4, out, sizeof(out)) == -1);
+    CHECK(b64_decode("T===", 4, out, sizeof(out)) == -1);
+    CHECK(b64_decode("TWFu====", 4, out, sizeof(out)) == -1);
+    CHECK(b64_decode("TR==", 4, out, sizeof(out)) == -1);      // 'R' leaves bits set: not canonical
+    CHECK(b64_decode("TWF=", 4, out, sizeof(out)) == -1);
 }
 
 // Audit IND-M9: nothing after the last map, SIGHASH_TYPE of 4 bytes only, and

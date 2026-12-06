@@ -705,6 +705,12 @@ bool psbt_base64_feed(psbt_base64_t *b, const char *text, uint32_t len,
         if (c == ' ' || c == '\t' || c == '\r' || c == '\n') continue;
 
         if (c == '=') {
+            // Only as the 3rd or 4th character of a group: "xx==" or "xxx="
+            // (audit IND-L2: "====" was taken)
+            if (b->quad < 2) {
+                b->err = true;
+                break;
+            }
             b->padded = true;
         } else {
             int v = base64_value(c);
@@ -729,7 +735,8 @@ bool psbt_base64_feed(psbt_base64_t *b, const char *text, uint32_t len,
 }
 
 bool psbt_base64_finish(const psbt_base64_t *b) {
-    return !b->err && b->quad == 0;
+    // The bits left over by the padding must be zero (canonical encoding)
+    return !b->err && b->quad == 0 && (b->acc & ((1u << b->bits) - 1u)) == 0;
 }
 
 bool psbt_tx_outputs(const psbt_t *psbt, const uint8_t **outputs, uint32_t *len) {

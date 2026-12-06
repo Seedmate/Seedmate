@@ -75,7 +75,6 @@
 #include "QRCode-master/src/qrcode.h"
 #include "memzero.h"
 #include "bytewords.h"
-#include "prng.h"
 #include "sampler.h"
 #include "fountain.h"
 #include "bbqr.h"
@@ -8583,41 +8582,6 @@ static __attribute__((noinline)) void import_descriptor_from_qr(void) {
 }
 
 
-// Helper to print 64-bit integers on screen
-static void uint64_to_hex(uint64_t val, char *out_str) {
-    const char hex_chars[] = "0123456789ABCDEF";
-    for (int i = 15; i >= 0; i--) {
-        out_str[i] = hex_chars[val & 0x0F];
-        val >>= 4;
-    }
-    out_str[16] = '\0';
-}
-
-
-void test_prng_to_screen(void) {
-    black_screen();
-    draw_title("XOSHIRO256** TEST", ST7735_LIGHTGREY);
-    
-    // Seed with seq, total, msg_len, and checksum
-    prng_seed(369, 5, 446, 0);
-    
-    char hex_str[17];
-    int cursor_y = 30;
-    
-    for (int i = 0; i < 3; i++) {
-        uint64_t rand_val = prng_next();
-        uint64_to_hex(rand_val, hex_str);
-        
-        text_at(10, cursor_y, hex_str, ST7735_GREEN);
-        cursor_y += 15;
-    }
-    
-    delay_ms(5000);
-}
-
-
-
-
 // ============================================================================
 // SCAN ADDRESS: is a scanned address one of ours?
 // ============================================================================
@@ -11248,17 +11212,22 @@ static void nostr_keys_run(void) {
     if (!derive_root_screen(menu_derive[cDERIVE_NOSTR], &node)) return;
     uint32_t fp = hdnode_fingerprint(&node);
     key_progress_phase("2/2 NOSTR KEY", 5);
-    hdnode_private_ckd(&node, 0x80000000u | NOSTR_ACCOUNT_PURPOSE);
+    // Every step checked: a key that failed is never shown (audit IND-L2)
+    bool derived = hdnode_private_ckd(&node, 0x80000000u | NOSTR_ACCOUNT_PURPOSE);
     key_progress_step();
-    hdnode_private_ckd(&node, 0x80000000u | NOSTR_COIN_TYPE);
+    derived = derived && hdnode_private_ckd(&node, 0x80000000u | NOSTR_COIN_TYPE);
     key_progress_step();
-    hdnode_private_ckd(&node, 0x80000000u | bip84_account_index);
+    derived = derived && hdnode_private_ckd(&node, 0x80000000u | bip84_account_index);
     key_progress_step();
-    hdnode_private_ckd(&node, 0);
+    derived = derived && hdnode_private_ckd(&node, 0);
     key_progress_step();
-    hdnode_private_ckd(&node, 0);
-    hdnode_fill_public_key(&node);
+    derived = derived && hdnode_private_ckd(&node, 0) && hdnode_fill_public_key(&node) == 0;
     key_progress_step();
+    if (!derived) {
+        memzero(&node, sizeof(node));
+        psbt_sd_message((char *)menu_derive[cDERIVE_NOSTR], "DERIVATION FAILED");
+        return;
+    }
 
     strcpy(path, "m/44'/1237'/");
     strcat_num(path, bip84_account_index);
@@ -12501,9 +12470,7 @@ int SSS_N = 9;
                             transition_to_main();
                         }*/
 
-                        //test_bytewords_to_screen();
                         
-                        //test_prng_to_screen();
                         
                         
                         
