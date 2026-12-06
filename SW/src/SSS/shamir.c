@@ -266,9 +266,12 @@ bool shamir_interpolate(uint8_t *result, uint8_t result_index,
                         size_t len) {
   size_t i = 0, j = 0;
   uint32_t x[8] = {0};
-  uint32_t xs[share_count][8];
+  /* Seedmate: fixed arrays and the count checked first, no VLA on the stack
+     (audit IND-M10) */
+  if (share_count == 0 || share_count > SHAMIR_MAX_SHARE_COUNT) return false;
+  uint32_t xs[SHAMIR_MAX_SHARE_COUNT][8];
   memset(xs, 0, sizeof(xs));
-  uint32_t ys[share_count][8];
+  uint32_t ys[SHAMIR_MAX_SHARE_COUNT][8];
   memset(ys, 0, sizeof(ys));
   uint32_t num[8] = {~0}; /* num is the numerator (=1) */
   uint32_t denom[8] = {0};

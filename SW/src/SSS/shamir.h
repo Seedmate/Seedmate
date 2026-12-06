@@ -35,6 +35,9 @@
 #include <stdint.h>
 
 #define SHAMIR_MAX_LEN 32
+/* Seedmate: most shares one interpolation takes, the K of a merge (cK_MAX in
+   app_defs.h); fixed stack arrays instead of VLAs (audit IND-M10) */
+#define SHAMIR_MAX_SHARE_COUNT 6
 
 /*
  * Computes f(x) given the Shamir shares (x_1, f(x_1)), ... , (x_m, f(x_m)).

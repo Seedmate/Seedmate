@@ -24,34 +24,26 @@ static void add_256_mod_n(uint8_t *out, const uint8_t *a, const uint8_t *b) {
         0xBA, 0xAE, 0xDC, 0xE6, 0xAF, 0x48, 0xA0, 0x3B,
         0xBF, 0xD2, 0x5E, 0x8C, 0xD0, 0x36, 0x41, 0x41
     };
-    uint16_t carry = 0;
-    uint8_t res[32];
-    bool over = false;
+    uint32_t carry = 0, borrow = 0;
+    uint8_t res[32], sub[32];
 
     for (int i = 31; i >= 0; i--) {
-        carry += a[i] + b[i];
-        res[i] = carry & 0xFF;
+        carry += (uint32_t)a[i] + b[i];
+        res[i] = (uint8_t)carry;
         carry >>= 8;
     }
-    if (carry > 0) {
-        over = true;
-    } else {
-        for (int i = 0; i < 32; i++) {
-            if (res[i] > n[i]) { over = true; break; }
-            if (res[i] < n[i]) break;
-        }
+    // res - n always, and the one kept chosen by a mask: a + b >= n (a carry
+    // out of 256 bits, or no borrow) takes the difference, so a + b == n
+    // gives 0, and the time does not depend on the key (audit IND-M10)
+    for (int i = 31; i >= 0; i--) {
+        uint32_t diff = (uint32_t)res[i] - n[i] - borrow;
+        sub[i] = (uint8_t)diff;
+        borrow = (diff >> 8) & 1u;
     }
-    if (over) {
-        int borrow = 0;
-        for (int i = 31; i >= 0; i--) {
-            int diff = (int)res[i] - (int)n[i] - borrow;
-            borrow = (diff < 0);
-            out[i] = (uint8_t)(diff + (borrow ? 256 : 0));
-        }
-    } else {
-        memcpy(out, res, 32);
-    }
+    uint8_t mask = (uint8_t)(0u - ((carry | (borrow ^ 1u)) & 1u));
+    for (int i = 0; i < 32; i++) out[i] = (uint8_t)((sub[i] & mask) | (res[i] & (uint8_t)~mask));
     memzero(res, sizeof(res));
+    memzero(sub, sizeof(sub));
 }
 
 void bip85_entropy(const uint8_t master_k[32], const uint8_t master_c[32],

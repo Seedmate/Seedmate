@@ -19,7 +19,8 @@
  *   factory default, so no initialization is needed and settings added in
  *   later firmware keep their default for older records.
  *
- *   Record: A5 flags ~flags kef flags2 FF FF 5A. kef is the KEF iteration
+ *   Record: A5 flags ~flags kef flags2 ~kef ~flags2 5A (FF FF for ~kef
+ *   ~flags2 in a record of a firmware before 2026-12-06, still taken). kef is the KEF iteration
  *   count of the encrypted QR export, stored as SETTING_KEF_FIELD(): 0xFF
  *   (blank, or a record of an older firmware) is the default, 100,000. flags2 is a
  *   second byte of flags, 1 = factory default as the first (0xFF in a

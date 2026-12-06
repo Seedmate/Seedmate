@@ -2373,6 +2373,7 @@ static bool load_wallet_keys(void) {
     ms_account_cached = false;
     memzero(&wallet_root, sizeof(wallet_root));
     wallet_root_ok = false;
+    memzero(vault_key, sizeof(vault_key));      // The old seed's, even if this derivation is cancelled (IND-M11)
     black_screen();
     draw_title("LOADING WALLET", ST7735_LIGHTGREY);
     text_at(5, 25, "DERIVING THE KEYS", ST7735_CYAN);
@@ -3736,6 +3737,8 @@ static BYTE *append_checksum(BYTE *data_array, int N) {
     sha256_update(&ctx, data_array, (size_t)N);
     sha256_final(&ctx, hash);
 
+    // A 12 word seed after a 24 word one leaves nothing of it in bytes 17..32
+    memzero(checksum_buffer, sizeof(checksum_buffer));
     for (int i = 0; i < N; i++) {
         checksum_buffer[i] = data_array[i];
     }
@@ -3745,6 +3748,8 @@ static BYTE *append_checksum(BYTE *data_array, int N) {
     } else {
         checksum_buffer[32] = hash[0];
     }
+    memzero(hash, sizeof(hash));        // The hash of the entropy (audit IND-M11)
+    memzero(&ctx, sizeof(ctx));
 
     return checksum_buffer;
 }
@@ -4187,7 +4192,7 @@ static int load_and_verify_sd_slot(int absolute_slot) {
 #endif
 
 
-#define POLY_DEGREE_MAX 6
+#define POLY_DEGREE_MAX (cK_MAX - 1)    // k of at most cK_MAX: coeffs[] holds cK_MAX - 1 (audit IND-M10)
 
 /* Evaluates Y = sum_{k=0..degree} c_k * x^k (GF(256)) for a bitsliced block.
       - c_in[0] = c0 (secret), c_in[1] = c1, ..., c_in[degree] = cN
@@ -4235,6 +4240,9 @@ bool sss_split_polyN(const uint8_t *c0,
 {
     if (degree > POLY_DEGREE_MAX) return false;
     if (x_count == 0) return false;
+    for (size_t j = 0; j < x_count; ++j) {
+        if (x_vals[j] == 0) return false;           // f(0) is the secret itself (audit IND-M10)
+    }
 
     size_t off = 0;
     const uint8_t *c_in_local[POLY_DEGREE_MAX + 1]; // c0..cN
@@ -8019,6 +8027,9 @@ static void scan_rx_stop(void) {
     idle_hold = false;
     UART2_ReadAbort();
     UART2_ReadCallbackRegister(NULL, 0);
+    // The bytes were copied out: the ring keeps no copy of the last QR (a seed,
+    // a passphrase) until the session ends (audit IND-M11)
+    memzero(scan_rx_ring, sizeof(scan_rx_ring));
 }
 
 static bool scan_rx_get(uint8_t *b) {
@@ -11772,8 +11783,10 @@ static void session_wipe(uint8_t **shares, uint8_t **shares_input, uint8_t *sss_
     memzero(eff_dice, sizeof(eff_dice));
     memzero(dice_two_bits, sizeof(dice_two_bits));
     memzero(&stopwatch_ctx, sizeof(stopwatch_ctx));
+    memzero(card_history_start_bits, sizeof(card_history_start_bits));  // Which bits each card gave (IND-M11)
+    memzero(card_history_bit_len, sizeof(card_history_bit_len));
     uint32_t cap;
-    uint8_t *scratch = fountain_scratch_buffer(&cap);
+    uint8_t *scratch = fountain_large_buffer(&cap);  // The whole block, mixed frames too (IND-M11)
     memzero(scratch, cap);
 }
 

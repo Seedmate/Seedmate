@@ -85,6 +85,28 @@ int main(void) {
     page[1][0] = 0xA5; page[1][1] = 0x00; page[1][2] = 0x01; page[1][7] = 0x5A;   // flags != ~complement
     CHECK(settings_load() == 0xFA);
 
+    // The KEF field and flags2 have their complements in bytes 5 and 6 (audit
+    // IND-M12): a record with a KEF byte that disagrees is ignored; an older
+    // record (0xFF 0xFF there) is still taken
+    fresh_page();
+    CHECK(settings_save(0xFFFE00F5u));
+    CHECK(page[0][5] == (uint8_t)~page[0][3] && page[0][6] == (uint8_t)~page[0][4]);
+    memcpy(page[1], page[0], 8);
+    page[1][1] = 0xF4; page[1][2] = 0x0B; page[1][3] = 0x12;      // KEF byte without its complement
+    written[1] = 1;
+    CHECK(settings_load() == (0xFE00F5u & SETTINGS_DEFAULT));
+    memcpy(page[2], (uint8_t[8]){0xA5, 0xF3, 0x0C, 0xF6, 0xFF, 0xFF, 0xFF, 0x5A}, 8);   // Older firmware's
+    written[2] = 1;
+    CHECK(settings_load() == 0xFFF6F3u);
+
+    // A blank slot before a record is never written: the next record goes after
+    // the last slot used, so the newest is always the last (audit IND-M12)
+    fresh_page();
+    memcpy(page[2], (uint8_t[8]){0xA5, 0xF3, 0x0C, 0xF6, 0xFF, 0xFF, 0xFF, 0x5A}, 8);
+    written[2] = 1;
+    CHECK(settings_save(0xFFFFF1u) && written[3] && !written[0] && settings_load() == 0xFFFFF1u);
+    CHECK(double_writes == 0);
+
     // A write the flash refuses is reported and leaves the settings as they were
     fresh_page();
     CHECK(settings_save(0xFB));
@@ -124,7 +146,7 @@ int main(void) {
     {
         uint32_t f = flags_with_idle(flags_with_kef(SETTINGS_DEFAULT & ~(uint32_t)SETTING_SEEDQR_OFF, 12), 2);
         CHECK(settings_save(f & ~(uint32_t)SETTING_PREVTX_OFF));
-        CHECK(page[0][4] == 0xFE && page[0][5] == 0xFF && page[0][6] == 0xFF);
+        CHECK(page[0][4] == 0xFE && page[0][5] == (uint8_t)~page[0][3] && page[0][6] == 0x01);   // Complements (IND-M12)
         CHECK(!(settings_load() & SETTING_PREVTX_OFF) && kef_steps_from(settings_load()) == 12 &&
               idle_from_flags((uint8_t)settings_load()) == 2 && !(settings_load() & SETTING_SEEDQR_OFF));
         CHECK(settings_save(flags_with_kef(settings_load(), 3)) && !(settings_load() & SETTING_PREVTX_OFF));

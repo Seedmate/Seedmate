@@ -557,16 +557,18 @@ const TESTS = [
     ] },
 
   // ---------------------------------------------------------------- SET
-  { id: 'SET-01', sec: 'SET', rev: 4, title: 'Factory defaults and older settings records',
+  { id: 'SET-01', sec: 'SET', rev: 5, title: 'Factory defaults and older settings records',
     about: 'Checks that a brand-new device starts with safe conservative defaults (risky export/signing features OFF, 10-minute auto-wipe, 100,000 KEF iterations — raised in audit IND-H13) and that updating from an older firmware preserves explicit user settings while migrating old default records cleanly and defaulting newly added flags to OFF.',
     steps: [
       'On a device with factory/blank settings (new, or after programming with a PICkit), open SETTINGS from the main menu, read every item, then open SEED SETTINGS and read every item.',
-      '(If an older signed build from before 2026-12-01 is available in SW/signatures/001_*) Install it, change KEF ITERATIONS to 50000 and AUTO UNLOAD to 20 MINUTES, update back to the version under test via OK + BACK at power-on, and inspect SETTINGS and SEED SETTINGS.'
+      '(If an older signed build from before 2026-12-01 is available in SW/signatures/001_*) Install it, change KEF ITERATIONS to 50000 and AUTO UNLOAD to 20 MINUTES, update back to the version under test via OK + BACK at power-on, and inspect SETTINGS and SEED SETTINGS.',
+      '(Same older build) With the version under test change KEF ITERATIONS to 30000, install the older build again and open SEED SETTINGS; then update back.'
     ],
     expect: [
       'Blank page defaults in SETTINGS: SEED SETTINGS, SIGN WITHOUT PREV TX: OFF, DECOY GAME: OFF, AUTO UNLOAD: 10 MINUTES, MCU SERIAL NUMBER, UPDATE FIRMWARE.',
       'Blank page defaults in SEED SETTINGS: SEEDQR: OFF, UNENCRYPTED SD SAVE: OFF, STOPWATCH SEED: OFF, KEF ITERATIONS: 100000 (the default since 2026-12-05, audit IND-H13).',
-      'When upgrading from an older settings record, explicit KEF ITERATIONS (50000) and AUTO UNLOAD (20 MINUTES) are preserved (whereas an older record left at the legacy 10000 default reads as the new 100000 default), and the newer SIGN WITHOUT PREV TX option defaults to OFF (SR-SET-001, SR-DAT-002).'
+      'When upgrading from an older settings record, explicit KEF ITERATIONS (50000) and AUTO UNLOAD (20 MINUTES) are preserved (whereas an older record left at the legacy 10000 default reads as the new 100000 default), and the newer SIGN WITHOUT PREV TX option defaults to OFF (SR-SET-001, SR-DAT-002).',
+      'The older build reads the record this version wrote (KEF ITERATIONS 30000): the complements now kept in its two spare bytes are ignored by it (audit IND-M12, SR-SET-004).'
     ] },
   { id: 'SET-02', sec: 'SET', rev: 1, title: 'Every change is confirmed and permanent',
     about: 'Verifies that settings cannot be toggled accidentally by a stray button press: every modification requires explicit confirmation, informs the user it is saved across reboots, and survives power-off.',
