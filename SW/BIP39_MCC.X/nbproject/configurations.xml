@@ -158,7 +158,7 @@
       <itemPath>../src/psbt.c</itemPath>
       <itemPath>../src/sd_files.c</itemPath>
       <itemPath>../src/fatfs/ff.c</itemPath>
-      <itemPath>../src/fatfs/ffunicode.c</itemPath>
+      <itemPath>../src/ff_ascii.c</itemPath>
       <itemPath>../src/ur_encode.c</itemPath>
       <itemPath>../src/psbt_sign.c</itemPath>
       <itemPath>../src/descriptor.c</itemPath>

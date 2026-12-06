@@ -1341,33 +1341,12 @@ int draw_seed_qr_view(const unsigned char *data, size_t size, bool compact, int 
     return per;
 }
 
-// Data codewords of versions 1..11 at error correction L and M (ISO 18004)
-static const uint16_t qr_data_bytes[2][11] = {
-    {19, 34, 55, 80, 108, 136, 156, 194, 232, 274, 324},    // L
-    {16, 28, 44, 64, 86, 108, 124, 154, 182, 216, 254},     // M
-};
-
-// Bits the QR library needs for text in a version (it picks numeric,
-// alphanumeric or byte mode from the content); the library does not check
-// the capacity itself
-static uint32_t text_qr_bits(const char *text, int version) {
-    uint32_t len = (uint32_t)strlen(text);
-    bool numeric = true, alnum = true;
-    int range = (version < 10) ? 0 : 1;         // Character count width changes at version 10
-
-    for (uint32_t i = 0; i < len; i++) {
-        char c = text[i];
-        if (c < '0' || c > '9') numeric = false;
-        if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || strchr(" $%*+-./:", c) != NULL)) alnum = false;
-    }
-    if (numeric) return 4 + (range ? 12 : 10) + 10 * (len / 3) + ((len % 3) == 2 ? 7 : (len % 3) == 1 ? 4 : 0);
-    if (alnum) return 4 + (range ? 11 : 9) + 11 * (len / 2) + 6 * (len % 2);
-    return 4 + (range ? 16 : 8) + 8 * len;
-}
-
 // QR of a text (QR FROM TEXT), whole or one zoomed tile: the smallest version
 // up to 11 with error correction M, or L if M does not fit (more robust for a
-// QR copied by hand). Returns the tiles per side, 0 if the text does not fit.
+// QR copied by hand). The library refuses a text that does not fit a version
+// (audit IND-H5), so it is asked version by version (flash audit A5 of
+// 2026-12-06: no capacity table of our own). Returns the tiles per side, 0 if
+// the text does not fit.
 int draw_text_qr_view(const char *text, int tile) {
     uint8_t modules[qrcode_getBufferSize(11)];
     QRCode qr;
@@ -1375,8 +1354,7 @@ int draw_text_qr_view(const char *text, int tile) {
     white_screen();
     for (int level = 1; level >= 0; level--) {  // 1 = M, 0 = L
         for (int v = 1; v <= 11; v++) {
-            if (text_qr_bits(text, v) <= 8u * qr_data_bytes[level][v - 1]) {
-                qrcode_initText(&qr, modules, (uint8_t)v, level ? ECC_MEDIUM : ECC_LOW, text);
+            if (qrcode_initText(&qr, modules, (uint8_t)v, level ? ECC_MEDIUM : ECC_LOW, text) >= 0) {
                 return draw_qr_view(&qr, tile);
             }
         }
@@ -1792,60 +1770,69 @@ static void draw_skip_keys(void) {
     print_rigth_arrow(4 + 34 + 5, 120, ST7735_BLACK);
 }
 
+// What the confirmation of an on / off setting says: its name (": ON" or
+// ": OFF" is added) and three lines for each state; yellow when turning it
+// on is a warning (flash audit A3 of 2026-12-06: one table instead of an
+// if / else chain)
+typedef struct {
+    uint8_t row;
+    bool yellow_on;
+    const char *name;
+    const char *on[3];
+    const char *off[3];
+} setting_text_t;
+
+static const setting_text_t setting_texts[] = {
+    { cSETTINGS_PREVTX, true, "SIGN WITHOUT PREV TX",
+      { "INPUTS WITHOUT PREV TX ARE", "SIGNED, THEIR AMOUNTS AND", "THE FEE NOT VERIFIED" },
+      { "INPUTS WITHOUT PREV TX ARE", "REFUSED", "" } },
+    { cSETTINGS_SEEDQR, false, "SEEDQR",
+      { "SEEDQR WILL SHOW YOUR", "SEED AS A QR CODE", "IN THE SEED BACKUP MENU" },
+      { "SEEDQR WILL BE", "DISABLED", "" } },
+    { cSETTINGS_SDWRITE, false, "UNENCRYPTED SD SAVE",
+      { "SEEDS CAN BE WRITTEN TO", "THE SD CARD (NOT", "ENCRYPTED)" },
+      { "SEEDS CANNOT BE", "WRITTEN TO THE SD CARD", "" } },
+    { cSETTINGS_STOPWATCH, true, "STOPWATCH SEED",
+      { "THE ORIGIN OF ITS ENTROPY", "CANNOT BE VERIFIED", "" },
+      { "", "", "" } },
+    { cSETTINGS_DECOY, false, "DECOY GAME",
+      { "IT STARTS AS A SNAKE GAME", "TO SKIP IT HOLD THESE TWO", "KEYS WHILE TURNING ON" },
+      { "IT STARTS DIRECTLY AS", "SEEDMATE", "" } },
+};
+
 void print_setting_confirm(int row, bool new_on, int idle_sel) {
-    const char *name, *l1, *l2 = "", *l3 = "";
-    char idle_name[26];
+    const char *l[3] = { "", "", "" };
+    char name[28];
     uint16_t body = ST7735_WHITE;
     rectan(0, 0, 159, 127, ST7735_BLACK);
     draw_title("SAVE SETTING?", ST7735_LIGHTGREY);
     if (row == cSETTINGS_IDLE) {
-        strcpy(idle_name, "AUTO UNLOAD: ");
-        strcat(idle_name, menu_idle[idle_sel]);
-        name = idle_name;
-        l1 = new_on ? "WITH NO KEY PRESSED FOR" : "THE SEED STAYS LOADED";
-        l2 = new_on ? "THAT LONG THE SEED IS" : "UNTIL YOU UNLOAD IT";
-        l3 = new_on ? "WIPED FROM MEMORY" : "";
+        strcpy(name, "AUTO UNLOAD: ");
+        strcat(name, menu_idle[idle_sel]);
+        l[0] = new_on ? "WITH NO KEY PRESSED FOR" : "THE SEED STAYS LOADED";
+        l[1] = new_on ? "THAT LONG THE SEED IS" : "UNTIL YOU UNLOAD IT";
+        l[2] = new_on ? "WIPED FROM MEMORY" : "";
     } else if (row == cSETTINGS_KEF) {
-        strcpy(idle_name, menu_settings_kef);
-        strcat(idle_name, ": ");
-        u16_to_str((unsigned int)idle_sel * cKEF_ITER_STEP, &idle_name[strlen(idle_name)]);
-        name = idle_name;
-        l1 = "FOR THE NEXT ENCRYPTED";
-        l2 = "QR CODES (KEF)";
-    } else if (row == cSETTINGS_PREVTX) {
-        name = new_on ? "SIGN WITHOUT PREV TX: ON" : "SIGN WITHOUT PREV TX: OFF";
-        l1 = "INPUTS WITHOUT PREV TX ARE";
-        l2 = new_on ? "SIGNED, THEIR AMOUNTS AND" : "REFUSED";
-        l3 = new_on ? "THE FEE NOT VERIFIED" : "";
-        if (new_on) body = ST7735_YELLOW;
-    } else if (row == cSETTINGS_SEEDQR) {
-        name = new_on ? "SEEDQR: ON" : "SEEDQR: OFF";
-        l1 = new_on ? "SEEDQR WILL SHOW YOUR" : "SEEDQR WILL BE";
-        l2 = new_on ? "SEED AS A QR CODE" : "DISABLED";
-        l3 = new_on ? "IN THE SEED BACKUP MENU" : "";
-    } else if (row == cSETTINGS_SDWRITE) {
-        name = new_on ? "UNENCRYPTED SD SAVE: ON" : "UNENCRYPTED SD SAVE: OFF";
-        l1 = new_on ? "SEEDS CAN BE WRITTEN TO" : "SEEDS CANNOT BE";
-        l2 = new_on ? "THE SD CARD (NOT" : "WRITTEN TO THE SD CARD";
-        l3 = new_on ? "ENCRYPTED)" : "";
-    } else if (row == cSETTINGS_STOPWATCH) {
-        name = new_on ? "STOPWATCH SEED: ON" : "STOPWATCH SEED: OFF";
-        l1 = new_on ? "THE ORIGIN OF ITS ENTROPY" : "";
-        l2 = new_on ? "CANNOT BE VERIFIED" : "";
-        if (new_on) body = ST7735_YELLOW;
+        strcpy(name, menu_settings_kef);
+        strcat(name, ": ");
+        u16_to_str((unsigned int)idle_sel * cKEF_ITER_STEP, &name[strlen(name)]);
+        l[0] = "FOR THE NEXT ENCRYPTED";
+        l[1] = "QR CODES (KEF)";
     } else {
-        name = new_on ? "DECOY GAME: ON" : "DECOY GAME: OFF";
-        l1 = new_on ? "IT STARTS AS A SNAKE GAME" : "IT STARTS DIRECTLY AS";
-        l2 = new_on ? "TO SKIP IT HOLD THESE TWO" : "SEEDMATE";
-        l3 = new_on ? "KEYS WHILE TURNING ON" : "";
+        const setting_text_t *s = &setting_texts[sizeof(setting_texts) / sizeof(setting_texts[0]) - 1];
+        for (unsigned i = 0; i < sizeof(setting_texts) / sizeof(setting_texts[0]); i++) {
+            if (setting_texts[i].row == row) s = &setting_texts[i];
+        }
+        strcpy(name, s->name);
+        strcat(name, new_on ? ": ON" : ": OFF");
+        for (int i = 0; i < 3; i++) l[i] = new_on ? s->on[i] : s->off[i];
+        if (new_on && s->yellow_on) body = ST7735_YELLOW;
     }
-    text_at(5, 14, (char*)name, ST7735_CYAN);
+    text_at(5, 14, name, ST7735_CYAN);
     text_at(1, 30, "PERMANENT SETTING:", ST7735_YELLOW);
     text_at(1, 40, "KEPT AFTER POWER OFF AND", ST7735_YELLOW);
     text_at(1, 50, "AFTER FIRMWARE UPDATES", ST7735_YELLOW);
-    text_at(1, 68, (char*)l1, body);
-    text_at(1, 78, (char*)l2, body);
-    text_at(1, 88, (char*)l3, body);
+    for (int i = 0; i < 3; i++) text_at(1, 68 + 10 * i, (char *)l[i], body);
     if (row == cSETTINGS_DECOY && new_on) draw_skip_keys();
     grid_confirm("SAVE");
 }

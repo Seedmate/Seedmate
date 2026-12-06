@@ -543,3 +543,30 @@ labels), `full_text_editor()` 4,952 B, `psbt_review_and_sign()` 4,354 B,
      Unifying pure menu states into one table-driven handler saves **~2 - 3 KB**,
      best done only if needed and followed by a full pass of
      `firmware_validation.html`.
+
+### 4. Done on 2026-12-06 (measured)
+
+Chosen by the user from the list above, on a build of 236,061 B (the audit
+fixes after the list was written had added 636 B):
+
+| Candidate | What was done | Saved |
+|---|---|---:|
+| A1 | `ff_ascii.c` (ASCII-only `ff_uni2oem()`, `ff_oem2uni()`, `ff_wtoupper()`) built instead of `fatfs/ffunicode.c`, which stays in the folder as distributed; `test/sdfiles` builds with it | 1,238 B |
+| A2 | No UART2 TX vector in `interrupts.c`, no `used` on `UART2_TX_InterruptHandler()` (the rest of `plib_uart2` kept: its error path is the one of audit IND-H18) | 384 B |
+| A3 | `print_setting_confirm()`: the on / off settings in one table | 436 B |
+| A4 | TFT set-up as two command tables run by `lcd_run()` (same commands, bytes and waits) | 428 B |
+| A5 | `qrcode.c` tables to versions 1..11 (`QR_MAX_VERSION`; the full tables only with `QRCODE_ALL_VERSIONS`, for the animator bench), and `text_qr_bits()` / `qr_data_bytes` removed: `draw_text_qr_view()` asks the library, which refuses what does not fit | 698 B |
+| A12 | `slot_row_text()` for the 21 results beside an SD slot row, clearing the row, so the padded strings ("READ ONLY    ", "WRITE ERROR  "...) lost their spaces; "SCANNING..." and the EFF separator names likewise | 188 B |
+| | **Total** | **3,372 B** |
+
+Result: 232,689 B (95.5 %), 11.0 KB free; RAM unchanged. In the bootloader
+the TFT tables shrank `boot_ui_code_mem`, and `pf_mount()` moved there: its
+main area went from 10,208 B (16 B free) to 9,864 B (360 B free). Note: the
+5.5 KB "free" in `kseg1_boot_mem` of section 1 are counted twice: that boot
+flash is the `boot_ui_*` and gap areas reached through the cached alias
+0x9FC0..., which are nearly full.
+
+Left for later (the user's choice): A6 (size flags on `vault.c`, `sd_files.c`;
+`bbqr.c` holds the inflate and needs a timing), A10, A11 (by batches), and
+not planned unless flash runs out: A7, A8, A9 (cryptographic primitives,
+constant time to keep) and A13 (the state machine of `main()`).

@@ -67,7 +67,6 @@
 // *****************************************************************************
 // *****************************************************************************
 void UART2_RX_Handler (void);
-void UART2_TX_Handler (void);
 void UART2_ERR_Handler (void);
 
 
@@ -81,10 +80,10 @@ void __attribute__((used)) __ISR(_UART2_RX_VECTOR, ipl1SOFT) UART2_RX_Handler (v
     UART2_RX_InterruptHandler();
 }
 
-void __attribute__((used)) __ISR(_UART2_TX_VECTOR, ipl1SOFT) UART2_TX_Handler (void)
-{
-    UART2_TX_InterruptHandler();
-}
+/* Seedmate: no UART2 TX vector. The firmware sends to the scanner by polling
+   U2STA / U2TXREG and never calls UART2_Write(), so the TX interrupt is never
+   enabled and its handler was dead code kept by "used" (384 B, flash audit
+   A2 of 2026-12-06). Regenerating with MCC brings it back. */
 
 void __attribute__((used)) __ISR(_UART2_ERR_VECTOR, ipl1SOFT) UART2_ERR_Handler (void)
 {

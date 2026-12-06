@@ -450,7 +450,8 @@ void __attribute__((used)) UART2_RX_InterruptHandler (void)
     }
 }
 
-void __attribute__((used)) UART2_TX_InterruptHandler (void)
+/* Seedmate: no longer "used": no vector calls it (see interrupts.c) */
+void UART2_TX_InterruptHandler (void)
 {
     if(uart2Obj.txBusyStatus == true)
     {

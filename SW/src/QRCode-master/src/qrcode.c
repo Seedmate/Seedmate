@@ -41,6 +41,16 @@
 
 #if LOCK_VERSION == 0
 
+// Seedmate: versions 1..11 only, the largest the firmware draws (QR FROM TEXT;
+// the UR frames and the XPUB QR use 8 or 9); qrcode_initBytes() refuses any
+// other, so the tables of versions 12..40 were dropped (flash audit A5 of
+// 2026-12-06, 406 B). The values are upstream's. A host build with
+// QRCODE_ALL_VERSIONS keeps upstream's tables of versions 1..40, so the
+// test of the animator page (which also draws larger codes on a PC) still
+// compares every version.
+#ifdef QRCODE_ALL_VERSIONS
+#define QR_MAX_VERSION 40
+
 static const uint16_t NUM_ERROR_CORRECTION_CODEWORDS[4][40] = {
     // 1,  2,  3,  4,  5,   6,   7,   8,   9,  10,  11,  12,  13,  14,  15,  16,  17,  18,  19,  20,  21,  22,  23,  24,   25,   26,   27,   28,   29,   30,   31,   32,   33,   34,   35,   36,   37,   38,   39,   40    Error correction level
     { 10, 16, 26, 36, 48,  64,  72,  88, 110, 130, 150, 176, 198, 216, 240, 280, 308, 338, 364, 416, 442, 476, 504, 560,  588,  644,  700,  728,  784,  812,  868,  924,  980, 1036, 1064, 1120, 1204, 1260, 1316, 1372},  // Medium
@@ -66,6 +76,32 @@ static const uint16_t NUM_RAW_DATA_MODULES[40] = {
     //    32,    33,    34,    35,    36,    37,    38,    39,    40
        19723, 20891, 22091, 23008, 24272, 25568, 26896, 28256, 29648
 };
+
+#else
+#define QR_MAX_VERSION 11
+
+static const uint16_t NUM_ERROR_CORRECTION_CODEWORDS[4][QR_MAX_VERSION] = {
+    // 1,  2,  3,  4,  5,   6,   7,   8,   9,  10,  11    Error correction level
+    { 10, 16, 26, 36, 48,  64,  72,  88, 110, 130, 150},  // Medium
+    {  7, 10, 15, 20, 26,  36,  40,  48,  60,  72,  80},  // Low
+    { 17, 28, 44, 64, 88, 112, 130, 156, 192, 224, 264},  // High
+    { 13, 22, 36, 52, 72,  96, 108, 132, 160, 192, 224},  // Quartile
+};
+
+static const uint8_t NUM_ERROR_CORRECTION_BLOCKS[4][QR_MAX_VERSION] = {
+    // 1, 2, 3, 4, 5, 6, 7, 8, 9,10, 11    Error correction level
+    {  1, 1, 1, 2, 2, 4, 4, 4, 5, 5,  5},  // Medium
+    {  1, 1, 1, 1, 1, 2, 2, 2, 2, 4,  4},  // Low
+    {  1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11},  // High
+    {  1, 1, 2, 2, 4, 4, 6, 6, 8, 8,  8},  // Quartile
+};
+
+static const uint16_t NUM_RAW_DATA_MODULES[QR_MAX_VERSION] = {
+    //  1,   2,   3,   4,    5,    6,    7,    8,    9,   10,   11
+      208, 359, 567, 807, 1079, 1383, 1568, 1936, 2336, 2768, 3232
+};
+
+#endif
 
 // @TODO: Put other LOCK_VERSIONS here
 #elif LOCK_VERSION == 3
@@ -784,7 +820,7 @@ static uint32_t dataBits(const uint8_t *text, uint16_t length, uint8_t version) 
 // Seedmate: returns -1 for a version or ECC level out of range, or data that
 // does not fit (it used to overflow the stack buffers, audit IND-H5)
 int8_t qrcode_initBytes(QRCode *qrcode, uint8_t *modules, uint8_t version, uint8_t ecc, uint8_t *data, uint16_t length) {
-    if (version < 1 || version > 40 || ecc > 3) { return -1; }
+    if (version < 1 || version > QR_MAX_VERSION || ecc > 3) { return -1; }
     uint8_t size = version * 4 + 17;
     qrcode->version = version;
     qrcode->size = size;

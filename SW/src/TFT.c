@@ -291,70 +291,52 @@ void pixel(unsigned char x,unsigned char y, unsigned int color)
 	  send_data(color);
 }
 
-void Rcmd1(){
-  command(ST7735_SWRESET);
-  delay_ms(150);
-  command(ST7735_SLPOUT);
-  delay_ms(500);
-  command(ST7735_FRMCTR1);
-  send_data(0x01);
-  send_data(0x2C);
-  send_data(0x2D);
-  command(ST7735_FRMCTR2);
-  send_data(0x01);
-  send_data(0x2C);
-  send_data(0x2D);
-  command(ST7735_FRMCTR3);
-  send_data(0x01); send_data(0x2C); send_data(0x2D);
-  send_data(0x01); send_data(0x2C); send_data(0x2D);
-  command(ST7735_INVCTR);
-  send_data(0x07);
-  command(ST7735_PWCTR1);
-  send_data(0xA2);
-  send_data(0x02);
-  send_data(0x84);
-  command(ST7735_PWCTR2);
-  send_data(0xC5);
-  command(ST7735_PWCTR3);
-  send_data(0x0A);
-  send_data(0x00);
-  command(ST7735_PWCTR4);
-  send_data(0x8A);
-  send_data(0x2A);
-  command(ST7735_PWCTR5);
-  send_data(0x8A);
-  send_data(0xEE);
-  command(ST7735_VMCTR1);
-  send_data(0x0E);
-  command(ST7735_INVOFF);
-  command(ST7735_MADCTL);
-  send_data(0xC8);
-  command(ST7735_COLMOD);
-  send_data(0x05); 
-}
-void Rcmd2red(){
-  command(ST7735_CASET);
-  send_data(0x00); send_data(0x00);
-  send_data(0x00); send_data(0x7F);
-  command(ST7735_RASET);
-  send_data(0x00); send_data(0x00);
-  send_data(0x00); send_data(0x9F);
-}
-void Rcmd3(){
-  command(ST7735_GMCTRP1);
-  send_data(0x02); send_data(0x1C); send_data(0x07); send_data(0x12);
-  send_data(0x37); send_data(0x32); send_data(0x29); send_data(0x2D);
-  send_data(0x29); send_data(0x25); send_data(0x2B); send_data(0x39);
-  send_data(0x00); send_data(0x01); send_data(0x03); send_data(0x10);
-  command(ST7735_GMCTRN1);
-  send_data(0x03); send_data(0x1D); send_data(0x07); send_data(0x06);
-  send_data(0x2E); send_data(0x2C); send_data(0x29); send_data(0x2D);
-  send_data(0x2E); send_data(0x2E); send_data(0x37); send_data(0x3F);
-  send_data(0x00); send_data(0x00); send_data(0x02); send_data(0x10);
-  command(ST7735_NORON);
-  delay_ms(10);
-  command(ST7735_DISPON);
-  delay_ms(100);
+// ST7735 set-up as data (flash audit A4 of 2026-12-06: the same commands and
+// bytes as the former Rcmd1(), Rcmd2red() and Rcmd3(), sent by one loop):
+// command, then the number of data bytes with LCD_WAIT when a wait follows,
+// the data, and the wait in steps of 10 ms. The table ends with 0x00.
+#define LCD_WAIT 0x80u
+
+static const unsigned char lcd_init_1[] = {
+    ST7735_SWRESET, LCD_WAIT, 15,
+    ST7735_SLPOUT,  LCD_WAIT, 50,
+    ST7735_FRMCTR1, 3, 0x01, 0x2C, 0x2D,
+    ST7735_FRMCTR2, 3, 0x01, 0x2C, 0x2D,
+    ST7735_FRMCTR3, 6, 0x01, 0x2C, 0x2D, 0x01, 0x2C, 0x2D,
+    ST7735_INVCTR,  1, 0x07,
+    ST7735_PWCTR1,  3, 0xA2, 0x02, 0x84,
+    ST7735_PWCTR2,  1, 0xC5,
+    ST7735_PWCTR3,  2, 0x0A, 0x00,
+    ST7735_PWCTR4,  2, 0x8A, 0x2A,
+    ST7735_PWCTR5,  2, 0x8A, 0xEE,
+    ST7735_VMCTR1,  1, 0x0E,
+    ST7735_INVOFF,  0,
+    ST7735_MADCTL,  1, 0xC8,
+    ST7735_COLMOD,  1, 0x05,
+    ST7735_MADCTL,  1, 0x74,            // Rotation of this board
+    0x00
+};
+
+static const unsigned char lcd_init_2[] = {
+    ST7735_CASET,   4, 0x00, 0x00, 0x00, 0x7F,
+    ST7735_RASET,   4, 0x00, 0x00, 0x00, 0x9F,
+    ST7735_GMCTRP1, 16, 0x02, 0x1C, 0x07, 0x12, 0x37, 0x32, 0x29, 0x2D,
+                        0x29, 0x25, 0x2B, 0x39, 0x00, 0x01, 0x03, 0x10,
+    ST7735_GMCTRN1, 16, 0x03, 0x1D, 0x07, 0x06, 0x2E, 0x2C, 0x29, 0x2D,
+                        0x2E, 0x2E, 0x37, 0x3F, 0x00, 0x00, 0x02, 0x10,
+    ST7735_NORON,   LCD_WAIT, 1,
+    ST7735_DISPON,  LCD_WAIT, 10,
+    ST7735_MADCTL,  1, 0x74,            // Rotation of this board
+    0x00
+};
+
+static void lcd_run(const unsigned char *p) {
+    while (*p != 0x00) {
+        command(*p++);
+        unsigned char n = *p++;
+        for (unsigned char i = 0; i < (n & ~LCD_WAIT); i++) send_data(*p++);
+        if (n & LCD_WAIT) delay_ms(10u * *p++);
+    }
 }
 
 void LCDinit1(){
@@ -365,20 +347,11 @@ void LCDinit1(){
     R_LCD=1;
     delay_ms(200);
     A0_LCD=0;
-    Rcmd1();
-    command(ST7735_MADCTL);
-    send_data(0x074);// GIRO OK!  
+    lcd_run(lcd_init_1);
 }
 
 void LCDinit2(){
-
-
-    Rcmd2red();
-    Rcmd3();  
-    command(ST7735_MADCTL);
-    send_data(0x074);// GIRO OK!  
-
-
+    lcd_run(lcd_init_2);
 }
 
 void drawFastVLine(unsigned int x, unsigned int y, unsigned int h, unsigned int color){

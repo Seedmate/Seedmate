@@ -1069,8 +1069,16 @@ static bool battery_refused_write(void) {
 }
 
 // What a slot row says after a failed write (13 characters)
+// The result beside an SD slot row (list rows at y 20 + 10 * row): the rest of
+// the row is cleared first, so a shorter text never leaves part of a longer
+// one (flash audit A12 of 2026-12-06: one call instead of padded strings)
+static void slot_row_text(int row, const char *text, uint16_t color) {
+    rectan(70, 20 + 10 * row, 159, 27 + 10 * row, BLACK);
+    text_at(70, 20 + 10 * row, text, color);
+}
+
 static const char *sd_row_error(const char *other) {
-    return battery_refused_write() ? "LOW BATTERY  " : other;
+    return battery_refused_write() ? "LOW BATTERY" : other;
 }
 
 // "BATTERY 3.28 V" (SETTINGS > MCU SERIAL NUMBER); false if not measured
@@ -9189,7 +9197,7 @@ static bool eff_capital = false;            // The first letter of each word in 
 static uint8_t eff_sep = 0;                 // Separator between words: index of eff_sep_char[]
 static uint8_t eff_cursor = 0;              // Configuration row: 0 words, 1 numbers, 2 capital, 3 separator
 static const char eff_sep_char[3] = {' ', '-', '_'};
-static const char *const eff_sep_name[3] = {"SPACE", "-    ", "_    "};   // Padded: covers the old value
+static const char *const eff_sep_name[3] = {"SPACE", "-", "_"};
 static const char *const eff_sep_key[3] = {"SPC", "-", "_"};                // The same, in a grid cell
 static uint16_t eff_index[cEFF_MAX_WORDS];
 static uint8_t eff_digit[cEFF_MAX_WORDS];
@@ -9544,6 +9552,7 @@ static void print_eff_config(bool full) {
     text_at(122, 14, num, (eff_cursor == 0) ? ST7735_ORANGE : ST7735_WHITE);
     text_at(122, 26, eff_numbers ? "YES" : "NO ", (eff_cursor == 1) ? ST7735_ORANGE : ST7735_WHITE);
     text_at(122, 38, eff_capital ? "YES" : "NO ", (eff_cursor == 2) ? ST7735_ORANGE : ST7735_WHITE);
+    rectan(122, 50, 159, 57, BLACK);            // The longer name drawn before
     text_at(122, 50, (char *)eff_sep_name[eff_sep], (eff_cursor == 3) ? ST7735_ORANGE : ST7735_WHITE);
 
     // Entropy of the result, rounded down: log2(1296) = 10.34 bits per word,
@@ -11680,9 +11689,9 @@ static void sd_write_seed(uint32_t sector, int row) {
         memzero(back, sizeof(back));
     }
     if (ok) {
-        text_at(70, 20 + 10*row, "WRITE SUCCESS", ST7735_GREEN);
+        slot_row_text(row, "WRITE SUCCESS", ST7735_GREEN);
     } else {
-        text_at(70, 20 + 10*row, sd_row_error("WRITE ERROR  "), ST7735_RED);
+        slot_row_text(row, sd_row_error("WRITE ERROR"), ST7735_RED);
     }
     memzero(buffer, sizeof(buffer));
 }
@@ -11703,7 +11712,7 @@ static void sd_write_kef(uint32_t sector, int row) {
     ok = ok && sd_write_block(sector, buffer);
     ok = ok && sd_read_block(sector, buffer) && sd_sector_is_kef(buffer) &&
          memcmp(&buffer[SD_KEF_TEXT_AT], text, len) == 0;
-    text_at(70, 20 + 10*row, ok ? "WRITE SUCCESS" : sd_row_error("WRITE ERROR  "), ok ? ST7735_GREEN : ST7735_RED);
+    slot_row_text(row, ok ? "WRITE SUCCESS" : sd_row_error("WRITE ERROR"), ok ? ST7735_GREEN : ST7735_RED);
     memzero(buffer, sizeof(buffer));
 }
 
@@ -13256,14 +13265,14 @@ int SSS_N = 9;
                             // Only seed slots (sectors 0..199): the vault and the card
                             // marker beyond them are never touched from here
                             if (SDblock_pointer + SD_page * cSDBLOCK_n_opt >= cSD_WRITE_LAST_SLOT) {
-                                text_at(70, 20 + 10*SDblock_pointer, "NOT A SEED   ", ST7735_RED);
+                                slot_row_text(SDblock_pointer, "NOT A SEED", ST7735_RED);
                                 break;
                             }
                             for (int i = 0; i < 512; i++) buffer[i] = 0; // Clear the sector buffer
                             if (sd_write_block(SDblock_pointer+SD_page*cSDBLOCK_n_opt, buffer)) { // Write the block
-                                text_at(70, 20 + 10*SDblock_pointer, "ERASE SUCCESS", ST7735_GREEN);
+                                slot_row_text(SDblock_pointer, "ERASE SUCCESS", ST7735_GREEN);
                             } else {
-                                text_at(70, 20 + 10*SDblock_pointer, sd_row_error("ERASE ERROR "), ST7735_RED);
+                                slot_row_text(SDblock_pointer, sd_row_error("ERASE ERROR"), ST7735_RED);
                             }
                             break;
 
@@ -13277,15 +13286,15 @@ int SSS_N = 9;
                             if (sd_status == 0) {
                                 if (main_pointer == cMAIN_create && seed_pointer == cSEED_triple) {
                                     if (size_pointer != cSIZE_24) {
-                                        text_at(70, 20 + 10*SDblock_pointer, "WRONG SIZE", ST7735_RED);
+                                        slot_row_text(SDblock_pointer, "WRONG SIZE", ST7735_RED);
                                         break;
                                     }
-                                    text_at(70, 20 + 10*SDblock_pointer, LOAD_OK, ST7735_GREEN);
+                                    slot_row_text(SDblock_pointer, LOAD_OK, ST7735_GREEN);
                                     black_screen();
                                     estado = PROCESS_TRIPLE;
                                     break;
                                 } else if (main_pointer==cMAIN_SSS){
-                                    text_at(70, 20 + 10*SDblock_pointer, LOAD_OK, ST7735_GREEN);
+                                    slot_row_text(SDblock_pointer, LOAD_OK, ST7735_GREEN);
                                     black_screen();
                                     expand_sss_coefficients();
                                     sss_split_kofm(data_array_256b /* c0 */,
@@ -13296,18 +13305,18 @@ int SSS_N = 9;
                                     for (int i = 0; i < 16 + size_pointer*16; i++) data_array_256b[i]=shares[selected_share_id-1][i];
 
                                 }else if (main_pointer==cMAIN_OBFUS) {
-                                    text_at(70, 20 + 10*SDblock_pointer, LOAD_OK, ST7735_GREEN);
+                                    slot_row_text(SDblock_pointer, LOAD_OK, ST7735_GREEN);
                                     black_screen();
                                     apply_obfuscation();
                                 }else if (main_pointer==cMAIN_BIP85) {
-                                    text_at(70, 20 + 10*SDblock_pointer, LOAD_OK, ST7735_GREEN);
+                                    slot_row_text(SDblock_pointer, LOAD_OK, ST7735_GREEN);
                                     black_screen();
                                     text_at(30, 30, "COMPUTING CHILD", ST7735_CYAN);
                                     text_at(30, 45, "MNEMONIC...", ST7735_CYAN);
                                     estado = PROCESS_BIP85;
                                     break;
                                 }else if (main_pointer==cMAIN_MNEM2CARD) {
-                                    text_at(70, 20 + 10*SDblock_pointer, LOAD_OK, ST7735_GREEN);
+                                    slot_row_text(SDblock_pointer, LOAD_OK, ST7735_GREEN);
                                     black_screen();
                                     calculate_card_encoding();
                                     estado = SHOW_CARD_ENCODING;
@@ -13316,7 +13325,7 @@ int SSS_N = 9;
                                 }
                                 redraw_show_seed_with_offset();
                             } else if (sd_status == 2) {
-                                text_at(70, 20 + 10*SDblock_pointer, "NO SEED", ST7735_RED);
+                                slot_row_text(SDblock_pointer, "NO SEED", ST7735_RED);
                                 break;
                             } else {
                                 black_screen();
@@ -13388,18 +13397,18 @@ int SSS_N = 9;
                         {
                             uint32_t sector = (uint32_t)(SDblock_pointer + SD_page * cSDBLOCK_n_opt);
                             if (sector == 0 || sector >= cSD_WRITE_LAST_SLOT) {
-                                text_at(70, 20 + 10*SDblock_pointer, "READ ONLY    ", ST7735_RED);
+                                slot_row_text(SDblock_pointer, "READ ONLY", ST7735_RED);
                                 break;
                             }
                             if (sd_marker_state() != 0) {       // Card swapped or not initialized
-                                text_at(70, 20 + 10*SDblock_pointer, "CARD NOT INIT", ST7735_RED);
+                                slot_row_text(SDblock_pointer, "CARD NOT INIT", ST7735_RED);
                                 break;
                             }
                             // Reinitialize the SD card if the first read fails
                             if (!sd_read_block(sector, buffer)) {
                                 sd_init();
                                 if (!sd_read_block(sector, buffer)) {
-                                    text_at(70, 20 + 10*SDblock_pointer, "READ ERROR   ", ST7735_RED);
+                                    slot_row_text(SDblock_pointer, "READ ERROR", ST7735_RED);
                                     break;
                                 }
                             }
@@ -13487,7 +13496,7 @@ int SSS_N = 9;
                             if (sd_status == 0) {
                                 int r = multi_input_store(cFROMSD, shares_input, share_indices, SSS_result, LEN);
                                 if (r == MULTI_WRONG_SIZE) {
-                                    text_at(70, 20 + 10*SDblock_pointer, "WRONG SIZE", ST7735_RED);
+                                    slot_row_text(SDblock_pointer, "WRONG SIZE", ST7735_RED);
                                 } else if (r == MULTI_MORE) {
                                     transition_to_input(selinput_pointer);  // Next input, any source
                                 } else {
@@ -13498,7 +13507,7 @@ int SSS_N = 9;
                                 pulsed_bt = NONE;
                                 break;
                             } else if (sd_status == 2) {// Checksum error
-                                text_at(70, 20 + 10*SDblock_pointer, "NO SEED", ST7735_RED);
+                                slot_row_text(SDblock_pointer, "NO SEED", ST7735_RED);
                                 break;
                             } else {
                                 black_screen();
@@ -13557,7 +13566,7 @@ int SSS_N = 9;
                     case OK_BT:
                         {
                             if (is_share_id_already_loaded(selected_share_id, share_indices)) {
-                                text_at(70, 20 + 10*SDblock_pointer, "ID REPEATED   ", ST7735_RED);
+                                slot_row_text(SDblock_pointer, "ID REPEATED", ST7735_RED);
                                 break;
                             }
                             int sd_status = load_and_verify_sd_slot(SDblock_pointer + SD_page * cSDBLOCK_n_opt);
@@ -13569,7 +13578,7 @@ int SSS_N = 9;
                             if (sd_status == 0) {
                                 int r = multi_input_store(cFROMSD, shares_input, share_indices, SSS_result, LEN);
                                 if (r == MULTI_WRONG_SIZE) {
-                                    text_at(70, 20 + 10*SDblock_pointer, "WRONG SIZE", ST7735_RED);
+                                    slot_row_text(SDblock_pointer, "WRONG SIZE", ST7735_RED);
                                 } else if (r == MULTI_MORE) {
                                     transition_to_input(selinput_pointer);  // Next share, any source
                                 } else if (r == MULTI_SHAMIR_ERROR) {
@@ -13585,7 +13594,7 @@ int SSS_N = 9;
                                 }
                                 break;
                             } else if (sd_status == 2) {// Checksum error
-                                text_at(70, 20 + 10*SDblock_pointer, "NO SEED FOUND", ST7735_RED);
+                                slot_row_text(SDblock_pointer, "NO SEED FOUND", ST7735_RED);
                                 break;
                             } else {
                                 black_screen();
@@ -15294,7 +15303,8 @@ int SSS_N = 9;
             case QR_SCANNING:
                 switch (pulsed_bt) {
                     case OK_BT: {
-                        text_at(10, 30, "SCANNING...    ", ST7735_CYAN);
+                        rectan(10, 30, 159, 37, BLACK);
+                        text_at(10, 30, "SCANNING...", ST7735_CYAN);
 
                         // Into the fountain buffer: a stack copy would outlive the seed.
                         // Every byte kept: a Compact SeedQR is binary.

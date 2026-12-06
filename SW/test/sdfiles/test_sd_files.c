@@ -2,7 +2,7 @@
 // here with f_mkfs): find, read, long names, names for signed PSBTs, save with
 // read-back, full card, refused writes and a card that answers wrong data.
 //   gcc -std=c99 -Wall -Wextra -O1 -DSD_FILES_HOST_TEST -DFF_USE_MKFS=1 -I../../src
-//       test_sd_files.c ../../src/sd_files.c ../../src/fatfs/ff.c ../../src/fatfs/ffunicode.c -o test_sd_files
+//       test_sd_files.c ../../src/sd_files.c ../../src/fatfs/ff.c ../../src/ff_ascii.c -o test_sd_files
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

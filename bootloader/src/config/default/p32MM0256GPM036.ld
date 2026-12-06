@@ -169,6 +169,9 @@ SECTIONS
   .boot_ui :
   {
     *main.o(.text.ui_hash)
+    /* pf_mount() too since 2026-12-06: the TFT set-up as a table (flash
+       audit A4) left room here, and the main area had 16 B */
+    *pff.o(.text.pf_mount)
     *boot_ui.o(.text .text.*)
     *spi_boot.o(.text .text.* .rodata .rodata.*)
   } > boot_ui_code_mem

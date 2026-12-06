@@ -113,7 +113,7 @@ DEALINGS IN THE SOFTWARE.
 - **Directory:** `SW/src/QRCode-master/`
 - **Upstream:** https://github.com/ricmoo/QRCode (major parts derived from Project Nayuki's QR Code generator)
 - **Used for:** QR code generation (SeedQR, addresses, xpub / crypto-account, animated PSBT export)
-- **Local changes:** `<stdbool.h>` instead of its own `bool` type, and the Xcode `#pragma mark` lines removed (compared on 2026-11-19); since 2026-11-20 `qrcode_initBytes()` refuses a version or ECC level out of range and data that does not fit the version (`dataBits()`, marked "Seedmate"), which overflowed its stack buffers before (independent audit IND-H5)
+- **Local changes:** `<stdbool.h>` instead of its own `bool` type, and the Xcode `#pragma mark` lines removed (compared on 2026-11-19); since 2026-11-20 `qrcode_initBytes()` refuses a version or ECC level out of range and data that does not fit the version (`dataBits()`, marked "Seedmate"), which overflowed its stack buffers before (independent audit IND-H5); since 2026-12-06 the version tables keep only versions 1..11 (`QR_MAX_VERSION`, the largest the firmware draws, refused above; the upstream tables of 1..40 stay for host builds with `QRCODE_ALL_VERSIONS`), marked "Seedmate"
 - **License:** MIT
 - **Copyright:** (c) 2017 Richard Moore, (c) 2017 Project Nayuki
 
@@ -186,7 +186,7 @@ by use of this software.
 
 ## 6a. FatFs
 
-- **Files:** `SW/src/fatfs/ff.c`, `ff.h`, `diskio.h`, `ffunicode.c` (unmodified, byte-identical to the official `ff16.zip`), `ffconf.h` (Seedmate configuration)
+- **Files:** `SW/src/fatfs/ff.c`, `ff.h`, `diskio.h` (unmodified, byte-identical to the official `ff16.zip`), `ffconf.h` (Seedmate configuration); `ffunicode.c` is kept in the folder as distributed but not built since 2026-12-06: the firmware uses its own ASCII-only conversions, `SW/src/ff_ascii.c` (MIT)
 - **Upstream:** https://elm-chan.org/fsw/ff/ (R0.16, July 2025)
 - **Used for:** reading PSBT and descriptor files from the SD card and writing signed PSBTs (FAT12/16/32, long names, no exFAT)
 - **Local changes:** none in the module; `ffconf.h` is our own configuration
