@@ -929,7 +929,7 @@ const TESTS = [
       'Scanning all four QR codes back via LOAD SEED WORDS > FROM QR restores the exact 12-word and 24-word seeds.'
     ],
     data: '12w SeedQR digits: 000000000000000000000000000000000000000000000003\n24w SeedQR digits: 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000102' },
-  { id: 'BAK-02', sec: 'BAK', rev: 2, title: 'Unencrypted SD slot, slot 1 read-only and marker re-check',
+  { id: 'BAK-02', sec: 'BAK', rev: 3, title: 'Unencrypted SD slot, slot 1 read-only and marker re-check',
     about: 'Checks saving obfuscated (unencrypted) seeds to raw SD slots 2..200: requires explicit opt-in, keeps sector 0 (slot 1, where an MBR/boot sector lives on PC cards) strictly read-only, warns before overwriting an occupied slot, and re-checks the "SEEDMATE" marker right before writing so swapping in a FAT Files card cannot corrupt files.',
     steps: [
       'With SETTINGS > SEED SETTINGS > UNENCRYPTED SD SAVE set to OFF, load the 12-word test seed and try LEFT (SEED BACKUP) > UNENCRYPTED SD; then turn UNENCRYPTED SD SAVE ON.',
@@ -940,7 +940,7 @@ const TESTS = [
     expect: [
       'With the setting OFF, saving is blocked. With it ON, a yellow warning appears once per session, then slots 2..200 are offered (slot 1 / sector 0 is read-only for v1 compatibility and is never writable; SR-BAK-008).',
       'An uninitialized card is refused with "CARD NOT INITIALIZED / USE SD CARD > INITIALIZE CARD".',
-      'Selecting an already occupied slot warns "SLOT 2 IS IN USE" (offering BACK or OVER) before overwriting (SR-BAK-006).',
+      'Selecting an already occupied slot warns "SLOT 2 IS IN USE" (offering BACK or OVER) before overwriting (SR-BAK-006).', 'Each save says "WRITE SUCCESS" only after the slot was read back and gave the same seed (audit IND-M13); LOAD > FROM SD of slot 2 gives the abandon words.',
       'Swapping in an uninitialized/FAT card before the final write confirmation is caught by the sector-2047 marker re-check and refused without writing anything to the swapped card (SR-BAK-007).'
     ] },
   { id: 'BAK-03', sec: 'BAK', rev: 5, title: 'Encrypted backup (KEF): QR, SD, overwrite and 300,000 iterations',
@@ -1170,7 +1170,7 @@ const TESTS = [
       'Before showing the confirmation, INITIALIZE CARD scans sectors 0..2046 with a progress bar ("LOOKING FOR SEEDS") and accurately reports "2 SEEDS WILL BE ERASED" on the populated card and "NO SEEDS FOUND ON IT" on the empty card; after confirming, saving seeds and opening VAULT work cleanly (SR-SD-001).',
       'On the FAT Files card, pressing BACK at the red confirmation leaves the FAT partition and all PSBT/descriptor files completely untouched (SR-SEC-004).'
     ] },
-  { id: 'SD-02', sec: 'SD', rev: 2, title: 'WIPE ALL CARD',
+  { id: 'SD-02', sec: 'SD', rev: 3, title: 'WIPE ALL CARD',
     about: 'Verifies full-card physical sanitization (SD CARD > WIPE ALL CARD), which zeroes the first 1 MB (all seed slots, Vault, and marker) first before overwriting the rest of the card\'s capacity, and warns if stopped before the first 1 MB completes.',
     steps: [
       'Insert an initialized Seeds card holding at least one saved seed, open SD CARD > WIPE ALL CARD, read the red warning, press OK, let it run for ~1 minute (well past 1 MB), and press BACK (STOP).',
@@ -1182,7 +1182,7 @@ const TESTS = [
       'The initial red warning states the card capacity in MB and how many seeds were found. While wiping, the screen shows red "WIPE ALL CARD", cyan "WRITING EVERY SECTOR" with "n / total MB", a green-filled progress bar above STOP, and blinks the LED every 150 ms.',
       'Stopping after 1 MB shows red "WIPE STOPPED AT n MB"; afterwards LOAD > FROM SD finds no initialized card/seeds and INITIALIZE CARD confirms "NO SEEDS FOUND ON IT" because the first 1 MB was wiped first.',
       'Stopping before 1 MB finishes adds a yellow warning "SEEDS MAY REMAIN".',
-      'Running to the end fills the progress bar and shows green "SECURE WIPE FINISHED", returning to the main menu on OK.'
+      'Running to the end fills the progress bar and shows green "WIPE FINISHED" with yellow "FLASH MAY KEEP OLD COPIES" / "DESTROY IT TO BE SURE" (the card\'s controller may keep old copies out of reach; audit IND-M13), returning to the main menu on OK.'
     ] },
   { id: 'SD-03', sec: 'SD', rev: 2, title: 'ERASE SECTOR bounds (slots 2..200 only)',
     about: 'Verifies that SD CARD > ERASE SECTOR only allows erasing user seed slots 2..200 (sectors 1..199) and refuses out-of-range sectors such as sector 0 (legacy slot 1 / MBR), sector 200+ (Vault area), and sector 2047 (card marker).',
@@ -1377,18 +1377,19 @@ const TESTS = [
       'Multi-line and non-ASCII UTF-8 QRs are rejected in red ("NOT USABLE / NOT PLAIN TEXT ON ONE LINE (A-Z, 0-9, SYMBOLS)"), the 120-char QR is rejected ("TOO LONG, MAX ..."), and an empty Vault passphrase shows "THE ENTRY IS EMPTY" (SR-WAL-007).'
     ],
     data: 'Seed: abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\nPassphrase: TREZOR\nMaster Fingerprint: B4E3F5ED\nxpub: xpub6Crgkie5Rb7wDabkf4Uf6A2qnuERMA3p2QrnmHNQDrsXTaGvz9zugU38Apne8WqrcbSjdLwbhtfHrzWjNCJPVAkkNoQhMfzhBm8rKMA8KxH\nzpub: zpub6rXDN3yuixCtvAyzKn3uWLDr8qXKEQ2orduEL5AAysdHZmuPVUL2vbMQDEhp8L9hRsgM8J8idDNPdZjrob8R5e7x7UoYXVdfjDG96TLa7La\nReceive 0: bc1qv5rmq0kt9yz3pm36wvzct7p3x6mtgehjul0feu' },
-  { id: 'WAL-11', sec: 'WAL', rev: 1, title: 'SCAN ADDRESS and +20',
+  { id: 'WAL-11', sec: 'WAL', rev: 2, title: 'SCAN ADDRESS and +20',
     about: 'Checks verifying on-device that a receiving or change QR code displayed by a desktop/mobile wallet genuinely belongs to your seed (defending against PC clipboard or screen malware swapping receiving addresses), searching 20 indices per batch (+20).',
     steps: [
       'Load the 12-word test seed (no passphrase, SINGLE SIG, NATIVE SEGWIT, ACC 0). Generate QR codes for the addresses in Test data below (using Sparrow or SW/tools/ur_psbt_animator.html / QR FROM TEXT on a second device).',
       'Open WALLET > ADDRESSES > SCAN ADDRESS and scan: (a) Receive 5, (b) Change 0, and (c) Receive 25 — when "NOT IN INDEX 0-19" appears for Receive 25, press RIGHT (+20) to search indices 20-39.',
       'Scan a bc1q address from an unrelated wallet (for example Account 1\'s bc1qku0qh0mc00y8tk0n65x2tqw4trlspak0fnjmfz) and a Legacy 1... address (1LqBGSKuX5yYUonjxT5qGfpUsXKYYWeabA).',
-      'Scan an unrelated bc1q address and press BACK while it is searching.'
+      'Scan an unrelated bc1q address and press BACK while it is searching.',
+      'Scan a long text QR (over 100 characters, e.g. made with QR FROM TEXT).'
     ],
     expect: [
       'Receive 5 (bc1qnpzzqjzet8gd5gl8l6gzhuc4s9xv0djt0rlu7a) and Change 0 (bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el) show green "ADDRESS IS YOURS" with exact path m/84\'/0\'/0\'/0/5 and m/84\'/0\'/0\'/1/0.',
       'Receive 25 (bc1qerhm9gq6e8gfespketn85mynlp5hzdsuqqal0d) first reports yellow "NOT IN INDEX 0-19", and pressing RIGHT (+20) finds it in green at m/84\'/0\'/0\'/0/25.',
-      'A foreign bc1q address reports yellow "NOT IN INDEX ..."; a 1... address reports "NOT A BC1Q... ADDRESS"; pressing BACK mid-search shows "CHECK CANCELLED" with no +20 button.'
+      'A foreign bc1q address reports yellow "NOT IN INDEX ..."; a 1... address reports "NOT A BC1Q... ADDRESS"; pressing BACK mid-search shows "CHECK CANCELLED" with no +20 button.', 'The long code says "QR TOO LONG", not "NO QR DETECTED" (audit IND-L1).'
     ],
     data: 'Addresses for abandon x11 about (m/84\'/0\'/0\'):\nReceive 5:  bc1qnpzzqjzet8gd5gl8l6gzhuc4s9xv0djt0rlu7a\nChange 0:   bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el\nReceive 25: bc1qerhm9gq6e8gfespketn85mynlp5hzdsuqqal0d\nForeign bc1q (Acc 1): bc1qku0qh0mc00y8tk0n65x2tqw4trlspak0fnjmfz\nWrong script (Legacy): 1LqBGSKuX5yYUonjxT5qGfpUsXKYYWeabA' },
   { id: 'WAL-12', sec: 'WAL', rev: 1, title: 'UNLOAD SEED',

@@ -188,6 +188,13 @@ int main(void) {
         CHECK(!validate_and_load_qr(bad1, (int)strlen((char *)bad1)));      // Wrong checksum
         uint8_t bad2[] = "ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON AB!UT";
         CHECK(!validate_and_load_qr(bad2, (int)strlen((char *)bad2)));      // Not a word
+        // A refused code leaves nothing of the words read before (audit IND-L1)
+        uint8_t bad3[] = "ZOO ZOO ZOO ZOO ZOO ZOO ZOO ZOO ZOO ZOO ZOO ZOO";
+        memset(data_array_256b, 0x5A, sizeof(data_array_256b));
+        CHECK(!validate_and_load_qr(bad3, (int)strlen((char *)bad3)));      // Wrong checksum
+        bool clear = true;
+        for (size_t i = 0; i < sizeof(data_array_256b); i++) if (data_array_256b[i]) clear = false;
+        CHECK(clear);
     }
 
     // RANDOM WORD PICK (SR-ENT-006): the words picked go in with

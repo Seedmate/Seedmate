@@ -76,7 +76,8 @@ typedef enum {
     SD_SAVE_EXISTS,         // The name is taken: nothing written
     SD_SAVE_FULL,           // No room on the card: the partial file is removed
     SD_SAVE_WRITE_ERROR,    // The card refused a write: the partial file is removed
-    SD_SAVE_VERIFY_ERROR    // Read back differs: the file is removed
+    SD_SAVE_VERIFY_ERROR,   // Read back differs: the file is removed
+    SD_SAVE_NOT_REMOVED     // A write or read back failed and the bad file could not be removed
 } sd_save_t;
 
 // Creates file name with the len bytes of data and reads it back to compare.

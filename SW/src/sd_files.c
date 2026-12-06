@@ -238,7 +238,12 @@ bool sd_files_new_name(const char *src, char *name) {
         if (n > room) n = room;
     }
     if (n > 0) {
-        memcpy(stem, src, n);
+        // The name comes from the card: a path separator, a drive colon, a
+        // wildcard or a control character becomes '_' (audit IND-M13)
+        for (size_t i = 0; i < n; i++) {
+            char ch = src[i];
+            stem[i] = ((unsigned char)ch < 0x20 || strchr("/\\:*?\"<>|", ch) != NULL) ? '_' : ch;
+        }
         memcpy(&stem[n], suffix, sizeof(suffix));
     } else {
         memcpy(stem, "signed", 7);                      // A PSBT that came from a QR
@@ -284,6 +289,12 @@ sd_save_t sd_files_save(const char *name, const uint8_t *data, uint32_t len,
         }
         f_close(&file);
     }
-    if (result != SD_SAVE_OK) f_unlink(name);       // No half or wrong file is left
+    // No half or wrong file is left: with a fresh budget, and said when the
+    // card does not let it go (audit IND-M13)
+    if (result != SD_SAVE_OK) {
+        budget_reset(SD_FILES_FILE_BUDGET);
+        FRESULT u = f_unlink(name);
+        if (u != FR_OK && u != FR_NO_FILE) result = SD_SAVE_NOT_REMOVED;
+    }
     return result;
 }

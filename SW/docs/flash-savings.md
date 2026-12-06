@@ -223,3 +223,308 @@ back to 8,344 B. Only `SPIx_Initialize()` is linked, with the same register
 values as before. MCC also reordered the include folders (crypto before SSS):
 harmless, the only duplicates are `memzero.h` (identical) and `shamir.h`,
 which `main.c` includes as `SSS/shamir.h`.
+
+
+## Audit of 2026-12-06 (235,425 B of 243,712 B, 8.1 KB free)
+
+Measured from `BIP39_MCC.X/dist/v2/production/BIP39_MCC.X.production.map` and
+`BIP39_MCC.X.production.elf` after adding Nested SegWit, Taproot, Legacy,
+Testnet, BBQr, `sd_files`, the 7-cosigner vault descriptors, and the audit
+fixes. No source files were modified.
+
+### 1. Current flash picture
+
+- **Application (`kseg0_program_mem`, `0x9D004000..0x9D03F7FF`, 243,712 B / 238 KB usable):**
+  **235,425 B used (96.6%), 8,287 B (8.1 KB) free** (`memoryfile.xml` reports
+  236,585 B of 246,928 B when the 4 KB exception/reset regions at
+  `0x9D003000..0x9D003FFF` are included; shrinking `.vector_0..101` in
+  `0x9D003200` does *not* free space in `kseg0_program_mem`).
+- **Bootloader (`bootloader.production.map`):**
+  `kseg0_program_mem` (`0x9D000000..0x9D0027EF`) is at **10,208 B of 10,224 B
+  (99.8%, only 16 B free)**, while `kseg1_boot_mem` (`0xBFC00000..0xBFC016FF`)
+  uses only **384 B of 5,888 B (6.5%, 5,504 B free)**.
+
+| Part (`kseg0_program_mem`) | 2026-11-08 | 2026-12-06 | Delta |
+|---|---:|---:|---:|
+| Code (`.text`, 981 functions) | 195,556 B | 199,688 B | +4,132 B |
+| Constants (`.rodata`) | 29,970 B | 34,705 B | +4,735 B |
+| `.dinit` + `.vector_default` + `.MIPS.abiflags` | 1,416 B | 1,032 B | -384 B |
+| **Total `kseg0_program_mem`** | **226,942 B** | **235,425 B** | **+8,483 B** |
+
+Current object breakdown (`>= 1 KB` in `kseg0_program_mem`):
+
+| Object | `.text` | `.rodata` | Total | | Object | `.text` | `.rodata` | Total |
+|---|---:|---:|---:|---|---|---:|---:|---:|
+| `main.o` | 106,008 | 6,671 | 112,679 | | `TFT.o` | 1,776 | 475 | 2,251 |
+| Merged string pool (`str1.4`) | 0 | 18,140 | 18,140 | | `kef.o` | 2,160 | 44 | 2,204 |
+| `screens.o` | 14,656 | 876 | 15,532 | | `shamir.o` | 2,192 | 0 | 2,192 |
+| `ff.o` + `ffunicode.o` | 9,032 | 1,083 | 10,115 | | `snake.o` | 2,148 | 34 | 2,182 |
+| `descriptor.o` | 6,872 | 205 | 7,077 | | `bignum.o` | 1,916 | 0 | 1,916 |
+| `psbt.o` | 6,208 | 194 | 6,402 | | `ripemd160.o` | 1,536 | 340 | 1,876 |
+| `aes*.o` + `gf128mul.o` | 4,880 | 808 | 5,688 | | `sd_files.o` | 1,556 | 8 | 1,564 |
+| `qrcode.o` | 4,840 | 560 | 5,400 | | `segwit_addr.o` | 1,372 | 128 | 1,500 |
+| `psbt_sign.o` | 4,772 | 33 | 4,805 | | `fountain.o` | 1,448 | 0 | 1,448 |
+| `EFF_short.o` | 436 | 3,018 | 3,454 | | `plib_uart2.o` + `interrupts.o` | 1,364 | 0 | 1,364 |
+| Soft float (`libm` + `libgcc`) | 3,384 | 0 | 3,384 | | `sha256.o` | 920 | 256 | 1,176 |
+| `ecdsa.o` | 3,256 | 0 | 3,256 | | `sampler.o` | 1,040 | 24 | 1,064 |
+| `bbqr.o` | 2,740 | 199 | 2,939 | | `kdf.o` | 1,036 | 0 | 1,036 |
+| `vault.o` | 2,688 | 24 | 2,712 | | `bip85.o` | 824 | 183 | 1,007 |
+| `sha512.o` | 1,956 | 640 | 2,596 | | `bip32.o` (code only) | 684 | 0 | 684 |
+| `ur_encode.o` | 2,252 | 2 | 2,254 | | | | | |
+
+Largest single functions in ELF: `main()` 21,868 B (3,329 lines, 312 `case`
+labels), `full_text_editor()` 4,952 B, `psbt_review_and_sign()` 4,354 B,
+`qrcode_initBytes()` 3,356 B, `psbt_viewer()` 3,202 B, `scan_ur_message()`
+2,850 B, `vault_run()` 2,124 B, `psbt_plan_signing()` 1,774 B, `snake_run()`
+1,634 B, `print_reader_screen()` 1,526 B, `derive_menu_run()` 1,484 B,
+`search_scanned_address()` 1,476 B, `desc_parse()` 1,444 B, `psbt_ecdsa_sign()`
+1,382 B, `psbt_view_flow()` 1,330 B, `TransformFunction()` 1,320 B,
+`print_setting_confirm()` 1,214 B, `desc_parse_cbor()` 1,200 B,
+`ripemd160_compress()` 1,188 B, `config_draw()` 1,132 B, `descriptor_check()`
+1,126 B, `aes_encrypt()` 1,090 B, `gf256_mul()` 1,076 B.
+
+---
+
+### 2. Ranked optimization candidates (no feature removal)
+
+| # | Candidate | Est. flash saved | Effort | Risk |
+|---|---|---:|---|---|
+| A1 | FatFs ASCII-only LFN hooks instead of CP437 Unicode tables (`ffunicode.c`) | ~1,350 B | Low | Low |
+| A2 | Drop dead `UART2_TX` ISR (384 B) or replace `plib_uart2` with a direct RX ISR | 384 - 1,000 B (+44 B RAM) | Low | Low |
+| A3 | Table-driven `print_setting_confirm()` in `screens.c` (currently 1,216 B) | ~650 B | Low | Low |
+| A4 | Table-driven ST7735 init + unify `TFT.c` window/rect/font primitives | ~750 B (+380 B in boot) | Low | Low |
+| A5 | Cap `qrcode.c` tables to v1..11 and remove duplicate `text_qr_bits()` / `draw_url_qr()` | ~750 B (+stack) | Low | Low |
+| A6 | Add per-file size flags (`Set C`) to newer non-hot files (`bbqr.c`, `sd_files.c`, `vault.c`) | ~500 - 900 B | Low | Low |
+| A7 | Bitwise SP 800-38D `gf_mul()` in AES-GCM instead of unrolled `gf128mul.c` + `gf_tab` | ~1,100 B | Low | Low-Med |
+| A8 | Looped `gf256_mul()` in `shamir.c` + single-loop `ripemd160_compress()` with packed tables | ~1,750 B | Medium | Low-Med |
+| A9 | Wrap affine `point_add()` / `point_double()` (704 B) around Jacobian ops in `ecdsa.c` | ~600 B | Low | Medium |
+| A10 | Deduplicate Base58, HMAC-SHA256, `cbor_head`, hex formatters, and `pow10_table` | ~850 - 1,100 B | Medium | Low |
+| A11 | `draw_lines()` for the 54 multi-line `text_at()` runs + bounded `fmt_buf()` formatter | ~3,000 - 4,200 B | Medium | Low |
+| A12 | Pack `.rodata.str1.4` strings (1,806 B alignment padding) and trim space-padded duplicates | ~1,200 - 1,800 B | Medium | Low |
+| A13 | Replace 30 inline button-debounce loops with `wait_ok_or_back()` + table-drive `main()` menus | ~2,500 - 4,000 B | High | Med-High |
+
+Applying only **A1 through A7** (all localized, low-risk changes) recovers
+roughly **5.5 to 6.5 KB**, nearly doubling free `kseg0_program_mem` from 8.1 KB
+to ~14 KB without touching the `main()` state machine or curve arithmetic.
+
+---
+
+### 3. Technical details and exact locations
+
+#### A1. FatFs ASCII-only LFN conversion (`~1,350 B`)
+- **Where:** `src/fatfs/ffconf.h` (`FF_CODE_PAGE = 437`) and `src/fatfs/ffunicode.c`
+  (`1,282 B`: `cvt1` 498 B, `uc437` 256 B, `cvt2` 188 B, code 340 B), plus
+  `ExCvt` (`128 B` in `ff.o`) = **1,410 B**.
+- **Why:** `FF_CODE_PAGE = 437` links full CP437 OEM-to-UTF-16 tables and
+  Unicode case-folding blocks for Greek, Cyrillic, Armenian, Coptic, and IPA.
+  Seedmate's 5x7 font only covers ASCII `0x20..0x7E`, and every filename written
+  or accepted by the firmware is printable ASCII.
+- **How:** Keep `FF_USE_LFN = 1` and `FF_MAX_LFN = 64` (so 64-character VFAT
+  long filenames in `SD-09` continue to work identically), and replace the body
+  of `ffunicode.c` (`ff_oem2uni`, `ff_uni2oem`, `ff_wtoupper`) with ~20 lines
+  mapping ASCII `0x01..0x7F` 1-to-1 (`'a'..'z'` folded to `'A'..'Z'`) and
+  returning `0` above `0x7F`. Re-run `test/sdfiles`.
+
+#### A2. Dead `UART2_TX` ISR and oversized `plib_uart2` wrapper (`384 B` to `~1,000 B` + `44 B` RAM)
+- **Where:** `src/config/v2/interrupts.c` (`564 B`) and
+  `src/config/v2/peripheral/uart/plib_uart2.c` (`824 B`).
+- **Why:**
+  1. `UART2_Write()` is never called anywhere in the firmware (`main.c:5169` and
+     `7717` transmit scanner commands by polling `U2STAbits.UTXBF` / `U2TXREG`
+     directly), so `U2TXIE` is never enabled. However, `__attribute__((used))`
+     on `UART2_TX_Handler` (`180 B` context-save wrapper in `interrupts.o`) and
+     `UART2_TX_InterruptHandler` (`204 B` in `plib_uart2.o`) prevents
+     `--gc-sections` from removing **384 B** of completely unreachable code.
+  2. Even on RX, `main.c:8004-8029` uses `plib_uart2` only to receive 1 byte via
+     `UART2_Read(&scan_rx_byte, 1)`, fire a callback that drains `U2RXREG` into
+     `scan_rx_store()`, and call `UART2_Read(&scan_rx_byte, 1)` again. That
+     pulls in `UART2_RX_Handler` (180 B), `UART2_ERR_Handler` (180 B),
+     `UART2_RX_InterruptHandler` (200 B, including unused 9-bit PDSEL checks),
+     `UART2_ERR_InterruptHandler` (72 B), `UART2_ErrorClear` (92 B),
+     `UART2_Read` (80 B), `UART2_ReadAbort` (44 B), and the 44-byte `uart2Obj`
+     struct in RAM.
+- **How:** Unchecking UART2 TX interrupt in MCC (or dropping `used` on the TX
+  handler) saves **384 B** immediately; replacing the PLIB ring/callback layer
+  with a single `_UART2_RX_VECTOR` ISR that checks `U2STA` errors and pushes
+  `U2RXREG` bytes straight into `scan_rx_store()` saves **~1,000 B of flash and
+  44 B of RAM**.
+
+#### A3. Table-driven `print_setting_confirm()` (`~650 B`)
+- **Where:** `src/screens.c:1795-1851` (`1,216 B` — largest function in `screens.o`).
+- **Why:** A 7-way `if / else if` chain assigns `name`, `l1`, `l2`, `l3`, and
+  `body` with separate `new_on ? ... : ...` branches for each setting.
+- **How:** Store a `static const struct { const char *name, *l1, *l2, *l3; uint8_t yellow; }`
+  table for the boolean settings (`[setting][new_on]`), leaving only the two
+  numeric-formatting cases (`AUTO UNLOAD` and `KEF ITERATIONS`) to build
+  `idle_name`. Drops ~650 B of branch and load instructions.
+
+#### A4. ST7735 command-table init and `TFT.c` cleanup (`~750 B` in app, `~380 B` in bootloader)
+- **Where:** `src/TFT.c` (`2,251 B`) and `bootloader/src/boot_ui.c` (`3,989 B`).
+- **Why:**
+  1. `Rcmd1` (308 B), `Rcmd3` (244 B), `Rcmd2red` (76 B), `LCDinit1` (108 B),
+     and `LCDinit2` (36 B) take **772 B** in `TFT.o` because ~75 constant
+     register/gamma bytes are emitted as ~80 back-to-back `command()` and
+     `send_data()` calls (6-8 B of code per byte). A compact `(cmd, count |
+     DELAY_FLAG, args...)` byte table plus a 20-line interpreter loop takes
+     ~180 B (**~590 B saved**). Applying the same table to `Rcmd1` (304 B) and
+     `Rcmd3` (240 B) in `bootloader/src/boot_ui.c` frees **~380 B** in the
+     bootloader's `kseg0_program_mem` (currently 16 B from full; alternatively,
+     moving `boot_sha.o`'s `K[64]` or `pff.o` functions to `kseg1_boot_mem`
+     where 5.5 KB sit unused also relieves the bootloader's `kseg0` ceiling).
+  2. `colstart`, `rowstart`, `_tft_type`, and `wrap` (`TFT.c:30-31`) are
+     non-`const` globals that are never modified anywhere: removing them makes
+     `setAddrWindow()` (112 B) identical to `area()` (84 B), removes the line
+     wrap check in `drawtext()`, and lets `fillRect()` (48 B) call `rectan()`
+     directly instead of issuing `w` separate `drawFastVLine()` window commands
+     (also speeding up QR rendering).
+  3. `Font[255]` and `Font2[220]` (`TFT.c:33-131`) are split at `'S'` from an
+     old 8-bit PIC 255-byte array limit; merging them into one `const uint8_t
+     Font[475]` removes the `c < 'S'` branch in `drawChar()`.
+
+#### A5. Cap `qrcode.c` to version 11 and drop duplicate QR helpers (`~750 B`)
+- **Where:** `src/QRCode-master/src/qrcode.c` (`5,400 B`) and `src/screens.c:947-1093, 1345-1386`.
+- **Why:**
+  1. Every QR code generated on Seedmate is version `1..11`: `SeedQR` uses v1..3,
+     `draw_url_qr()` uses v1..3, `show_account_qr()` uses v8..9, UR fountain
+     frames use `UR_QR_VERSION`, and `draw_text_qr_view()` stops at v11 (61x61
+     modules). Yet `qrcode.c` keeps full v1..40 tables:
+     `NUM_ERROR_CORRECTION_CODEWORDS[4][40]` (320 B -> 88 B for v1..11),
+     `NUM_ERROR_CORRECTION_BLOCKS[4][40]` (160 B -> 44 B), and
+     `NUM_RAW_DATA_MODULES[40]` (80 B -> 22 B), saving **406 B of `.rodata`**
+     plus `version > 26` branches.
+  2. `screens.c` still keeps `qr_data_bytes[2][11]` (44 B) and `text_qr_bits()`
+     (~180 B) from before `audit IND-H5` added `dataBits()` and capacity
+     rejection directly inside `qrcode_initBytes()` (`qrcode.c:773-799`).
+     Calling `qrcode_initText()` directly in the `v = 1..11` loop of
+     `draw_text_qr_view()` makes both redundant (**~220 B saved**).
+  3. `draw_url_qr()` (`screens.c:947`, 372 B) duplicates the centered module
+     rendering already in `draw_qr_view(&qr, -1)` (**~150 B saved**).
+
+#### A6. Per-file compiler flags on modules added after 2026-11-12 (`~500 - 900 B`)
+- **Where:** `BIP39_MCC.X/nbproject/configurations.xml` (`overriding="true"` items).
+- **Why:** Only the 15 files present on 2026-11-12 carry the extra size flags
+  (`-fcrossjumping -foptimize-sibling-calls -fcode-hoisting -ftree-tail-merge
+  -fno-tree-ch -fno-move-loop-invariants -fno-tree-loop-im`). Newer non-hot
+  files — `bbqr.c` (`2,740 B` `.text`, absent from `HOT_FILES` in `flagtest.py`),
+  `sd_files.c` (`1,556 B` `.text`, bound by SPI card latency), and `vault.c`
+  (`2,688 B` `.text`, header/bitmap/packing logic while AES-GCM stays in
+  `aesgcm.c`) — still compile with plain `-O1 -mmemcpy -G 1024`. Also adding
+  `-fno-inline-functions-called-once` selectively on `main.c` or `screens.c` is
+  worth re-testing with `flagtest.py` if stack peak allows.
+
+#### A7. Compact bitwise `gf_mul()` in AES-GCM (`~1,100 B`)
+- **Where:** `src/crypto/aes/gf128mul.c` (`752 B` `.text`, `#define UNROLL_LOOPS`
+  at line 26) and `src/crypto/aes/gf_mul_lo.h` (`gf_tab`, `512 B` `.rodata`).
+- **Why:** AES-GCM is used only on 512-byte Vault sectors (33 GHASH multiplies
+  per sector) and 16/32-byte KEF payloads, never on bulk streams. Replacing
+  `gf128mul.c` + `gf_tab` with the standard 128-iteration bitwise SP 800-38D
+  multiplier (~150 B `.text`, 0 B `.rodata`, identical to `_gf_mul()` in
+  `test/vault/gen_vault.py`) saves **~1,100 B** while taking `< 0.5 ms` per
+  Vault sector at 24 MHz. Must re-run `test_vault` and `test_kef`.
+
+#### A8. Looped `gf256_mul()` and `ripemd160_compress()` (`~1,750 B`)
+- **Where:** `src/SSS/shamir.c:90` (`gf256_mul`, `1,076 B`) and
+  `src/crypto/ripemd160.c:186` (`ripemd160_compress`, `1,188 B` `.text` + `320 B`
+  `RL/SL/RR/SR` `.rodata`).
+- **Why:** Both were noted in Section 3 #10 and remain unrolled in the current
+  build:
+  - `gf256_mul()` writes out all 8 Russian-peasant bitslice steps inline (1,076 B);
+    a constant-time 8-iteration loop is ~250 B (**~820 B saved**, now guarded by
+    `test/opsec/test_opsec.c` as well as `COMP-04`).
+  - `ripemd160_compress()` writes out 10 separate `for (w = 0; w < 16)` loops
+    (5 left + 5 right) and stores `RL`, `SL`, `RR`, `SR` in four 80-byte arrays
+    whose values all fit in 4 bits (`0..15` and `5..15`). One `for (round = 0;
+    round < 5; round++)` loop with a small `f(round, b, c, d)` helper and two
+    nibble-packed 80-byte tables saves **~800 B `.text` + 160 B `.rodata` =
+    ~960 B**.
+
+#### A9. Implement affine `point_add()` / `point_double()` via Jacobian coordinates (`~600 B`)
+- **Where:** `src/crypto/ecdsa.c:52-118` (`point_double` 340 B + `point_add`
+  364 B = **704 B**).
+- **Why:** `ecdsa.o` links both Jacobian group operations (`point_jacobian_add`
+  648 B + `point_jacobian_double` 396 B) and affine operations (`point_add` +
+  `point_double`, called only for precomputing `pmult[0..7]` in `point_multiply`
+  and 4 single additions in `psbt_sign.c`). Because `point_jacobian_add(cp1, dp)`
+  already adds an affine point to a Jacobian point and handles doubling,
+  expressing `point_double` and `point_add` as 3-line wrappers over
+  `curve_to_jacobian` -> `point_jacobian_*` -> `jacobian_to_curve` eliminates
+  two full modular-inversion routines (**~600 B saved**; verify with `test_sign`,
+  `test_psbt`, `test_derive`, and `SIG-16` timing).
+
+#### A10. Deduplicate Base58, HMAC-SHA256, CBOR head, hex helpers, and `pow10_table` (`~850 - 1,100 B`)
+- **Base58 (`~180 B`):** `main.c:2012` (`b58digits_ordered`, 59 B; `b58enc`,
+  436 B; `base58_encode_check`) and `descriptor.c:100` (`b58_alphabet`, 59 B;
+  `b58check_decode_xkey` in `read_xpub`, 596 B) keep two copies of the 58-char
+  alphabet and two double-SHA256 checksum sequences.
+- **HMAC-SHA256 (`~250 - 300 B`):** Implemented inline three times — in
+  `psbt_sign.c` (`hmac_sha256`, 180 B), `vault.c:79` (`record_nonce`), and
+  `kef.c:114` (`kef_derive_key` / v15 CTR auth). Exposing a small `hmac_sha256`
+  (or `hmac_sha256_init` / `final` pair) in `sha256.c` shares the `ipad`/`opad`
+  XOR and outer hash logic across all three callers.
+- **CBOR header reader (`~110 B`):** `cbor_head()` is implemented twice with
+  nearly identical logic in `ur_encode.c` (124 B) and `descriptor.c` (108 B).
+- **Hex encoders (`~250 B`):** `"0123456789ABCDEF"` / `"0123456789abcdef"`
+  tables and `u16_to_hex4(v >> 16, ...) + u16_to_hex4(v, ...)` pairs appear at
+  a dozen sites across `main.c`, `screens.c`, `psbt.c`, and `descriptor.c`; a
+  shared `u32_to_hex8(uint32_t v, char *out, uint8_t lower)` + `bytes_to_hex()`
+  replaces them all.
+- **`pow10_table[20]` in `psbt.c:920` (`~140 B`):** `160 B` of `uint64_t`
+  constants used only by `psbt_format_btc()`. Generating the current power of
+  10 on the fly (multiplying a `uint64_t` accumulator by 10 up to `10^19`, or
+  splitting `sats` at `10^8` into whole BTC + 8-digit sats) avoids both
+  `__udivdi3` and the 160-byte table.
+
+#### A11. Multi-line `draw_lines()` and bounded `fmt_buf()` (`~3.0 - 4.2 KB`)
+- **Where:** `src/main.c` and `src/screens.c`.
+- **Why:** Since 2026-11-15 (`text_at` and `strcat_num`), UI growth added many
+  new warning and confirmation screens:
+  - There are now **561 `text_at()` calls**, including **54 consecutive literal
+    runs** totaling **104 extra calls** at fixed `x` and constant `y` step
+    (e.g. `print_prevtx_warning`, `print_sd_init_warning`, `print_sd_wipe_warning`,
+    `print_unload_confirm`, `card_intro`, `kef` notices). A tiny
+    `draw_lines(x, y, dy, color, "LINE 1\nLINE 2\n...")` helper (~90 B) saves
+    ~20-24 B per extra line (**~2.0 - 2.3 KB**) and merges their strings (see A12).
+  - There are still **170 `strcpy()`**, **159 `strcat()`**, **104 `strcat_num()`**,
+    **34 `u16_to_str()`**, and **30 `fast_itoa()`** calls in `main.c` + `screens.c`.
+    A ~200 B `fmt_buf(buf, cap, "CHARS, ONLY %u LEFT", n)` supporting `%s` and
+    `%u` collapses 3-6 calls per screen line into 1 (**~1.2 - 1.9 KB**).
+
+#### A12. `.rodata.str1.4` 4-byte alignment padding and space-padded duplicates (`~1,200 - 1,800 B`)
+- **Where:** Merged string section `.rodata.get_curve_by_name.str1.4` (`18,140 B`
+  for 1,130 strings).
+- **Why:** Inspecting the ELF string pool shows that actual characters plus NUL
+  terminators occupy **16,334 B**, while **1,806 B (10.0% of the pool)** are
+  zero alignment padding bytes (`233` strings have 1 pad byte, `320` have 2,
+  `311` have 3) because XC32 emits string literals in `.rodata.str1.4` (4-byte
+  aligned) rather than `.rodata.str1.1`. That 4-byte alignment also prevents
+  the linker from tail-merging 94 shorter strings that are exact suffixes of
+  longer strings when their start offsets are not congruent mod 4.
+- **How:**
+  1. Joining multi-line screens into single `\n`-separated literals (`draw_lines`
+     in A11) and storing menu/help string tables in single NUL-separated `const
+     char blob[]` arrays (`__attribute__((aligned(1)))`) eliminates 3 of every 4
+     padding boundaries automatically.
+  2. In addition, 18 string pairs in the pool exist twice only because one copy
+     appends spaces to erase previous characters (e.g. `"SCANNING..."` and
+     `"SCANNING...    "`, `"READ ONLY"` and `"READ ONLY    "`, `"ID REPEATED"`
+     and `"ID REPEATED   "`, `"READ ERROR"` and `"READ ERROR   "`, `"MULTI SIG"`
+     and `"MULTI SIG "`, `"TESTNET"` and `"TESTNET "`, `" SAVE "` and `"SAVE"`).
+     Clearing the field width with `rectan()` or a tiny `text_at_pad(x, y, s,
+     width, color)` helper removes those duplicate strings (**~300 - 450 B**).
+
+#### A13. Inline key-debounce loops and `main()` menu table (`~2.5 - 4.0 KB`)
+- **Where:** `src/main.c` (`main()` is `21,868 B`, 3,329 lines, 312 `case` labels).
+- **Why:**
+  1. Alongside `wait_any_key()` (41 calls) and `psbt_wait_key()` (15 calls),
+     `main.c` still has **30 manual `delay_ms(30)`** debounce sequences and **44
+     `while (BTx == 0)`** loops written inline (for example
+     `editor_review_passphrase()` at `main.c:1592-1611` spends ~140 B polling
+     `BT_OK` and `BT1` by hand instead of `for (;;) { int k = wait_any_key();
+     if (k == OK_BT) return true; if (k == BACK_BT) return false; }`). Replacing
+     inline OK/BACK polling blocks with a shared `wait_ok_back()` helper saves
+     **~600 - 900 B** with low risk.
+  2. `main()` has **49 `print_generic_menu()`** and **13 `print_titled_menu()`**
+     calls surrounded by repeated `UP_BT` / `DOWN_BT` / `BACK_BT` cursor states.
+     Unifying pure menu states into one table-driven handler saves **~2 - 3 KB**,
+     best done only if needed and followed by a full pass of
+     `firmware_validation.html`.

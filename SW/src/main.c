@@ -254,6 +254,7 @@ int SSS_K = 2;                  // Shamir threshold k
 
 int bip85_size = cSIZE_12;
 int bip85_index = 0;
+#define BIP85_INDEX_MAX 9999999         // 7 digits: what print_derive_info() and the config screen show (audit IND-L1)
 int bip85_cursor = 0;
 
 int bip84_menu_pointer = 0;
@@ -1127,7 +1128,7 @@ static bool compact_is_text(const uint8_t *b, int n) {
 // Why validate_and_load_qr() refused a code, when it is not the usual "no seed"
 static const char *qr_refusal;
 
-bool validate_and_load_qr(uint8_t *buffer, int length) {
+static bool qr_load_seed(uint8_t *buffer, int length) {
     qr_refusal = NULL;
 
     // A Compact SeedQR first: binary, 16 or 32 bytes, maybe with the scanner's
@@ -1238,6 +1239,14 @@ bool validate_and_load_qr(uint8_t *buffer, int length) {
     }
     
     return false;
+}
+
+// A seed QR loaded into data_array_256b; any refusal leaves no part of one
+// there (the words read before a bad word or a wrong checksum; audit IND-L1)
+bool validate_and_load_qr(uint8_t *buffer, int length) {
+    bool ok = qr_load_seed(buffer, length);
+    if (!ok) memzero(data_array_256b, sizeof(data_array_256b));
+    return ok;
 }
 
 
@@ -4030,13 +4039,14 @@ bool sd_write_block(uint32_t sector, const uint8_t *buffer) {
     uint8_t resp = spi_recv();
     if ((resp & 0x1F) != 0x05) { SD_CS=1; spi_send(0xFF); return false; }
 
-    // Wait for the card to finish (busy = 0x00, until it returns 0xFF)
-    uint32_t wait = 100000;
+    // Wait for the card to finish (busy = 0x00, until it returns 0xFF): up to
+    // 500 ms by the core timer, the write timeout of SDHC / SDXC cards (audit
+    // IND-M13; a count of reads was shorter than that on a fast clock)
+    uint32_t start = _CP0_GET_COUNT();
     uint8_t b;
     do {
         b = spi_recv();
-        if (b == 0xFF) break;
-    } while (--wait);
+    } while (b != 0xFF && (uint32_t)(_CP0_GET_COUNT() - start) < 500u * (CPU_CLOCK_FREQUENCY / 2000u));
 
     SD_CS = 1;
     spi_send(0xFF);
@@ -7549,7 +7559,8 @@ static void sd_save_file(const uint8_t *data, uint32_t len, const char *stem, co
         psbt_sd_message((r == SD_SAVE_VERIFY_ERROR) ? "VERIFY FAILED" : "WRITE FAILED",
                         (r == SD_SAVE_FULL) ? "THE CARD IS FULL" :
                         (r == SD_SAVE_EXISTS) ? "THE NAME IS TAKEN" :
-                        (r == SD_SAVE_VERIFY_ERROR) ? "FILE REMOVED, TRY AGAIN" : "CARD WRITE ERROR");
+                        (r == SD_SAVE_VERIFY_ERROR) ? "FILE REMOVED, TRY AGAIN" :
+                        (r == SD_SAVE_NOT_REMOVED) ? "BAD FILE LEFT ON CARD" : "CARD WRITE ERROR");
         return;
     }
     black_screen();
@@ -8086,14 +8097,14 @@ static bool scan_bbqr_text;     // The last scan_ur_message() was a BBQr text fi
 // and BBQr comes first is the format of the scan.
 static bool scan_ur_message(const char *target, const char *title, uint8_t **msg, uint32_t *msg_len) {
     char title_text[24];
-    char not_this[26];
+    char not_this[32];                          // "NOT A " + the UR type + " QR" (audit IND-L1)
     const int target_len = (int)strlen(target);
     static const uint8_t scan_ack[7] = {0x02, 0x00, 0x00, 0x01, 0x00, 0x33, 0x31};
 
     *msg = NULL;
     *msg_len = 0;
     strcpy(not_this, "NOT A ");                 // "NOT A UR:CRYPTO-PSBT QR"
-    strncat(not_this, target, (size_t)target_len - 1);
+    strncat(not_this, target, (size_t)(target_len - 1 < 22 ? target_len - 1 : 22));
     strcat(not_this, " QR");
     strcpy(title_text, title);
     black_screen();
@@ -8839,7 +8850,8 @@ static void check_scanned_address(void) {
 
     scan_next_index = 0;
     text_at(5, 70, "SCANNING...", ST7735_CYAN);
-    int len = qr_read_raw((uint8_t *)text, sizeof(text), false);
+    int got = qr_read_raw((uint8_t *)text, sizeof(text), false);
+    int len = got;
     int k = 0;
     for (int i = 0; i < len; i++) {             // An address: printable characters only
         if (text[i] > 0x20 && text[i] < 0x7F) text[k++] = text[i];
@@ -8856,7 +8868,7 @@ static void check_scanned_address(void) {
     if (q != NULL) *q = '\0';
 
     if (len == 0) {
-        text_at(5, 20, "NO QR DETECTED", ST7735_RED);
+        text_at(5, 20, (got < 0) ? "QR TOO LONG" : "NO QR DETECTED", ST7735_RED);
         grid_confirm("SCAN");
         return;
     }
@@ -11687,7 +11699,18 @@ static int sd_count_seeds(const char *title) {
 // The entropy is XORed with a timer byte: obfuscation, not encryption.
 static void sd_write_seed(uint32_t sector, int row) {
     sd_seed_encode(buffer, data_array_256b, size_pointer, (uint8_t)TMR1);
-    if (sd_write_block(sector, buffer)) {
+    // Read back and decoded again, as the KEF slot is (audit IND-M13): the
+    // success is the entropy found on the card, not only an accepted write
+    bool ok = sd_write_block(sector, buffer);
+    memzero(buffer, sizeof(buffer));
+    if (ok) {
+        BYTE back[32];
+        int n = 16 + 16 * size_pointer;
+        ok = sd_read_block(sector, buffer) && sd_seed_decode(buffer, back) == size_pointer &&
+             memcmp(back, data_array_256b, (size_t)n) == 0;
+        memzero(back, sizeof(back));
+    }
+    if (ok) {
         text_at(70, 20 + 10*row, "WRITE SUCCESS", ST7735_GREEN);
     } else {
         text_at(70, 20 + 10*row, sd_row_error("WRITE ERROR  "), ST7735_RED);
@@ -12654,7 +12677,7 @@ int SSS_N = 9;
                     case UP_BT:
                         if (bip85_cursor == 0) {
                             bip85_size = cSIZE_12;
-                        } else {
+                        } else if (bip85_index < BIP85_INDEX_MAX) {
                             bip85_index++;
                         }
                         print_child_config_screen();
@@ -13088,7 +13111,11 @@ int SSS_N = 9;
                     if (sector <= cSD_MARKER_SECTOR) text_at(5, 70, "SEEDS MAY REMAIN", ST7735_YELLOW);
                 } else {
                     rectan(10, 93, 150, 96, ST7735_GREEN);
-                    text_at(5, 60, "SECURE WIPE FINISHED", ST7735_GREEN);
+                    text_at(5, 60, "WIPE FINISHED", ST7735_GREEN);
+                    // Every sector the card shows was overwritten, but its flash
+                    // controller may keep old copies out of reach (audit IND-M13)
+                    text_at(5, 70, "FLASH MAY KEEP OLD COPIES", ST7735_YELLOW);
+                    text_at(5, 80, "DESTROY IT TO BE SURE", ST7735_YELLOW);
                 }
                 rectan(63, 105, 153, 125, BLACK);   // STOP gives way to OK
                 print_cursor_grid();
@@ -13359,10 +13386,10 @@ int SSS_N = 9;
                         }
                         break;
                     case DOWN_BT:
-                        if (SDblock_pointer == (cSDBLOCK_n_opt-1)) {
+                        if (SDblock_pointer == (cSDBLOCK_n_opt-1) && SD_page < cSD_WRITE_LAST_PAGE) {
                             black_screen();
                             SDblock_pointer=0;
-                            SD_page++;
+                            SD_page++;      // Never past slot 200 (audit IND-L1)
                         }else if(SDblock_pointer < (cSDBLOCK_n_opt-1)){
                             SDblock_pointer++;
                         }
@@ -13378,9 +13405,11 @@ int SSS_N = 9;
                         }
                         break;
                     case RIGHT_BT:
-                        black_screen();
-                        SD_page++;
-                        sel_sd_block_screen_generic(SDblock_pointer);
+                        if (SD_page < cSD_WRITE_LAST_PAGE) {
+                            black_screen();
+                            SD_page++;
+                            sel_sd_block_screen_generic(SDblock_pointer);
+                        }
                         break;
                     default:
                         break;
@@ -13529,10 +13558,10 @@ int SSS_N = 9;
                         }
                         break;
                     case DOWN_BT:
-                        if (SDblock_pointer == (cSDBLOCK_n_opt-1)) {
+                        if (SDblock_pointer == (cSDBLOCK_n_opt-1) && SD_page < cSD_WRITE_LAST_PAGE) {
                             black_screen();
                             SDblock_pointer=0;
-                            SD_page++;
+                            SD_page++;      // Never past slot 200 (audit IND-L1)
                         }else if(SDblock_pointer < (cSDBLOCK_n_opt-1)){
                             SDblock_pointer++;
                         }
@@ -13541,13 +13570,16 @@ int SSS_N = 9;
                     case LEFT_BT:
                         if (SD_page > 0){
                             SD_page--;
+                            black_screen();     // Before drawing, not after (audit IND-L1)
                             sel_sd_block_screen_generic(SDblock_pointer);
-                            black_screen();
                         }
                         break;
                     case RIGHT_BT:
-                        SD_page++;
-                        sel_sd_block_screen_generic(SDblock_pointer);
+                        if (SD_page < cSD_WRITE_LAST_PAGE) {
+                            SD_page++;
+                            black_screen();
+                            sel_sd_block_screen_generic(SDblock_pointer);
+                        }
                         break;
                     default:
                         break;
@@ -13613,10 +13645,10 @@ int SSS_N = 9;
                         }
                         break;
                     case DOWN_BT:
-                        if (SDblock_pointer == (cSDBLOCK_n_opt-1)) {
+                        if (SDblock_pointer == (cSDBLOCK_n_opt-1) && SD_page < cSD_WRITE_LAST_PAGE) {
                             black_screen();
                             SDblock_pointer=0;
-                            SD_page++;
+                            SD_page++;      // Never past slot 200 (audit IND-L1)
                         }else if(SDblock_pointer < (cSDBLOCK_n_opt-1)){
                             SDblock_pointer++;
                         }

@@ -117,6 +117,8 @@ static void run(const char *label, uint32_t sectors, BYTE fmt) {
     CHECK(sd_files_new_name(NULL, name) && strcmp(name, "signed.psbt") == 0);
     CHECK(sd_files_new_name("", name) && strcmp(name, "signed.psbt") == 0);
     CHECK(sd_files_new_name("MSWALLET.PSB", name) && strcmp(name, "MSWALLET-signed.psbt") == 0);
+    // A name from the card with a path, drive, wildcard or control character (audit IND-M13)
+    CHECK(sd_files_new_name("a/b\\c:d*e?\x01.psbt", name) && strcmp(name, "a_b_c_d_e__-signed.psbt") == 0);
     // A long name is cut so the result fits 64 characters
     CHECK(sd_files_new_name("a very long name of a transaction saved by some wallet app.psbt", name));
     CHECK(strlen(name) <= SD_FILES_NAME_LEN - 1 && strstr(name, "-signed.psbt") != NULL);
