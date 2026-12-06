@@ -33,11 +33,12 @@
 #define BOOT_LOCK_BWP    0x00000700u    // NVMBWP: BWP0, BWP1, BWP2
 #define cMAIN_n_opt 8               // Entries of the main menu (positions)
 #define cOPSEC_n_opt 4              // Entries of the OPSEC menu
-#define cTOOLS_n_opt 4              // Entries of the TOOLS menu
+#define cTOOLS_n_opt 5              // Entries of the TOOLS menu
 #define cTOOLS_READER 0
 #define cTOOLS_TEXTQR 1
 #define cTOOLS_EFF 2
 #define cTOOLS_PSBT 3               // REVIEW PSBT: the signing viewer, without signing
+#define cTOOLS_RECOVER 4            // SEED RECOVERY: one wrong word or two swapped, found with an address
 #define cEFF_MAX_WORDS 12           // EFF PASSWORD: 1..12 words of 4 dice
 #define cTEXTQR_MAX 320             // QR FROM TEXT: fits a version 11 code (61 modules, 2 px each)
 #define cPASS_n_opt 3               // PASSPHRASE FROM menu: KEYBOARD, QR, VAULT
@@ -108,6 +109,7 @@
 #define cMAIN_SETTINGS 9
 #define cMAIN_OPSEC 10              // Group: Shamir, XOR, obfuscation, cards
 #define cMAIN_TOOLS 11              // Group: QR reader, QR from text, dice password
+#define cMAIN_RECOVER 12            // TOOLS > SEED RECOVERY: its word entry (any checksum)
 // cMAIN_* are function ids, used by the flows (main_pointer); the menus map
 // their positions to them (main_menu_ids[], opsec_menu_ids[] in main.c)
 #define cRESOURCE_backup 0          // The video TUTORIAL (old version) was removed on 2026-11-19

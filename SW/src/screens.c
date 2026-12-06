@@ -49,7 +49,7 @@ const char* const menu_main[]     = {"CREATE NEW SEED WORDS", "LOAD SEED WORDS",
 const uint8_t main_menu_ids[cMAIN_n_opt] = {cMAIN_create, cMAIN_LOAD, cMAIN_BIP85, cMAIN_OPSEC, cMAIN_TOOLS, cMAIN_ERASESD, cMAIN_QR, cMAIN_SETTINGS};
 const char* const menu_opsec[]    = {"SHAMIR SECRET SHARE", "SEED WORD XOR", "OBFUSCATION", "MNEMONIC TO CARDS"};
 const uint8_t opsec_menu_ids[cOPSEC_n_opt] = {cMAIN_SSS, cMAIN_XOR, cMAIN_OBFUS, cMAIN_MNEM2CARD};
-const char* const menu_tools[]    = {"QR READER", "QR FROM TEXT", "EFF PASSWORD", "REVIEW PSBT"};
+const char* const menu_tools[]    = {"QR READER", "QR FROM TEXT", "EFF PASSWORD", "REVIEW PSBT", "SEED RECOVERY"};
 const char* const menu_backup[]   = {"UNENCRYPTED SD", "SEEDQR", "COMPACT SEEDQR", "ENCRYPTED (KEF)", "VERIFY TRANSCRIPT"};
 const char* const menu_passphrase[] = {"FROM KEYBOARD", "FROM QR", "FROM VAULT"};
 const char* const menu_create[]   = {"THROW COINS", "ROLL DICE", "RANDOM WORD PICK", "POKER CARDS", "TRIPLE MNEMONIC", "STOPWATCH TEST ONLY",
@@ -80,7 +80,7 @@ const char* const help_create[cSEED_n_opt] = {"128 OR 256 COIN FLIPS", "RAW BITS
 static const char* const help_opsec[] = {"SPLIT, E.G. 2 OF 3 SHARES", "RECOVERY SCHEMES", "HIDE THE SECRET",
     "HIDE SEED IN A CARD DECK"};
 static const char* const help_tools[] = {"SEE WHAT A QR CONTAINS", "TURN A TEXT INTO A QR", "A PASSWORD FROM DICE",
-    "CHECK A TX WITHOUT A SEED"};
+    "CHECK A TX WITHOUT A SEED", "FIX A WRONG OR MOVED WORD"};
 static const char* const help_erase[] = {"DELETE SLOT BY SLOT", "REQUIRED FOR VAULT & SEEDS", "OVERWRITE EVERY SECTOR"};
 static const char* const help_backup[] = {"SAVE SEED INTO SD", "GENERATE A QR OF THE SEED", "SMALLER SEED QR",
     "DON'T LOSE THE PASSWORD", "QUIZ TO VALIDATE A BACKUP"};

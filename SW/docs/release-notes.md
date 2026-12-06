@@ -69,6 +69,9 @@ it finds goes into the next candidate.
 
 - QR READER (shows any code, loads nothing), QR FROM TEXT, EFF PASSWORD from
   dice, REVIEW PSBT.
+- SEED RECOVERY: a seed copied with one wrong word or two words swapped is
+  found again with an address of it (single sig, any script type, mainnet
+  or testnet, optional passphrase), offline; nothing is loaded without OK.
 
 ### SD cards
 
@@ -110,8 +113,8 @@ it finds goes into the next candidate.
 
 - SHA-256 of `UPDATE.HEX` (`BIP39_MCC.X.production.hex`) built from the
   sources of this release:
-  `7ddd04838a8daa2c04577a8151ce087a403eb36ffd3d7fbe3fc002edfe3ccbeb`.
-- Flash 228,363 B of 243,712 (93.7 %), RAM 23,944 B of 32,768 (73.1 %).
+  `4c09d08f4f123622d4aaaf38372bcba20fa5025a6ecca421001210d60077e6fe`.
+- Flash 235,293 B of 243,712 (96.5 %), RAM 23,952 B of 32,768 (73.1 %).
 - Bootloader (programmed at manufacturing; FAT32 and the boot check of the app):
   SHA-256 of `bootloader.production.hex`
   `0b3bbbb9985bd74e91158c0d8a5be805e4184053efb2904faf3e2510b78a39ee`.

@@ -94,6 +94,7 @@
 #include "nostr.h"
 #include "crypto/fault_handler.h"
 #include "kef.h"
+#include "recovery.h"
 #include <setjmp.h>
 
 // The idle timer of AUTO UNLOAD runs in app_tasks(): every wait for a key calls it
@@ -374,8 +375,9 @@ static uint32_t ms_script_index(void) {
     return single_nested() ? 1 : 2;
 }
 
-// Hash160 (RIPEMD160 of SHA256) of 'data'
-static void hash160_of(const uint8_t *data, uint32_t len, uint8_t out[20]) {
+// Hash160 (RIPEMD160 of SHA256) of 'data'; recovery.c uses it too
+#define hash160_of recovery_hash160
+void recovery_hash160(const uint8_t *data, uint32_t len, uint8_t out[20]) {
     uint8_t sha[32];
     SHA256_CTX ctx;
     sha256_init(&ctx);
@@ -8733,7 +8735,7 @@ static void search_scanned_address(uint32_t from) {
 // Scans an address, checks that it is of the wallet's script type, and looks
 // for it among receive and change 0..19 (search_scanned_address())
 static void check_scanned_address(void) {
-    char text[100];
+    char text[200];                             // A payment URI with amount and label fits
     uint8_t prog[40];
     size_t prog_len = 0;
     int ver = -1;
@@ -9202,6 +9204,25 @@ static int wait_any_key(void) {
 
 #define CONFIG_ROWS 4           // ACCOUNT, MODE, SCRIPT, NETWORK
 
+// While LEFT (RIGHT) stays held after a step: true at each repeat, the first
+// after KEY_REPEAT_FIRST_MS, then every KEY_REPEAT_NEXT_MS; false once let go
+static bool lr_repeat(bool right, bool first) {
+    static uint32_t t, wait;
+    if (first) {
+        t = _CP0_GET_COUNT();
+        wait = KEY_REPEAT_FIRST_MS;
+    }
+    while ((right ? BT6 : BT2) == 0) {
+        SYS_Tasks();
+        if ((uint32_t)(_CP0_GET_COUNT() - t) >= wait * (CPU_CLOCK_FREQUENCY / 2000u)) {
+            t = _CP0_GET_COUNT();
+            wait = KEY_REPEAT_NEXT_MS;
+            return true;
+        }
+    }
+    return false;
+}
+
 static bool config_apply(uint32_t account, bool multi, uint8_t script, bool testnet);
 
 static uint8_t config_script_min(bool multi) {
@@ -9327,13 +9348,9 @@ static void config_run(void) {
         } else if (bt == LEFT_BT || bt == RIGHT_BT) {
             bool right = (bt == RIGHT_BT);
             if (config_step(row, right, &account, &multi, &script, &testnet) && row == 0) {
-                // The account repeats while held, like the numbers elsewhere
-                uint32_t t = _CP0_GET_COUNT(), wait = KEY_REPEAT_FIRST_MS;
-                while ((right ? BT6 : BT2) == 0) {
-                    SYS_Tasks();
-                    if ((uint32_t)(_CP0_GET_COUNT() - t) < wait * (CPU_CLOCK_FREQUENCY / 2000u)) continue;
-                    t = _CP0_GET_COUNT();
-                    wait = KEY_REPEAT_NEXT_MS;
+                bool first = true;          // The account repeats while held, like the numbers elsewhere
+                while (lr_repeat(right, first)) {
+                    first = false;
                     if (!config_step(row, right, &account, &multi, &script, &testnet)) break;
                     config_draw(false, row, account, multi, script, testnet);
                 }
@@ -9418,6 +9435,330 @@ static bool config_switch_ask(const char *subject, uint32_t account, bool multi,
     do bt = psbt_wait_key(); while (bt != OK_BT && bt != BACK_BT);
     while (BT1 == 0 || BT_OK == 0) SYS_Tasks();     // The key does not reach what follows
     return bt == OK_BT;
+}
+
+// ============================================================================
+// TOOLS > SEED RECOVERY (recovery.c): a seed typed with one wrong word or two
+// words swapped, found with an address of it. The words are typed in the
+// usual word entry (main_pointer cMAIN_RECOVER, any checksum); then the
+// passphrase, the address QR, the account and the address index, START, the
+// search with its progress (BACK stops), and the result, loaded only with OK.
+// ============================================================================
+
+#define REC_INDEX_MAX   9999
+#define REC_PBKDF2_MS   3700        // Seed PBKDF2 on this MCU (from the KEF timing): the estimate before FIND
+#define REC_ADDRESS_MS  250         // One curve multiplication and its hashes (estimate, measured on the device)
+
+static const char rec_title[] = "SEED RECOVERY";
+static const char *const rec_branch[3] = {"UNKNOWN", "RECEIVE", "CHANGE "};
+static const char *const rec_branch_key[3] = {"UNKN", "RECV", "CHNG"};
+
+static void wait_keys_released(void);
+
+// The PBKDF2 and address callback of the search: the LED, and BACK stops
+static bool rec_progress(uint32_t done, uint32_t total) {
+    (void)done;
+    (void)total;
+    led_busy();
+    return BT1 != 0;
+}
+
+// OK or BACK, the others ignored
+static int rec_ok_back(void) {
+    int bt;
+    do bt = wait_any_key(); while (bt != OK_BT && bt != BACK_BT);
+    wait_keys_released();
+    return bt;
+}
+
+// The account path plus the branch and index: "m/84'/0'/0'/0/5", or "/0/0-19" when not known
+static void rec_path(char *out, const rec_target_t *t, uint32_t account, uint8_t branch, uint32_t index) {
+    config_path(out, t->type, false, account, t->testnet);
+    if (branch == 0) strcat(out, "/0/0-19");
+    else fmt(&out[strlen(out)], "/%u/%u", (uint32_t)(branch - 1), index);
+}
+
+// TOOLS > SEED RECOVERY: what it does, then the size of the seed
+static void recovery_intro(void) {
+    black_screen();
+    draw_title((char *)rec_title, ST7735_LIGHTGREY);
+    text_lines(1, 16, 10, "FINDS A SEED TYPED WITH\nONE WRONG WORD OR TWO\nWORDS SWAPPED, USING AN\nADDRESS OF THAT SEED.\nTYPE THE WORDS AS YOU\nHAVE THEM.", ST7735_WHITE);
+    grid_confirm("NEXT");
+    if (rec_ok_back() == BACK_BT) {
+        black_screen();
+        print_generic_menu(menu_tools, cTOOLS_n_opt, tools_pointer);
+        return;
+    }
+    main_pointer = cMAIN_RECOVER;
+    memzero(data_array_256b, sizeof(data_array_256b));
+    transition_to_size();
+}
+
+// Account, branch (not known, receive, change) and index of the address
+static void rec_config_draw(bool full, const char *addr, const rec_target_t *t, uint8_t row,
+                            uint32_t account, uint8_t branch, uint32_t index) {
+    char text[28];
+    if (full) {
+        black_screen();
+        draw_title((char *)rec_title, ST7735_LIGHTGREY);
+        draw_bip84_wrapped_text(addr, 1, 14, PSBT_VIEW_LINE_CHARS, 3);
+        text_at(1, 44, (char *)script_name[t->type], ST7735_CYAN);
+        if (t->testnet) text_at(90, 44, "TESTNET", ST7735_YELLOW);
+        text_lines(1, 56, 12, "ACCOUNT:\nADDRESS:", ST7735_WHITE);
+    }
+    text_at(1, 80, "INDEX:", branch ? ST7735_WHITE : 0x8410);
+    fmt(text, "%u  ", account);
+    text_at(56, 56, text, (row == 0) ? ST7735_ORANGE : ST7735_WHITE);
+    text_at(56, 68, (char *)rec_branch[branch], (row == 1) ? ST7735_ORANGE : ST7735_WHITE);
+    if (branch) fmt(text, "%u    ", index);
+    else strcpy(text, "0-19    ");
+    text_at(56, 80, text, !branch ? 0x8410 : (row == 2) ? ST7735_ORANGE : ST7735_WHITE);
+    rec_path(text, t, account, branch, index);
+    config_pad(text);
+    text_at(1, 93, text, ST7735_CYAN);
+
+    const char *left = NULL, *right = NULL;
+    if (row == 1) {
+        if (branch > 0) left = rec_branch_key[branch - 1];
+        if (branch < 2) right = rec_branch_key[branch + 1];
+    } else {
+        uint32_t v = row ? index : account;
+        if (v > 0) left = "-";
+        if (v < (row ? REC_INDEX_MAX : BIP84_ACCOUNT_MAX)) right = "+";
+    }
+    grid_rows_keys(left, right, "NEXT");
+}
+
+static bool rec_config_step(uint8_t row, bool right, uint32_t *account, uint8_t *branch, uint32_t *index) {
+    if (row == 1) {
+        if (right ? *branch >= 2 : *branch == 0) return false;
+        *branch = (uint8_t)(right ? *branch + 1 : *branch - 1);
+        return true;
+    }
+    uint32_t *v = row ? index : account;
+    if (right ? *v >= (row ? REC_INDEX_MAX : BIP84_ACCOUNT_MAX) : *v == 0) return false;
+    *v = right ? *v + 1 : *v - 1;
+    return true;
+}
+
+// True with NEXT, false with BACK
+static bool rec_config(const char *addr, const rec_target_t *t, uint32_t *account, uint8_t *branch, uint32_t *index) {
+    uint8_t row = 0;
+    rec_config_draw(true, addr, t, row, *account, *branch, *index);
+    while (1) {
+        int bt = wait_any_key();
+        uint8_t rows = *branch ? 3 : 2;
+        if (bt == BACK_BT || bt == OK_BT) {
+            wait_keys_released();
+            return bt == OK_BT;
+        }
+        if (bt == UP_BT || bt == DOWN_BT) {
+            row = (uint8_t)((row + ((bt == DOWN_BT) ? 1 : rows - 1)) % rows);
+        } else if (bt == LEFT_BT || bt == RIGHT_BT) {
+            bool right = (bt == RIGHT_BT);
+            if (rec_config_step(row, right, account, branch, index) && row != 1) {
+                bool first = true;          // The numbers repeat while held
+                while (lr_repeat(right, first)) {
+                    first = false;
+                    if (!rec_config_step(row, right, account, branch, index)) break;
+                    rec_config_draw(false, addr, t, row, *account, *branch, *index);
+                }
+            }
+        }
+        rec_config_draw(false, addr, t, row, *account, *branch, *index);
+    }
+}
+
+// What will be tried and how long it may take, before it starts
+static bool rec_confirm(uint8_t n, uint8_t branch) {
+    char text[28];
+    uint32_t checks = 1u + ((uint32_t)n * (n - 1u) / 2u + (uint32_t)n * 2047u) / ((n == 12) ? 16u : 256u);
+    uint32_t per = REC_PBKDF2_MS + REC_ADDRESS_MS * (branch ? 3u : 2u + RECOVERY_SCAN_COUNT);
+    black_screen();
+    draw_title((char *)rec_title, ST7735_LIGHTGREY);
+    text_lines(1, 16, 10, "TRIES THE WORDS AS TYPED,\nEVERY SWAP OF TWO WORDS\nAND EVERY WORD CHANGED\nFOR ANOTHER ONE", ST7735_WHITE);
+    fmt(text, "ABOUT %u CHECKS", checks);
+    text_at(1, 62, text, ST7735_WHITE);
+    fmt(text, "UP TO ~%u MIN", (checks * per + 59999u) / 60000u);
+    text_at(1, 72, text, ST7735_CYAN);
+    text_at(1, 84, "BACK STOPS IT ANY TIME", ST7735_WHITE);
+    grid_confirm("FIND");
+    return rec_ok_back() == OK_BT;
+}
+
+// The search, with the phase, the word being changed, the checks, the time
+// left and the bar. 1 found (cand, ent, *found), 0 not found, -1 stopped.
+static int rec_search(rec_iter_t *it, const uint16_t *typed, uint16_t *cand, uint8_t ent[32], const rec_target_t *t,
+                      uint32_t account, uint8_t branch, uint32_t index, uint32_t *found, uint32_t *checks) {
+    static const char *const phase_name[4] = {"WORDS AS TYPED", "SWAPPED WORDS", "SIMILAR WORDS", "ANY WORD"};
+    char text[28];
+    uint32_t ms = 0;
+    uint8_t shown = 0xFF;
+    int r = 0;
+
+    black_screen();
+    draw_title((char *)rec_title, ST7735_LIGHTGREY);
+    grid_labels("STOP", NULL, NULL, NULL, NULL, NULL);
+    *checks = 0;
+    while (r == 0 && recovery_next(it, typed, cand, ent)) {
+        if (it->kind != shown) {
+            shown = it->kind;
+            key_progress_phase(phase_name[shown], 0);
+        }
+        if (it->kind == REC_TYPED) strcpy(text, "ALL WORDS");
+        else if (it->kind == REC_SWAP) fmt(text, "WORDS %u AND %u", (uint32_t)(it->pos1 + 1), (uint32_t)(it->pos2 + 1));
+        else fmt(text, "WORD %u OF %u", (uint32_t)(it->pos1 + 1), (uint32_t)it->n);
+        config_pad(text);
+        text_at(1, 20, text, ST7735_WHITE);
+        fmt(text, "CHECK %u", ++*checks);
+        text_at(1, 32, text, ST7735_WHITE);
+        text[0] = '\0';
+        if (*checks > 1) {                      // ms covers the checks done; 1 candidate in 16 (12 words) or 256 has its checksum
+            uint32_t div = (it->n == 12) ? 16u : 256u;
+            uint32_t rem = (it->total - it->done + div - 1u) / div + 1u;    // Expected checks left, this one included
+            fmt(text, "TIME LEFT ~%u MIN", ((ms / (*checks - 1u)) * rem + 59999u) / 60000u);
+        }
+        config_pad(text);
+        text_at(1, 44, text, ST7735_CYAN);
+        rectan(10, 93, 10 + (140u * it->done) / it->total, 96, ST7735_GREEN);
+        uint32_t t0 = _CP0_GET_COUNT();
+        r = recovery_test(cand, it->n, bip84_passphrase, t, account, branch ? branch - 1 : -1, index, rec_progress, found);
+        ms += (_CP0_GET_COUNT() - t0) / CORE_TICKS_PER_MS;
+    }
+    wait_back_released();
+    return r;
+}
+
+// The result: 1 LOAD, 0 EDIT (another account or index), -1 EXIT
+static int rec_result(int r, const rec_iter_t *it, const uint16_t *typed, const uint16_t *cand, const rec_target_t *t,
+                      uint32_t account, uint8_t branch, uint32_t found, uint32_t checks) {
+    char text[28];
+    black_screen();
+    if (r == 1) {
+        draw_title("SEED FOUND", ST7735_GREEN);
+        if (it->kind == REC_TYPED) {
+            strcpy(text, "THE WORDS WERE RIGHT");
+        } else if (it->kind == REC_SWAP) {
+            fmt(text, "WORDS %u AND %u SWAPPED", (uint32_t)(it->pos1 + 1), (uint32_t)(it->pos2 + 1));
+        } else {
+            fmt(text, "WORD %u IS %s", (uint32_t)(it->pos1 + 1), get_word(cand[it->pos1]));
+            text_at(1, 26, "NOT ", ST7735_WHITE);
+            text_at(25, 26, (char *)get_word(typed[it->pos1]), ST7735_WHITE);
+        }
+        text_at(1, 16, text, ST7735_GREEN);
+        fmt(text, "ADDRESS: %s%u", (branch == 2) ? "CHANGE " : "RECEIVE ", found);
+        text_at(1, 40, text, ST7735_WHITE);
+        rec_path(text, t, account, branch ? branch : 1, found);
+        text_at(1, 50, text, ST7735_CYAN);
+        text_lines(1, 66, 10, "CORRECT YOUR BACKUP:\nLOAD SHOWS THE WORDS", ST7735_YELLOW);
+        grid_labels("EXIT", NULL, "LOAD", NULL, NULL, NULL);
+    } else {
+        draw_title((char *)rec_title, ST7735_LIGHTGREY);
+        if (r < 0) {
+            text_at(1, 16, "SEARCH STOPPED", ST7735_YELLOW);
+            fmt(text, "AFTER %u CHECKS", checks);
+            text_at(1, 28, text, ST7735_WHITE);
+        } else {
+            text_at(1, 16, "NOT FOUND", ST7735_YELLOW);
+            text_lines(1, 28, 10, "NO SWAP OR ONE WORD\nCHANGE GIVES IT. CHECK\nTHE ADDRESS, ACCOUNT,\nINDEX AND PASSPHRASE", ST7735_WHITE);
+        }
+        grid_labels("EXIT", NULL, "EDIT", NULL, NULL, NULL);
+    }
+    return (rec_ok_back() == BACK_BT) ? -1 : (r == 1);
+}
+
+// After the last word of SEED RECOVERY (any checksum): the rest of the flow.
+// Ends on the words of the seed found (loaded, OK on the result) or in TOOLS.
+static void recovery_run(void) {
+    uint8_t n = (size_pointer == cSIZE_12) ? 12 : 24;
+    uint16_t typed[RECOVERY_MAX_WORDS], cand[RECOVERY_MAX_WORDS];
+    uint8_t ent[32];
+    char text[200];                 // The scanned code (a payment URI with amount and label), the address in it
+    char *addr = NULL;
+    rec_target_t t;
+    rec_iter_t it;
+    uint32_t account = 0, index = 0, found = 0, checks = 0;
+    uint8_t branch = 0, step = 0;
+    bool load = false;
+
+    memset(&t, 0, sizeof(t));
+    memset(ent, 0, sizeof(ent));
+
+    recovery_unpack(data_array_256b, n, typed);
+    memzero(data_array_256b, sizeof(data_array_256b));
+    memzero(bip84_passphrase, sizeof(bip84_passphrase));
+    while (step < 4) {
+        int bt;
+        black_screen();
+        draw_title((char *)rec_title, ST7735_LIGHTGREY);
+        if (step == 0) {                        // The passphrase, if the seed has one
+            text_lines(1, 16, 10, "DOES THIS SEED USE A\nBIP39 PASSPHRASE?", ST7735_WHITE);
+            grid_labels("BACK", NULL, "NO", NULL, NULL, "YES");
+            bt = wait_any_key();
+            wait_keys_released();               // Before TOOLS or the editor sees the same press
+            if (bt == BACK_BT) break;
+            if (bt == OK_BT) {
+                memzero(bip84_passphrase, sizeof(bip84_passphrase));
+                step = 1;
+            } else if (bt == RIGHT_BT && edit_bip39_passphrase() && bip84_passphrase[0] != '\0') {
+                step = 1;
+            }
+        } else if (step == 1) {                 // The address: its type and network set the search
+            text_lines(1, 16, 10, "SCAN AN ADDRESS OF THIS\nSEED: ITS TYPE AND\nNETWORK SET THE SEARCH", ST7735_WHITE);
+            grid_scan_back();
+            while (step == 1 && rec_ok_back() == OK_BT) {
+                rectan(0, 50, 159, 100, ST7735_BLACK);
+                text_at(1, 50, "SCANNING...", ST7735_CYAN);
+                int got = qr_read_raw((uint8_t *)text, sizeof(text), false);
+                int err = REC_ERR_NOT_ADDRESS;
+                addr = (got > 0) ? recovery_parse_address(text, &t, &err) : NULL;
+                if (addr != NULL) {
+                    step = 2;
+                    break;
+                }
+                rectan(0, 50, 159, 100, ST7735_BLACK);
+                text_at(1, 50, (got == 0) ? "NO QR DETECTED" : (got < 0) ? "QR TOO LONG" :
+                               (err == REC_ERR_MULTISIG) ? "MULTISIG NOT SUPPORTED" :
+                               (err == REC_ERR_TYPE) ? "TYPE NOT SUPPORTED" : "NOT A BITCOIN ADDRESS", ST7735_RED);
+                grid_confirm("SCAN");
+            }
+            if (step == 1) step = 0;            // BACK
+        } else if (step == 2) {
+            step = rec_config(addr, &t, &account, &branch, &index) ? 3 : 1;
+        } else if (!rec_confirm(n, branch)) {
+            step = 2;
+        } else {
+            recovery_iter_init(&it, n);
+            int r = rec_search(&it, typed, cand, ent, &t, account, branch, index, &found, &checks);
+            r = rec_result(r, &it, typed, cand, &t, account, branch, found, checks);
+            if (r < 0) break;
+            load = (r == 1);
+            step = load ? 4 : 2;
+        }
+    }
+    if (load) {                                 // The seed found, with its passphrase and wallet config
+        memcpy(data_array_256b, ent, (n == 12) ? 16 : 32);
+        bip84_script = t.type;
+        bip84_testnet = t.testnet;
+        bip84_account_index = account;
+        bip84_multisig_mode = false;
+        main_pointer = cMAIN_LOAD;
+    } else {
+        memzero(bip84_passphrase, sizeof(bip84_passphrase));
+        main_pointer = cMAIN_TOOLS;
+    }
+    memzero(typed, sizeof(typed));
+    memzero(cand, sizeof(cand));
+    memzero(ent, sizeof(ent));
+    memzero(text, sizeof(text));
+    memzero(&it, sizeof(it));
+    if (load) {
+        redraw_show_seed_with_offset();
+        return;
+    }
+    black_screen();
+    print_generic_menu(menu_tools, cTOOLS_n_opt, tools_pointer);
+    estado = TOOLS_MENU;
 }
 
 // Digit 0..9 from the timer: its first nibble below 10
@@ -12377,6 +12718,8 @@ int SSS_N = 9;
                             text_qr_edit();
                         } else if (tools_pointer == cTOOLS_EFF) {
                             eff_open();
+                        } else if (tools_pointer == cTOOLS_RECOVER) {
+                            recovery_intro();
                         } else if (tools_pointer == cTOOLS_PSBT) {
                             psbt_inspect_only = true;
                             sign_menu_descriptor = false;
@@ -12893,7 +13236,7 @@ int SSS_N = 9;
                             estado = SEL_SHARE;
                             break;
 
-                        } else if (main_pointer==cMAIN_LOAD || main_pointer==cMAIN_OBFUS || main_pointer==cMAIN_SSS || main_pointer==cMAIN_BIP85 || main_pointer==cMAIN_MNEM2CARD){// Check seed or obfuscate/SSS
+                        } else if (main_pointer==cMAIN_LOAD || main_pointer==cMAIN_OBFUS || main_pointer==cMAIN_SSS || main_pointer==cMAIN_BIP85 || main_pointer==cMAIN_MNEM2CARD || main_pointer==cMAIN_RECOVER){// Check seed or obfuscate/SSS
                             black_screen();
                             estado = WRITE_WORD;
                             word_number=1;
@@ -12948,6 +13291,11 @@ int SSS_N = 9;
                     case BACK_BT:
                         if (main_pointer==cMAIN_OBFUS) {
                             transition_to_obfus();
+                        } else if (main_pointer == cMAIN_RECOVER) {     // SEED RECOVERY: back to TOOLS
+                            main_pointer = cMAIN_TOOLS;
+                            black_screen();
+                            print_generic_menu(menu_tools, cTOOLS_n_opt, tools_pointer);
+                            estado = TOOLS_MENU;
                         } else if (main_pointer==cMAIN_XOR || main_pointer==cMAIN_LOAD || main_pointer==cMAIN_SSS || main_pointer==cMAIN_BIP85 || main_pointer==cMAIN_MNEM2CARD){
                             transition_to_input(selinput_pointer);
                         } else {
@@ -13972,6 +14320,11 @@ int SSS_N = 9;
                                     black_screen();
                                     if (main_pointer == cMAIN_create && seed_pointer == cSEED_triple) {
                                         estado = PROCESS_TRIPLE;
+                                        break;
+                                    }
+                                    if (main_pointer == cMAIN_RECOVER) {   // Any checksum: SEED RECOVERY looks for the right words
+                                        recovery_run();
+                                        stack_wipe();      // Its dead frames held words and candidates
                                         break;
                                     }
                                     if (main_pointer !=cMAIN_create) { // Check checksum

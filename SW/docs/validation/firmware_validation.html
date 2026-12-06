@@ -1159,6 +1159,58 @@ const TESTS = [
       'An EFF password that fits is inserted at the cursor; an oversized one is refused in red ("NOT INSERTED / THE PASSWORD HAS n CHARS, ONLY m LEFT") without truncating or corrupting existing text; choosing CANCEL during EDIT preserves the previously saved note (SR-TOOL-002).'
     ] },
 
+  { id: 'TOOL-08', sec: 'TOOL', rev: 2, title: 'SEED RECOVERY: one wrong word, index given',
+    about: 'Checks TOOLS > SEED RECOVERY (SR-TOOL-003 to SR-TOOL-006) on its usual case: a 12-word seed copied with one wrong word, found with an address of it whose index is known; also measures the time of one check, which calibrates the estimate shown before the search.',
+    need: 'A QR of the address bc1qm97vqzgj934vnaq9s53ynkyf9dgr05rargr04n (receive 4 of the abandon seed, m/84h/0h/0h/0/4), made with any offline QR generator or TOOLS > QR FROM TEXT on a second device',
+    steps: [
+      'TOOLS > SEED RECOVERY: read the intro, NEXT, 12 WORDS, and type "absent" followed by "abandon" x10 and "about" (the last word is taken although the checksum is wrong).',
+      'PASSPHRASE question: NO. Scan the address QR.',
+      'On the config screen set ACCOUNT 0, ADDRESS RECEIVE, INDEX 4 (LEFT/RIGHT, held to repeat), check the path line, NEXT, read the confirmation and press FIND; time the search with a stopwatch.',
+      'On the result press LOAD, open WALLET > ADDRESSES > RECEIVE ADDRESS and go to index 4. Then SETTINGS > MCU SERIAL NUMBER: note STACK PEAK.'
+    ],
+    expect: [
+      'The config screen shows the address, NATIVE SEGWIT in cyan and the path m/84\'/0\'/0\'/0/4; the confirmation says "ABOUT 1540 CHECKS" and an "UP TO ~n MIN" time.',
+      'The search shows the phase in cyan above the bar (SWAPPED WORDS, then SIMILAR WORDS; WORDS AS TYPED first only when the typed checksum happens to be right), the word being changed, CHECK n and TIME LEFT from the second check (in the range of the time on the confirmation, never ~0 MIN), the LED blinking; it ends after 3 checks in green "SEED FOUND", "WORD 1 IS abandon", "NOT absent", "ADDRESS: RECEIVE 4", path m/84\'/0\'/0\'/0/4, yellow "CORRECT YOUR BACKUP".',
+      'LOAD shows "abandon" x11 "about"; receive 4 in the wallet is bc1qm97vqzgj934vnaq9s53ynkyf9dgr05rargr04n. STACK PEAK stays under 7/8 (not yellow). Note the seconds per check (total time / 3) and the STACK PEAK in the note.'
+    ] },
+  { id: 'TOOL-09', sec: 'TOOL', rev: 1, title: 'SEED RECOVERY: swapped words, index not known, nested segwit',
+    about: 'Checks the swap phase, an address whose index is not known (receive 0 to 19 per candidate) and a 3... address taken as BIP49 single sig; loading sets the wallet to that script type.',
+    need: 'A QR of 37VucYSaXLCAsxYyAPfbSi9eh4iEcbShgf (receive 0 of the abandon seed, m/49h/0h/0h/0/0)',
+    steps: [
+      'TOOLS > SEED RECOVERY, 12 WORDS: type "abandon", "about", then "abandon" x10 (words 2 and 12 swapped). PASSPHRASE: NO. Scan the address.',
+      'Leave ADDRESS on UNKNOWN (INDEX is gray, the path ends in /0/0-19), NEXT, FIND.',
+      'LOAD, then open WALLET > CONFIG and WALLET > ADDRESSES > RECEIVE ADDRESS.'
+    ],
+    expect: [
+      'The config screen names NESTED SEGWIT. The search finds it at its first check in the SWAPPED WORDS phase: "SEED FOUND", "WORDS 2 AND 12 SWAPPED", "ADDRESS: RECEIVE 0", path m/49\'/0\'/0\'/0/0.',
+      'The words are "abandon" x11 "about"; CONFIG shows SINGLE SIG, NESTED SEGWIT, account 0; receive 0 is 37VucYSaXLCAsxYyAPfbSi9eh4iEcbShgf.'
+    ] },
+  { id: 'TOOL-10', sec: 'TOOL', rev: 2, title: 'SEED RECOVERY: 24 words, a word of another letter, taproot; passphrase and testnet',
+    about: 'Checks the ANY WORD phase on a 24-word seed with a taproot address, and a search with a passphrase on a testnet address.',
+    need: 'QRs of bc1p68a8a3vuv2cxzs7e2gjc5v3qy3zdnfaxwftyqe9k9nquvm6r4w2ssldtzp (receive 0 of "abandon" x23 "art", m/86h/0h/0h/0/0) and tb1qwu6k22l0ksx5tjszc2t7wvzfqtadddg759yc92 (receive 0 of the 12-word abandon seed with passphrase "SEEDMATE TEST", m/84h/1h/0h/0/0)',
+    steps: [
+      'TOOLS > SEED RECOVERY, 24 WORDS: type "zoo" followed by "abandon" x22 and "art". PASSPHRASE: NO. Scan the bc1p address, ADDRESS RECEIVE, INDEX 0, FIND.',
+      'EXIT. TOOLS > SEED RECOVERY, 12 WORDS: type "absent", "abandon" x10, "about". PASSPHRASE: YES (hold it a moment), type SEEDMATE TEST, SAVE and confirm. Scan the tb1q address, ADDRESS RECEIVE, INDEX 0, FIND, then LOAD and open WALLET.'
+    ],
+    expect: [
+      'The first config screen names TAPROOT and the confirmation "ABOUT 193 CHECKS". The search goes through SIMILAR WORDS to ANY WORD and finds it after 17 checks: "WORD 1 IS abandon", "NOT zoo", path m/86\'/0\'/0\'/0/0.',
+      'The editor opens with the cursor on the first key (holding YES does not move it). The second config screen shows NATIVE SEGWIT and yellow TESTNET; it is found after 3 checks; the wallet menu is titled "TESTNET (PASSPHRASE)" and its receive 0 is the tb1q address scanned.'
+    ] },
+  { id: 'TOOL-11', sec: 'TOOL', rev: 2, title: 'SEED RECOVERY: refusals, STOP and the way back',
+    about: 'Checks that refused addresses say why, that BACK stops a search at once with EDIT and EXIT, and that BACK goes back step by step and leaves nothing loaded.',
+    need: 'QRs of a P2WSH address (e.g. bc1q0yjnqzs0nxzpesqmzfv006q9fwgu833xme5kuu60tuan72n77j8q6z6l4x from SW/test/recovery/recovery_vectors.h), of a text "HELLO", and of bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu with its 12th character changed, and of the payment URI bitcoin:bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu?amount=0.00100000&label=SEEDMATE%20RECOVERY%20TEST&message=LONGER%20THAN%20ONE%20HUNDRED',
+    steps: [
+      'TOOLS > SEED RECOVERY, 12 WORDS, type "zoo" x11 and "abandon". PASSPHRASE: NO. Scan each refused QR in turn.',
+      'Scan bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu (the abandon seed, which these words are not), ADDRESS UNKNOWN, NEXT, FIND; after two or three checks press BACK (STOP).',
+      'Press EDIT, then BACK on the config screen; scan the payment URI and press BACK again; BACK on the scan screen, BACK on the PASSPHRASE question.',
+      'From the size menu of a new SEED RECOVERY press BACK; from word 1 of a new one press BACK with no letter typed.'
+    ],
+    expect: [
+      'Red "MULTISIG NOT SUPPORTED", "NOT A BITCOIN ADDRESS" for the text and for the changed address; OK (SCAN) scans again.',
+      'BACK stops the search within one PBKDF2 (a few seconds at most): "SEARCH STOPPED", "AFTER n CHECKS", grid EXIT / EDIT.',
+      'EDIT returns to the config screen with the values kept; the payment URI (over 100 characters) is taken as its address; each BACK goes back one step (config, scan, passphrase question) and the last one returns to TOOLS, which stays on screen with SEED RECOVERY selected (the same press does not also leave TOOLS), with nothing loaded (LOAD SEED WORDS shows no seed and the main menu is reached without UNLOAD).',
+      'BACK from the size menu returns to TOOLS; BACK on an empty word 1 returns to the size menu.'
+    ] },
   // ---------------------------------------------------------------- SD
   { id: 'SD-01', sec: 'SD', rev: 2, title: 'INITIALIZE CARD and file card protection',
     about: 'Checks preparing a raw microSD card as a Seedmate Seeds card (writing the sector-2047 "SEEDMATE" marker and empty Vault header): it scans sectors 0..2046 first to warn exactly how many existing plain/KEF seeds would be wiped, and requires explicit confirmation at a red warning so a user who accidentally inserted their FAT Files card can back out safely.',
@@ -1379,19 +1431,19 @@ const TESTS = [
       'Multi-line and non-ASCII UTF-8 QRs are rejected in red ("NOT USABLE / NOT PLAIN TEXT ON ONE LINE (A-Z, 0-9, SYMBOLS)"), the 120-char QR is rejected ("TOO LONG, MAX ..."), and an empty Vault passphrase shows "THE ENTRY IS EMPTY" (SR-WAL-007).'
     ],
     data: 'Seed: abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\nPassphrase: TREZOR\nMaster Fingerprint: B4E3F5ED\nxpub: xpub6Crgkie5Rb7wDabkf4Uf6A2qnuERMA3p2QrnmHNQDrsXTaGvz9zugU38Apne8WqrcbSjdLwbhtfHrzWjNCJPVAkkNoQhMfzhBm8rKMA8KxH\nzpub: zpub6rXDN3yuixCtvAyzKn3uWLDr8qXKEQ2orduEL5AAysdHZmuPVUL2vbMQDEhp8L9hRsgM8J8idDNPdZjrob8R5e7x7UoYXVdfjDG96TLa7La\nReceive 0: bc1qv5rmq0kt9yz3pm36wvzct7p3x6mtgehjul0feu' },
-  { id: 'WAL-11', sec: 'WAL', rev: 2, title: 'SCAN ADDRESS and +20',
+  { id: 'WAL-11', sec: 'WAL', rev: 3, title: 'SCAN ADDRESS and +20',
     about: 'Checks verifying on-device that a receiving or change QR code displayed by a desktop/mobile wallet genuinely belongs to your seed (defending against PC clipboard or screen malware swapping receiving addresses), searching 20 indices per batch (+20).',
     steps: [
       'Load the 12-word test seed (no passphrase, SINGLE SIG, NATIVE SEGWIT, ACC 0). Generate QR codes for the addresses in Test data below (using Sparrow or SW/tools/ur_psbt_animator.html / QR FROM TEXT on a second device).',
       'Open WALLET > ADDRESSES > SCAN ADDRESS and scan: (a) Receive 5, (b) Change 0, and (c) Receive 25 — when "NOT IN INDEX 0-19" appears for Receive 25, press RIGHT (+20) to search indices 20-39.',
       'Scan a bc1q address from an unrelated wallet (for example Account 1\'s bc1qku0qh0mc00y8tk0n65x2tqw4trlspak0fnjmfz) and a Legacy 1... address (1LqBGSKuX5yYUonjxT5qGfpUsXKYYWeabA).',
       'Scan an unrelated bc1q address and press BACK while it is searching.',
-      'Scan a long text QR (over 100 characters, e.g. made with QR FROM TEXT).'
+      'Scan a payment URI of Receive 5 longer than 100 characters (bitcoin:bc1qnpzzqjzet8gd5gl8l6gzhuc4s9xv0djt0rlu7a?amount=0.00100000&label=SEEDMATE%20SCAN%20TEST&message=LONGER%20THAN%20ONE%20HUNDRED), then a long text QR (over 200 characters, e.g. made with QR FROM TEXT).'
     ],
     expect: [
       'Receive 5 (bc1qnpzzqjzet8gd5gl8l6gzhuc4s9xv0djt0rlu7a) and Change 0 (bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el) show green "ADDRESS IS YOURS" with exact path m/84\'/0\'/0\'/0/5 and m/84\'/0\'/0\'/1/0.',
       'Receive 25 (bc1qerhm9gq6e8gfespketn85mynlp5hzdsuqqal0d) first reports yellow "NOT IN INDEX 0-19", and pressing RIGHT (+20) finds it in green at m/84\'/0\'/0\'/0/25.',
-      'A foreign bc1q address reports yellow "NOT IN INDEX ..."; a 1... address reports "NOT A BC1Q... ADDRESS"; pressing BACK mid-search shows "CHECK CANCELLED" with no +20 button.', 'The long code says "QR TOO LONG", not "NO QR DETECTED" (audit IND-L1).'
+      'A foreign bc1q address reports yellow "NOT IN INDEX ..."; a 1... address reports "NOT A BC1Q... ADDRESS"; pressing BACK mid-search shows "CHECK CANCELLED" with no +20 button.', 'The payment URI is checked as Receive 5 (green "ADDRESS IS YOURS"); the long code says "QR TOO LONG", not "NO QR DETECTED" (audit IND-L1).'
     ],
     data: 'Addresses for abandon x11 about (m/84\'/0\'/0\'):\nReceive 5:  bc1qnpzzqjzet8gd5gl8l6gzhuc4s9xv0djt0rlu7a\nChange 0:   bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el\nReceive 25: bc1qerhm9gq6e8gfespketn85mynlp5hzdsuqqal0d\nForeign bc1q (Acc 1): bc1qku0qh0mc00y8tk0n65x2tqw4trlspak0fnjmfz\nWrong script (Legacy): 1LqBGSKuX5yYUonjxT5qGfpUsXKYYWeabA' },
   { id: 'WAL-12', sec: 'WAL', rev: 1, title: 'UNLOAD SEED',
@@ -2269,10 +2321,10 @@ const TESTS = [
     ] },
 
   // ---------------------------------------------------------------- HOST
-  { id: 'HOST-01', sec: 'HOST', rev: 2, title: 'Host test benches', need: 'PC compiler (gcc)',
-    about: 'Runs all 19 standalone C/JS unit & cryptographic test suites directly on the host PC, compiling the actual firmware and bootloader C modules against independent reference test vectors (including OPSEC, malformed HEX files, and bootloader Petit FatFs disk images).',
+  { id: 'HOST-01', sec: 'HOST', rev: 3, title: 'Host test benches', need: 'PC compiler (gcc)',
+    about: 'Runs all 20 standalone C/JS unit & cryptographic test suites directly on the host PC, compiling the actual firmware and bootloader C modules against independent reference test vectors (including OPSEC, malformed HEX files, and bootloader Petit FatFs disk images).',
     steps: [
-      'On a PC with gcc (and Node.js for lms) installed, build and run every test bench under SW/test/ (psbt, bbqr, vault, kef, kdf, derive, words, eff, settings, sdfiles, entropy, opsec, bootfiles, ur_anim, lms) and under bootloader/test/ (boot_sha, hex_flash, boot_lms, and gen_cards followed by test_pff) from the exact sources of the version under test.'
+      'On a PC with gcc (and Node.js for lms) installed, build and run every test bench under SW/test/ (psbt, bbqr, vault, kef, kdf, derive, words, eff, settings, sdfiles, entropy, opsec, bootfiles, ur_anim, lms, recovery) and under bootloader/test/ (boot_sha, hex_flash, boot_lms, and gen_cards followed by test_pff) from the exact sources of the version under test.'
     ],
     expect: [
       'Every single host test bench exits with code 0 and ends in "ALL TESTS PASSED" (or its own pass summary line); record the execution date in the note.'
