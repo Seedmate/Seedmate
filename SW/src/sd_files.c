@@ -131,6 +131,14 @@ static bool has_extension(const char *name, const char *const *exts, uint32_t ex
     return false;
 }
 
+// Control and non-ASCII bytes (e.g. OEM bytes >= 0x80 in an 8.3 entry) become
+// '?' so the list shows them as '?' and selecting the file explains the problem
+static void sanitize_name(char *s) {
+    for (; *s != '\0'; s++) {
+        if ((uint8_t)*s < 0x20u || (uint8_t)*s > 0x7Eu) *s = '?';
+    }
+}
+
 bool sd_files_find(uint32_t n, const char *const *exts, uint32_t ext_count,
                    char *name, uint32_t *size) {
     budget_reset(SD_FILES_LIST_BUDGET);
@@ -142,6 +150,7 @@ bool sd_files_find(uint32_t n, const char *const *exts, uint32_t ext_count,
     if (f_opendir(&dir, "") != FR_OK) return false;
     while (f_readdir(&dir, &info) == FR_OK && info.fname[0] != '\0' && ++seen <= SD_FILES_MAX_ENTRIES) {
         if (info.fattrib & (AM_DIR | AM_HID | AM_SYS)) continue;
+        sanitize_name(info.fname);
         if (!has_extension(info.fname, exts, ext_count)) continue;
         if (n-- != 0) continue;
 
@@ -157,16 +166,17 @@ bool sd_files_find(uint32_t n, const char *const *exts, uint32_t ext_count,
 // Names compared with ASCII letters in upper case, as FAT treats them
 static int name_cmp(const char *a, const char *b) {
     while (*a != '\0' && *b != '\0') {
-        char x = (*a >= 'a' && *a <= 'z') ? (char)(*a - 32) : *a;
-        char y = (*b >= 'a' && *b <= 'z') ? (char)(*b - 32) : *b;
-        if (x != y) return (int)(uint8_t)x - (int)(uint8_t)y;
+        uint8_t x = (*a >= 'a' && *a <= 'z') ? (uint8_t)(*a - 32) : (uint8_t)*a;
+        uint8_t y = (*b >= 'a' && *b <= 'z') ? (uint8_t)(*b - 32) : (uint8_t)*b;
+        if (x != y) return (int)x - (int)y;
         a++;
         b++;
     }
     return (int)(uint8_t)*a - (int)(uint8_t)*b;
 }
 
-int32_t sd_files_next_sorted(const char *after, const char *const *exts, uint32_t ext_count, char *name) {
+int32_t sd_files_next_sorted(const char *after, int32_t after_entry,
+                             const char *const *exts, uint32_t ext_count, char *name) {
     budget_reset(SD_FILES_LIST_BUDGET);
     DIR dir;
     FILINFO info;
@@ -176,8 +186,11 @@ int32_t sd_files_next_sorted(const char *after, const char *const *exts, uint32_
     if (f_opendir(&dir, "") != FR_OK) return -1;
     while (f_readdir(&dir, &info) == FR_OK && info.fname[0] != '\0' && ++seen <= SD_FILES_MAX_ENTRIES) {
         if (info.fattrib & (AM_DIR | AM_HID | AM_SYS)) continue;
+        sanitize_name(info.fname);
         if (!has_extension(info.fname, exts, ext_count)) continue;
-        if ((after == NULL || name_cmp(info.fname, after) > 0) && (best < 0 || name_cmp(info.fname, name) < 0)) {
+        int after_cmp = (after == NULL) ? 1 : name_cmp(info.fname, after);
+        if ((after_cmp > 0 || (after_cmp == 0 && n > after_entry)) &&
+            (best < 0 || name_cmp(info.fname, name) < 0)) {
             best = n;
             memcpy(name, info.fname, SD_FILES_NAME_LEN);
         }

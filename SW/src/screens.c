@@ -18,6 +18,7 @@
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdarg.h>
 #include "definitions.h"
 #include "TFT.h"
 #include "QRCode-master/src/qrcode.h"
@@ -457,6 +458,31 @@ void u16_to_hex4(uint16_t value, char *buf) {
     buf[4] = '\0';
 }
 
+// Writes into out the format f with %s (a string) and %u (a uint32_t), the
+// only conversions; returns out. One call instead of a strcpy() and strcat()
+// run (flash audit A11 of 2026-12-06). out must hold the result.
+char *fmt(char *out, const char *f, ...) {
+    va_list ap;
+    char *o = out;
+
+    va_start(ap, f);
+    for (; *f != '\0'; f++) {
+        if (f[0] == '%' && f[1] == 's') {
+            const char *s = va_arg(ap, const char *);
+            while (*s != '\0') *o++ = *s++;
+            f++;
+        } else if (f[0] == '%' && f[1] == 'u') {
+            o += u16_to_str(va_arg(ap, uint32_t), o);
+            f++;
+        } else {
+            *o++ = *f;
+        }
+    }
+    *o = '\0';
+    va_end(ap);
+    return out;
+}
+
 // Eight upper case digits and the end of the string (a fingerprint)
 void u32_to_hex8(uint32_t value, char *buf) {
     u16_to_hex4((uint16_t)(value >> 16), buf);
@@ -589,9 +615,7 @@ void grid_scan_back(void) {
 void print_update_fw_warning(void) {
     black_screen();
     draw_title("SYSTEM UPDATE", ST7735_LIGHTGREY);
-    text_at(10, 45, "1. INSERT SD CARD", ST7735_WHITE);
-    text_at(10, 60, "   WITH UPDATE.HEX AND", ST7735_WHITE);
-    text_at(10, 75, "   UPDATE.SIG FILES", ST7735_WHITE);
+    text_lines(10, 45, 15, "1. INSERT SD CARD\n   WITH UPDATE.HEX AND\n   UPDATE.SIG FILES", ST7735_WHITE);
     grid_confirm("UPDT");
 }
 
@@ -944,6 +968,23 @@ void init_dice_string_input_screen(int sel, const char* str, int target) {
 // calls (about 4 KB). Not inlined, or the saving would be undone.
 __attribute__((noinline)) void text_at(unsigned int x, unsigned int y, const char *text, unsigned int color) {
     drawtext(x, y, (char *)text, color, ST7735_BLACK, 1);
+}
+
+// Several lines of text on black at size 1, from x, y, one every dy pixels:
+// the lines of 'text' split at '\n' (at most 27 characters each). One call
+// and one string instead of a text_at() per line (flash audit A11 of
+// 2026-12-06).
+__attribute__((noinline)) void text_lines(unsigned int x, unsigned int y, unsigned int dy, const char *text,
+                                          unsigned int color) {
+    char line[28];
+    while (*text != '\0') {
+        unsigned int n = 0;
+        while (*text != '\0' && *text != '\n' && n < sizeof(line) - 1) line[n++] = *text++;
+        line[n] = '\0';
+        text_at(x, y, line, color);
+        if (*text == '\n') text++;
+        y += dy;
+    }
 }
 
 void black_screen(){
@@ -1546,9 +1587,7 @@ void print_settings_screen(int sel) {
         rows[0] = seedqr_enabled ? "SEEDQR ON " : "SEEDQR OFF";
         rows[1] = sdwrite_enabled ? "UNENCRYPTED SD SAVE ON " : "UNENCRYPTED SD SAVE OFF";
         rows[2] = stopwatch_enabled ? "STOPWATCH SEED ON " : "STOPWATCH SEED OFF";
-        strcpy(text_kef, menu_settings_kef);
-        strcat(text_kef, ": ");
-        u16_to_str((unsigned int)kef_steps * cKEF_ITER_STEP, &text_kef[strlen(text_kef)]);
+        fmt(text_kef, "%s: %u", menu_settings_kef, (uint32_t)((unsigned int)kef_steps * cKEF_ITER_STEP));
         rows[3] = text_kef;
         draw_title((char*)menu_settings_seed, ST7735_LIGHTGREY);
     } else {
@@ -1557,8 +1596,7 @@ void print_settings_screen(int sel) {
         rows[0] = menu_settings_seed;
         rows[1] = prevtx_optional ? "SIGN WITHOUT PREV TX ON " : "SIGN WITHOUT PREV TX OFF";
         rows[2] = decoy_enabled ? "DECOY GAME ON " : "DECOY GAME OFF";
-        strcpy(text_idle, "AUTO UNLOAD: ");
-        strcat(text_idle, menu_idle[idle_option]);
+        fmt(text_idle, "AUTO UNLOAD: %s", menu_idle[idle_option]);
         rows[3] = text_idle;
         rows[4] = "MCU SERIAL NUMBER";
         rows[5] = "UPDATE FIRMWARE";
@@ -1575,8 +1613,7 @@ void print_settings_screen(int sel) {
     char text[16];
     const char *tag = (const char *)BOOT_TAG_ADDRESS;
     _Static_assert(sizeof("FW ") - 1 + sizeof(cVersion) <= sizeof(text), "cVersion too long for the line");   // Audit A8
-    strcpy(text, "FW ");
-    strcat(text, cVersion);
+    fmt(text, "FW %s", cVersion);
     text_at(5, 107, text, ST7735_CYAN);
     strcpy(text, "BOOT ");
     if (memcmp(tag, "BOOT ", 5) == 0 && tag[15] == 0) strcat(text, tag + 5);
@@ -1602,21 +1639,14 @@ void print_seedqr_warning(const char *ok_label) {
 void print_prevtx_warning(void) {
     black_screen();
     draw_title("SIGN WITHOUT PREV TX", ST7735_LIGHTGREY);
-    text_at(1, 20, "WITHOUT ITS PREVIOUS TX,", ST7735_YELLOW);
-    text_at(1, 32, "THE AMOUNT OF AN INPUT IS", ST7735_YELLOW);
-    text_at(1, 44, "NOT VERIFIED: A HOSTILE", ST7735_YELLOW);
-    text_at(1, 56, "WALLET CAN HIDE A HIGH FEE", ST7735_YELLOW);
-    text_at(1, 68, "(CVE-2020-14199).", ST7735_YELLOW);
+    text_lines(1, 20, 12, "WITHOUT ITS PREVIOUS TX,\nTHE AMOUNT OF AN INPUT IS\nNOT VERIFIED: A HOSTILE\nWALLET CAN HIDE A HIGH FEE\n(CVE-2020-14199).", ST7735_YELLOW);
     text_at(1, 80, "TAPROOT IS NOT AFFECTED", ST7735_WHITE);
     grid_confirm("ON");
 }
 
 void print_sd_warning(const char *ok_label) {
     black_screen();
-    text_at(1, 10, "SEED ON SD: NOT ENCRYPTED", ST7735_YELLOW);
-    text_at(1, 25, "ERASE IT AFTER USE, OR", ST7735_YELLOW);
-    text_at(1, 40, "KEEP IT APART FROM THIS", ST7735_YELLOW);
-    text_at(1, 55, "DEVICE, NEVER IN A PC", ST7735_YELLOW);
+    text_lines(1, 10, 15, "SEED ON SD: NOT ENCRYPTED\nERASE IT AFTER USE, OR\nKEEP IT APART FROM THIS\nDEVICE, NEVER IN A PC", ST7735_YELLOW);
     grid_confirm(ok_label);
 }
 
@@ -1632,12 +1662,9 @@ void print_format_warning(uint8_t kind) {
     text_at(1, 32, "OTHER WALLETS AND DEVICES", ST7735_YELLOW);
     text_at(1, 44, (kind == FORMAT_OBFUS) ? "CANNOT UNDO THEM." : "CANNOT READ THEM.", ST7735_YELLOW);
     if (kind == FORMAT_CARDS) {
-        text_at(1, 60, "RECOVER WITH SEEDMATE,", ST7735_YELLOW);
-        text_at(1, 72, "THE BACKUP HTML TOOL OR", ST7735_YELLOW);
-        text_at(1, 84, "IAN COLEMAN'S BIP39 TOOL", ST7735_YELLOW);
+        text_lines(1, 60, 12, "RECOVER WITH SEEDMATE,\nTHE BACKUP HTML TOOL OR\nIAN COLEMAN'S BIP39 TOOL", ST7735_YELLOW);
     } else {
-        text_at(1, 60, "RECOVER THEM WITH SEEDMATE", ST7735_YELLOW);
-        text_at(1, 72, "OR THE BACKUP HTML TOOL", ST7735_YELLOW);
+        text_lines(1, 60, 12, "RECOVER THEM WITH SEEDMATE\nOR THE BACKUP HTML TOOL", ST7735_YELLOW);
     }
     grid_confirm("NEXT");
 }
@@ -1659,8 +1686,7 @@ void print_slot_in_use(int slot) {
     u16_to_str((unsigned int)slot, &text[5]);
     strcat(text, " IS IN USE");
     text_at(1, 10, text, ST7735_RED);
-    text_at(1, 30, "THE CURRENT SEED WILL BE", ST7735_WHITE);
-    text_at(1, 40, "LOST IF YOU OVERWRITE IT", ST7735_WHITE);
+    text_lines(1, 30, 10, "THE CURRENT SEED WILL BE\nLOST IF YOU OVERWRITE IT", ST7735_WHITE);
     grid_confirm("OVER");
 }
 
@@ -1682,12 +1708,8 @@ static void draw_seeds_found(int y, uint32_t seeds) {
 void print_sd_init_warning(uint32_t seeds) {
     black_screen();
     draw_title((char*)menu_erase[cERASE_INIT], ST7735_LIGHTGREY);
-    text_at(1, 14, "ERASES THE FIRST 1 MB OF", ST7735_RED);
-    text_at(1, 24, "THE CARD: ALL SEEDS, THE", ST7735_RED);
-    text_at(1, 34, "VAULT AND THE FILE SYSTEM", ST7735_RED);
-    text_at(1, 44, "(FORMAT). CANNOT BE UNDONE", ST7735_RED);
-    text_at(1, 62, "THEN THE CARD ACCEPTS", ST7735_WHITE);
-    text_at(1, 72, "SEEDS FROM THIS DEVICE", ST7735_WHITE);
+    text_lines(1, 14, 10, "ERASES THE FIRST 1 MB OF\nTHE CARD: ALL SEEDS, THE\nVAULT AND THE FILE SYSTEM\n(FORMAT). CANNOT BE UNDONE", ST7735_RED);
+    text_lines(1, 62, 10, "THEN THE CARD ACCEPTS\nSEEDS FROM THIS DEVICE", ST7735_WHITE);
     draw_seeds_found(88, seeds);
     grid_confirm("INIT");
 }
@@ -1701,10 +1723,7 @@ void print_sd_wipe_warning(uint32_t mb_total, uint32_t seeds) {
     u16_to_str((unsigned int)mb_total, &text[11]);
     strcat(text, " MB");
     text_at(1, 14, text, ST7735_CYAN);
-    text_at(1, 30, "ERASES THE WHOLE SD CARD:", ST7735_RED);
-    text_at(1, 40, "ALL SEEDS, THE VAULT AND", ST7735_RED);
-    text_at(1, 50, "THE FILE SYSTEM (FORMAT)", ST7735_RED);
-    text_at(1, 60, "THIS CANNOT BE UNDONE", ST7735_RED);
+    text_lines(1, 30, 10, "ERASES THE WHOLE SD CARD:\nALL SEEDS, THE VAULT AND\nTHE FILE SYSTEM (FORMAT)\nTHIS CANNOT BE UNDONE", ST7735_RED);
     draw_seeds_found(78, seeds);
     grid_confirm("WIPE");
 }
@@ -1713,8 +1732,7 @@ void print_sd_wipe_warning(uint32_t mb_total, uint32_t seeds) {
 void print_sd_initialized(void) {
     black_screen();
     text_at(1, 20, "CARD INITIALIZED", ST7735_GREEN);
-    text_at(1, 40, "SEEDS CAN BE WRITTEN TO", ST7735_WHITE);
-    text_at(1, 50, "SLOTS 2 TO 200", ST7735_WHITE);
+    text_lines(1, 40, 10, "SEEDS CAN BE WRITTEN TO\nSLOTS 2 TO 200", ST7735_WHITE);
     grid_OK_back();
 }
 
@@ -1726,8 +1744,7 @@ void print_derive_info(uint32_t fingerprint) {
 
     black_screen();
     draw_title((char*)menu_main[cMAIN_BIP85], ST7735_LIGHTGREY);
-    text_at(1, 22, "DERIVED FROM", ST7735_WHITE);
-    text_at(1, 32, "FINGERPRINT", ST7735_WHITE);
+    text_lines(1, 22, 10, "DERIVED FROM\nFINGERPRINT", ST7735_WHITE);
     u32_to_hex8(fingerprint, fgp);
     drawtext(1, 46, fgp, ST7735_GREEN, ST7735_BLACK, 2);
     strcpy(text, (bip85_size == cSIZE_12) ? "12 WORDS, INDEX " : "24 WORDS, INDEX ");
@@ -1753,11 +1770,8 @@ void print_text_seed_warning(void) {
 void print_unload_confirm(void) {
     black_screen();
     draw_title("UNLOAD SEED?", ST7735_RED);
-    text_at(1, 20, "WIPES THE SEED, ITS", ST7735_WHITE);
-    text_at(1, 30, "PASSPHRASE, ITS KEYS AND", ST7735_WHITE);
-    text_at(1, 40, "THE WALLET FROM MEMORY", ST7735_WHITE);
-    text_at(1, 58, "BACK IT UP FIRST IF YOU", ST7735_YELLOW);
-    text_at(1, 68, "STILL NEED IT", ST7735_YELLOW);
+    text_lines(1, 20, 10, "WIPES THE SEED, ITS\nPASSPHRASE, ITS KEYS AND\nTHE WALLET FROM MEMORY", ST7735_WHITE);
+    text_lines(1, 58, 10, "BACK IT UP FIRST IF YOU\nSTILL NEED IT", ST7735_YELLOW);
     grid_confirm("WIPE");
 }
 
@@ -1815,15 +1829,12 @@ void print_setting_confirm(int row, bool new_on, int idle_sel) {
     rectan(0, 0, 159, 127, ST7735_BLACK);
     draw_title("SAVE SETTING?", ST7735_LIGHTGREY);
     if (row == cSETTINGS_IDLE) {
-        strcpy(name, "AUTO UNLOAD: ");
-        strcat(name, menu_idle[idle_sel]);
+        fmt(name, "AUTO UNLOAD: %s", menu_idle[idle_sel]);
         l[0] = new_on ? "WITH NO KEY PRESSED FOR" : "THE SEED STAYS LOADED";
         l[1] = new_on ? "THAT LONG THE SEED IS" : "UNTIL YOU UNLOAD IT";
         l[2] = new_on ? "WIPED FROM MEMORY" : "";
     } else if (row == cSETTINGS_KEF) {
-        strcpy(name, menu_settings_kef);
-        strcat(name, ": ");
-        u16_to_str((unsigned int)idle_sel * cKEF_ITER_STEP, &name[strlen(name)]);
+        fmt(name, "%s: %u", menu_settings_kef, (uint32_t)((unsigned int)idle_sel * cKEF_ITER_STEP));
         l[0] = "FOR THE NEXT ENCRYPTED";
         l[1] = "QR CODES (KEF)";
     } else {
@@ -1837,9 +1848,7 @@ void print_setting_confirm(int row, bool new_on, int idle_sel) {
         if (new_on && s->yellow_on) body = ST7735_YELLOW;
     }
     text_at(5, 14, name, ST7735_CYAN);
-    text_at(1, 30, "PERMANENT SETTING:", ST7735_YELLOW);
-    text_at(1, 40, "KEPT AFTER POWER OFF AND", ST7735_YELLOW);
-    text_at(1, 50, "AFTER FIRMWARE UPDATES", ST7735_YELLOW);
+    text_lines(1, 30, 10, "PERMANENT SETTING:\nKEPT AFTER POWER OFF AND\nAFTER FIRMWARE UPDATES", ST7735_YELLOW);
     for (int i = 0; i < 3; i++) text_at(1, 68 + 10 * i, (char *)l[i], body);
     if (row == cSETTINGS_DECOY && new_on) draw_skip_keys();
     grid_confirm("SAVE");

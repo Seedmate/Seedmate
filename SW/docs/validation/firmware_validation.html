@@ -1252,19 +1252,19 @@ const TESTS = [
       'In IMPORT DESCRIPTOR, MSDESC.TXT imports cleanly (receive 0: bc1qxhdtr2wr4krn3cfn8ghd83n2v76558hjsf5cgtyjgs26pq23ajgqtyeugs) while a dummy numbered file is cleanly rejected as an invalid descriptor.',
       'Once reduced to 99 files, all 99 files appear with no yellow notice.'
     ] },
-  { id: 'SD-09', sec: 'SD', rev: 2, title: 'FAT12 card, 64-character file names, -9 limit and full card',
-    about: 'Checks filesystem edge cases: small FAT12 partitions, long FAT LFN file names up to the 64-character buffer limit when appending "-signed.psbt", collision numbering "-2".."-9" refusing to overwrite on the 10th save, and clean cleanup when a card runs out of free clusters mid-write.',
+  { id: 'SD-09', sec: 'SD', rev: 3, title: 'FAT12 card, 64-character file names, -9 limit and full card',
+    about: 'Checks filesystem edge cases: small FAT12 partitions, long FAT LFN file names up to the 64-character buffer limit when appending "-signed.psbt", collision numbering "-2".."-9" refusing to overwrite on the 10th save, clean cleanup when a card runs out of free clusters mid-write, and clear reporting of non-ASCII file names.',
     steps: [
       'On a PC, create/format a tiny partition (e.g. 8 MB) as FAT12, copy SW/test/psbt/sparrow/abandon send.psbt onto it renamed to a 52-character base name (so "<52chars>-signed.psbt" is 64 characters total), then open WALLET > SIGN > FROM SD, sign it, and choose SAVE TO SD CARD.',
       'On a FAT Files card, run WALLET > XPUB/ZPUB > RIGHT (SD) (or save the same signed PSBT) 9 times in a row (creating base, -2, -3, ..., -9), then attempt to save a 10th time.',
       'Fill a small FAT partition with a dummy file until fewer free bytes remain than the size of a signed PSBT (~1 KB), then sign a PSBT and choose SAVE TO SD CARD.',
-      'On a PC copy SW/test/psbt/sparrow/abandon send.psbt to a FAT card twice, once named with an accented letter (e.g. "envío.psbt") and once as it is, then open WALLET > SIGN > FROM SD.'
+      'On a PC copy SW/test/psbt/sparrow/abandon send.psbt to a FAT card twice, once named with an accented letter (e.g. "envío.psbt") and once as it is, then open WALLET > SIGN > FROM SD, select the accented file, and return to open the ASCII file.'
     ],
     expect: [
       'The FAT12 volume mounts, lists the 52-char file (".." in the list, wrapped on confirmation), and writes, reads back, and verifies the 64-char "-signed.psbt" output file (SR-SD-005, SR-SD-008).',
       'Repeated saves create "-2" through "-9", and the 10th attempt is refused with red "SD CARD ERROR / NO FREE FILE NAME" without overwriting any existing file (SR-SD-006).',
       'On the nearly full card, saving fails cleanly with red "WRITE FAILED / THE CARD IS FULL" and leaves no truncated/corrupt partial file behind in the directory (SR-SD-008).',
-      'Only the ASCII name is listed; the accented one is left out (the firmware converts ASCII names only, flash audit A1), and the list works as usual.'
+      'Both files appear in the list, with the accented character shown as "?" ("env?o.psbt"); selecting "env?o.psbt" shows red "UNSUPPORTED FILE NAME" explaining that non-ASCII characters (shown as ?) must be renamed on a PC using only A-Z, 0-9 and standard symbols, and pressing OK or BACK returns to the list where "abandon send.psbt" opens as usual.'
     ] },
 
   // ---------------------------------------------------------------- WAL

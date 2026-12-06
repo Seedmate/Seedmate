@@ -60,6 +60,7 @@ void print_ok(void);
 void grid_menu1(void);
 // Text on black, size 1 (drawtext() with the usual background and size)
 void text_at(unsigned int x, unsigned int y, const char *text, unsigned int color);
+void text_lines(unsigned int x, unsigned int y, unsigned int dy, const char *text, unsigned int color);
 void grid_menuwr(void);
 void print_back(void);
 void grid_menu2(void);
@@ -158,6 +159,7 @@ void u16_to_hex4(uint16_t value, char *buf);
 size_t u16_to_str(unsigned int n, char *buf);
 extern const char hex_upper[], hex_lower[];
 void u32_to_hex8(uint32_t value, char *buf);
+char *fmt(char *out, const char *f, ...);
 size_t u16_to_str_pad(unsigned int n, char *buf, unsigned int width);
 void draw_shared_entropy_building(void);
 void print_SD_preview(void);

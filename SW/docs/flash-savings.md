@@ -585,3 +585,23 @@ constant time to keep) and A13 (the state machine of `main()`).
 Result: 231,525 B (95.0 %), 12.0 KB free; RAM unchanged; every host bench
 passes (the kdf and KEF benches now also build `sha256.c` / `kdf.c`). Left:
 A11 by batches when needed; A7-A9 and A13 only if flash runs out.
+
+### 6. A11 and the low risk part of A13, done on 2026-12-06 (measured)
+
+| Candidate | What was done | Saved |
+|---|---|---:|
+| A11 | `text_lines(x, y, dy, "A\nB", color)` in `screens.c`: the 56 runs of `text_at()` with the same x, color and a constant step (134 lines) became one call and one string each (converted by a script: same indentation, literals of at most 27 characters, trailing comments kept above) | 1,156 B |
+| A13 (low risk) | `keys_down()` (the six keys as bits) for every wait (`wait_any_key()`, `psbt_wait_key()`, `idle_expired()`, `wait_keys_released()`), `poll_main_key()` with one loop for the six keys of the main loop, `key_tap()` / `key_release()` for OK and the arrows of the text editor, `wait_back_released()` for the 17 waits for BACK to be let go, and the passphrase review through `wait_any_key()` (which also runs `app_tasks()` there now, so AUTO UNLOAD counts on that screen) | 626 B |
+| A11 | `fmt(buf, "...%u...%s", ...)` in `screens.c` (`%s`, `%u` only, on `u16_to_str()`): the 73 `strcpy()` + `strcat()` / `strcat_num()` / `u16_to_str()` chains on one buffer (241 calls) became one call each (by a script: consecutive statements on the same buffer, no argument reading the buffer; every function called inside returns a constant string, none a shared static buffer such as `get_word()`'s) | 1,744 B |
+| | **Total** | **3,526 B** |
+
+Result: 227,999 B (93.6 %), 15.4 KB free; RAM unchanged; the stack only
+gains `text_lines()`' 28 byte line and `fmt()`'s arguments. The entropy and
+hostile PSBT benches extract `fmt()` and `u16_to_str()` from `screens.c`
+with the code of `main.c` they copy. Post-review fixes on the same day
+(`key_release()` in `editor_review_passphrase()`, `char text[28]` in
+`print_eff_roll()` for 10-12 EFF words, bounce retry in `psbt_wait_key()`,
+and non-ASCII SD file names shown with `'?'` in `ff_ascii.c` / `sd_files.c`
+with an `"UNSUPPORTED FILE NAME"` explanation screen in `sd_pick_file()`)
+added 364 B: **228,363 B (93.7 %), 15.0 KB free**, RAM unchanged. Left:
+A7-A9 and the table-driven menu states of A13, only if flash runs out.

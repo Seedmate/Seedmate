@@ -235,7 +235,7 @@ static void run_looping_directory(void) {
     CHECK(!sd_files_find(0, exts, 3, name, &size));
     CHECK(reads <= 256);
     reads = 0;
-    CHECK(sd_files_next_sorted(NULL, exts, 3, name) < 0);
+    CHECK(sd_files_next_sorted(NULL, -1, exts, 3, name) < 0);
     CHECK(reads <= 256);
     sd_files_unmount();
 }
@@ -247,6 +247,7 @@ static void run_sorted(void) {
     static const char *const want[] = {"Alpha.psbt", "beta.TXT", "Gamma-signed.psbt", "zeta.psbt"};
     char name[SD_FILES_NAME_LEN], prev[SD_FILES_NAME_LEN], check[SD_FILES_NAME_LEN];
     uint32_t size, count = 0;
+    int32_t prev_entry = -1;
 
     printf("Alphabetical list\n");
     format(32768, FM_FAT);
@@ -257,11 +258,12 @@ static void run_sorted(void) {
     put_file("Alpha.psbt", "p", 1);
     CHECK(sd_files_mount());
     for (;;) {
-        int32_t entry = sd_files_next_sorted(count ? prev : NULL, exts, 3, name);
+        int32_t entry = sd_files_next_sorted(count ? prev : NULL, prev_entry, exts, 3, name);
         if (entry < 0) break;
         CHECK(count < 4 && strcmp(name, want[count]) == 0);
         CHECK(sd_files_find((uint32_t)entry, exts, 3, check, &size) && strcmp(check, name) == 0);
         memcpy(prev, name, sizeof(prev));
+        prev_entry = entry;
         count++;
     }
     CHECK(count == 4);
@@ -274,13 +276,15 @@ static void run_sorted(void) {
 static uint32_t pick_list(const char *const *exts, uint8_t *order, bool *more) {
     char name[SD_FILES_NAME_LEN], prev[SD_FILES_NAME_LEN];
     uint32_t count = 0;
+    int32_t prev_entry = -1;
     *more = false;
     prev[0] = '\0';
     while (1) {
-        int32_t entry = sd_files_next_sorted(prev[0] ? prev : NULL, exts, 3, name);
+        int32_t entry = sd_files_next_sorted(prev[0] ? prev : NULL, prev_entry, exts, 3, name);
         if (entry < 0) break;
         if (count == 99) { *more = true; break; }
         memcpy(prev, name, SD_FILES_NAME_LEN);
+        prev_entry = entry;
         if (entry >= 99) { *more = true; continue; }
         order[count++] = (uint8_t)entry;
     }
@@ -316,9 +320,85 @@ static void run_over_99(void) {
     }
 }
 
+static uint8_t sfn_checksum(const uint8_t sfn[11]) {
+    uint8_t sum = 0;
+    for (int i = 0; i < 11; i++) sum = (uint8_t)(((sum & 1) ? 0x80 : 0) + (sum >> 1) + sfn[i]);
+    return sum;
+}
+
+static void write_lfn_entry(uint32_t dir_sector, int slot, const uint16_t *u16, int n, const uint8_t sfn11[11]) {
+    static const int ofs[13] = {1, 3, 5, 7, 9, 14, 16, 18, 20, 22, 24, 28, 30};
+    uint8_t *lfn = &card[dir_sector * 512u + (uint32_t)slot * 32u];
+    uint8_t *sfn = lfn + 32u;
+    memset(lfn, 0xFF, 32);
+    lfn[0] = 0x41;                      // Last LFN entry, sequence 1
+    lfn[11] = 0x0F;                     // AM_LFN
+    lfn[12] = 0x00;
+    lfn[13] = sfn_checksum(sfn11);
+    lfn[26] = lfn[27] = 0;
+    for (int i = 0; i < n; i++) {
+        lfn[ofs[i]] = (uint8_t)(u16[i] & 0xFF);
+        lfn[ofs[i] + 1] = (uint8_t)(u16[i] >> 8);
+    }
+    memset(sfn, 0, 32);
+    memcpy(sfn, sfn11, 11);
+    sfn[11] = 0x20;                     // AM_ARC
+    sfn[28] = 4;                        // Size = 4
+}
+
+// Files written on a PC with non-ASCII characters (VFAT LFN with accents, two
+// names that map to the same '?' pattern, and a raw 8.3 OEM entry >= 0x80):
+// shown with '?' in their long name instead of an 8.3 alias, all listed, and
+// refused by sd_files_open() (sd_pick_file() explains why on screen).
+static void run_non_ascii_names(void) {
+    static const char *const exts[] = {"PSBT", "PSB", "TXT"};
+    static const uint16_t env1[] = {'e','n','v',0x00ED,'o','.','p','s','b','t',0};
+    static const uint16_t env2[] = {'e','n','v',0x00FA,'o','.','p','s','b','t',0};
+    static const uint8_t sfn1[11] = {'E','N','V',0xA1,'O','~','1',' ','P','S','B'};
+    static const uint8_t sfn2[11] = {'E','N','V','_','O','~','2',' ','P','S','B'};
+    static const uint8_t sfn_raw[11] = {'R','A','W',0xA1,'8','3',' ',' ','T','X','T'};
+    static const char *const want[] = {"abandon send.psbt", "env?o.psbt", "env?o.psbt", "RAW?83.TXT"};
+    FATFS fs;
+    char name[SD_FILES_NAME_LEN];
+    uint8_t order[99];
+    uint32_t size;
+    bool more;
+
+    printf("Non-ASCII file names shown with '?' and refused on open\n");
+    format(32768, FM_FAT);
+    put_file("abandon send.psbt", "psbt", 4);
+    sd_files_host_no_budget();
+    CHECK(f_mount(&fs, "", 1) == FR_OK);
+    uint32_t root = (uint32_t)fs.dirbase;
+    f_mount(NULL, "", 0);
+
+    // "abandon send.psbt" uses slots 0..2 (2 LFN + 1 SFN)
+    write_lfn_entry(root, 3, env1, 11, sfn1);
+    write_lfn_entry(root, 5, env2, 11, sfn2);
+    uint8_t *raw = &card[root * 512u + 7u * 32u];
+    memset(raw, 0, 32);
+    memcpy(raw, sfn_raw, 11);
+    raw[11] = 0x20;
+    raw[28] = 4;
+
+    CHECK(sd_files_mount());
+    uint32_t count = pick_list(exts, order, &more);
+    CHECK(count == 4 && !more);
+    for (uint32_t i = 0; i < count; i++) {
+        CHECK(sd_files_find(order[i], exts, 3, name, &size) && strcmp(name, want[i]) == 0);
+        if (strchr(name, '?') != NULL) {
+            CHECK(!sd_files_open(name));
+        } else {
+            CHECK(sd_files_open(name));
+        }
+    }
+    sd_files_unmount();
+}
+
 int main(void) {
     run_card_swap();
     run_sorted();
+    run_non_ascii_names();
     run_over_99();
     run_looping_directory();
     run("FAT16 card of 16 MB", 32768, FM_FAT);

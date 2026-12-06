@@ -4,7 +4,7 @@
 // table) and holding UPDATE.HEX. Only the sectors that are not blank are
 // written (sector number, then its 512 bytes), so the files stay small.
 //   gcc -std=c99 -Wall -O1 -DSD_FILES_HOST_TEST -DFF_USE_MKFS=1 -I../../SW/src gen_cards.c
-//       ../../SW/src/sd_files.c ../../SW/src/fatfs/ff.c ../../SW/src/fatfs/ffunicode.c -o gen_cards
+//       ../../SW/src/sd_files.c ../../SW/src/fatfs/ff.c ../../SW/src/ff_ascii.c -o gen_cards
 //   ./gen_cards     (writes out/card16.img, out/card32.img)
 #include <stdio.h>
 #include <stdlib.h>
