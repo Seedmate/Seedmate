@@ -11,12 +11,12 @@
 #include <string.h>
 #include "kef.h"
 #include "sha256.h"
+#include "kdf.h"                // hmac_sha256_keys() / hmac_sha256_finish()
 #include "SSS/memzero.h"
 #include "crypto/aes/aes.h"
 #include "crypto/aes/aesgcm.h"
 #include "crypto/consteq.h"
 
-#define SHA256_BLOCK        64
 #define KEF_PROGRESS_EVERY  256u        // Iterations between progress callbacks
 
 static const char b43_chars[] = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$*+-./:";
@@ -113,24 +113,11 @@ kef_status_t kef_unwrap(const uint8_t *data, uint32_t len, kef_envelope_t *env) 
 // ---------------------------------------------------------------------------
 bool kef_derive_key(const uint8_t *secret, uint32_t secret_len, const uint8_t *id, uint32_t id_len,
                     uint32_t iterations, uint8_t key[KEF_KEY_SIZE], kef_progress_t progress) {
-    uint8_t pad[SHA256_BLOCK], hashed[SHA256_BLOCK_SIZE], u[SHA256_BLOCK_SIZE], be_one[4] = {0, 0, 0, 1};
+    uint8_t u[SHA256_BLOCK_SIZE], be_one[4] = {0, 0, 0, 1};
     SHA256_CTX inner, outer, ctx;
     bool ok = true;
 
-    if (secret_len > SHA256_BLOCK) {
-        sha256_init(&ctx);
-        sha256_update(&ctx, secret, secret_len);
-        sha256_final(&ctx, hashed);
-        secret = hashed;
-        secret_len = SHA256_BLOCK_SIZE;
-    }
-    memset(pad, 0x36, sizeof(pad));
-    for (uint32_t i = 0; i < secret_len; i++) pad[i] ^= secret[i];
-    sha256_init(&inner);
-    sha256_update(&inner, pad, sizeof(pad));
-    for (uint32_t i = 0; i < sizeof(pad); i++) pad[i] ^= 0x36 ^ 0x5C;
-    sha256_init(&outer);
-    sha256_update(&outer, pad, sizeof(pad));
+    hmac_sha256_keys(&inner, &outer, secret, secret_len);    // kdf.c, shared (flash audit A10)
 
     // U1 = HMAC(salt || 00000001)
     ctx = inner;
@@ -156,8 +143,6 @@ bool kef_derive_key(const uint8_t *secret, uint32_t secret_len, const uint8_t *i
         }
     }
     if (!ok) memzero(key, KEF_KEY_SIZE);
-    memzero(pad, sizeof(pad));
-    memzero(hashed, sizeof(hashed));
     memzero(u, sizeof(u));
     memzero(&inner, sizeof(inner));
     memzero(&outer, sizeof(outer));

@@ -570,3 +570,18 @@ Left for later (the user's choice): A6 (size flags on `vault.c`, `sd_files.c`;
 `bbqr.c` holds the inflate and needs a timing), A10, A11 (by batches), and
 not planned unless flash runs out: A7, A8, A9 (cryptographic primitives,
 constant time to keep) and A13 (the state machine of `main()`).
+
+### 5. A6 and A10, done on 2026-12-06 (measured)
+
+| Candidate | What was done | Saved |
+|---|---|---:|
+| A6 | The size flags on `fatfs/ff.c`, `sd_files.c` and `vault.c` (bound by the SD card, not by their loops). Measured per file and left out on purpose, although smaller: `kef.c` (-260 B, the KEF PBKDF2 loop), `TFT.c` (-190 B, drawing), `bbqr.c` (-166 B, the inflate), `sampler.c` (-126 B), `kdf.c` (-94 B, the BIP39 PBKDF2), `fountain.c` (-74 B) | 672 B |
+| A10 | `pow10_table` (160 B) replaced by powers of ten built by multiplication in `psbt_format_btc()` | 108 B |
+| A10 | One HMAC-SHA256 (`hmac_sha256_keys()` / `hmac_sha256_finish()` in `kdf.c`) for RFC6979, the vault nonce and the KEF PBKDF2 (`sha256.c` stays as distributed) | 160 B |
+| A10 | The Base58 alphabet and the CBOR item reader of `descriptor.c` exported (`desc_b58_alphabet`, `desc_cbor_head()`) and used by `main.c` (its UR frame header reader and Base58 encoder). The "two `cbor_head()`" of the list were a writer in `ur_encode.c` and a reader: the duplicate was `read_cbor_uint()` in `main.c` | 135 B |
+| A10 | `hex_upper` / `hex_lower` shared in `main.c` and `screens.c`, `u32_to_hex8()` for the six fingerprints written as two halves (`psbt.c` and `descriptor.c` keep their own: they are built alone in the host benches) | 89 B |
+| | **Total** | **1,164 B** |
+
+Result: 231,525 B (95.0 %), 12.0 KB free; RAM unchanged; every host bench
+passes (the kdf and KEF benches now also build `sha256.c` / `kdf.c`). Left:
+A11 by batches when needed; A7-A9 and A13 only if flash runs out.

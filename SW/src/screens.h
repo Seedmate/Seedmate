@@ -156,6 +156,8 @@ void print_settings_screen(int sel);
 void print_card_encoding_screen(void);
 void u16_to_hex4(uint16_t value, char *buf);
 size_t u16_to_str(unsigned int n, char *buf);
+extern const char hex_upper[], hex_lower[];
+void u32_to_hex8(uint32_t value, char *buf);
 size_t u16_to_str_pad(unsigned int n, char *buf, unsigned int width);
 void draw_shared_entropy_building(void);
 void print_SD_preview(void);

@@ -17,6 +17,7 @@
 #include "ur_encode.h"                          // ur_crc32_update()
 #include "crypto/aes/aesgcm.h"
 #include "sha256.h"
+#include "kdf.h"                // hmac_sha256_keys() / hmac_sha256_finish()
 
 static const uint8_t header_magic[8] = {'S', 'M', 'V', 'A', 'U', 'L', 'T', 0};
 #define HDR_VERSION     8u
@@ -78,27 +79,19 @@ static void record_header(uint8_t sector[512], uint32_t sector_no, uint8_t part)
 // before 2026-11-11 (nonce = counter || sector) open as they always did.
 static void record_nonce(const uint8_t sector[512], const uint8_t key[32], uint64_t counter,
                          uint8_t nonce[12]) {
-    uint8_t pad[64], mac[32], ctr[8];
-    SHA256_CTX ctx;
+    uint8_t mac[32], ctr[8];
+    SHA256_CTX inner, outer;
 
     for (int i = 0; i < 8; i++) ctr[i] = (uint8_t)(counter >> (56 - 8 * i));
-    memset(pad, 0x36, sizeof(pad));
-    for (int i = 0; i < 32; i++) pad[i] ^= key[i];
-    sha256_init(&ctx);
-    sha256_update(&ctx, pad, sizeof(pad));
-    sha256_update(&ctx, ctr, sizeof(ctr));
-    sha256_update(&ctx, sector, 8);                         // Plain header (the AAD)
-    sha256_update(&ctx, &sector[VAULT_REC_DATA], VAULT_REC_DATA_LEN);
-    sha256_final(&ctx, mac);
-    for (int i = 0; i < 64; i++) pad[i] ^= 0x36 ^ 0x5C;
-    sha256_init(&ctx);
-    sha256_update(&ctx, pad, sizeof(pad));
-    sha256_update(&ctx, mac, sizeof(mac));
-    sha256_final(&ctx, mac);
+    hmac_sha256_keys(&inner, &outer, key, 32);
+    sha256_update(&inner, ctr, sizeof(ctr));
+    sha256_update(&inner, sector, 8);                       // Plain header (the AAD)
+    sha256_update(&inner, &sector[VAULT_REC_DATA], VAULT_REC_DATA_LEN);
+    hmac_sha256_finish(&inner, &outer, mac);
     memcpy(nonce, mac, 12);
-    memzero(pad, sizeof(pad));
     memzero(mac, sizeof(mac));
-    memzero(&ctx, sizeof(ctx));
+    memzero(&inner, sizeof(inner));
+    memzero(&outer, sizeof(outer));
 }
 
 bool vault_record_seal(uint8_t sector[512], const uint8_t key[32], uint32_t sector_no,

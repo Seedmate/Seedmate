@@ -3,7 +3,7 @@
 /* Build and run (from this folder), one line for gcc:
      python gen_kef.py
      gcc -std=c99 -O1 -Wall -Wextra -I../../src -I../../src/crypto -I../../src/SSS -o test_kef test_kef.c
-         ../../src/kef.c ../../src/sha256.c ../../src/SSS/memzero.c ../../src/crypto/consteq.c
+         ../../src/kef.c ../../src/kdf.c ../../src/sha512.c ../../src/sha256.c ../../src/SSS/memzero.c ../../src/crypto/consteq.c
          ../../src/crypto/fault_handler_noop.c ../../src/crypto/aes/aescrypt.c ../../src/crypto/aes/aeskey.c
          ../../src/crypto/aes/aestab.c ../../src/crypto/aes/aesgcm.c ../../src/crypto/aes/gf128mul.c
      ./test_kef

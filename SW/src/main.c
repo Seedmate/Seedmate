@@ -2025,7 +2025,6 @@ bool full_text_editor(char* title, int max_title_len, char* buffer, int max_len,
 // Base58Check Functions (No external dependencies, using custom memzero)
 // ============================================================================
 
-const char b58digits_ordered[] = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 
 bool b58enc(char *b58, size_t *b58sz, const void *data, size_t binsz) {
     const uint8_t *bin = (const uint8_t *)data;
@@ -2066,7 +2065,7 @@ bool b58enc(char *b58, size_t *b58sz, const void *data, size_t binsz) {
     if (zcount) memset(b58, '1', zcount);
     
     // 7. Write the remaining encoded characters
-    for (i = zcount; j < size; ++i, ++j) b58[i] = b58digits_ordered[buf[j]];
+    for (i = zcount; j < size; ++i, ++j) b58[i] = desc_b58_alphabet[buf[j]];
     b58[i] = '\0';
     *b58sz = i + 1;
 
@@ -2434,7 +2433,7 @@ static bool precompute_multisig_account(void) {
 // plus the xpub/zpub, or "[fingerprint/48h/0h/nh/2h]" plus the multisig
 // xpub/Zpub. out must hold 140 chars.
 static void account_key_text(bool zpub, char *out) {
-    static const char hex[] = "0123456789abcdef";
+    const char *hex = hex_lower;
     out[0] = '[';
     for (int i = 0; i < 8; i++) out[1 + i] = hex[(bip84_master_fingerprint >> (28 - 4 * i)) & 0x0F];
     out[9] = '\0';
@@ -2618,8 +2617,7 @@ static bool get_current_bip84_result(uint32_t chain, uint32_t address_index, Bit
     }
 
     // 2. FILL RESULT FROM CACHE
-    u16_to_hex4((bip84_master_fingerprint >> 16) & 0xFFFF, result->fingerprint);
-    u16_to_hex4(bip84_master_fingerprint & 0xFFFF, result->fingerprint + 4);
+    u32_to_hex8(bip84_master_fingerprint, result->fingerprint);
 
     strcpy(result->xpub, bip84_cached_xpub);
     strcpy(result->zpub, bip84_cached_zpub);
@@ -2813,9 +2811,7 @@ static void print_bip84_menu(void)
     // Fingerprint and, below it, the account at the bottom left: both fit in
     // the 55 px left of the button grid (which starts at x = 60)
     char fgp_str[16];
-    u16_to_hex4((bip84_master_fingerprint >> 16) & 0xFFFF, fgp_str);
-    u16_to_hex4(bip84_master_fingerprint & 0xFFFF, fgp_str + 4);
-    fgp_str[8] = '\0';
+    u32_to_hex8(bip84_master_fingerprint, fgp_str);
     text_at(5, 107, fgp_str, ST7735_CYAN);
     strcpy(fgp_str, "ACC: ");
     strcat_num(fgp_str, bip84_account_index);
@@ -5216,14 +5212,13 @@ static void strcat_num(char *s, uint32_t val) {
 
 // Unsigned CBOR integer (major type 0, up to 32 bits) at *idx, within len bytes;
 // false for another type or past the end (audit IND-H6: it read past the frame)
+// One unsigned integer of a UR frame header, through the CBOR reader of
+// descriptor.c (flash audit A10 of 2026-12-06)
 static bool read_cbor_uint(const uint8_t *buf, uint32_t len, uint32_t *idx, uint32_t *out) {
-    if (*idx >= len || (buf[*idx] >> 5) != 0) return false;
-    uint8_t v = buf[(*idx)++] & 0x1F;
-    uint32_t n = (v < 24) ? 0 : (v == 24) ? 1 : (v == 25) ? 2 : (v == 26) ? 4 : 5;
-    if (n > 4 || len - *idx < n) return false;
-    uint32_t val = (v < 24) ? v : 0;
-    for (uint32_t i = 0; i < n; i++) val = (val << 8) | buf[(*idx)++];
-    *out = val;
+    uint8_t major;
+    desc_cbor_t c = { buf + *idx, buf + len };
+    if (*idx >= len || !desc_cbor_head(&c, &major, out) || major != 0) return false;
+    *idx = (uint32_t)(c.p - buf);
     return true;
 }
 
@@ -7882,7 +7877,7 @@ static void dump_read(uint8_t *cur, uint8_t *bad) {
 }
 
 static void dump_page(const uint8_t *cur, const uint8_t *bad, uint32_t page, uint32_t changed) {
-    static const char hex[] = "0123456789ABCDEF";
+    const char *hex = hex_upper;
     char text[28];
     black_screen();
     strcpy(text, "ZONE BITS ");
@@ -7952,7 +7947,7 @@ static void gm861_dump_run(void) {
 // OUTPUT, bit 3 of 0x00BC), "--" when the scanner does not answer
 void gm861_zone_text(char *line) {
     static const uint16_t zones[2] = {GM861_ZONE_SETUP, GM861_ZONE_RAW};
-    static const char hex[] = "0123456789ABCDEF";
+    const char *hex = hex_upper;
     strcpy(line, "SCAN 0003=-- 00BC=--");
     for (int i = 0; i < 2; i++) {
         uint8_t v;
@@ -9790,7 +9785,7 @@ static int reader_insert_chars(void) {
 #define READER_ROWS 9
 
 static char reader_char(int i) {
-    static const char hex[] = "0123456789ABCDEF";
+    const char *hex = hex_upper;
     if (reader_hex) return hex[(reader_data[i / 2] >> ((i & 1) ? 0 : 4)) & 0x0F];
     return (reader_data[i] == '\t') ? ' ' : (char)reader_data[i];
 }
@@ -10086,9 +10081,7 @@ static void wait_keys_released(void) {
 // "VAULT 73C5DA0A": the master fingerprint of the seed and passphrase in use
 static void vault_title_text(char *out) {
     strcpy(out, "VAULT ");
-    u16_to_hex4((bip84_master_fingerprint >> 16) & 0xFFFF, out + 6);
-    u16_to_hex4(bip84_master_fingerprint & 0xFFFF, out + 10);
-    out[14] = '\0';
+    u32_to_hex8(bip84_master_fingerprint, out + 6);
 }
 
 // Message with a title in its color and up to two lines; OK continues
@@ -10424,9 +10417,7 @@ static vault_status_t vault_save_descriptor(const desc_wallet_t *w, uint16_t *ke
     text_at(5, 37, text, ST7735_CYAN);
     for (int i = 0; i < w->key_count; i++) {
         uint32_t fp = desc_key_fingerprint(&w->keys[i]);
-        u16_to_hex4((uint16_t)(fp >> 16), num);
-        u16_to_hex4((uint16_t)fp, num + 4);
-        num[8] = '\0';
+        u32_to_hex8(fp, num);
         text_at(5 + (i % 2) * 54, 52 + (i / 2) * 10, num,
                  (fp == bip84_master_fingerprint) ? ST7735_GREEN : ST7735_WHITE);
     }
@@ -11021,9 +11012,7 @@ static bool derive_root_screen(const char *title, HDNode *root) {
 static void draw_derived_from(int y, uint32_t fp) {
     char text[26];
     strcpy(text, "FROM FINGERPRINT ");
-    u16_to_hex4((uint16_t)(fp >> 16), &text[17]);
-    u16_to_hex4((uint16_t)fp, &text[21]);
-    text[25] = '\0';
+    u32_to_hex8(fp, &text[17]);
     text_at(1, y, text, (fp == bip84_master_fingerprint) ? ST7735_GREEN : ST7735_WHITE);
 }
 
@@ -11983,7 +11972,7 @@ static __attribute__((noinline)) bool kef_export_run(void) {
     if (!derive_root_screen(KEF_TITLE, &root)) return false;
     uint32_t fp = hdnode_fingerprint(&root);
     memzero(&root, sizeof(root));
-    for (int i = 0; i < 8; i++) id[i] = "0123456789abcdef"[(fp >> (28 - 4 * i)) & 0xF];
+    for (int i = 0; i < 8; i++) id[i] = hex_lower[(fp >> (28 - 4 * i)) & 0xF];
 
     if (!kef_ask_key(key)) goto wipe;
 

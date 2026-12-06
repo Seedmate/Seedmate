@@ -923,23 +923,20 @@ bool psbt_segwit_address(const uint8_t *script, uint32_t len, const char *hrp,
 }
 
 // Decimal conversion by repeated subtraction: avoids pulling the 64-bit
-// division routines from libgcc into flash.
-static const uint64_t pow10_table[20] = {
-    1ULL, 10ULL, 100ULL, 1000ULL, 10000ULL, 100000ULL, 1000000ULL, 10000000ULL,
-    100000000ULL, 1000000000ULL, 10000000000ULL, 100000000000ULL, 1000000000000ULL,
-    10000000000000ULL, 100000000000000ULL, 1000000000000000ULL, 10000000000000000ULL,
-    100000000000000000ULL, 1000000000000000000ULL, 10000000000000000000ULL
-};
-
+// division routines from libgcc into flash. The powers of ten are built by
+// multiplication instead of read from a 160 byte table (flash audit A10 of
+// 2026-12-06).
 void psbt_format_btc(uint64_t sats, char *out) {
     char digits[20];
     int n = 0;
     bool started = false;
 
     for (int i = 19; i >= 0; i--) {
+        uint64_t p = 1;
+        for (int j = 0; j < i; j++) p *= 10u;
         uint8_t d = 0;
-        while (sats >= pow10_table[i]) {
-            sats -= pow10_table[i];
+        while (sats >= p) {
+            sats -= p;
             d++;
         }
         // Keep at least 9 digits so there is always "0." before the decimals

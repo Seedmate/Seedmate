@@ -101,6 +101,18 @@ desc_result_t desc_parse_cbor(const uint8_t *data, uint32_t len, desc_wallet_t *
 // Short reason for the screen (at most 20 characters)
 const char *desc_error_text(desc_result_t r);
 
+// The Base58 alphabet (also the encoder's in main.c)
+extern const char desc_b58_alphabet[];
+
+// A CBOR reader over [p, end): desc_cbor_head() reads one item head, its
+// major type and argument (up to 32 bits), and moves p past it; false at the
+// end of the data or for a form it does not take
+typedef struct {
+    const uint8_t *p;
+    const uint8_t *end;
+} desc_cbor_t;
+bool desc_cbor_head(desc_cbor_t *c, uint8_t *major, uint32_t *arg);
+
 // Witness script "OP_m <keys> OP_n OP_CHECKMULTISIG" of n compressed keys,
 // sorted (BIP67) if 'sorted'. out must hold 3 + 34 * n bytes. Returns its length.
 uint32_t desc_witness_script(const uint8_t keys[][33], uint8_t n, uint8_t m, bool sorted, uint8_t *out);

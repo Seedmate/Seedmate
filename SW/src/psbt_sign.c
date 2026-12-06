@@ -46,24 +46,14 @@ static void sha256_again(uint8_t hash[32]) {
 
 static void hmac_sha256(const uint8_t key[32], const uint8_t *msg1, uint32_t len1,
                         const uint8_t *msg2, uint32_t len2, uint8_t out[32]) {
-    uint8_t pad[64];
-    SHA256_CTX ctx;
+    SHA256_CTX inner, outer;
 
-    memset(pad, 0x36, sizeof(pad));
-    for (int i = 0; i < 32; i++) pad[i] ^= key[i];
-    sha256_init(&ctx);
-    sha256_update(&ctx, pad, 64);
-    sha256_update(&ctx, msg1, len1);
-    if (len2 > 0) sha256_update(&ctx, msg2, len2);
-    sha256_final(&ctx, out);
-
-    for (int i = 0; i < 64; i++) pad[i] ^= 0x36 ^ 0x5C;
-    sha256_init(&ctx);
-    sha256_update(&ctx, pad, 64);
-    sha256_update(&ctx, out, 32);
-    sha256_final(&ctx, out);
-    memzero(pad, sizeof(pad));
-    memzero(&ctx, sizeof(ctx));         // It held the padded key (audit IND-H10)
+    hmac_sha256_keys(&inner, &outer, key, 32);
+    sha256_update(&inner, msg1, len1);
+    if (len2 > 0) sha256_update(&inner, msg2, len2);
+    hmac_sha256_finish(&inner, &outer, out);
+    memzero(&inner, sizeof(inner));     // They held the padded key (audit IND-H10)
+    memzero(&outer, sizeof(outer));
 }
 
 // ============================================================================

@@ -97,10 +97,11 @@ static bool read_path(cursor_t *c, desc_key_t *k) {
 
 // --- Base58Check extended public key ------------------------------------------
 
-static const char b58_alphabet[] = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+// Shared with the Base58 encoder of main.c (flash audit A10 of 2026-12-06)
+const char desc_b58_alphabet[] = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 
 static bool is_b58(char ch) {
-    return ch != '\0' && strchr(b58_alphabet, ch) != NULL;
+    return ch != '\0' && strchr(desc_b58_alphabet, ch) != NULL;
 }
 
 // Decodes a serialized extended key (78 bytes + 4 bytes of checksum)
@@ -112,7 +113,7 @@ static bool b58check_decode_xkey(const char *s, uint32_t n, uint8_t out[78]) {
     if (n == 0 || n > 120) return false;
     memset(buf, 0, sizeof(buf));
     for (uint32_t i = 0; i < n; i++) {
-        uint32_t carry = (uint32_t)(strchr(b58_alphabet, s[i]) - b58_alphabet);
+        uint32_t carry = (uint32_t)(strchr(desc_b58_alphabet, s[i]) - desc_b58_alphabet);
         for (int j = (int)sizeof(buf) - 1; j >= 0; j--) {
             carry += (uint32_t)buf[j] * 58u;
             buf[j] = (uint8_t)carry;
@@ -359,13 +360,11 @@ static desc_result_t parse_coldcard(const char *s, uint32_t len, desc_wallet_t *
 #define CBOR_SIMPLE 7
 #define CBOR_FALSE  20
 
-typedef struct {
-    const uint8_t *p;
-    const uint8_t *end;
-} cbor_t;
+typedef desc_cbor_t cbor_t;
 
-// One item head: major type and argument (up to 32 bits, no indefinite lengths)
-static bool cbor_head(cbor_t *c, uint8_t *major, uint32_t *arg) {
+// One item head: major type and argument (up to 32 bits, no indefinite
+// lengths); also read by the UR frame header of main.c (flash audit A10)
+bool desc_cbor_head(desc_cbor_t *c, uint8_t *major, uint32_t *arg) {
     if (c->p >= c->end) return false;
     uint8_t ib = *c->p++;
     uint8_t ai = ib & 31;
@@ -384,7 +383,7 @@ static bool cbor_head(cbor_t *c, uint8_t *major, uint32_t *arg) {
 
 static bool cbor_expect(cbor_t *c, uint8_t major, uint32_t *arg) {
     uint8_t m;
-    return cbor_head(c, &m, arg) && m == major;
+    return desc_cbor_head(c, &m, arg) && m == major;
 }
 
 // A tag, v1 or v2 number of it
@@ -399,7 +398,7 @@ static bool cbor_skip(cbor_t *c) {
     while (pending > 0) {
         uint8_t major;
         uint32_t arg;
-        if (!cbor_head(c, &major, &arg)) return false;
+        if (!desc_cbor_head(c, &major, &arg)) return false;
         pending--;
         if (major == CBOR_BYTES || major == CBOR_TEXT) {
             if ((uint32_t)(c->end - c->p) < arg) return false;
@@ -439,7 +438,7 @@ static bool cbor_origin(cbor_t *c, desc_key_t *k) {
                 uint8_t major;
                 uint32_t hardened;
                 if (!cbor_expect(c, CBOR_UINT, &v) || v >= HARDENED) return false;
-                if (!cbor_head(c, &major, &hardened) || major != CBOR_SIMPLE) return false;
+                if (!desc_cbor_head(c, &major, &hardened) || major != CBOR_SIMPLE) return false;
                 if (hardened != CBOR_FALSE) v |= HARDENED;
                 if (k->origin_len < DESC_ORIGIN_MAX) k->origin[k->origin_len] = v;
                 if (k->origin_len < 255) k->origin_len++;
@@ -469,7 +468,7 @@ static desc_result_t cbor_hdkey(cbor_t *c, desc_key_t *k) {
             case 1:                                 // is-master
             case 2: {                               // is-private
                 uint8_t major;
-                if (!cbor_head(c, &major, &v) || major != CBOR_SIMPLE) return DESC_ERR_FORMAT;
+                if (!desc_cbor_head(c, &major, &v) || major != CBOR_SIMPLE) return DESC_ERR_FORMAT;
                 if (v != CBOR_FALSE) return DESC_ERR_KEY;
                 break;
             }

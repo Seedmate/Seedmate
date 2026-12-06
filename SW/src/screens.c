@@ -444,13 +444,23 @@ void main_screen(int sel) {
     grid_menu1();
 }
 
+// Hexadecimal digits, upper and lower case, shared by main.c and screens.c
+// (flash audit A10 of 2026-12-06: one copy instead of one per function)
+const char hex_upper[] = "0123456789ABCDEF";
+const char hex_lower[] = "0123456789abcdef";
+
 void u16_to_hex4(uint16_t value, char *buf) {
-    static const char hex[] = "0123456789ABCDEF";
-    buf[0] = hex[(value >> 12) & 0x0F];
-    buf[1] = hex[(value >> 8) & 0x0F];
-    buf[2] = hex[(value >> 4) & 0x0F];
-    buf[3] = hex[value & 0x0F];
+    buf[0] = hex_upper[(value >> 12) & 0x0F];
+    buf[1] = hex_upper[(value >> 8) & 0x0F];
+    buf[2] = hex_upper[(value >> 4) & 0x0F];
+    buf[3] = hex_upper[value & 0x0F];
     buf[4] = '\0';
+}
+
+// Eight upper case digits and the end of the string (a fingerprint)
+void u32_to_hex8(uint32_t value, char *buf) {
+    u16_to_hex4((uint16_t)(value >> 16), buf);
+    u16_to_hex4((uint16_t)value, buf + 4);
 }
 
 // Minimal base-10 itoa without dependencies
@@ -1718,9 +1728,7 @@ void print_derive_info(uint32_t fingerprint) {
     draw_title((char*)menu_main[cMAIN_BIP85], ST7735_LIGHTGREY);
     text_at(1, 22, "DERIVED FROM", ST7735_WHITE);
     text_at(1, 32, "FINGERPRINT", ST7735_WHITE);
-    u16_to_hex4((uint16_t)(fingerprint >> 16), fgp);
-    u16_to_hex4((uint16_t)(fingerprint & 0xFFFF), fgp + 4);
-    fgp[8] = '\0';
+    u32_to_hex8(fingerprint, fgp);
     drawtext(1, 46, fgp, ST7735_GREEN, ST7735_BLACK, 2);
     strcpy(text, (bip85_size == cSIZE_12) ? "12 WORDS, INDEX " : "24 WORDS, INDEX ");
     u16_to_str((unsigned int)bip85_index, &text[16]);

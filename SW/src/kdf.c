@@ -152,3 +152,30 @@ bool PBKDF2_HMAC_SHA512(const char *password, const char *salt,
     if (!completed) memzero(output, dkLen);
     return completed;
 }
+
+void hmac_sha256_keys(SHA256_CTX *inner, SHA256_CTX *outer, const uint8_t *key, size_t key_len) {
+    uint8_t pad[64], hashed[SHA256_BLOCK_SIZE];
+
+    if (key_len > sizeof(pad)) {
+        sha256_init(inner);
+        sha256_update(inner, key, key_len);
+        sha256_final(inner, hashed);
+        key = hashed;
+        key_len = sizeof(hashed);
+    }
+    memset(pad, 0x36, sizeof(pad));
+    for (size_t i = 0; i < key_len; i++) pad[i] ^= key[i];
+    sha256_init(inner);
+    sha256_update(inner, pad, sizeof(pad));
+    for (size_t i = 0; i < sizeof(pad); i++) pad[i] ^= 0x36 ^ 0x5C;
+    sha256_init(outer);
+    sha256_update(outer, pad, sizeof(pad));
+    memzero(pad, sizeof(pad));
+    memzero(hashed, sizeof(hashed));
+}
+
+void hmac_sha256_finish(SHA256_CTX *inner, SHA256_CTX *outer, uint8_t out[32]) {
+    sha256_final(inner, out);
+    sha256_update(outer, out, SHA256_BLOCK_SIZE);
+    sha256_final(outer, out);
+}

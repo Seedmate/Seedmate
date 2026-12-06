@@ -23,6 +23,16 @@
 
 #define KDF_SHA512_SIZE 64
 
+#include "sha256.h"
+
+// HMAC-SHA256 in two steps, shared by RFC6979 (psbt_sign.c), the vault nonce
+// and PBKDF2-HMAC-SHA256 (kef.c) (flash audit A10 of 2026-12-06): the
+// contexts after the inner and outer key blocks (a key over 64 bytes is
+// hashed first), then the message goes into *inner and hmac_sha256_finish()
+// gives the MAC. The caller wipes both contexts.
+void hmac_sha256_keys(SHA256_CTX *inner, SHA256_CTX *outer, const uint8_t *key, size_t key_len);
+void hmac_sha256_finish(SHA256_CTX *inner, SHA256_CTX *outer, uint8_t out[32]);
+
 // HMAC-SHA512 (RFC 2104). out may be the same buffer as data.
 void HmacSha512(const uint8_t *key, size_t keyLen,
                 const uint8_t *data, size_t dataLen,
