@@ -57,7 +57,7 @@ python bbqr_frames.py "%P%\abandon taproot.psbt" Z P 224 out\bbqr_taproot.txt
 if errorlevel 1 exit /b 1
 set FAILED=0
 for %%s in (smoke sd sd_load settings_1 settings_2 sign_sd sign_taproot qr recovery sign_qr ms bbqr desc_qr faults ^
-            sign_legacy sign_nested hostile seed_card battery idle) do (
+            sign_legacy sign_nested hostile seed_card battery idle bip85 derive coins xor kef kef_load) do (
   if "%1"=="accept" (
     .\seedmate_sim.exe %%s.txt out 1
   ) else (
@@ -65,6 +65,9 @@ for %%s in (smoke sd sd_load settings_1 settings_2 sign_sd sign_taproot qr recov
   )
   if errorlevel 1 set FAILED=1
 )
+rem The encrypted slot kef.txt wrote, opened with the Python reference of test\kef
+python check_kef.py out\sd_card_kef.img 3 a 00000000000000000000000000000000
+if errorlevel 1 set FAILED=1
 rem The signed files, out of the card images the sign scripts saved
 .\fat_card.exe get out\fat_card_signed.img "abandon high r-signed.psbt" out\signed_high_r.psbt
 if errorlevel 1 set FAILED=1

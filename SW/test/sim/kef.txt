@@ -1,0 +1,31 @@
+# ENCRYPTED (KEF): the abandon seed encrypted with the key "a" and saved to
+# slot 3 of the seed card sd.txt left. build_sim.bat opens that slot with the
+# Python reference of test/kef (check_kef.py); kef_load.txt loads it back.
+card file out/sd_card.img
+key OK
+include load_abandon.txt
+key LEFT
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 270_kef_notice
+key OK
+shot 271_kef_key_editor
+key OK
+key LEFT
+key DOWN
+key OK
+shot 272_check_the_key
+key OK
+shot 273_encrypt_the_seed
+key OK
+shot 274_encrypted_and_verified
+key DOWN
+key OK
+shot 275_kef_slots
+key DOWN
+key DOWN
+key OK
+shot 276_kef_slot_3_written
+card save out/sd_card_kef.img

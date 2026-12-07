@@ -1,0 +1,25 @@
+# OPSEC > SEED WORD XOR of two seeds read as SeedQR: the abandon seed (all
+# zero bits) and "zoo" x11 "wrong" (all one bits) give "zoo" x11 "wrong".
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 260_opsec
+key DOWN
+key OK
+shot 261_xor_inputs
+key OK
+shot 262_seed_1_from
+key DOWN
+key DOWN
+key OK
+scan text 000000000000000000000000000000000000000000000003
+key OK
+shot 263_seed_2_from
+key DOWN
+key DOWN
+key OK
+scan text 204720472047204720472047204720472047204720472037
+key OK
+shot 264_xor_result

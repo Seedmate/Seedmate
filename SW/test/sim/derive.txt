@@ -1,0 +1,38 @@
+# WALLET > DERIVE with the abandon seed: the BIP85 password (BASE64, 21
+# characters, index 0: d3PQpHTKg65rkcsFXL7eU) and the Nostr keys of account 0
+# (npub1az70...ghk0w7, nsec1tu56...2mkupq), the values of device tests DER-02
+# and DER-03. Then a passphrase read from a QR: fingerprint B4E3F5ED.
+key OK
+include load_abandon.txt
+key OK
+key DOWN
+key DOWN
+key OK
+shot 240_derive_menu
+key DOWN
+key OK
+shot 241_password_config
+key OK
+shot 242_password
+key BACK
+key BACK
+key DOWN
+key OK
+shot 243_npub
+key RIGHT
+shot 244_nsec_warning
+key OK
+shot 245_nsec
+key BACK
+key BACK
+# ADD PASSPHRASE > FROM QR
+key UP
+key OK
+shot 246_passphrase_from
+key DOWN
+key OK
+scan text TREZOR
+key OK
+shot 247_passphrase_read
+key OK
+shot 248_wallet_with_passphrase

@@ -1,0 +1,21 @@
+# The card kef.txt left: slot 3 is listed as KEF, asks for the key and, with
+# "a", gives the abandon seed back.
+card file out/sd_card_kef.img
+key OK
+key DOWN
+key OK
+key DOWN
+key OK
+shot 280_slots_with_kef
+key DOWN
+key DOWN
+key OK
+shot 281_kef_slot_info
+key OK
+key OK
+key LEFT
+key DOWN
+key OK
+shot 282_kef_check_the_key
+key OK
+shot 283_words_from_kef
