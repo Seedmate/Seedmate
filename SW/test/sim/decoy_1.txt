@@ -1,0 +1,13 @@
+# The decoy game: the setting is turned on (its confirmation draws the two
+# keys that skip it at power-on) and kept in a file; decoy_2.txt is the next
+# power-on.
+settings out/decoy.txt
+key OK
+key UP
+key OK
+key DOWN
+key DOWN
+key OK
+shot 590_decoy_save_setting
+key OK
+shot 591_decoy_on

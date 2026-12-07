@@ -16,10 +16,13 @@
 //                                         message the firmware shows for a moment
 //   wait MS                               let simulated time pass (from 10 s on, in bigger steps)
 //   include PATH                          run the commands of another script here
+//   expect update                         the run must end in a reset asked by UPDATE FIRMWARE
 //   card blank MB | file PATH | none      put a card in the slot (an image in memory), or take it out
 //   card save PATH                        write the card image to a file
+//   card copy FROM,TO                     copy one sector of the card over another
 //   settings PATH                         keep the permanent settings in this file
 //   battery MV                            supply voltage the ADC measures (3300 by default)
+//   hold KEY | release KEY                a key kept down, e.g. while the device is turned on
 //   scan text TEXT | hex BYTES | none     the code in front of the QR scanner (text to the end of the line)
 //   scan off | on | noraw                 a sensor that does not answer, or one without RAW OUTPUT
 //   scan frames PATH MS                   an animated QR: the lines of the file, MS each, in a loop
@@ -576,7 +579,7 @@ static void card_set(uint8_t *data, uint32_t sectors) {
     card_sectors = sectors;
 }
 
-// "card none", "card blank MB", "card file PATH", "card save PATH"
+// "card none", "card blank MB", "card file PATH", "card save PATH", "card copy FROM,TO"
 static void card_command(const char *what, const char *arg) {
     if (strcmp(what, "none") == 0) {
         card_set(NULL, 0);
@@ -594,6 +597,12 @@ static void card_command(const char *what, const char *arg) {
         if (data != NULL && fread(data, 1, (size_t)sectors * 512u, f) == 0) { printf("sim: empty card image\n"); exit(3); }
         fclose(f);
         card_set(data, sectors);
+    } else if (strcmp(what, "copy") == 0 && card != NULL) {
+        unsigned from, to;                              // One sector over another: a legacy slot 1
+        if (sscanf(arg, "%u,%u", &from, &to) != 2 || from >= card_sectors || to >= card_sectors) {
+            printf("sim: card copy FROM,TO\n"); exit(3);
+        }
+        memcpy(card + (size_t)to * 512u, card + (size_t)from * 512u, 512);
     } else if (strcmp(what, "save") == 0 && card != NULL) {
         FILE *f = fopen(arg, "wb");
         if (f == NULL || fwrite(card, 512, card_sectors, f) != card_sectors) { printf("sim: cannot write %s\n", arg); exit(3); }
@@ -648,6 +657,12 @@ static bool setup_command(const char *word, const char *arg, const char *arg2, c
     else if (strcmp(word, "scan") == 0) scan_command(arg, arg2, line);
     else if (strcmp(word, "settings") == 0) settings_file(arg);
     else if (strcmp(word, "battery") == 0) battery_mv = (uint32_t)strtoul(arg, NULL, 10);
+    else if (strcmp(word, "hold") == 0 || strcmp(word, "release") == 0) {
+        int key = -1;
+        for (int i = 0; i < K_COUNT; i++) if (strcmp(arg, key_name[i]) == 0) key = i;
+        if (key < 0) { printf("sim: unknown key in: %s", line); exit(3); }
+        set_key(key, word[0] == 'h');
+    }
     else return false;
     if (battery_mv < 1000 || battery_mv > 4000) { printf("sim: battery 1000..4000 mV\n"); exit(3); }
     return true;
@@ -662,6 +677,7 @@ static int held_key = -1;
 static uint64_t release_at, resume_at, wait_from;
 static bool in_step;
 static int shots, differences;
+static bool expect_update;              // "expect update": see sim_reset()
 static const char *ref_dir;
 
 static void finish(const char *why, int code) {
@@ -765,7 +781,12 @@ static void script_step(void) {
                     outer[outer_n++] = script;
                     script = f;
                 } else if (setup_command(word, arg, arg2, line)) {
-                    // Done
+                    if (strcmp(word, "hold") == 0 || strcmp(word, "release") == 0) {
+                        last_busy_us = now_us;          // A key changed: the firmware settles again first
+                        resume_at = now_us + SETTLE_US;
+                    }
+                } else if (strcmp(word, "expect") == 0 && strcmp(arg, "update") == 0) {
+                    expect_update = true;
                 } else if (strcmp(word, "wait") == 0) {
                     resume_at = now_us + strtoul(arg, NULL, 10) * 1000ull;
                     long_wait = resume_at - now_us >= 10000000u;
@@ -808,8 +829,14 @@ sim_ad1con1_t *sim_ad1con1(void) {
     return &con;
 }
 
+// A software reset ends the run. UPDATE FIRMWARE leaves a word for the
+// bootloader in RAM first: it is printed, and "expect update" in a script
+// makes the run fail unless that word is there at the reset.
 uint32_t sim_reset(void) {
-    finish("DEVICE RESET (software reset)", 0);
+    uint32_t flag = *(volatile uint32_t *)0x80007FF8u;
+    printf("sim: software reset, bootloader flag %08X%s\n", (unsigned)flag,
+           flag == 0x55AA1234u ? " (UPDATE FIRMWARE asked)" : "");
+    finish("DEVICE RESET", expect_update && flag != 0x55AA1234u);
     return 0;
 }
 

@@ -1,0 +1,11 @@
+# SETTINGS > UPDATE FIRMWARE: the instructions, then UPDT leaves the word
+# the bootloader looks for in RAM and resets the device ("expect update"
+# makes the run fail if the reset comes without it).
+key OK
+key UP
+key OK
+key UP
+key OK
+shot 595_system_update
+expect update
+key OK

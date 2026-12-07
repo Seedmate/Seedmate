@@ -1,0 +1,18 @@
+# The KEF ITERATIONS setting after a power-on: the encrypted export of the
+# abandon seed asks for about 150,000 iterations (the setting plus the random
+# part of up to 10%).
+settings out/kef_iter.txt
+key OK
+include load_abandon.txt
+key LEFT
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+key OK
+key LEFT
+key DOWN
+key OK
+key OK
+shot 636_encrypt_with_150000

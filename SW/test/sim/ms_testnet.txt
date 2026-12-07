@@ -1,0 +1,38 @@
+# Multisig on testnet: WALLET CONFIG to MULTI SIG and TESTNET, the 2 of 3
+# native segwit descriptor MSTDESC.TXT imported from a file card, and its
+# receive addresses 0 and 1, the ones of the Python generator (tb1qwff0...
+# and tb1qwmqr...); build_sim.bat reads the QR of address 0 back.
+card file out/fat_mst.img
+key OK
+include load_abandon.txt
+key OK
+key UP
+key UP
+key OK
+key DOWN
+key RIGHT
+key DOWN
+key DOWN
+key RIGHT
+shot 570_config_multisig_testnet
+key OK
+shot 571_testnet_multisig_wallet
+key UP
+key OK
+key OK
+key DOWN
+key OK
+shot 572_testnet_descriptor_files
+key DOWN
+key OK
+shot 573_testnet_descriptor_review
+key OK
+key OK
+key BACK
+key OK
+shot 574_testnet_multisig_receive_0
+key OK
+shot 575_testnet_multisig_receive_0_qr
+key BACK
+key DOWN
+shot 576_testnet_multisig_receive_1

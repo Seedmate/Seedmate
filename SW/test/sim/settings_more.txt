@@ -1,0 +1,43 @@
+# Two more permanent settings and what they change. SIGN WITHOUT PREV TX on:
+# the PSBT without its previous transaction that hostile.txt saw refused is
+# now signed, with AMOUNTS NOT VERIFIED on the confirmation. AUTO UNLOAD at
+# 5 minutes: the seed is wiped after five idle minutes, not ten.
+card file out/fat_hostile.img
+key OK
+key UP
+key OK
+key DOWN
+key OK
+shot 580_prev_tx_warning
+key OK
+shot 581_prev_tx_save_setting
+key OK
+key DOWN
+key DOWN
+key OK
+shot 582_auto_unload_times
+key UP
+key OK
+shot 583_auto_unload_5_minutes
+key OK
+shot 584_settings_changed
+key BACK
+key DOWN
+include load_abandon.txt
+# WALLET > SIGN > FROM SD > OWN-segwit_no_prev_tx.psbt
+key OK
+key OK
+key DOWN
+key OK
+key DOWN
+key DOWN
+key OK
+shot 585_no_prev_tx_flow
+key OK
+shot 586_no_prev_tx_page
+key OK
+shot 587_amounts_not_verified
+key OK
+shot 588_no_prev_tx_signed
+wait 301000
+shot 589_auto_unload_5_minutes

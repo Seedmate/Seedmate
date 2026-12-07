@@ -56,6 +56,8 @@ set M=%P%\malicious
 if errorlevel 1 exit /b 1
 .\fat_card.exe make out\fat_test.img 16 "%P%\abandon testnet.psbt" "%P%\abandon high r.psbt"
 if errorlevel 1 exit /b 1
+.\fat_card.exe make out\fat_mst.img 16 "%P%\MSTDESC.TXT" "%P%\MSTCOLD.TXT"
+if errorlevel 1 exit /b 1
 .\ur_frames.exe "%P%\abandon high r.psbt" 100 out\ur_high_r.txt
 if errorlevel 1 exit /b 1
 python bbqr_frames.py "%P%\abandon taproot.psbt" Z P 224 out\bbqr_taproot.txt
@@ -65,7 +67,9 @@ for %%s in (smoke sd sd_load settings_1 settings_2 sign_sd sign_taproot qr recov
             sign_legacy sign_nested hostile seed_card battery idle bip85 derive coins xor kef kef_load ^
             shamir shamir_merge testnet tools wipe obfus_not obfus_swap cards seedqr vault_desc vault_desc_load ^
             qrcodes obfus_shift signed_qr export_desc erase dice poker stopwatch string_hash word_pick triple ^
-            mix string_hash_05 obfus_xor obfus_add transcript transcript_wrong vault_passphrase) do (
+            mix string_hash_05 obfus_xor obfus_add transcript transcript_wrong vault_passphrase ^
+            vault_entries vault_edit ms_testnet settings_more decoy_1 decoy_2 update seed24 ^
+            resources decoy_skip kef_iter_1 kef_iter_2 legacy_slot idle_recovery) do (
   if "%1"=="accept" (
     .\seedmate_sim.exe %%s.txt out 1
   ) else (
@@ -75,6 +79,20 @@ for %%s in (smoke sd sd_load settings_1 settings_2 sign_sd sign_taproot qr recov
 )
 rem The QR codes on the screenshots, read back with a decoder written from the standard
 python qr_decode.py out\13_receive_0_qr.png BC1QCR8TE4KR609GCAWUTMRZA0J4XV80JY8Z306FYU
+if errorlevel 1 set FAILED=1
+python qr_decode.py out\575_testnet_multisig_receive_0_qr.png TB1QWFF08ZH7ACG7E60VZ4F0V7L757CR3ZPAJVMFQ0ZGN8ZNV5G6R2JQDAJ0CX
+if errorlevel 1 set FAILED=1
+python qr_decode.py out\603_receive_0_of_24_qr.png BC1QZMTRQSFUAF6L6KKCSSEUMQ26UKAPHFJ9SKKUG6
+if errorlevel 1 set FAILED=1
+rem The vaults the scripts left, opened with the Python reference of test\vault: the note of
+rem sd.txt, the entries of vault_entries.txt, what is left after vault_edit.txt, the descriptor
+python check_vault.py out\sd_card.img ab
+if errorlevel 1 set FAILED=1
+python check_vault.py out\sd_card_entries.img ab b c "d=PASSWORD: acid"
+if errorlevel 1 set FAILED=1
+python check_vault.py out\sd_card_edited.img ab c d
+if errorlevel 1 set FAILED=1
+python check_vault.py out\sd_card_desc.img ab "MULTISIG 2 OF 3 8450"
 if errorlevel 1 set FAILED=1
 python qr_decode.py out\365_seedqr_code.png 000000000000000000000000000000000000000000000003
 if errorlevel 1 set FAILED=1
@@ -87,6 +105,19 @@ if errorlevel 1 set FAILED=1
 python qr_decode.py out\391_password_qr.png d3PQpHTKg65rkcsFXL7eU
 if errorlevel 1 set FAILED=1
 python qr_decode.py out\392_npub_qr.png npub1az708q3kd9zy6z6f44zav5ygvdwelkzspf6mtusttx47lft2z38sghk0w7
+if errorlevel 1 set FAILED=1
+rem The six links of RESOURCES
+python qr_decode.py out\611_user_manual_qr.png https://www.seedmate.net/lynx_um.html
+if errorlevel 1 set FAILED=1
+python qr_decode.py out\612_backup_tool_qr.png seedmate.github.io/Seedmate_HTML_backup/
+if errorlevel 1 set FAILED=1
+python qr_decode.py out\613_dice_tester_qr.png seedmate.github.io/Dice_tester/
+if errorlevel 1 set FAILED=1
+python qr_decode.py out\614_print_wordlist_qr.png seedmate.net/Printable%%20BIP39%%20wordlist.pdf
+if errorlevel 1 set FAILED=1
+python qr_decode.py out\615_binary_wordlist_qr.png https://www.seedmate.net/Binary_BIP39_wordlist.pdf
+if errorlevel 1 set FAILED=1
+python qr_decode.py out\616_security_qr.png https://www.seedmate.net/security.html
 if errorlevel 1 set FAILED=1
 rem The animated QR codes, every frame read and the UR parts joined: the signed PSBT against
 rem the Python signer, the exported descriptor against the CBOR of the Python generator

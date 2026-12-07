@@ -1,0 +1,13 @@
+# A card of older firmware: its seed is in slot 1 (sector 0), which this
+# firmware never writes. The card of sd.txt with the seed of slot 2 copied
+# there; slot 1 is listed and loads.
+card file out/sd_card.img
+card copy 1,0
+key OK
+key DOWN
+key OK
+key DOWN
+key OK
+shot 640_legacy_slot_1_listed
+key OK
+shot 641_words_from_slot_1

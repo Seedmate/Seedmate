@@ -12800,7 +12800,9 @@ int SSS_N = 9;
                     case OK_BT:
                         black_screen();
                         white_screen();
-                        if (resource_pointer == cRESOURCE_backup) {
+                        if (resource_pointer == cRESOURCE_manual) {
+                            draw_url_qr("https://www.seedmate.net/lynx_um.html");
+                        } else if (resource_pointer == cRESOURCE_backup) {
                             draw_url_qr("seedmate.github.io/Seedmate_HTML_backup/");
                         } else if (resource_pointer == cRESOURCE_dice_test) {
                             draw_url_qr("seedmate.github.io/Dice_tester/");

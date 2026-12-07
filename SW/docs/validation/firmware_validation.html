@@ -1126,13 +1126,13 @@ const TESTS = [
     expect: [
       'The transaction opens with "NO SEED / UNCHECKED", displays inputs and outputs in yellow (unverified), lists cosigner key fingerprints as "FP xxxxxxxx NOT CHECKED", shows no SIGN button in the grid, and pressing BACK exits cleanly to TOOLS.'
     ] },
-  { id: 'TOOL-05', sec: 'TOOL', rev: 2, title: 'Resources QR codes',
-    about: 'Checks the five built-in documentation & offline-tool URL QR codes accessible from RESOURCES on the main menu.',
+  { id: 'TOOL-05', sec: 'TOOL', rev: 3, title: 'Resources QR codes',
+    about: 'Checks the six built-in documentation & offline-tool URL QR codes accessible from RESOURCES on the main menu.',
     steps: [
       'From the main menu open RESOURCES, step through every entry, press OK on each to display its QR code, and scan each QR with a phone camera.'
     ],
     expect: [
-      'RESOURCES contains exactly 5 entries: BACKUP TOOL, DICE TESTER, PRINT WORDLIST, BINARY WORDLIST, and SECURITY (the obsolete TUTORIAL link is absent), and each QR resolves to its intended seedmate.net documentation/tool URL.'
+      'RESOURCES contains exactly 6 entries: USER MANUAL (https://www.seedmate.net/lynx_um.html), BACKUP TOOL, DICE TESTER, PRINT WORDLIST, BINARY WORDLIST, and SECURITY (the TUTORIAL link of the first model is absent), and each QR resolves to its intended documentation/tool URL.'
     ] },
   { id: 'TOOL-06', sec: 'TOOL', rev: 1, title: 'Text editor: DEL held down',
     about: 'Checks ergonomic auto-repeat when holding BACK (DEL) in the free-text editor, and confirms holding DEL past the first character stops safely at an empty buffer instead of accidentally closing the editor and losing context.',
@@ -2376,14 +2376,14 @@ const TESTS = [
       'Bootloader and app flash regions match the release .hex byte-for-byte, and the settings page 0x1D03F800..0x1D03FFFF contains only 8-byte preference records with zero seed, passphrase, key, or vault bytes (SR-SEC-001).',
       'Zero real wallet data or personal paths/metadata appear anywhere in the release (SR-SEC-007).'
     ] },
-  { id: 'HOST-06', sec: 'HOST', rev: 10, title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
+  { id: 'HOST-06', sec: 'HOST', rev: 13, title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
     about: 'Runs the firmware sources, unchanged, on a simulated device (display, keys, timers, SD card, QR scanner, settings, battery) and compares a screenshot of every screen of its scripts with a reference the owner looked at; PSBTs signed in those flows are compared with the independent Python signer. It checks screens and flows on the code of the PC compiler: it supports the device tests, it does not replace them.',
     steps: [
       'From SW/test/sim run build_sim.bat on the commit of the release.',
       'If a screenshot differs, open it in out and decide whether the change is wanted; only then run build_sim.bat accept and look at git status of ref.'
     ],
     expect: [
-      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (315 in 55 scripts at rev 10), seven qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, seven check_signed lines, one per signed file (native segwit from SD and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), two check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware) and the wipe line (the wiped card image is all 0xAA).',
+      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (378 in 69 scripts at rev 13), fifteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, four check_vault lines (the vaults of the card images opened with the Python reference), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, seven check_signed lines, one per signed file (native segwit from SD and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), two check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware) and the wipe line (the wiped card image is all 0xAA).',
       'git status shows no changed file in SW/test/sim/ref.'
     ] },
 ];

@@ -1,0 +1,29 @@
+# RESOURCES: the six links, each as a QR code that build_sim.bat reads back
+# (qr_decode.py); the first is the user manual.
+key OK
+key UP
+key UP
+key OK
+shot 610_resources
+key OK
+shot 611_user_manual_qr
+key BACK
+key DOWN
+key OK
+shot 612_backup_tool_qr
+key BACK
+key DOWN
+key OK
+shot 613_dice_tester_qr
+key BACK
+key DOWN
+key OK
+shot 614_print_wordlist_qr
+key BACK
+key DOWN
+key OK
+shot 615_binary_wordlist_qr
+key BACK
+key DOWN
+key OK
+shot 616_security_qr

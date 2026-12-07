@@ -1,0 +1,35 @@
+# SETTINGS > SEED SETTINGS > KEF ITERATIONS: held down to the lowest count
+# (LOW in yellow), then 150,000 (STRONG), saved as a permanent setting;
+# kef_iter_2.txt is the next power-on.
+settings out/kef_iter.txt
+key OK
+key UP
+key OK
+key OK
+key DOWN
+key DOWN
+key DOWN
+shot 630_seed_settings
+key OK
+shot 631_kef_iterations_default
+key DOWN 9000
+shot 632_kef_iterations_lowest
+key UP
+key UP
+key UP
+key UP
+key UP
+key UP
+key UP
+key UP
+key UP
+key UP
+key UP
+key UP
+key UP
+key UP
+shot 633_kef_iterations_150000
+key OK
+shot 634_kef_save_setting
+key OK
+shot 635_kef_setting_saved

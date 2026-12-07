@@ -1,0 +1,6 @@
+# Power-on with the decoy game on: a snake game instead of the start screen,
+# nothing that names the device. A key starts the game.
+settings out/decoy.txt
+shot 592_decoy_title
+key OK
+snap 593_decoy_playing 400

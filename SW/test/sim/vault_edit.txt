@@ -1,0 +1,28 @@
+# EDIT and DEL of vault entries, on the card vault_entries.txt left: the
+# note "ab" gets a letter in its text (a new version is saved and the
+# old one freed), and the entry "b" is deleted after its red confirmation.
+card file out/sd_card_entries.img
+key OK
+include load_abandon.txt
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 560_vault_before_edit
+key RIGHT
+shot 561_edit_note
+key OK
+shot 562_text_changed
+key LEFT
+key DOWN
+key OK
+shot 563_save_edited
+key OK
+shot 564_vault_after_edit
+key DOWN
+key LEFT
+shot 565_delete_question
+key OK
+shot 566_vault_after_delete
+card save out/sd_card_edited.img

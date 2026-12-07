@@ -1,0 +1,11 @@
+# Power-on with the decoy game on (the settings file of decoy_1.txt) and
+# OK + RIGHT held: the game is skipped and the start screen comes as usual.
+settings out/decoy.txt
+hold OK
+hold RIGHT
+wait 1500
+release OK
+release RIGHT
+shot 620_decoy_skipped_start
+key OK
+shot 621_decoy_skipped_main

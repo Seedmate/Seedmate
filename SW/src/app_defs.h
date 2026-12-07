@@ -72,7 +72,7 @@
 #define cSELINPUT_n_opt 3
 #define cDICE_MODE_n_opt 2
 #define cHASH_MODE_n_opt 2
-#define cRESOURCE_n_opt 5
+#define cRESOURCE_n_opt 6
 // SETTINGS ids, in the order shown: the main list (0..cSETTINGS_n_opt - 1),
 // then the SEED SETTINGS submenu (cSETTINGS_SEED_FIRST, cSETTINGS_SEED_n
 // entries). settings_pointer holds the id of the entry selected, so it also
@@ -112,11 +112,12 @@
 #define cMAIN_RECOVER 12            // TOOLS > SEED RECOVERY: its word entry (any checksum)
 // cMAIN_* are function ids, used by the flows (main_pointer); the menus map
 // their positions to them (main_menu_ids[], opsec_menu_ids[] in main.c)
-#define cRESOURCE_backup 0          // The video TUTORIAL (old version) was removed on 2026-11-19
-#define cRESOURCE_dice_test 1
-#define cRESOURCE_wordlist 2
-#define cRESOURCE_BINlist 3
-#define cRESOURCE_security 4
+#define cRESOURCE_manual 0          // The user manual of the Lynx (the video TUTORIAL of the first model was removed on 2026-11-19)
+#define cRESOURCE_backup 1
+#define cRESOURCE_dice_test 2
+#define cRESOURCE_wordlist 3
+#define cRESOURCE_BINlist 4
+#define cRESOURCE_security 5
 #define cBIP84_ADDRESSES 1        // Opens the RECEIVE / CHANGE address menu (multisig: also IMPORT DESCRIPTOR)
 #define cBIP84_XPUB 4
 #define cBIP84_PASSPHRASE 5

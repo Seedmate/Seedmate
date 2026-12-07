@@ -1,0 +1,24 @@
+# A 24 word seed, "abandon" x23 "art", read as a SeedQR: its words, the
+# wallet fingerprint and receive address 0 (both computed in Python), whose
+# QR build_sim.bat reads back.
+key OK
+key DOWN
+key OK
+key DOWN
+key DOWN
+key OK
+scan text 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000102
+key OK
+shot 600_words_24
+key OK
+shot 601_wallet_24
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+shot 602_receive_0_of_24
+key OK
+shot 603_receive_0_of_24_qr
