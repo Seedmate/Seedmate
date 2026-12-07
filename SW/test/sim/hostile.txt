@@ -1,0 +1,41 @@
+# Hostile and edge PSBTs of the test suite (test/psbt/malicious, made for the
+# abandon seed) picked from a file card: what the device shows for each. The
+# outcomes are those the host bench freezes in malicious_expected.txt:
+# HIGH_FEE and BURNS are signable with their warning, the rest are refused
+# with the reason.
+card file out/fat_hostile.img
+key OK
+include load_abandon.txt
+key OK
+key OK
+key DOWN
+key OK
+shot 160_hostile_file_list
+key OK
+shot 161_high_fee
+key BACK
+key DOWN
+key OK
+shot 162_burns_flow
+key OK
+shot 163_burned_output
+key BACK
+key DOWN
+key OK
+shot 164_previous_tx_missing
+key OK
+key DOWN
+key OK
+shot 165_sighash_none
+key OK
+key DOWN
+key OK
+shot 166_claims_us_pays_other
+key OK
+key DOWN
+key OK
+shot 167_truncated
+key BACK
+key DOWN
+key OK
+shot 168_prev_tx_mismatch

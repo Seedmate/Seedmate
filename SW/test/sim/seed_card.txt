@@ -1,0 +1,14 @@
+# A seed card is never written as a file card: saving the wallet descriptor
+# (XPUB page, SD) on the card sd.txt initialized is refused.
+card file out/sd_card.img
+key OK
+include load_abandon.txt
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 200_xpub_page
+key RIGHT
+shot 201_this_is_a_seed_card

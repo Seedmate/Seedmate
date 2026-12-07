@@ -1,0 +1,25 @@
+# A nested segwit (P2SH-P2WPKH, m/49').
+# From native segwit, so the config switch is offered; signed and saved, and
+# build_sim.bat compares the file with nested_signed_psbt of the Python signer.
+card file out/fat_types.img
+key OK
+include load_abandon.txt
+key OK
+key OK
+key DOWN
+key OK
+key DOWN
+key OK
+shot 190_nested_switch
+key OK
+shot 191_nested_flow
+key OK
+shot 192_nested_send
+key OK
+shot 193_nested_sign
+key OK
+key DOWN
+key OK
+key OK
+shot 194_nested_saved
+card save out/fat_types_nested.img

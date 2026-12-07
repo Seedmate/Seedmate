@@ -2376,6 +2376,16 @@ const TESTS = [
       'Bootloader and app flash regions match the release .hex byte-for-byte, and the settings page 0x1D03F800..0x1D03FFFF contains only 8-byte preference records with zero seed, passphrase, key, or vault bytes (SR-SEC-001).',
       'Zero real wallet data or personal paths/metadata appear anywhere in the release (SR-SEC-007).'
     ] },
+  { id: 'HOST-06', sec: 'HOST', rev: 1, title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
+    about: 'Runs the firmware sources, unchanged, on a simulated device (display, keys, timers, SD card, QR scanner, settings, battery) and compares a screenshot of every screen of its scripts with a reference the owner looked at; PSBTs signed in those flows are compared with the independent Python signer. It checks screens and flows on the code of the PC compiler: it supports the device tests, it does not replace them.',
+    steps: [
+      'From SW/test/sim run build_sim.bat on the commit of the release.',
+      'If a screenshot differs, open it in out and decide whether the change is wanted; only then run build_sim.bat accept and look at git status of ref.'
+    ],
+    expect: [
+      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (129 in 20 scripts when this test was written), and seven check_signed lines, one per signed file (native segwit from SD and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig).',
+      'git status shows no changed file in SW/test/sim/ref.'
+    ] },
 ];
 
 // ===========================================================================

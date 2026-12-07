@@ -14,7 +14,7 @@
 //   shot NAME                             save NAME.png of the screen
 //   snap NAME MS                          the same MS after the key before it, without waiting: a
 //                                         message the firmware shows for a moment
-//   wait MS                               let simulated time pass
+//   wait MS                               let simulated time pass (from 10 s on, in bigger steps)
 //   include PATH                          run the commands of another script here
 //   card blank MB | file PATH | none      put a card in the slot (an image in memory), or take it out
 //   card save PATH                        write the card image to a file
@@ -58,7 +58,14 @@ static uint64_t last_busy_us;
 static void script_step(void);
 static void scanner_step(void);
 
+// A long "wait" of the script (minutes without a key): each read of a pin or
+// a timer then counts for more time, so the run does not take minutes too
+static bool long_wait;
+static uint64_t long_wait_end;
+
 static void advance(uint32_t us) {
+    if (long_wait && now_us < long_wait_end) us *= 50u;
+    else long_wait = false;
     now_us += us;
     scanner_step();
     script_step();
@@ -730,7 +737,10 @@ static void script_step(void) {
         word[0] = arg[0] = arg2[0] = '\0';
         int n = have_next ? sscanf(line, "%31s %119s %299s", word, arg, arg2) : 0;
         bool is_snap = strcmp(word, "snap") == 0;
-        bool waiting = now_us - last_busy_us >= SETTLE_US || now_us - wait_from >= SETTLE_MAX;
+        // The limit for a screen that never stops drawing counts from the end
+        // of a "wait", or a long one would end it at once, in the middle of a screen
+        uint64_t since = wait_from > resume_at ? wait_from : resume_at;
+        bool waiting = now_us - last_busy_us >= SETTLE_US || (now_us >= since && now_us - since >= SETTLE_MAX);
         if (now_us >= resume_at && (waiting || (is_snap && now_us >= resume_at - SETTLE_US + 1000u))) {
             if (at_end) finish("script done", 0);
             have_next = false;
@@ -758,6 +768,8 @@ static void script_step(void) {
                     // Done
                 } else if (strcmp(word, "wait") == 0) {
                     resume_at = now_us + strtoul(arg, NULL, 10) * 1000ull;
+                    long_wait = resume_at - now_us >= 10000000u;
+                    long_wait_end = resume_at;
                 } else {
                     printf("sim: unknown command: %s", line);
                     exit(3);

@@ -44,12 +44,20 @@ del /q out\*.png out\*.img out\*.psbt out\*.txt 2>nul
 if errorlevel 1 exit /b 1
 .\fat_card.exe make out\fat_ms.img 16 "%P%\abandon nested multisig.psbt" "%P%\MSNDESC.TXT" "%P%\MSNCOLD.TXT"
 if errorlevel 1 exit /b 1
+.\fat_card.exe make out\fat_types.img 16 "%P%\abandon legacy.psbt" "%P%\abandon nested.psbt"
+if errorlevel 1 exit /b 1
+set M=%P%\malicious
+.\fat_card.exe make out\fat_hostile.img 16 %M%\OWN-fee_quarter_over.psbt %M%\OWN-op_return_burn.psbt ^
+  %M%\OWN-segwit_no_prev_tx.psbt %M%\TX-08.NONE.psbt %M%\TX-21.claims_us_pays_other.psbt ^
+  %M%\XTRAS.TRUNCATED_PSBT.psbt %M%\XTRAS.WITNESS_NONWITNESS_MISMATCH.psbt
+if errorlevel 1 exit /b 1
 .\ur_frames.exe "%P%\abandon high r.psbt" 100 out\ur_high_r.txt
 if errorlevel 1 exit /b 1
 python bbqr_frames.py "%P%\abandon taproot.psbt" Z P 224 out\bbqr_taproot.txt
 if errorlevel 1 exit /b 1
 set FAILED=0
-for %%s in (smoke sd sd_load settings_1 settings_2 sign_sd sign_taproot qr recovery sign_qr ms bbqr desc_qr faults) do (
+for %%s in (smoke sd sd_load settings_1 settings_2 sign_sd sign_taproot qr recovery sign_qr ms bbqr desc_qr faults ^
+            sign_legacy sign_nested hostile seed_card battery idle) do (
   if "%1"=="accept" (
     .\seedmate_sim.exe %%s.txt out 1
   ) else (
@@ -73,6 +81,14 @@ if errorlevel 1 set FAILED=1
 .\fat_card.exe get out\fat_card_bbqr.img signed.psbt out\signed_bbqr.psbt
 if errorlevel 1 set FAILED=1
 python check_signed.py out\signed_bbqr.psbt %P%\taproot_vectors.h taproot_signed_psbt
+if errorlevel 1 set FAILED=1
+.\fat_card.exe get out\fat_types_legacy.img "abandon legacy-signed.psbt" out\signed_legacy.psbt
+if errorlevel 1 set FAILED=1
+python check_signed.py out\signed_legacy.psbt %P%\legacy_vectors.h legacy_signed_psbt
+if errorlevel 1 set FAILED=1
+.\fat_card.exe get out\fat_types_nested.img "abandon nested-signed.psbt" out\signed_nested.psbt
+if errorlevel 1 set FAILED=1
+python check_signed.py out\signed_nested.psbt %P%\nested_vectors.h nested_signed_psbt
 if errorlevel 1 set FAILED=1
 rem The multisig vector has the signature of input 0 only; the device signs both
 .\fat_card.exe get out\fat_ms_signed.img "abandon nested multisig-signed.psbt" out\signed_ms.psbt

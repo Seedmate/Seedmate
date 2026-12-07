@@ -8,6 +8,7 @@
 #ifndef DEFINITIONS_H
 #define DEFINITIONS_H
 
+#define __USE_MINGW_SETJMP_NON_SEH      // See the note on longjmp() below
 #include <stdint.h>
 #include <stddef.h>
 #include <stdbool.h>
@@ -97,13 +98,12 @@ extern uint32_t UDID1, UDID2, NVMPWP, NVMBWP;
 #define _NVMBWP_BWPULOCK_MASK 0x00008000u
 
 // The stack measurement paints the free stack up to its own frame: here the
-// "stack" is an array of sim.c and the frame is its top
-// (_splim and _stack). The PC's setjmp() takes the frame address too, so it is
-// declared again to pass none: longjmp() then only restores the registers,
-// which is what the firmware's AUTO UNLOAD expects.
+// "stack" is a block of sim.c (_splim to _stack) and the frame is its top.
+// AUTO UNLOAD leaves a flow with longjmp(): the PC's default one unwinds
+// the Windows stack frames, which the firmware's jump is not. The macro at the
+// top of this file asks the compiler's setjmp.h for the plain kind (registers
+// saved and restored, as on the device).
 #include <setjmp.h>
-#undef setjmp
-#define setjmp(buf) _setjmp((buf), NULL)
 #define __builtin_frame_address(n) ((void *)_stack)
 
 #endif // DEFINITIONS_H

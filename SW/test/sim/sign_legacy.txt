@@ -1,0 +1,24 @@
+# A legacy (P2PKH, m/44'): the amounts come from the previous transactions.
+# From native segwit, so the config switch is offered; signed and saved, and
+# build_sim.bat compares the file with legacy_signed_psbt of the Python signer.
+card file out/fat_types.img
+key OK
+include load_abandon.txt
+key OK
+key OK
+key DOWN
+key OK
+key OK
+shot 180_legacy_switch
+key OK
+shot 181_legacy_flow
+key OK
+shot 182_legacy_send
+key OK
+shot 183_legacy_sign
+key OK
+key DOWN
+key OK
+key OK
+shot 184_legacy_saved
+card save out/fat_types_legacy.img

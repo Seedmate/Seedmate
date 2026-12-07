@@ -1,0 +1,9 @@
+# AUTO UNLOAD: ten minutes (the factory setting) without a key on the words
+# screen wipe the seed and say so; OK returns to the main menu.
+key OK
+include load_abandon.txt
+shot 220_words_before_idle
+wait 601000
+shot 221_auto_unload
+key OK
+shot 222_main_after_unload
