@@ -7,12 +7,14 @@ of ../kef/gen_kef.py (checked there against the Krux vectors), not with the
 firmware, and compares the entropy.
 
 Usage: python check_kef.py IMAGE SLOT KEY ENTROPY_HEX
+       python check_kef.py --qr SCREENSHOT.png KEY ENTROPY_HEX   (the envelope shown as a QR code)
 """
 import hashlib
 import os
 import sys
 
-image, slot, key, want = sys.argv[1], int(sys.argv[2]), sys.argv[3].encode(), bytes.fromhex(sys.argv[4])
+from_qr = sys.argv[1] == '--qr'
+image, slot, key, want = sys.argv[2 if from_qr else 1], 0 if from_qr else int(sys.argv[2]), sys.argv[3].encode(), bytes.fromhex(sys.argv[4])
 
 # The functions of the reference, without running its vector generation
 here = os.path.dirname(os.path.abspath(__file__))
@@ -20,12 +22,18 @@ source = open(os.path.join(here, '..', 'kef', 'gen_kef.py'), encoding='utf-8').r
 ref = {}
 exec(source[:source.index('# --- Krux vectors')], ref)
 
-with open(image, 'rb') as f:
-    f.seek((slot - 1) * 512)            # Slot n is sector n - 1
-    sector = f.read(512)
-if sector[:12] != b'SEEDMATE KEF' or sector[12] != 1:
-    sys.exit('check_kef: slot %d of %s is not an encrypted seed' % (slot, image))
-text = sector[16:16 + int.from_bytes(sector[13:15], 'big')].decode('ascii')
+if from_qr:
+    import qr_decode
+    text = qr_decode.decode(qr_decode.modules_of(qr_decode.read_png(image)))[2].decode('ascii')
+    where = 'the QR of %s' % image
+else:
+    with open(image, 'rb') as f:
+        f.seek((slot - 1) * 512)        # Slot n is sector n - 1
+        sector = f.read(512)
+    if sector[:12] != b'SEEDMATE KEF' or sector[12] != 1:
+        sys.exit('check_kef: slot %d of %s is not an encrypted seed' % (slot, image))
+    text = sector[16:16 + int.from_bytes(sector[13:15], 'big')].decode('ascii')
+    where = 'slot %d' % slot
 kef = ref['b43_decode'](text)
 id_len = kef[0]
 id_, version = kef[1:1 + id_len], kef[1 + id_len]
@@ -38,6 +46,6 @@ plain, tag = ref['gcm'](hashlib.pbkdf2_hmac('sha256', key, id_, iterations, 32),
 if tag[:4] != body[-4:]:
     sys.exit('check_kef: the tag does NOT match: wrong key or damaged envelope')
 if plain != want:
-    sys.exit('check_kef: slot %d holds %s, not %s' % (slot, plain.hex(), want.hex()))
-print('check_kef: slot %d opens with the reference: ID %s, %d iterations, entropy %s' %
-      (slot, id_.decode(), iterations, plain.hex()))
+    sys.exit('check_kef: %s holds %s, not %s' % (where, plain.hex(), want.hex()))
+print('check_kef: %s opens with the reference: ID %s, %d iterations, entropy %s' %
+      (where, id_.decode(), iterations, plain.hex()))

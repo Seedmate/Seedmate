@@ -21,6 +21,10 @@ key OK
 shot 273_encrypt_the_seed
 key OK
 shot 274_encrypted_and_verified
+# SHOW QR, then SAVE TO SD CARD
+key OK
+shot 277_kef_qr
+key BACK
 key DOWN
 key OK
 shot 275_kef_slots

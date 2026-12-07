@@ -24,3 +24,9 @@ key OK
 shot 365_seedqr_code
 key OK
 shot 366_seedqr_tile
+# COMPACT SEEDQR: the 16 bytes of the entropy (its warning was shown already)
+key BACK
+key BACK
+key DOWN
+key OK
+shot 367_compact_seedqr_code

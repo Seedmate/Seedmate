@@ -1,0 +1,32 @@
+# The QR codes of the wallet of the abandon seed, which build_sim.bat reads
+# back with qr_decode.py: the account key with its origin, the BIP85 password
+# and the Nostr public key.
+key OK
+include load_abandon.txt
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+shot 390_xpub_qr
+key BACK
+key BACK
+# DERIVE > BIP85 PASSWORD
+key UP
+key UP
+key OK
+key DOWN
+key OK
+key OK
+key OK
+shot 391_password_qr
+key BACK
+key BACK
+key BACK
+# DERIVE > NOSTR KEYS
+key DOWN
+key OK
+key OK
+shot 392_npub_qr

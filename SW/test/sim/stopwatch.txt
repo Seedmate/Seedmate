@@ -1,0 +1,48 @@
+# STOPWATCH: the setting is turned on (its notice says the entropy cannot be
+# verified), the entry appears in CREATE, and sixteen stops of the timer make
+# a 12 word seed (in the simulator the stops fall at fixed times, so the seed
+# is always the same one).
+key OK
+key UP
+key OK
+key OK
+key DOWN
+key DOWN
+key OK
+shot 450_stopwatch_save_setting
+key OK
+shot 451_stopwatch_on
+key BACK
+key BACK
+key DOWN
+key OK
+shot 453_create_with_stopwatch
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 454_stopwatch_size
+key OK
+shot 455_stopwatch_start
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+shot 456_stopwatch_15_stops
+key OK
+shot 457_stopwatch_done
+key OK
+shot 458_stopwatch_words

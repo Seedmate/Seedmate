@@ -1,0 +1,36 @@
+# EXPORT DESCRIPTOR of the nested multisig wallet: imported from the file
+# card, shown as an animated UR:CRYPTO-OUTPUT (four frames, read back by
+# build_sim.bat) and saved to the card as a new file, which must be the
+# descriptor line that was imported.
+card file out/fat_ms.img
+key OK
+include load_abandon.txt
+key OK
+include ms_config.txt
+key UP
+key OK
+key OK
+key DOWN
+key OK
+key DOWN
+key OK
+key OK
+key OK
+key BACK
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 410_export_descriptor_menu
+key OK
+snap 411_descriptor_qr_a 150
+snap 412_descriptor_qr_b 150
+snap 413_descriptor_qr_c 150
+snap 414_descriptor_qr_d 150
+key BACK
+key DOWN
+key OK
+shot 415_export_save_file
+key OK
+shot 416_export_saved
+card save out/fat_ms_export.img

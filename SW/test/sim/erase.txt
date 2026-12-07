@@ -1,0 +1,23 @@
+# SD CARD > ERASE SECTOR on the seed card sd.txt left: slot 1 is refused
+# (legacy, never erased), slot 2 asks first; BACK keeps the seed, DEL erases
+# it and its row no longer says 12W. build_sim.bat checks that its sector is
+# blank and the card marker still there.
+card file out/sd_card.img
+key OK
+key UP
+key UP
+key UP
+key OK
+key OK
+shot 420_select_slot_to_erase
+key OK
+shot 421_slot_1_refused
+key DOWN
+key OK
+shot 422_erase_slot_2_question
+key BACK
+shot 423_erase_cancelled
+key OK
+key OK
+shot 424_slot_2_erased
+card save out/sd_card_erased.img

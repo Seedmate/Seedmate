@@ -129,7 +129,7 @@ void print_prevtx_warning(void);
 #define FORMAT_CARDS  2
 void print_format_warning(uint8_t kind);
 void print_blocked(const char *l1, const char *l2, const char *l3);
-void print_slot_in_use(int slot);
+void print_slot_in_use(int slot, bool erase);
 void print_sd_init_warning(uint32_t seeds);
 void print_sd_wipe_warning(uint32_t mb_total, uint32_t seeds);
 void print_sd_initialized(void);

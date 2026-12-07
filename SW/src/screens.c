@@ -1678,16 +1678,16 @@ void print_blocked(const char *l1, const char *l2, const char *l3) {
     grid_OK_back();
 }
 
-// The slot chosen for writing already holds a seed
-void print_slot_in_use(int slot) {
+// The slot chosen for writing already holds a seed (BACK / OVER), or the
+// slot chosen in ERASE SECTOR is about to be erased (BACK / DEL)
+void print_slot_in_use(int slot, bool erase) {
     char text[20];
     black_screen();
-    strcpy(text, "SLOT ");
-    u16_to_str((unsigned int)slot, &text[5]);
-    strcat(text, " IS IN USE");
+    fmt(text, erase ? "ERASE SLOT %u?" : "SLOT %u IS IN USE", (uint32_t)slot);
     text_at(1, 10, text, ST7735_RED);
-    text_lines(1, 30, 10, "THE CURRENT SEED WILL BE\nLOST IF YOU OVERWRITE IT", ST7735_WHITE);
-    grid_confirm("OVER");
+    text_lines(1, 30, 10, erase ? "WHAT IT HOLDS WILL BE\nLOST: CANNOT BE UNDONE" :
+                                  "THE CURRENT SEED WILL BE\nLOST IF YOU OVERWRITE IT", ST7735_WHITE);
+    grid_confirm(erase ? "DEL" : "OVER");
 }
 
 // The seeds found on a card about to be erased: red "n SEEDS WILL BE ERASED",

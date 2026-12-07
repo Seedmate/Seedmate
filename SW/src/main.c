@@ -13379,18 +13379,17 @@ int SSS_N = 9;
                 switch (pulsed_bt) {
                     case OK_BT:
                         if (main_pointer==cMAIN_ERASESD) { // Erase
-                            // Only seed slots (sectors 0..199): the vault and the card
-                            // marker beyond them are never touched from here
-                            if (SDblock_pointer + SD_page * cSDBLOCK_n_opt >= cSD_WRITE_LAST_SLOT) {
+                            // Only the seed slots 2..200 (sectors 1..199, SR-SD-003): never
+                            // sector 0 (the legacy slot 1, or the boot sector of a file card
+                            // put in by mistake), the vault or the card marker
+                            if (SDblock_pointer + SD_page * cSDBLOCK_n_opt == 0 ||
+                                SDblock_pointer + SD_page * cSDBLOCK_n_opt >= cSD_WRITE_LAST_SLOT) {
                                 slot_row_text(SDblock_pointer, "NOT A SEED", ST7735_RED);
                                 break;
                             }
-                            for (int i = 0; i < 512; i++) buffer[i] = 0; // Clear the sector buffer
-                            if (sd_write_block(SDblock_pointer+SD_page*cSDBLOCK_n_opt, buffer)) { // Write the block
-                                slot_row_text(SDblock_pointer, "ERASE SUCCESS", ST7735_GREEN);
-                            } else {
-                                slot_row_text(SDblock_pointer, sd_row_error("ERASE ERROR"), ST7735_RED);
-                            }
+                            // Asked first (rule 4): the slot is erased in CONFIRM_SD_OVERWRITE
+                            print_slot_in_use(SDblock_pointer + SD_page * cSDBLOCK_n_opt + 1, true);
+                            estado = CONFIRM_SD_OVERWRITE;
                             break;
 
                         }else{ // Read
@@ -13530,7 +13529,7 @@ int SSS_N = 9;
                             }
                             if (sd_slot_in_use()) {
                                 memzero(buffer, sizeof(buffer));
-                                print_slot_in_use((int)sector + 1);
+                                print_slot_in_use((int)sector + 1, false);
                                 estado = CONFIRM_SD_OVERWRITE;
                                 break;
                             }
@@ -13587,13 +13586,28 @@ int SSS_N = 9;
                         break;
                 }
                 break;
-            case CONFIRM_SD_OVERWRITE:
+            case CONFIRM_SD_OVERWRITE:      // Overwrite a seed slot, or erase one (ERASE SECTOR)
                 if (pulsed_bt == OK_BT || pulsed_bt == BACK_BT) {
+                    uint32_t sector = (uint32_t)(SDblock_pointer + SD_page * cSDBLOCK_n_opt);
+                    if (main_pointer == cMAIN_ERASESD) {
+                        // Erased before the list is drawn again, so its row no
+                        // longer says what the slot held (12W, 24W, KEF)
+                        bool erased = false;
+                        if (pulsed_bt == OK_BT) {
+                            memset(buffer, 0, sizeof(buffer));
+                            erased = sd_write_block(sector, buffer);
+                        }
+                        black_screen();
+                        sel_sd_block_screen_generic(SDblock_pointer);
+                        estado = SEL_SD_BLOCK;
+                        if (erased) slot_row_text(SDblock_pointer, "ERASE SUCCESS", ST7735_GREEN);
+                        else if (pulsed_bt == OK_BT) slot_row_text(SDblock_pointer, sd_row_error("ERASE ERROR"), ST7735_RED);
+                        break;
+                    }
                     black_screen();
                     sel_sd_block_screen_wr(SDblock_pointer);
                     estado = SEL_SD_BLOCK_WR;
                     if (pulsed_bt == OK_BT) {
-                        uint32_t sector = (uint32_t)(SDblock_pointer + SD_page * cSDBLOCK_n_opt);
                         if (kef_sd_mode) sd_write_kef(sector, SDblock_pointer);
                         else sd_write_seed(sector, SDblock_pointer);
                     }

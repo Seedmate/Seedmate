@@ -63,7 +63,8 @@ if errorlevel 1 exit /b 1
 set FAILED=0
 for %%s in (smoke sd sd_load settings_1 settings_2 sign_sd sign_taproot qr recovery sign_qr ms bbqr desc_qr faults ^
             sign_legacy sign_nested hostile seed_card battery idle bip85 derive coins xor kef kef_load ^
-            shamir shamir_merge testnet tools wipe obfus_not obfus_swap cards seedqr vault_desc vault_desc_load) do (
+            shamir shamir_merge testnet tools wipe obfus_not obfus_swap cards seedqr vault_desc vault_desc_load ^
+            qrcodes obfus_shift signed_qr export_desc erase dice poker stopwatch) do (
   if "%1"=="accept" (
     .\seedmate_sim.exe %%s.txt out 1
   ) else (
@@ -71,7 +72,41 @@ for %%s in (smoke sd sd_load settings_1 settings_2 sign_sd sign_taproot qr recov
   )
   if errorlevel 1 set FAILED=1
 )
-rem The encrypted slot kef.txt wrote, opened with the Python reference of test\kef
+rem The QR codes on the screenshots, read back with a decoder written from the standard
+python qr_decode.py out\13_receive_0_qr.png BC1QCR8TE4KR609GCAWUTMRZA0J4XV80JY8Z306FYU
+if errorlevel 1 set FAILED=1
+python qr_decode.py out\365_seedqr_code.png 000000000000000000000000000000000000000000000003
+if errorlevel 1 set FAILED=1
+python qr_decode.py out\367_compact_seedqr_code.png --hex 00000000000000000000000000000000
+if errorlevel 1 set FAILED=1
+python qr_decode.py out\328_text_qr.png ab
+if errorlevel 1 set FAILED=1
+python qr_decode.py out\390_xpub_qr.png "[73c5da0a/84h/0h/0h]xpub6CatWdiZiodmUeTDp8LT5or8nmbKNcuyvz7WyksVFkKB4RHwCD3XyuvPEbvqAQY3rAPshWcMLoP2fMFMKHPJ4ZeZXYVUhLv1VMrjPC7PW6V"
+if errorlevel 1 set FAILED=1
+python qr_decode.py out\391_password_qr.png d3PQpHTKg65rkcsFXL7eU
+if errorlevel 1 set FAILED=1
+python qr_decode.py out\392_npub_qr.png npub1az708q3kd9zy6z6f44zav5ygvdwelkzspf6mtusttx47lft2z38sghk0w7
+if errorlevel 1 set FAILED=1
+rem The animated QR codes, every frame read and the UR parts joined: the signed PSBT against
+rem the Python signer, the exported descriptor against the CBOR of the Python generator
+python ur_read.py CRYPTO-PSBT %P%\high_r_vectors.h high_r_signed_psbt out\400_signed_qr_a.png out\401_signed_qr_b.png ^
+  out\402_signed_qr_c.png out\403_signed_qr_d.png out\404_signed_qr_e.png
+if errorlevel 1 set FAILED=1
+python ur_read.py CRYPTO-OUTPUT %P%\ms_nested_vectors.h msn_output_cbor out\411_descriptor_qr_a.png ^
+  out\412_descriptor_qr_b.png out\413_descriptor_qr_c.png out\414_descriptor_qr_d.png
+if errorlevel 1 set FAILED=1
+rem The descriptor file export_desc.txt saved: the line that was imported
+.\fat_card.exe get out\fat_ms_export.img multisig-2of3-8p30phg6.txt out\exported_descriptor.txt
+if errorlevel 1 set FAILED=1
+python check_descriptor.py out\exported_descriptor.txt %P%\MSNDESC.TXT
+if errorlevel 1 set FAILED=1
+rem The card erase.txt left: slot 2 (sector 1) blank, the marker in sector 2047 still there
+python -c "import sys; d = open(sys.argv[1], 'rb').read(); ok = not any(d[512:1024]) and d[2047 * 512:2047 * 512 + 8] == b'SEEDMATE'; print('erase: slot 2 is blank and the card marker is kept' if ok else 'erase: slot 2 NOT blank or the marker lost'); sys.exit(not ok)" out\sd_card_erased.img
+if errorlevel 1 set FAILED=1
+rem The encrypted seed of kef.txt, from its QR code and from the slot it wrote, opened
+rem with the Python reference of test\kef
+python check_kef.py --qr out\277_kef_qr.png a 00000000000000000000000000000000
+if errorlevel 1 set FAILED=1
 python check_kef.py out\sd_card_kef.img 3 a 00000000000000000000000000000000
 if errorlevel 1 set FAILED=1
 rem The two Shamir shares shamir.txt saved, joined without the firmware

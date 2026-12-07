@@ -1,0 +1,21 @@
+# The signed PSBT shown as an animated QR: "abandon high r.psbt" signed from
+# the file card, SHOW QR, and one screenshot of each of its five frames.
+# build_sim.bat reads them back (qr_decode.py, ur_read.py) and compares the
+# PSBT with the Python signer's.
+card file out/fat_card.img
+key OK
+include load_abandon.txt
+key OK
+key OK
+key DOWN
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+snap 400_signed_qr_a 150
+snap 401_signed_qr_b 150
+snap 402_signed_qr_c 150
+snap 403_signed_qr_d 150
+snap 404_signed_qr_e 150

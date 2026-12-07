@@ -1,0 +1,46 @@
+# CREATE from poker cards: the introduction, then the ace of clubs (bits
+# 00000) drawn 26 times. The entropy check stops it (cards not shuffled
+# well); used anyway, the bits over 128 are dropped and the seed is the
+# abandon one (all zero bits).
+key OK
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+shot 440_cards_intro
+key OK
+shot 441_cards_start
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+shot 442_cards_25
+key OK
+shot 443_cards_entropy_check
+key OK
+shot 444_cards_excess_bits
+key OK
+shot 445_cards_words

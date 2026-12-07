@@ -723,7 +723,7 @@ const TESTS = [
       'Each press of DEL removes the last coin flip and decrements the bit counter.',
       'When 0 flips remain, the top-left grid label changes from DEL to BACK, and pressing it returns to the 12 WORDS / 24 WORDS menu.'
     ] },
-  { id: 'NEW-03', sec: 'NEW', rev: 2, title: 'Raw dice entry and extra bit dropped',
+  { id: 'NEW-03', sec: 'NEW', rev: 3, title: 'Raw dice entry and extra bit dropped',
     about: 'Verifies unbiased von Neumann / base-6 raw bit extraction from physical dice rolls (faces 1..4 contribute 2 bits each: 1=01, 2=10, 3=11, 4->0? — shown live in the on-screen grid; faces 5 and 6 contribute 1 bit so no modulo bias occurs), hold-to-delete on BACK (since short BACK enters face 1), and clean truncation when the final 2-bit face overshoots 128 bits to 129 bits.',
     steps: [
       'Open CREATE NEW SEED WORDS > ROLL DICE > RAW ENTROPY BITS > 12 WORDS. Tap each of the six buttons briefly to observe how all 6 keys map to dice faces 1..6 (note that a short press-and-release of BACK enters face 1).',
@@ -732,9 +732,9 @@ const TESTS = [
     ],
     expect: [
       'The bottom-right grid displays the exact bit(s) contributed by each die face. A short tap of BACK enters face 1; holding BACK for 800 ms deletes the last roll and auto-repeats every 300 ms down to 0 rolls without exiting; holding BACK again at 0 rolls exits to the size menu (SR-ENT-009).',
-      'On the 129-bit sequence, the summary screen explicitly highlights the dropped 129th bit under red "EXCESS BITS (DISCARDED):", leaving 127 zero bits followed by a single 1 bit (0x00...01), which yields: "abandon" x10, "ability", "able" (SR-ENT-003).'
+      'On the 129-bit sequence, the summary screen explicitly highlights the dropped 129th bit under red "EXCESS BITS (DISCARDED):", leaving 127 zero bits followed by a single 1 bit (0x00...01), which yields: "abandon" x11, "actual" (the checksum word shows 0000001 0111, decimal 0023; SR-ENT-003).'
     ],
-    data: 'Expected 12 words (127 zeros + 1): abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon ability able' },
+    data: 'Expected 12 words (127 zeros + 1): abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon actual\n(the last word is the last 7 entropy bits, 0000001, and the 4 checksum bits 0111 of SHA-256: index 23)' },
   { id: 'NEW-04', sec: 'NEW', rev: 2, title: 'Entropy check warnings',
     about: 'Checks the statistical sanity monitor on user-supplied physical randomness: if someone lazily taps the same button, alternates H-T-H-T, or forgets to shuffle a deck, Seedmate warns before creating a weak predictable seed while still allowing known all-head test vectors via USE.',
     steps: [
@@ -1236,14 +1236,14 @@ const TESTS = [
       'Stopping before 1 MB finishes adds a yellow warning "SEEDS MAY REMAIN".',
       'Running to the end fills the progress bar, leaves the count at "total / total MB" (8 / 8 MB on an 8 MB card, not the last half megabyte counted) and shows green "WIPE FINISHED" with yellow "FLASH MAY KEEP OLD COPIES" / "DESTROY IT TO BE SURE" (the card\'s controller may keep old copies out of reach; audit IND-M13), returning to the main menu on OK.'
     ] },
-  { id: 'SD-03', sec: 'SD', rev: 2, title: 'ERASE SECTOR bounds (slots 2..200 only)',
+  { id: 'SD-03', sec: 'SD', rev: 3, title: 'ERASE SECTOR bounds (slots 2..200 only)',
     about: 'Verifies that SD CARD > ERASE SECTOR only allows erasing user seed slots 2..200 (sectors 1..199) and refuses out-of-range sectors such as sector 0 (legacy slot 1 / MBR), sector 200+ (Vault area), and sector 2047 (card marker).',
     steps: [
       'Save a test seed to slot 2 on an initialized Seeds card, then open SD CARD > ERASE SECTOR and erase slot 2 (sector 1).',
       'In SD CARD > ERASE SECTOR, attempt to erase sector 0, sector 200, and sector 2047 (if reachable in the selector).'
     ],
     expect: [
-      'User seed slots 2..200 erase cleanly, while sector 0, sector 200, and sector 2047 are refused with "NOT A SEED" (preserving legacy slot 1, Vault sectors, and the card marker; SR-SD-003, SR-BAK-008).'
+      'OK on a slot first asks red "ERASE SLOT n?" with "WHAT IT HOLDS WILL BE LOST: CANNOT BE UNDONE" and BACK / DEL: BACK returns to the list with the slot untouched (its 12W / 24W / KEF label still there), DEL erases it and the row then shows only green "ERASE SUCCESS", the label gone. User seed slots 2..200 erase cleanly, while sector 0, sector 200, and sector 2047 are refused with "NOT A SEED" (preserving legacy slot 1, Vault sectors, and the card marker; SR-SD-003, SR-BAK-008).'
     ] },
   { id: 'SD-04', sec: 'SD', rev: 3, title: 'Seed card refused for files (including card swap)',
     about: 'Verifies strict separation between the raw Seeds card and FAT Files card, including re-checking the inserted card AFTER the user presses SAVE on the confirmation screen (audit IND-H14): swapping in a Seeds card mid-prompt is caught and blocked, whereas swapping in another valid FAT Files card mounts and writes cleanly.',
@@ -2376,14 +2376,14 @@ const TESTS = [
       'Bootloader and app flash regions match the release .hex byte-for-byte, and the settings page 0x1D03F800..0x1D03FFFF contains only 8-byte preference records with zero seed, passphrase, key, or vault bytes (SR-SEC-001).',
       'Zero real wallet data or personal paths/metadata appear anywhere in the release (SR-SEC-007).'
     ] },
-  { id: 'HOST-06', sec: 'HOST', rev: 4, title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
+  { id: 'HOST-06', sec: 'HOST', rev: 7, title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
     about: 'Runs the firmware sources, unchanged, on a simulated device (display, keys, timers, SD card, QR scanner, settings, battery) and compares a screenshot of every screen of its scripts with a reference the owner looked at; PSBTs signed in those flows are compared with the independent Python signer. It checks screens and flows on the code of the PC compiler: it supports the device tests, it does not replace them.',
     steps: [
       'From SW/test/sim run build_sim.bat on the commit of the release.',
       'If a screenshot differs, open it in out and decide whether the change is wanted; only then run build_sim.bat accept and look at git status of ref.'
     ],
     expect: [
-      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (221 in 37 scripts at rev 4), seven check_signed lines, one per signed file (native segwit from SD and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), one check_kef line (the encrypted seed slot opened with the Python reference), one check_shamir line (two shares joined without the firmware) and the wipe line (the wiped card image is all 0xAA).',
+      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (267 in 45 scripts at rev 7), seven qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, seven check_signed lines, one per signed file (native segwit from SD and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), two check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware) and the wipe line (the wiped card image is all 0xAA).',
       'git status shows no changed file in SW/test/sim/ref.'
     ] },
 ];
