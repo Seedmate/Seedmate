@@ -1,8 +1,10 @@
 @echo off
 rem Builds the Seedmate simulator: the firmware sources, unchanged, on the PC
 rem hardware layer of sim.c (definitions.h of this folder stands in for the
-rem generated one), then runs the smoke script and compares its screenshots
-rem with the references in ref\.
+rem generated one), and fat_card.exe, which makes and reads FAT card images
+rem with the application's FatFs. Then runs the scripts, compares their
+rem screenshots with the references in ref\ and the PSBTs signed on the file
+rem card with those of the independent Python signer (needs Python).
 rem
 rem   build_sim.bat          build, run, compare with ref\
 rem   build_sim.bat accept   build, run, and make the screenshots the references
@@ -12,6 +14,7 @@ rem The image is linked below 4 GB without address randomization: the firmware
 rem keeps addresses in 32 bits (its stack measurement), as on the device.
 setlocal
 set S=..\..\src
+set P=..\psbt
 gcc -std=gnu99 -O1 -Wall -I. -I%S% -c -o sim.o sim.c
 if errorlevel 1 exit /b 1
 rem main() of the firmware becomes firmware_main()
@@ -26,13 +29,18 @@ gcc -std=gnu99 -O1 -w -Dmain=firmware_main -DNDEBUG -I. -I%S% -I%S%\SSS -I%S%\cr
   %S%\crypto\segwit_addr.c %S%\crypto\consteq.c %S%\crypto\aes\aescrypt.c %S%\crypto\aes\aeskey.c ^
   %S%\crypto\aes\aestab.c %S%\crypto\aes\aesgcm.c %S%\crypto\aes\gf128mul.c
 if errorlevel 1 exit /b 1
+gcc -std=c99 -O1 -Wall -DSD_FILES_HOST_TEST -DFF_USE_MKFS=1 -I%S% -o fat_card.exe fat_card.c ^
+  %S%\sd_files.c %S%\fatfs\ff.c %S%\ff_ascii.c
+if errorlevel 1 exit /b 1
 if not exist out mkdir out
 if not exist ref mkdir ref
 rem The scripts, in this order: sd_load uses the card image sd leaves in out\,
-rem settings_2 the settings file of settings_1
-del /q out\*.png out\settings.txt out\sd_card.img 2>nul
+rem settings_2 the settings file of settings_1, the sign scripts the file card
+del /q out\*.png out\*.img out\*.psbt out\settings.txt 2>nul
+.\fat_card.exe make out\fat_card.img 16 "%P%\abandon high r.psbt" "%P%\abandon taproot.psbt" "%P%\MSNDESC.TXT"
+if errorlevel 1 exit /b 1
 set FAILED=0
-for %%s in (smoke sd sd_load settings_1 settings_2) do (
+for %%s in (smoke sd sd_load settings_1 settings_2 sign_sd sign_taproot) do (
   if "%1"=="accept" (
     .\seedmate_sim.exe %%s.txt out 1
   ) else (
@@ -40,6 +48,15 @@ for %%s in (smoke sd sd_load settings_1 settings_2) do (
   )
   if errorlevel 1 set FAILED=1
 )
+rem The signed files, out of the card images the sign scripts saved
+.\fat_card.exe get out\fat_card_signed.img "abandon high r-signed.psbt" out\signed_high_r.psbt
+if errorlevel 1 set FAILED=1
+python check_signed.py out\signed_high_r.psbt %P%\high_r_vectors.h high_r_signed_psbt
+if errorlevel 1 set FAILED=1
+.\fat_card.exe get out\fat_card_taproot.img "abandon taproot-signed.psbt" out\signed_taproot.psbt
+if errorlevel 1 set FAILED=1
+python check_signed.py out\signed_taproot.psbt %P%\taproot_vectors.h taproot_signed_psbt
+if errorlevel 1 set FAILED=1
 if "%1"=="accept" (
   if %FAILED%==1 exit /b 1
   del /q ref\*.png 2>nul

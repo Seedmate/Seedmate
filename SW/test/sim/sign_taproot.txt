@@ -1,0 +1,28 @@
+# A taproot PSBT with the wallet in native segwit: the device offers to switch
+# the wallet config, then signs both inputs (Schnorr) and saves the file.
+# build_sim.bat compares it with taproot_signed_psbt of the Python signer.
+card file out/fat_card.img
+key OK
+include load_abandon.txt
+# WALLET > SIGN > FROM SD > abandon taproot.psbt
+key OK
+key OK
+key DOWN
+key OK
+key DOWN
+key OK
+shot 70_switch_wallet_config
+key OK
+shot 71_taproot_flow
+key OK
+shot 72_taproot_send
+key OK
+shot 73_taproot_sign
+key OK
+shot 74_taproot_signed
+key DOWN
+key OK
+shot 75_taproot_save
+key OK
+shot 76_taproot_saved
+card save out/fat_card_taproot.img
