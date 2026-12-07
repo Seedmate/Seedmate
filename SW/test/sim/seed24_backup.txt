@@ -1,0 +1,53 @@
+# The backups of a 24 word seed ("abandon" x23 "art", read as a SeedQR):
+# SeedQR and Compact SeedQR (read back by build_sim.bat), and ENCRYPTED (KEF)
+# with the key "a" saved to slot 6 of the seed card, which check_kef.py opens.
+card file out/sd_card.img
+key OK
+key UP
+key OK
+key OK
+key OK
+key OK
+key OK
+key BACK
+key BACK
+key DOWN
+key DOWN
+key OK
+key DOWN
+key DOWN
+key OK
+scan text 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000102
+key OK
+key LEFT
+key DOWN
+key OK
+key OK
+shot 700_seedqr_24
+key BACK
+key DOWN
+key OK
+shot 701_compact_seedqr_24
+key BACK
+key DOWN
+key OK
+key OK
+key OK
+key LEFT
+key DOWN
+key OK
+key OK
+shot 702_encrypt_24_words
+key OK
+shot 703_encrypted_24
+key DOWN
+key OK
+shot 704_kef_slots
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 705_kef_24_in_slot_6
+card save out/sd_card_24.img

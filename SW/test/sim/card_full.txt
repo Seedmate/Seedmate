@@ -1,0 +1,22 @@
+# A file card with no free space: the PSBT is signed, SAVE TO SD CARD asks as
+# usual and then says THE CARD IS FULL; the signed PSBT is still there to
+# show as a QR.
+card file out/fat_full.img
+key OK
+include load_abandon.txt
+key OK
+key OK
+key DOWN
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key DOWN
+key OK
+shot 720_save_to_full_card
+key OK
+shot 721_the_card_is_full
+key OK
+shot 722_after_card_full

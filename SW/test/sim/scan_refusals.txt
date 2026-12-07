@@ -1,0 +1,17 @@
+# SIGN > FROM QR with codes that are not a PSBT: each is named on screen
+# while the scan goes on (a BBQr text file, a UR of another type, a plain
+# text), and BACK leaves the scan.
+key OK
+include load_abandon.txt
+key OK
+key OK
+scan text B$2U0100NBSWY3DP
+key OK
+snap 750_bbqr_is_not_a_psbt 2500
+scan text UR:CRYPTO-OUTPUT/1-3/LPADAXCSENCYLKTNFLHDCXHKAOFRFHKGMHHKPFHYMKSAVOWLKG
+snap 751_not_a_crypto_psbt 2500
+scan text HELLO
+snap 752_plain_text 2500
+scan none
+key BACK
+shot 753_scan_left

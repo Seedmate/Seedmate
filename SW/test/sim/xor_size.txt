@@ -1,0 +1,22 @@
+# SEED WORD XOR needs seeds of one size: a 24 word seed after a 12 word one
+# is refused with the reason, and the source of seed 2 is asked again.
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key OK
+key OK
+key DOWN
+key DOWN
+key OK
+scan text 000000000000000000000000000000000000000000000003
+key OK
+key DOWN
+key DOWN
+key OK
+scan text 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000102
+key OK
+snap 710_xor_size_refused 800
+shot 711_after_xor_size_refusal

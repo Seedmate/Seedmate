@@ -6,6 +6,8 @@
 //                                     root directory under their own names
 //   fat_card list IMAGE               names and sizes of the root directory
 //   fat_card get IMAGE NAME FILE      copy the file NAME of the card to FILE
+//   fat_card fill IMAGE               add FILLER.BIN, as large as the free space: a full card
+//   fat_card many IMAGE COUNT FILE    add COUNT copies of FILE, named F001.PSBT, F002.PSBT...
 // The image is the whole card, sector after sector, as "card file" of the
 // simulator takes it and "card save" writes it.
 // Build: see build_sim.bat
@@ -113,6 +115,36 @@ int main(int argc, char **argv) {
         while (f_read(&f, data, sizeof(data), &n) == FR_OK && n > 0) fwrite(data, 1, n, o);
         fclose(o);
         return 0;
+    }
+    if (argc == 3 && strcmp(argv[1], "fill") == 0) {
+        if (load_image(argv[2]) != 0) return 1;
+        if (f_mount(&fs, "", 1) != FR_OK) return fail("no FAT volume in", argv[2]);
+        if (f_open(&f, "FILLER.BIN", FA_WRITE | FA_CREATE_NEW) != FR_OK) return fail("cannot create FILLER.BIN in", argv[2]);
+        memset(data, 0x55, sizeof(data));
+        do {                                    // Until the card takes no more: no free cluster is left
+            n = 0;
+        } while (f_write(&f, data, 512, &n) == FR_OK && n == 512);
+        f_close(&f);
+        f_mount(NULL, "", 0);
+        return save_image(argv[2]);
+    }
+    if (argc == 5 && strcmp(argv[1], "many") == 0) {
+        int count = atoi(argv[3]) % 1000;
+        FILE *in = fopen(argv[4], "rb");
+        if (in == NULL) return fail("cannot open", argv[4]);
+        size_t got = fread(data, 1, sizeof(data), in);
+        fclose(in);
+        if (load_image(argv[2]) != 0) return 1;
+        if (f_mount(&fs, "", 1) != FR_OK) return fail("no FAT volume in", argv[2]);
+        for (int i = 1; i <= count; i++) {
+            char name[24];
+            sprintf(name, "F%03d.PSBT", i);
+            if (f_open(&f, name, FA_WRITE | FA_CREATE_NEW) != FR_OK) return fail("cannot create", name);
+            if (f_write(&f, data, (UINT)got, &n) != FR_OK || n != got) return fail("cannot write", name);
+            f_close(&f);
+        }
+        f_mount(NULL, "", 0);
+        return save_image(argv[2]);
     }
     printf("usage: fat_card make IMAGE MB FILE... | list IMAGE | get IMAGE NAME FILE\n");
     return 1;

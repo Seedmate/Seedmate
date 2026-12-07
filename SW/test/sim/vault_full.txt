@@ -1,0 +1,27 @@
+# A full vault: the card of sd.txt with every record sector marked as in use
+# (vault_full.py). The vault opens and lists the note of this seed; a new
+# note is refused at SAVE with VAULT FULL and what to do.
+card file out/sd_card_vault_full.img
+key OK
+include load_abandon.txt
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 740_full_vault_list
+key DOWN
+key OK
+key OK
+key OK
+key RIGHT
+key OK
+key LEFT
+key LEFT
+key DOWN
+key OK
+shot 741_save_to_full_vault
+key OK
+shot 742_vault_full
+key OK
+shot 743_after_vault_full

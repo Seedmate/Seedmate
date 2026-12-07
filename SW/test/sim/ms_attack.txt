@@ -1,0 +1,37 @@
+# A multisig PSBT with a fake change (MSNATTACK.PSB of gen_ms_nested.py): its
+# second output claims a key path of ours but is not an address of the
+# descriptor loaded, so it is shown as sent, NOT IN LOADED WALLET, and the
+# confirmation counts two destinations.
+card file out/fat_ms_attack.img
+key OK
+include load_abandon.txt
+key OK
+include ms_config.txt
+key UP
+key OK
+key OK
+key DOWN
+key OK
+key OK
+shot 760_attack_descriptor_review
+key OK
+key OK
+key BACK
+key BACK
+key UP
+key UP
+key UP
+key UP
+key UP
+key OK
+key DOWN
+key OK
+shot 761_attack_file_list
+key OK
+shot 762_attack_flow
+key OK
+shot 763_attack_send_1
+key OK
+shot 764_fake_change_not_in_wallet
+key OK
+shot 765_attack_confirmation

@@ -58,6 +58,18 @@ if errorlevel 1 exit /b 1
 if errorlevel 1 exit /b 1
 .\fat_card.exe make out\fat_mst.img 16 "%P%\MSTDESC.TXT" "%P%\MSTCOLD.TXT"
 if errorlevel 1 exit /b 1
+rem A full file card (2 MB, FILLER.BIN takes what is left), one with 105 PSBT files, and the
+rem nested multisig descriptor with its fake change PSBT
+.\fat_card.exe make out\fat_full.img 2 "%P%\abandon high r.psbt"
+if errorlevel 1 exit /b 1
+.\fat_card.exe fill out\fat_full.img
+if errorlevel 1 exit /b 1
+.\fat_card.exe make out\fat_many.img 16 "%P%\abandon taproot.psbt"
+if errorlevel 1 exit /b 1
+.\fat_card.exe many out\fat_many.img 104 "%P%\abandon high r.psbt"
+if errorlevel 1 exit /b 1
+.\fat_card.exe make out\fat_ms_attack.img 16 "%P%\MSNDESC.TXT" "%P%\MSNATTACK.PSB"
+if errorlevel 1 exit /b 1
 .\ur_frames.exe "%P%\abandon high r.psbt" 100 out\ur_high_r.txt
 if errorlevel 1 exit /b 1
 python bbqr_frames.py "%P%\abandon taproot.psbt" Z P 224 out\bbqr_taproot.txt
@@ -77,6 +89,37 @@ for %%s in (smoke sd sd_load settings_1 settings_2 sign_sd sign_taproot qr recov
   )
   if errorlevel 1 set FAILED=1
 )
+rem The card of sd.txt with its vault made full, then the scripts that use it and the rest
+python vault_full.py out\sd_card.img out\sd_card_vault_full.img
+if errorlevel 1 set FAILED=1
+for %%s in (load_checks addresses passphrase seed24_backup xor_size card_full many_files vault_full ^
+            scan_refusals ms_attack kef_qr vault_other) do (
+  if "%1"=="accept" (
+    .\seedmate_sim.exe %%s.txt out 1
+  ) else (
+    .\seedmate_sim.exe %%s.txt out 1 ref
+  )
+  if errorlevel 1 set FAILED=1
+)
+rem Receive addresses against the Python derivation of test\recovery: every single sig script
+rem type, account 1 and a passphrase
+python check_address.py out\663_taproot_receive_0_qr.png taproot 0 0
+if errorlevel 1 set FAILED=1
+python check_address.py out\666_nested_receive_0_qr.png nested 0 0
+if errorlevel 1 set FAILED=1
+python check_address.py out\669_legacy_receive_0_qr.png legacy 0 0
+if errorlevel 1 set FAILED=1
+python check_address.py out\673_account_1_receive_3_qr.png native 1 3
+if errorlevel 1 set FAILED=1
+python check_address.py out\684_passphrase_receive_0_qr.png native 0 0 a
+if errorlevel 1 set FAILED=1
+rem The backups of the 24 word seed
+python qr_decode.py out\700_seedqr_24.png 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000102
+if errorlevel 1 set FAILED=1
+python qr_decode.py out\701_compact_seedqr_24.png --hex 0000000000000000000000000000000000000000000000000000000000000000
+if errorlevel 1 set FAILED=1
+python check_kef.py out\sd_card_24.img 6 a 0000000000000000000000000000000000000000000000000000000000000000
+if errorlevel 1 set FAILED=1
 rem The QR codes on the screenshots, read back with a decoder written from the standard
 python qr_decode.py out\13_receive_0_qr.png BC1QCR8TE4KR609GCAWUTMRZA0J4XV80JY8Z306FYU
 if errorlevel 1 set FAILED=1

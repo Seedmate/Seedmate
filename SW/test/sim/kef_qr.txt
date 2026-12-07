@@ -1,0 +1,24 @@
+# LOAD > FROM QR with the encrypted (KEF) code kef.txt showed: its ID, count
+# and time, then the key. The wrong key "b" is refused and asked again; "a"
+# gives the abandon seed back.
+key OK
+key DOWN
+key OK
+key DOWN
+key DOWN
+key OK
+scan text 51GFLSCA:VCUKT7+T6E.60FDF3+GZOWP7G62+1H7*TT/01ZVXBML+F*:CW/Q/+:K+Y
+key OK
+shot 770_kef_from_qr
+key OK
+key RIGHT
+key OK
+key LEFT
+key LEFT
+key DOWN
+key OK
+shot 771_check_the_wrong_key
+key OK
+shot 772_not_decrypted
+key OK
+shot 773_after_not_decrypted

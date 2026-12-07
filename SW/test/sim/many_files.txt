@@ -1,0 +1,20 @@
+# A file card with 105 PSBT files: the list is sorted and paged, says MORE
+# FILES NOT SHOWN past the 99 it indexes, and a card taken out while the
+# list is shown is named and the list left.
+card file out/fat_many.img
+key OK
+include load_abandon.txt
+key OK
+key OK
+key DOWN
+key OK
+shot 730_file_list_page_1
+key RIGHT
+shot 731_file_list_page_2
+key UP
+shot 732_last_file_of_page_2
+card none
+key DOWN
+shot 733_card_removed
+key OK
+shot 734_after_card_removed

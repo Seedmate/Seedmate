@@ -1,0 +1,19 @@
+# The vault of another passphrase: on the card of sd.txt, whose vault holds
+# a note of the abandon seed without passphrase, the wallet of the passphrase
+# "a" has another vault key, so it sees no entries.
+card file out/sd_card.img
+key OK
+include load_abandon.txt
+key OK
+key DOWN
+key OK
+key OK
+key OK
+key LEFT
+key DOWN
+key OK
+key OK
+key DOWN
+key DOWN
+key OK
+shot 780_vault_of_another_passphrase

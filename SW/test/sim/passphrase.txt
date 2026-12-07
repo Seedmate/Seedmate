@@ -1,0 +1,36 @@
+# ADD PASSPHRASE from the keyboard ("a"): the review screen, the wallet of
+# the passphrase with another fingerprint, its receive address 0 (compared
+# with the Python derivation, check_address.py), then UNLOAD SEED and its
+# red confirmation.
+key OK
+include load_abandon.txt
+key OK
+key DOWN
+key OK
+shot 680_passphrase_from
+key OK
+key OK
+key LEFT
+key DOWN
+key OK
+shot 681_passphrase_review
+key OK
+shot 682_wallet_with_passphrase
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+shot 683_passphrase_receive_0
+key OK
+shot 684_passphrase_receive_0_qr
+key BACK
+key BACK
+key BACK
+key DOWN
+key DOWN
+key OK
+shot 685_unload_seed
+key OK
+shot 686_main_after_unload
