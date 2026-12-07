@@ -1,0 +1,22 @@
+# OPSEC > OBFUSCATION of the seed "ozone drill grab fiber curtain grace pudding thank cruise elder
+# eight picnic" (read as a SeedQR), the value of device test OPS-04:
+# NOT OPERATOR: gesture rug one prevent six once fan cage slender reward ribbon food
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key DOWN
+key OK
+shot 340_obfuscation_warning
+key OK
+shot 341_obfuscation_menu
+key DOWN
+key OK
+key DOWN
+key DOWN
+key OK
+scan text 126805350810068504330811138517900421057005671313
+key OK
+shot 342_obfuscated_not

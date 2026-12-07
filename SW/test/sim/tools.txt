@@ -1,0 +1,65 @@
+# TOOLS without a seed: REVIEW PSBT from a file card (nothing is checked or
+# signed), EFF PASSWORD of two words from dice (1111 is "acid" and 6666
+# "zoom", the first and the last of the list) and QR FROM TEXT.
+card file out/fat_test.img
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key OK
+shot 320_review_file_list
+key OK
+shot 321_review_flow
+key OK
+shot 322_review_output
+key OK
+key OK
+key OK
+shot 323_review_details
+key BACK
+key BACK
+key BACK
+# EFF PASSWORD: two words
+key UP
+key OK
+key LEFT
+key LEFT
+key LEFT
+key LEFT
+shot 324_eff_config
+key OK
+key OK
+key OK
+key OK
+key OK
+key RIGHT
+key RIGHT
+key RIGHT
+key RIGHT
+key RIGHT
+key OK
+key OK
+key OK
+shot 325_eff_last_die
+key OK
+shot 326_eff_result
+key BACK
+# QR FROM TEXT: "ab"
+key UP
+key OK
+key OK
+key RIGHT
+key OK
+key LEFT
+key LEFT
+key DOWN
+shot 327_text_ab
+key OK
+shot 328_text_qr

@@ -1222,7 +1222,7 @@ const TESTS = [
       'Before showing the confirmation, INITIALIZE CARD scans sectors 0..2046 with a progress bar ("LOOKING FOR SEEDS") and accurately reports "2 SEEDS WILL BE ERASED" on the populated card and "NO SEEDS FOUND ON IT" on the empty card; after confirming, saving seeds and opening VAULT work cleanly (SR-SD-001).',
       'On the FAT Files card, pressing BACK at the red confirmation leaves the FAT partition and all PSBT/descriptor files completely untouched (SR-SEC-004).'
     ] },
-  { id: 'SD-02', sec: 'SD', rev: 3, title: 'WIPE ALL CARD',
+  { id: 'SD-02', sec: 'SD', rev: 4, title: 'WIPE ALL CARD',
     about: 'Verifies full-card physical sanitization (SD CARD > WIPE ALL CARD), which zeroes the first 1 MB (all seed slots, Vault, and marker) first before overwriting the rest of the card\'s capacity, and warns if stopped before the first 1 MB completes.',
     steps: [
       'Insert an initialized Seeds card holding at least one saved seed, open SD CARD > WIPE ALL CARD, read the red warning, press OK, let it run for ~1 minute (well past 1 MB), and press BACK (STOP).',
@@ -1234,7 +1234,7 @@ const TESTS = [
       'The initial red warning states the card capacity in MB and how many seeds were found. While wiping, the screen shows red "WIPE ALL CARD", cyan "WRITING EVERY SECTOR" with "n / total MB", a green-filled progress bar above STOP, and blinks the LED every 150 ms.',
       'Stopping after 1 MB shows red "WIPE STOPPED AT n MB"; afterwards LOAD > FROM SD finds no initialized card/seeds and INITIALIZE CARD confirms "NO SEEDS FOUND ON IT" because the first 1 MB was wiped first.',
       'Stopping before 1 MB finishes adds a yellow warning "SEEDS MAY REMAIN".',
-      'Running to the end fills the progress bar and shows green "WIPE FINISHED" with yellow "FLASH MAY KEEP OLD COPIES" / "DESTROY IT TO BE SURE" (the card\'s controller may keep old copies out of reach; audit IND-M13), returning to the main menu on OK.'
+      'Running to the end fills the progress bar, leaves the count at "total / total MB" (8 / 8 MB on an 8 MB card, not the last half megabyte counted) and shows green "WIPE FINISHED" with yellow "FLASH MAY KEEP OLD COPIES" / "DESTROY IT TO BE SURE" (the card\'s controller may keep old copies out of reach; audit IND-M13), returning to the main menu on OK.'
     ] },
   { id: 'SD-03', sec: 'SD', rev: 2, title: 'ERASE SECTOR bounds (slots 2..200 only)',
     about: 'Verifies that SD CARD > ERASE SECTOR only allows erasing user seed slots 2..200 (sectors 1..199) and refuses out-of-range sectors such as sector 0 (legacy slot 1 / MBR), sector 200+ (Vault area), and sector 2047 (card marker).',
@@ -2376,14 +2376,14 @@ const TESTS = [
       'Bootloader and app flash regions match the release .hex byte-for-byte, and the settings page 0x1D03F800..0x1D03FFFF contains only 8-byte preference records with zero seed, passphrase, key, or vault bytes (SR-SEC-001).',
       'Zero real wallet data or personal paths/metadata appear anywhere in the release (SR-SEC-007).'
     ] },
-  { id: 'HOST-06', sec: 'HOST', rev: 2, title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
+  { id: 'HOST-06', sec: 'HOST', rev: 4, title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
     about: 'Runs the firmware sources, unchanged, on a simulated device (display, keys, timers, SD card, QR scanner, settings, battery) and compares a screenshot of every screen of its scripts with a reference the owner looked at; PSBTs signed in those flows are compared with the independent Python signer. It checks screens and flows on the code of the PC compiler: it supports the device tests, it does not replace them.',
     steps: [
       'From SW/test/sim run build_sim.bat on the commit of the release.',
       'If a screenshot differs, open it in out and decide whether the change is wanted; only then run build_sim.bat accept and look at git status of ref.'
     ],
     expect: [
-      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (165 in 26 scripts at rev 2), seven check_signed lines, one per signed file (native segwit from SD and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), and one check_kef line (the encrypted seed slot opened with the Python reference).',
+      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (221 in 37 scripts at rev 4), seven check_signed lines, one per signed file (native segwit from SD and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), one check_kef line (the encrypted seed slot opened with the Python reference), one check_shamir line (two shares joined without the firmware) and the wipe line (the wiped card image is all 0xAA).',
       'git status shows no changed file in SW/test/sim/ref.'
     ] },
 ];

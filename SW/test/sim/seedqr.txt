@@ -1,0 +1,26 @@
+# SEEDQR: the setting is turned on (red warning, permanent setting), then
+# SEED BACKUP > SEEDQR of the abandon seed shows its warning, the code and
+# one zoomed tile.
+key OK
+key UP
+key OK
+key OK
+key OK
+shot 360_seedqr_setting_warning
+key OK
+shot 361_seedqr_save_setting
+key OK
+shot 362_seedqr_on
+key BACK
+key BACK
+key DOWN
+include load_abandon.txt
+key LEFT
+shot 363_backup_menu_seedqr
+key DOWN
+key OK
+shot 364_seedqr_warning
+key OK
+shot 365_seedqr_code
+key OK
+shot 366_seedqr_tile

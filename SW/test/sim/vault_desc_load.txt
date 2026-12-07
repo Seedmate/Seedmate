@@ -1,0 +1,19 @@
+# The descriptor vault_desc.txt saved, loaded on a wallet in single sig: the
+# switch to multisig is offered, the review shows CHECKSUM OK and the receive
+# address 0 of the Python generator (36he8x7a...), and it is loaded.
+card file out/sd_card_desc.img
+key OK
+include load_abandon.txt
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 380_vault_two_entries
+key DOWN
+key OK
+shot 381_descriptor_switch
+key OK
+shot 382_descriptor_review
+key OK
+shot 383_descriptor_loaded_from_vault

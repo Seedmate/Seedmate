@@ -34,6 +34,9 @@ gcc -std=c99 -O1 -Wall -DSD_FILES_HOST_TEST -DFF_USE_MKFS=1 -I%S% -o fat_card.ex
 if errorlevel 1 exit /b 1
 gcc -std=c99 -O1 -Wall -I%S% -o ur_frames.exe ur_frames.c %S%\ur_encode.c %S%\bytewords.c %S%\descriptor.c %S%\sha256.c
 if errorlevel 1 exit /b 1
+rem A helper for writing scripts: the SeedQR digits of a list of words
+gcc -std=c99 -O1 -Wall -I%S% -I%S%\SSS -o seedqr.exe seedqr.c %S%\EFF_short.c %S%\SSS\memzero.c
+if errorlevel 1 exit /b 1
 if not exist out mkdir out
 if not exist ref mkdir ref
 rem The scripts, in this order: sd_load uses the card image sd leaves in out\,
@@ -51,13 +54,16 @@ set M=%P%\malicious
   %M%\OWN-segwit_no_prev_tx.psbt %M%\TX-08.NONE.psbt %M%\TX-21.claims_us_pays_other.psbt ^
   %M%\XTRAS.TRUNCATED_PSBT.psbt %M%\XTRAS.WITNESS_NONWITNESS_MISMATCH.psbt
 if errorlevel 1 exit /b 1
+.\fat_card.exe make out\fat_test.img 16 "%P%\abandon testnet.psbt" "%P%\abandon high r.psbt"
+if errorlevel 1 exit /b 1
 .\ur_frames.exe "%P%\abandon high r.psbt" 100 out\ur_high_r.txt
 if errorlevel 1 exit /b 1
 python bbqr_frames.py "%P%\abandon taproot.psbt" Z P 224 out\bbqr_taproot.txt
 if errorlevel 1 exit /b 1
 set FAILED=0
 for %%s in (smoke sd sd_load settings_1 settings_2 sign_sd sign_taproot qr recovery sign_qr ms bbqr desc_qr faults ^
-            sign_legacy sign_nested hostile seed_card battery idle bip85 derive coins xor kef kef_load) do (
+            sign_legacy sign_nested hostile seed_card battery idle bip85 derive coins xor kef kef_load ^
+            shamir shamir_merge testnet tools wipe obfus_not obfus_swap cards seedqr vault_desc vault_desc_load) do (
   if "%1"=="accept" (
     .\seedmate_sim.exe %%s.txt out 1
   ) else (
@@ -67,6 +73,12 @@ for %%s in (smoke sd sd_load settings_1 settings_2 sign_sd sign_taproot qr recov
 )
 rem The encrypted slot kef.txt wrote, opened with the Python reference of test\kef
 python check_kef.py out\sd_card_kef.img 3 a 00000000000000000000000000000000
+if errorlevel 1 set FAILED=1
+rem The two Shamir shares shamir.txt saved, joined without the firmware
+python check_shamir.py out\sd_card_sss.img 00000000000000000000000000000000 4:1 5:2
+if errorlevel 1 set FAILED=1
+rem The card wipe.txt wiped: every byte 0xAA
+python -c "import sys; d = open(sys.argv[1], 'rb').read(); ok = len(d) > 0 and d == bytes([0xAA]) * len(d); print('wipe: the card image is all 0xAA' if ok else 'wipe: the card image is NOT all 0xAA'); sys.exit(not ok)" out\sd_card_wiped.img
 if errorlevel 1 set FAILED=1
 rem The signed files, out of the card images the sign scripts saved
 .\fat_card.exe get out\fat_card_signed.img "abandon high r-signed.psbt" out\signed_high_r.psbt

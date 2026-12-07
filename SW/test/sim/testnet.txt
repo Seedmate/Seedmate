@@ -1,0 +1,39 @@
+# TESTNET: WALLET CONFIG to testnet, receive address 0 of the abandon seed
+# (the published tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl), and "abandon
+# testnet.psbt" signed from a file card.
+card file out/fat_test.img
+key OK
+include load_abandon.txt
+key OK
+key UP
+key UP
+key OK
+key DOWN
+key DOWN
+key DOWN
+key RIGHT
+shot 310_config_testnet
+key OK
+shot 311_testnet_wallet
+key UP
+key OK
+key OK
+shot 312_testnet_receive_0
+key BACK
+key BACK
+key UP
+key UP
+key UP
+key UP
+key UP
+key OK
+key DOWN
+key OK
+key DOWN
+key OK
+shot 313_testnet_flow
+key OK
+key OK
+shot 314_testnet_sign
+key OK
+shot 315_testnet_signed

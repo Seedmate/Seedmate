@@ -1,0 +1,18 @@
+# SD CARD > WIPE ALL CARD on the seed card sd.txt left (one seed and a
+# vault): the warning counts the seed, every sector is overwritten, and
+# build_sim.bat checks that the whole image is 0xAA.
+card file out/sd_card.img
+key OK
+key UP
+key UP
+key UP
+key OK
+key DOWN
+key DOWN
+key OK
+shot 330_wipe_warning
+key OK
+shot 331_wipe_finished
+card save out/sd_card_wiped.img
+key OK
+shot 332_after_wipe

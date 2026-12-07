@@ -1,0 +1,21 @@
+# OPSEC > MNEMONIC TO CARDS of the abandon seed (read as a SeedQR): the
+# format warning, then the card sequence.
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 350_cards_warning
+key OK
+key DOWN
+key DOWN
+key OK
+scan text 000000000000000000000000000000000000000000000003
+key OK
+shot 351_card_sequence
+key DOWN
+shot 352_card_sequence_next

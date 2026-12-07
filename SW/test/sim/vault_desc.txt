@@ -1,0 +1,37 @@
+# A multisig descriptor kept in the vault, with a card change on the way:
+# the descriptor is imported from the file card, the seed card is put in, and
+# WALLET > VAULT > NEW ENTRY > MULTISIG DESCRIPTOR saves the active one.
+# vault_desc_load.txt loads it from there.
+card file out/fat_ms.img
+key OK
+include load_abandon.txt
+key OK
+include ms_config.txt
+key UP
+key OK
+key OK
+key DOWN
+key OK
+key DOWN
+key OK
+key OK
+key OK
+key BACK
+key BACK
+# The seed card instead of the file card
+card file out/sd_card.img
+key UP
+key UP
+key OK
+shot 370_vault_on_seed_card
+key DOWN
+key OK
+key UP
+key OK
+shot 371_multisig_descriptor_from
+key DOWN
+key OK
+shot 372_save_descriptor
+key OK
+shot 373_vault_with_descriptor
+card save out/sd_card_desc.img

@@ -44,7 +44,7 @@
 #define LCD_W 160
 #define LCD_H 128
 #define SETTLE_US   150000u         // Only keys and timers read for this long: the firmware waits for a key
-#define SETTLE_MAX  5000000u        // A screen that never stops drawing (a blinking cursor)
+#define SETTLE_MAX  120000000u      // A screen that never stops drawing (an animated QR): go on after two minutes
 #define READ_US     2u              // Simulated cost of reading a pin or a timer
 #define RUN_MAX_US  3600000000ull   // A script that never ends: stop after one simulated hour
 

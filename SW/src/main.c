@@ -13198,6 +13198,8 @@ int SSS_N = 9;
                     if (sector <= cSD_MARKER_SECTOR) text_at(5, 70, "SEEDS MAY REMAIN", ST7735_YELLOW);
                 } else {
                     rectan(10, 93, 150, 96, ST7735_GREEN);
+                    fmt(line, "%u / %u MB", (uint32_t)wipe_mb_total, (uint32_t)wipe_mb_total);     // The count ends at the whole card
+                    progress_line(40, line);
                     text_at(5, 60, "WIPE FINISHED", ST7735_GREEN);
                     // Every sector the card shows was overwritten, but its flash
                     // controller may keep old copies out of reach (audit IND-M13)

@@ -1,0 +1,28 @@
+# OPSEC > SHAMIR SECRET SHARE > MERGE with K = 2: shares 1 and 2 from the
+# slots 4 and 5 of the card shamir.txt left give the abandon seed back.
+card file out/sd_card_sss.img
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+key OK
+key DOWN
+key OK
+shot 300_merge_k
+key OK
+shot 301_share_1_of_2_from
+key DOWN
+key OK
+shot 302_select_slot_id_1
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 303_share_2_of_2_from
+key OK
+key DOWN
+shot 304_select_slot_id_2
+key OK
+shot 305_merged_words

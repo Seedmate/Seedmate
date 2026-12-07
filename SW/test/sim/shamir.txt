@@ -1,0 +1,59 @@
+# OPSEC > SHAMIR SECRET SHARE > SPLIT, 2 of 9: the abandon seed (read as a
+# SeedQR) is split with the entropy of 16 timer stops, and shares 1 and 2 are
+# saved to slots 4 and 5 of the seed card. build_sim.bat joins them with
+# check_shamir.py; shamir_merge.txt joins them on the device.
+card file out/sd_card.img
+key OK
+include sd_setting_on.txt
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+shot 290_shamir_format_warning
+key OK
+shot 291_shamir_menu
+key OK
+shot 292_split_k_n
+key OK
+key DOWN
+key DOWN
+key OK
+shot 293_timer_entropy
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+scan text 000000000000000000000000000000000000000000000003
+key OK
+shot 294_share_1
+key LEFT
+key OK
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 295_share_1_in_slot_4
+key BACK
+key BACK
+key DOWN
+shot 296_share_2
+key LEFT
+key OK
+key DOWN
+key OK
+shot 297_share_2_in_slot_5
+card save out/sd_card_sss.img
