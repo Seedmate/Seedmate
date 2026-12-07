@@ -8056,7 +8056,10 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
     init_bytewords_lookup();
     uint32_t bbqr_cap;
     const char bbqr_type = (strcmp(target, "UR:CRYPTO-PSBT/") == 0) ? 'P' : 'U';
-    bbqr_init(fountain_large_buffer(&bbqr_cap), bbqr_cap, bbqr_type);       // Also resets the fountain
+    // The buffer first, in its own statement: C does not say which argument of
+    // a call is evaluated first, and the size must be set before it is read
+    uint8_t *bbqr_buf = fountain_large_buffer(&bbqr_cap);
+    bbqr_init(bbqr_buf, bbqr_cap, bbqr_type);       // Also resets the fountain
     bool bbqr_done = false;
     scan_bbqr_text = false;
 
@@ -8211,7 +8214,8 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
                         scan_notice("UR OF ANOTHER MESSAGE");
                     } else if (payload_clean == NULL) {
                         uint32_t cap;
-                        single_len = ur_decode_single(payload_start, fountain_scratch_buffer(&cap), cap);
+                        uint8_t *single_buf = fountain_scratch_buffer(&cap);    // Its size before the call that reads it
+                        single_len = ur_decode_single(payload_start, single_buf, cap);
                         if (single_len == 0) scan_notice("UR CODE NOT READABLE");
                     }
 
@@ -15569,9 +15573,12 @@ int SSS_N = 9;
                         }
 
                         memzero(rx_buf, rx_cap);             // The QR text: the seed, in clear
-                        // 5. Keep the debug info on screen for 5 seconds before clearing
+                        // The reason stays 3 s, alone: "SCANNING..." is over, and the
+                        // key grid goes too, since no key is read meanwhile
                         if (!success) {
-                            delay_ms(1000); 
+                            rectan(10, 30, 159, 37, BLACK);
+                            rectan(GRID_X, 105, GRID_X + 90, 125, BLACK);
+                            delay_ms(3000);
                             black_screen();
                             show_qr_ready(SSS_K);
                         }

@@ -1,0 +1,23 @@
+# A BBQr series (encoding Z, as Sparrow's low density) of "abandon
+# taproot.psbt" read by the scanner: the parts are joined and inflated, the
+# config switch to taproot is offered, both inputs are signed and the file is
+# saved; build_sim.bat compares it with the Python signer's.
+card file out/fat_card.img
+key OK
+include load_abandon.txt
+key OK
+key OK
+scan frames out/bbqr_taproot.txt 250
+key OK
+shot 130_bbqr_switch
+key OK
+shot 131_bbqr_flow
+key OK
+key OK
+shot 132_bbqr_sign
+key OK
+key DOWN
+key OK
+key OK
+shot 133_bbqr_saved
+card save out/fat_card_bbqr.img

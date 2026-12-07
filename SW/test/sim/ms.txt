@@ -1,0 +1,61 @@
+# Nested segwit multisig (2 of 3) from a file card: the wallet config is set,
+# the descriptor MSNDESC.TXT is imported and shows the receive address 0 of
+# the Python generator (36he8x7a...), then "abandon nested multisig.psbt" is
+# signed with its change verified against the descriptor, and saved.
+card file out/fat_ms.img
+key OK
+include load_abandon.txt
+key OK
+key UP
+key UP
+key OK
+shot 110_config_default
+key DOWN
+key RIGHT
+key DOWN
+key LEFT
+shot 111_config_multisig_nested
+key OK
+shot 112_wallet_multisig
+# ADDRESSES > IMPORT DESCRIPTOR > FROM SD > MSNDESC.TXT
+key UP
+key OK
+shot 113_addresses_no_descriptor
+key OK
+key DOWN
+key OK
+shot 114_select_descriptor
+key DOWN
+key OK
+shot 115_descriptor_review
+key OK
+shot 116_descriptor_loaded
+key OK
+key BACK
+shot 117_addresses_with_descriptor
+key OK
+shot 118_multisig_receive_0
+key BACK
+key BACK
+# SIGN > FROM SD > abandon nested multisig.psbt
+key UP
+key UP
+key UP
+key UP
+key UP
+key OK
+key DOWN
+key OK
+key OK
+shot 119_multisig_flow
+key OK
+shot 120_multisig_send
+key OK
+shot 121_change_verified
+key OK
+shot 122_multisig_signed
+key DOWN
+key OK
+key OK
+shot 123_multisig_saved
+card save out/fat_ms_signed.img

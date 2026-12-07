@@ -2003,7 +2003,7 @@ const TESTS = [
     expect: [
       'None of the GM861 configuration barcodes alter the module: QR READER displays them harmlessly as text (or ignores them), and all subsequent QR scans before and after power-off continue working immediately at 115,200 bps command mode.'
     ] },
-  { id: 'QR-09', sec: 'QR', rev: 1, title: 'A text QR is not a Compact SeedQR',
+  { id: 'QR-09', sec: 'QR', rev: 2, title: 'A text QR is not a Compact SeedQR',
     about: 'Prevents a subtle false-positive trap: a 16-byte Compact SeedQR has no internal magic header (it is just 16 raw bytes = 128 bits), so a 16-character ASCII word/URL QR also has 16 bytes! Seedmate checks printable ASCII heuristics so scanning a 16-char password or 33-char URL is never silently loaded as a random Bitcoin wallet.',
     steps: [
       'Generate three plain-text QR codes: 16 ASCII chars ("abcdefghijklmnop"), 17 ASCII chars ("abcdefghijklmnopq"), and 33 ASCII chars ("https://seedmate.net/abcdefghijkl").',
@@ -2011,7 +2011,7 @@ const TESTS = [
       'Scan the real 16-byte Compact SeedQR of the 12-word test seed (all-zero bytes) via LOAD SEED WORDS > FROM QR, then inspect all four codes in TOOLS > QR READER.'
     ],
     expect: [
-      '16-char ASCII text is refused in red with "TEXT, NOT COMPACT SEEDQR"; 17-char and 33-char texts are refused with "NO SEED OR BAD CHECKSUM" — none loads a wallet.',
+      '16-char ASCII text is refused in red with "TEXT, NOT COMPACT SEEDQR"; 17-char and 33-char texts are refused with "NO SEED OR BAD CHECKSUM" — none loads a wallet. Each refusal stays on screen about 3 seconds under the title, with no "SCANNING..." line and no key grid (no key is read meanwhile), then READY TO SCAN returns with its BACK / SCAN grid.',
       'The real binary Compact SeedQR loads "abandon" x11 + "about" cleanly, and QR READER labels only the binary one "LOOKS LIKE COMPACT SEEDQR" while showing the three ASCII strings as plain text.'
     ] },
   { id: 'QR-10', sec: 'QR', rev: 1, title: 'Compact SeedQR with bytes the scanner used to change',

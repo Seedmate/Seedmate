@@ -43,13 +43,16 @@ extern uint32_t PR1;
 typedef struct { unsigned T1MD; } sim_pmd4_t;
 extern sim_pmd4_t PMD4bits;
 
-// UART2 (QR scanner): nothing arrives, the transmitter is never busy
+// UART2 (QR scanner): a byte written to U2TXREG goes to the simulated GM861,
+// what it answers is read from U2RXREG or handed to the read callback
 typedef struct { unsigned OERR, URXDA, URXEN, UTXBF, UTXEN; } sim_u2sta_t;
 typedef struct { unsigned ON, PDSEL, STSEL, UEN; } sim_u2mode_t;
 sim_u2sta_t *sim_u2sta(void);
 #define U2STAbits (*sim_u2sta())
 extern sim_u2mode_t U2MODEbits;
-extern uint32_t U2MODE, U2BRG, U2TXREG, U2RXREG;
+extern uint32_t U2MODE, U2BRG, U2TXREG;
+uint32_t sim_u2rx(void);
+#define U2RXREG sim_u2rx()
 typedef enum { UART_ERROR_NONE = 0 } UART_ERROR;
 typedef void (*UART_CALLBACK)(uintptr_t context);
 bool UART2_Read(void *buffer, const size_t size);

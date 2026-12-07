@@ -4,8 +4,7 @@
 // unchanged with definitions.h of this folder. This file is what its registers
 // reach: the ST7735 display as a frame buffer, the six keys, the timers, and
 // an SD card whose sectors are in memory, the settings as a file, the battery
-// voltage, and stubs for what is not simulated yet (the QR scanner). It
-// replaces SPI.c and settings.c.
+// voltage and the GM861 QR scanner. It replaces SPI.c and settings.c.
 //
 // Time is simulated: it advances when the firmware reads a key, a timer or
 // waits, never by the PC clock, so a run is the same every time.
@@ -13,14 +12,20 @@
 // A script drives it (one command per line):
 //   key OK|BACK|UP|DOWN|LEFT|RIGHT [ms]   press (80 ms by default) and release
 //   shot NAME                             save NAME.png of the screen
+//   snap NAME MS                          the same MS after the key before it, without waiting: a
+//                                         message the firmware shows for a moment
 //   wait MS                               let simulated time pass
 //   include PATH                          run the commands of another script here
 //   card blank MB | file PATH | none      put a card in the slot (an image in memory), or take it out
 //   card save PATH                        write the card image to a file
 //   settings PATH                         keep the permanent settings in this file
 //   battery MV                            supply voltage the ADC measures (3300 by default)
-// The last three kinds, when they come before any other command, are applied
-// before power-on.
+//   scan text TEXT | hex BYTES | none     the code in front of the QR scanner (text to the end of the line)
+//   scan off | on | noraw                 a sensor that does not answer, or one without RAW OUTPUT
+//   scan frames PATH MS                   an animated QR: the lines of the file, MS each, in a loop
+// These set-up commands, when they come before any other command, are applied
+// before power-on. A code is put in front of the scanner before the key that
+// starts the scan.
 // Before each command the simulator waits until the firmware has only read
 // keys and timers for SETTLE_US (nothing drawn, no wait, no SD or scanner), so a script needs no delays of its own.
 //
@@ -47,12 +52,15 @@
 // Simulated time
 // ---------------------------------------------------------------------------
 static uint64_t now_us;
+static bool trace;                      // SIM_TRACE set: what the scanner sends is printed
 static uint64_t last_busy_us;
 
 static void script_step(void);
+static void scanner_step(void);
 
 static void advance(uint32_t us) {
     now_us += us;
+    scanner_step();
     script_step();
 }
 
@@ -76,6 +84,207 @@ void delay_ms(unsigned int milliseconds) {
     while (milliseconds--) {
         advance(1000u);
         busy();
+    }
+}
+
+// ---------------------------------------------------------------------------
+// QR scanner on UART2: a GM861 as the firmware uses it
+// ---------------------------------------------------------------------------
+// Zone bits read and written with the 9 byte commands of its manual (7E 00 07
+// read, 7E 00 08 write, both answered with 7 bytes), kept in memory only. A
+// write of 1 to zone bit 0x0002 is the trigger: it is acknowledged and the
+// code "in front of the scanner" follows. In continuous mode (zone bit 0x0000)
+// the scanner sends what it sees by itself: each new frame of an animation,
+// and the same code again only after the delay of zone bit 0x0013. The tail
+// (CR) follows a code when zone bit 0x0060 enables it. Bytes arrive at 115200
+// bps, into the receive register or, when the firmware asked for it, through
+// the read callback (the interrupt of the device).
+#define BYTE_US      87u                // One byte at 115200 bps
+#define READ_CODE_US 30000u             // The scanner takes this long to read a code
+#define RX_QUEUE     32768u
+#define TX_IDLE      0xFFFFFFFFu        // U2TXREG holds no byte to send
+
+uint32_t U2TXREG = TX_IDLE;
+static struct { uint64_t due; uint8_t b; } rxq[RX_QUEUE];
+static uint32_t rxq_head, rxq_tail;
+static uint64_t rxq_last_due;
+static uint8_t zone[0x800] = {0x01, 0, 0, 0, 0, 5};    // Command triggered mode, 500 ms between reads
+static uint8_t tx_cmd[9];
+static uint32_t tx_n;
+static UART_CALLBACK rx_callback;
+static uintptr_t rx_context;
+static uint8_t *rx_buffer;              // A read asked with UART2_Read(), not served yet
+static bool in_rx_callback;
+
+// What is in front of the scanner: nothing, one code, or an animation
+static uint8_t **codes;
+static uint32_t *code_lens, code_count, code_ms;
+static uint64_t anim_start_us, last_sent_us;
+static int64_t last_sent = -1;
+
+static bool rx_ready(void) { return rxq_head != rxq_tail && rxq[rxq_tail].due <= now_us; }
+
+static void rx_push(const uint8_t *p, uint32_t n, uint64_t from_us) {
+    uint64_t due = from_us > rxq_last_due ? from_us : rxq_last_due;
+    for (uint32_t i = 0; i < n; i++) {
+        due += BYTE_US;
+        rxq[rxq_head].due = due;
+        rxq[rxq_head].b = p[i];
+        rxq_head = (rxq_head + 1u) % RX_QUEUE;
+        if (rxq_head == rxq_tail) { printf("sim: scanner queue full\n"); exit(3); }
+    }
+    rxq_last_due = due;
+}
+
+static uint8_t rx_pop(void) {
+    uint8_t b = rxq[rxq_tail].b;
+    rxq_tail = (rxq_tail + 1u) % RX_QUEUE;
+    return b;
+}
+
+// The code the scanner sees now, -1 for none
+static int64_t code_seen(void) {
+    if (code_count == 0) return -1;
+    if (code_count == 1 || code_ms == 0) return 0;
+    return (int64_t)(((now_us - anim_start_us) / (code_ms * 1000ull)) % code_count);
+}
+
+static void send_code(int64_t i) {
+    static const uint8_t cr = 0x0D;
+    if (trace) printf("scan: code %d at %llu ms, %u bytes\n", (int)i, (unsigned long long)(now_us / 1000u), (unsigned)code_lens[i]);
+    rx_push(codes[i], code_lens[i], now_us + READ_CODE_US);
+    if (zone[0x60] & 0x01) rx_push(&cr, 1, 0);
+    last_sent = i;
+    last_sent_us = now_us;
+}
+
+// Faults of the sensor: "scan off" (no sensor, or a factory one at another
+// speed: nothing is answered) and "scan noraw" (an older sensor that has no
+// RAW OUTPUT: bit 3 of zone bit 0x00BC stays clear)
+static bool scanner_off, scanner_no_raw;
+
+static void scanner_command(void) {
+    static const uint8_t ack[7] = {0x02, 0x00, 0x00, 0x01, 0x00, 0x33, 0x31};
+    uint8_t reply[7];
+    uint32_t addr = ((uint32_t)tx_cmd[4] << 8 | tx_cmd[5]) % sizeof(zone);
+    memcpy(reply, ack, 7);
+    if (tx_cmd[2] == 0x07) {                    // Read one zone byte
+        reply[4] = zone[addr];
+        rx_push(reply, 7, now_us + 1000u);
+    } else if (tx_cmd[2] == 0x08) {             // Write, or the trigger
+        if (addr == 0x0002) {
+            rx_push(reply, 7, now_us + 1000u);
+            if (tx_cmd[6] == 0x01 && code_seen() >= 0) send_code(code_seen());
+        } else {
+            if (addr == 0x0000 && ((zone[0] ^ tx_cmd[6]) & 0x03)) last_sent = -1;      // Mode changed
+            zone[addr] = tx_cmd[6];
+            if (scanner_no_raw) zone[0xBC] &= (uint8_t)~0x08u;
+            rx_push(reply, 7, now_us + 1000u);
+        }
+    }
+}
+
+// Called whenever simulated time advances
+static void scanner_step(void) {
+    if (U2TXREG != TX_IDLE) {                   // A byte the firmware sent
+        uint8_t b = (uint8_t)U2TXREG;
+        U2TXREG = TX_IDLE;
+        if (tx_n == 0 && b != 0x7E) return;
+        tx_cmd[tx_n++] = b;
+        if (tx_n == 9) {
+            tx_n = 0;
+            if (!scanner_off) scanner_command();
+        }
+    }
+    bool continuous = (zone[0] & 0x03) == 0x02 && code_count != 0 && !scanner_off;
+    if (continuous && rxq_head == rxq_tail) {
+        int64_t i = code_seen();
+        uint64_t again_us = (zone[0x13] & 0x80) ? (zone[0x13] & 0x7Fu) * 100000ull : 0;
+        if (i != last_sent || now_us - last_sent_us >= again_us + READ_CODE_US) send_code(i);
+    }
+    if (continuous || rxq_head != rxq_tail) busy();
+    while (rx_callback != NULL && rx_buffer != NULL && !in_rx_callback && rx_ready()) {
+        in_rx_callback = true;
+        *rx_buffer = rx_pop();
+        rx_buffer = NULL;
+        rx_callback(rx_context);
+        in_rx_callback = false;
+    }
+}
+
+sim_u2sta_t *sim_u2sta(void) {
+    static sim_u2sta_t sta;
+    advance(READ_US);
+    busy();
+    sta.URXDA = rx_ready();
+    sta.UTXBF = 0;
+    sta.OERR = 0;
+    return &sta;
+}
+
+uint32_t sim_u2rx(void) {
+    advance(READ_US);
+    return rx_ready() ? rx_pop() : 0;
+}
+
+bool UART2_Read(void *buffer, const size_t size) { (void)size; rx_buffer = buffer; return true; }
+bool UART2_ReadAbort(void) { rx_buffer = NULL; return true; }
+void UART2_ReadCallbackRegister(UART_CALLBACK callback, uintptr_t context) { rx_callback = callback; rx_context = context; }
+UART_ERROR UART2_ErrorGet(void) { return UART_ERROR_NONE; }
+
+static void codes_clear(void) {
+    for (uint32_t i = 0; i < code_count; i++) free(codes[i]);
+    free(codes);
+    free(code_lens);
+    codes = NULL;
+    code_lens = NULL;
+    code_count = 0;
+    last_sent = -1;
+}
+
+static void codes_add(const uint8_t *p, uint32_t n) {
+    codes = realloc(codes, (code_count + 1u) * sizeof(*codes));
+    code_lens = realloc(code_lens, (code_count + 1u) * sizeof(*code_lens));
+    codes[code_count] = malloc(n + 1u);
+    memcpy(codes[code_count], p, n);
+    code_lens[code_count++] = n;
+}
+
+// "scan none", "scan text TEXT TO THE END OF THE LINE", "scan hex BYTES",
+// "scan frames PATH MS" (one code per line, each shown for MS, in a loop)
+static void scan_command(const char *what, const char *arg, const char *line) {
+    if (strcmp(what, "off") == 0 || strcmp(what, "on") == 0) { scanner_off = what[1] == 'f'; return; }
+    if (strcmp(what, "noraw") == 0) { scanner_no_raw = true; return; }
+    codes_clear();
+    anim_start_us = now_us;
+    code_ms = 0;
+    if (strcmp(what, "none") == 0) return;
+    if (strcmp(what, "text") == 0) {
+        const char *t = strstr(line, "text") + 4;
+        while (*t == ' ') t++;
+        uint32_t n = (uint32_t)strcspn(t, "\r\n");
+        codes_add((const uint8_t *)t, n);
+    } else if (strcmp(what, "hex") == 0) {
+        uint8_t bin[2048];
+        uint32_t n = 0;
+        unsigned v;
+        for (const char *h = arg; h[0] && h[1] && n < sizeof(bin) && sscanf(h, "%2x", &v) == 1; h += 2) bin[n++] = (uint8_t)v;
+        codes_add(bin, n);
+    } else if (strcmp(what, "frames") == 0) {
+        static char text[4096];
+        FILE *f = fopen(arg, "rb");
+        if (f == NULL) { printf("sim: cannot open the frames %s\n", arg); exit(3); }
+        while (fgets(text, sizeof(text), f) != NULL) {
+            uint32_t n = (uint32_t)strcspn(text, "\r\n");
+            if (n > 0) codes_add((const uint8_t *)text, n);
+        }
+        fclose(f);
+        const char *ms = strstr(line, arg) + strlen(arg);
+        code_ms = (uint32_t)strtoul(ms, NULL, 10);
+        if (code_count == 0 || code_ms == 0) { printf("sim: scan frames PATH MS: %s", line); exit(3); }
+    } else {
+        printf("sim: unknown scan command: %s", line);
+        exit(3);
     }
 }
 
@@ -427,8 +636,9 @@ uint32_t sim_adc(void) { return 1200u * 4095u / battery_mv; }
 
 // Commands that set up the device: taken before power-on when they come first
 // in the script, and at any time later
-static bool setup_command(const char *word, const char *arg, const char *arg2) {
+static bool setup_command(const char *word, const char *arg, const char *arg2, const char *line) {
     if (strcmp(word, "card") == 0) card_command(arg, arg2);
+    else if (strcmp(word, "scan") == 0) scan_command(arg, arg2, line);
     else if (strcmp(word, "settings") == 0) settings_file(arg);
     else if (strcmp(word, "battery") == 0) battery_mv = (uint32_t)strtoul(arg, NULL, 10);
     else return false;
@@ -470,8 +680,25 @@ static bool same_file(const char *path, const char *name) {
     return same;
 }
 
+static void take_shot(const char *name) {
+    char path[400];
+    snprintf(path, sizeof(path), "%s/%s.png", out_dir, name);
+    if (!save_png(path, png_scale)) { printf("sim: cannot write %s\n", path); exit(3); }
+    shots++;
+    if (ref_dir != NULL && !same_file(path, name)) {
+        printf("sim: DIFFERENT (or no reference): %s\n", name);
+        differences++;
+    }
+}
+
+// The next command is read ahead: "snap" does not wait for the firmware to be
+// waiting for a key, the others do
+static char next_line[2000], snap_name[120];
+static bool have_next, at_end;
+static uint64_t snap_at;
+
 static void script_step(void) {
-    char line[500], word[32], arg[120], arg2[300];
+    char word[32], arg[120], arg2[300];
     if (in_step) return;                        // A command that draws or waits calls back in here
     in_step = true;
     if (now_us > RUN_MAX_US) finish("TIME LIMIT", 2);
@@ -482,49 +709,62 @@ static void script_step(void) {
             resume_at = now_us + SETTLE_US;
             wait_from = now_us;
         }
-    } else if (now_us >= resume_at &&
-               (now_us - last_busy_us >= SETTLE_US || now_us - wait_from >= SETTLE_MAX)) {
-        while (fgets(line, sizeof(line), script) == NULL) {
-            if (outer_n == 0) finish("script done", 0);
-            fclose(script);
-            script = outer[--outer_n];          // Back to the script that included this one
+    } else if (snap_at != 0) {
+        if (now_us >= snap_at) {
+            take_shot(snap_name);
+            snap_at = 0;
+            wait_from = now_us;
         }
-        arg[0] = arg2[0] = '\0';
-        int n = sscanf(line, "%31s %119s %299s", word, arg, arg2);
-        unsigned ms = 80;
-        if (n >= 1 && word[0] != '#') {
-            if (strcmp(word, "key") == 0) {
-                int key = -1;
-                for (int i = 0; i < K_COUNT; i++) if (strcmp(arg, key_name[i]) == 0) key = i;
-                if (key < 0) { printf("sim: unknown key in: %s", line); exit(3); }
-                sscanf(line, "%*s %*s %u", &ms);
-                set_key(key, true);
-                held_key = key;
-                release_at = now_us + ms * 1000ull;
-            } else if (strcmp(word, "shot") == 0) {
-                char path[400];
-                snprintf(path, sizeof(path), "%s/%s.png", out_dir, arg);
-                if (!save_png(path, png_scale)) { printf("sim: cannot write %s\n", path); exit(3); }
-                shots++;
-                if (ref_dir != NULL && !same_file(path, arg)) {
-                    printf("sim: DIFFERENT (or no reference): %s\n", arg);
-                    differences++;
-                }
-            } else if (strcmp(word, "include") == 0) {
-                FILE *f = fopen(arg, "rb");
-                if (f == NULL || outer_n == 4) { printf("sim: cannot include %s", line); exit(3); }
-                outer[outer_n++] = script;
-                script = f;
-            } else if (setup_command(word, arg, arg2)) {
-                // Done
-            } else if (strcmp(word, "wait") == 0) {
-                resume_at = now_us + strtoul(arg, NULL, 10) * 1000ull;
+    } else {
+        while (!have_next && !at_end) {
+            if (fgets(next_line, sizeof(next_line), script) != NULL) {
+                have_next = true;
+            } else if (outer_n == 0) {
+                at_end = true;
             } else {
-                printf("sim: unknown command: %s", line);
-                exit(3);
+                fclose(script);
+                script = outer[--outer_n];      // Back to the script that included this one
             }
         }
-        wait_from = now_us;
+        const char *line = next_line;
+        word[0] = arg[0] = arg2[0] = '\0';
+        int n = have_next ? sscanf(line, "%31s %119s %299s", word, arg, arg2) : 0;
+        bool is_snap = strcmp(word, "snap") == 0;
+        bool waiting = now_us - last_busy_us >= SETTLE_US || now_us - wait_from >= SETTLE_MAX;
+        if (now_us >= resume_at && (waiting || (is_snap && now_us >= resume_at - SETTLE_US + 1000u))) {
+            if (at_end) finish("script done", 0);
+            have_next = false;
+            unsigned ms = 80;
+            if (n >= 1 && word[0] != '#') {
+                if (strcmp(word, "key") == 0) {
+                    int key = -1;
+                    for (int i = 0; i < K_COUNT; i++) if (strcmp(arg, key_name[i]) == 0) key = i;
+                    if (key < 0) { printf("sim: unknown key in: %s", line); exit(3); }
+                    sscanf(line, "%*s %*s %u", &ms);
+                    set_key(key, true);
+                    held_key = key;
+                    release_at = now_us + ms * 1000ull;
+                } else if (strcmp(word, "shot") == 0) {
+                    take_shot(arg);
+                } else if (is_snap) {
+                    snprintf(snap_name, sizeof(snap_name), "%s", arg);
+                    snap_at = now_us + strtoul(arg2, NULL, 10) * 1000ull + 1u;
+                } else if (strcmp(word, "include") == 0) {
+                    FILE *f = fopen(arg, "rb");
+                    if (f == NULL || outer_n == 4) { printf("sim: cannot include %s", line); exit(3); }
+                    outer[outer_n++] = script;
+                    script = f;
+                } else if (setup_command(word, arg, arg2, line)) {
+                    // Done
+                } else if (strcmp(word, "wait") == 0) {
+                    resume_at = now_us + strtoul(arg, NULL, 10) * 1000ull;
+                } else {
+                    printf("sim: unknown command: %s", line);
+                    exit(3);
+                }
+            }
+            wait_from = now_us;
+        }
     }
     in_step = false;
 }
@@ -542,25 +782,11 @@ sim_u2mode_t U2MODEbits;
 sim_spistat_t SPI1STATbits = {1};
 sim_ad1con3_t AD1CON3bits;
 sim_ancfg_t ANCFGbits;
-uint32_t PR1, U2MODE, U2BRG, U2TXREG, U2RXREG, SPI3CON, SPI3BRG, SPI1CON, SPI1BRG, SPI1BUF;
+uint32_t PR1, U2MODE, U2BRG, SPI3CON, SPI3BRG, SPI1CON, SPI1BRG, SPI1BUF;
 uint32_t AD1CON1, AD1CON2, AD1CON3, AD1CHS, SYSKEY, PMD1CLR, RSWRSTSET;
 uint32_t UDID1 = 0x51A70001u, UDID2 = 0x5EED0000u;      // A made up serial number
 uint32_t NVMPWP = 0x0003F800u, NVMBWP = 0x00000700u;    // As the bootloader leaves them: locked
 
-sim_u2sta_t *sim_u2sta(void) {
-    static sim_u2sta_t sta;
-    advance(READ_US);
-    busy();
-    sta.URXDA = 0;
-    sta.UTXBF = 0;
-    sta.OERR = 0;
-    return &sta;
-}
-
-bool UART2_Read(void *buffer, const size_t size) { (void)buffer; (void)size; return true; }
-bool UART2_ReadAbort(void) { return true; }
-void UART2_ReadCallbackRegister(UART_CALLBACK callback, uintptr_t context) { (void)callback; (void)context; }
-UART_ERROR UART2_ErrorGet(void) { return UART_ERROR_NONE; }
 
 sim_ad1con1_t *sim_ad1con1(void) {
     static sim_ad1con1_t con;
@@ -603,12 +829,13 @@ int main(int argc, char **argv) {
     if (png_scale < 1) png_scale = 1;
     if (argc > 4) ref_dir = argv[4];
     setvbuf(stdout, NULL, _IONBF, 0);
+    trace = getenv("SIM_TRACE") != NULL;
     for (;;) {                                  // Set-up commands before power-on
-        char line[500], word[32] = "", arg[120] = "", arg2[300] = "";
+        char line[2000], word[32] = "", arg[120] = "", arg2[300] = "";
         long at = ftell(script);
         if (fgets(line, sizeof(line), script) == NULL) break;
         if (sscanf(line, "%31s %119s %299s", word, arg, arg2) < 1 || word[0] == '#') continue;
-        if (!setup_command(word, arg, arg2)) {
+        if (!setup_command(word, arg, arg2, line)) {
             fseek(script, at, SEEK_SET);
             break;
         }

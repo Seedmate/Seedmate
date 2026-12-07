@@ -32,15 +32,24 @@ if errorlevel 1 exit /b 1
 gcc -std=c99 -O1 -Wall -DSD_FILES_HOST_TEST -DFF_USE_MKFS=1 -I%S% -o fat_card.exe fat_card.c ^
   %S%\sd_files.c %S%\fatfs\ff.c %S%\ff_ascii.c
 if errorlevel 1 exit /b 1
+gcc -std=c99 -O1 -Wall -I%S% -o ur_frames.exe ur_frames.c %S%\ur_encode.c %S%\bytewords.c %S%\descriptor.c %S%\sha256.c
+if errorlevel 1 exit /b 1
 if not exist out mkdir out
 if not exist ref mkdir ref
 rem The scripts, in this order: sd_load uses the card image sd leaves in out\,
-rem settings_2 the settings file of settings_1, the sign scripts the file card
-del /q out\*.png out\*.img out\*.psbt out\settings.txt 2>nul
+rem settings_2 the settings file of settings_1, the sign scripts the file card,
+rem sign_qr the frames of the animated QR
+del /q out\*.png out\*.img out\*.psbt out\*.txt 2>nul
 .\fat_card.exe make out\fat_card.img 16 "%P%\abandon high r.psbt" "%P%\abandon taproot.psbt" "%P%\MSNDESC.TXT"
 if errorlevel 1 exit /b 1
+.\fat_card.exe make out\fat_ms.img 16 "%P%\abandon nested multisig.psbt" "%P%\MSNDESC.TXT" "%P%\MSNCOLD.TXT"
+if errorlevel 1 exit /b 1
+.\ur_frames.exe "%P%\abandon high r.psbt" 100 out\ur_high_r.txt
+if errorlevel 1 exit /b 1
+python bbqr_frames.py "%P%\abandon taproot.psbt" Z P 224 out\bbqr_taproot.txt
+if errorlevel 1 exit /b 1
 set FAILED=0
-for %%s in (smoke sd sd_load settings_1 settings_2 sign_sd sign_taproot) do (
+for %%s in (smoke sd sd_load settings_1 settings_2 sign_sd sign_taproot qr recovery sign_qr ms bbqr desc_qr faults) do (
   if "%1"=="accept" (
     .\seedmate_sim.exe %%s.txt out 1
   ) else (
@@ -56,6 +65,19 @@ if errorlevel 1 set FAILED=1
 .\fat_card.exe get out\fat_card_taproot.img "abandon taproot-signed.psbt" out\signed_taproot.psbt
 if errorlevel 1 set FAILED=1
 python check_signed.py out\signed_taproot.psbt %P%\taproot_vectors.h taproot_signed_psbt
+if errorlevel 1 set FAILED=1
+.\fat_card.exe get out\fat_card_qr.img signed.psbt out\signed_qr.psbt
+if errorlevel 1 set FAILED=1
+python check_signed.py out\signed_qr.psbt %P%\high_r_vectors.h high_r_signed_psbt
+if errorlevel 1 set FAILED=1
+.\fat_card.exe get out\fat_card_bbqr.img signed.psbt out\signed_bbqr.psbt
+if errorlevel 1 set FAILED=1
+python check_signed.py out\signed_bbqr.psbt %P%\taproot_vectors.h taproot_signed_psbt
+if errorlevel 1 set FAILED=1
+rem The multisig vector has the signature of input 0 only; the device signs both
+.\fat_card.exe get out\fat_ms_signed.img "abandon nested multisig-signed.psbt" out\signed_ms.psbt
+if errorlevel 1 set FAILED=1
+python check_signed.py out\signed_ms.psbt %P%\ms_nested_vectors.h msn_psbt msn_signed_psbt
 if errorlevel 1 set FAILED=1
 if "%1"=="accept" (
   if %FAILED%==1 exit /b 1

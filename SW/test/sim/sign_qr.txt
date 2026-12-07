@@ -1,0 +1,24 @@
+# Signing from an animated QR: the frames of "abandon high r.psbt" as a
+# UR:CRYPTO-PSBT (ur_frames.exe) are read by the scanner in continuous mode
+# and joined, the PSBT is reviewed and signed, and the result saved to the
+# file card, where build_sim.bat compares it with the Python signer's.
+card file out/fat_card.img
+key OK
+include load_abandon.txt
+# WALLET > SIGN > FROM QR
+key OK
+key OK
+scan frames out/ur_high_r.txt 250
+key OK
+shot 100_flow_from_qr
+key OK
+key OK
+shot 101_sign_from_qr
+key OK
+shot 102_signed
+key DOWN
+key OK
+shot 103_save_signed_psbt
+key OK
+shot 104_saved
+card save out/fat_card_qr.img

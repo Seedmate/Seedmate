@@ -1,0 +1,10 @@
+# From the wallet menu of a seed just loaded (cursor on SIGN): CONFIG set to
+# MULTI SIG, NESTED SEGWIT and saved; ends on the wallet menu, cursor on CONFIG
+key UP
+key UP
+key OK
+key DOWN
+key RIGHT
+key DOWN
+key LEFT
+key OK

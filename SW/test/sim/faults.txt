@@ -1,0 +1,33 @@
+# Scanner faults. A sensor that does not answer (none fitted, or a factory
+# one still at 9600 bps): QR READER says it read nothing, after its 5 s.
+# A sensor without RAW OUTPUT: a code with bytes over 0x7F cannot be trusted,
+# QR READER says so and LOAD FROM QR refuses it.
+scan off
+scan hex 80818283848586878889808182838485
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+key OK
+wait 6000
+shot 150_no_scanner
+scan on
+scan noraw
+key OK
+shot 151_reader_changes_bytes
+key BACK
+key BACK
+key UP
+key UP
+key UP
+key OK
+key DOWN
+key DOWN
+key OK
+key OK
+shot 152_ready_to_scan
+key OK
+snap 153_load_refused 500
