@@ -748,16 +748,16 @@ const TESTS = [
       'Biased inputs trigger a yellow warning ("COINS DO NOT LOOK FAIR", "DICE DO NOT LOOK FAIR", or "CARDS NOT SHUFFLED WELL") showing the observed distribution counts; BACK (REDO) wipes the buffer and returns to the size menu, whereas OK (USE) proceeds (SR-ENT-008).',
       'A genuinely random session proceeds straight to the generated seed with no warning.'
     ] },
-  { id: 'NEW-05', sec: 'NEW', rev: 3, title: 'Dice string hash, limits, 0-5 mode and independent check',
+  { id: 'NEW-05', sec: 'NEW', rev: 4, title: 'Dice string hash, limits, 0-5 mode and independent check',
     about: 'Verifies SHA-256 dice-roll hashing compatible with Coldcard ("1-6 MODE", hashing ASCII "1".."6") and Keystone/Cobo ("0-5 MODE", mapping face 6 to ASCII "0"), enforcing minimum entropy roll counts (50 rolls for 128-bit / 12 words, 99 rolls for 256-bit / 24 words) and a 500-roll buffer cap.',
     steps: [
       'Open CREATE NEW SEED WORDS > ROLL DICE > STRING HASH > 1-6 MODE > 12 WORDS. Enter 49 rolls (for example repeating 1-2-3-4-5-6 eight times plus 1) and check that DONE is not offered yet; delete 1 roll, add 2 rolls to reach 50, and finish. Repeat with the exact same 50-roll sequence to confirm determinism.',
-      'For an exact pre-computed check, enter 54 rolls by pressing 1, 2, 3, 4, 5, 6 nine times in 1-6 MODE (12 WORDS), and repeat the same 54 rolls in 0-5 MODE (KEYSTONE) (12 WORDS), confirming that pressing 6 records "0" on screen.',
+      'For an exact pre-computed check, enter 54 rolls by pressing 1, 2, 3, 4, 5, 6 nine times in 1-6 MODE (12 WORDS), and repeat the same 54 rolls in 0-5 MODE (KEYSTONE) (12 WORDS): the screen shows the faces as rolled (6 as "6"), and each 6 is written "0" in the text that is hashed.',
       'Test the upper cap in 12 WORDS by entering 500 rolls and verifying roll 501 is not accepted; in 24 WORDS verify 98 rolls cannot finish and 99 rolls can.',
       '(Optional PC check) Hash the ASCII roll string without a newline (PowerShell: Set-Content -NoNewline s.txt "123456..."; certutil -hashfile s.txt SHA256): the first 32 hex chars (12w) or 64 hex chars (24w) are the raw BIP39 entropy.'
     ],
     expect: [
-      'Finishing is disabled below 50 rolls (12 words) and below 99 rolls (24 words), and input stops at 500 rolls; in 0-5 MODE pressing key 6 appends "0" (SR-ENT-004).',
+      'Finishing is disabled below 50 rolls (12 words) and below 99 rolls (24 words), and input stops at 500 rolls; in 0-5 MODE the screen still shows the face 6 as "6" and the hash is taken with it as "0" (SR-ENT-004).',
       '54 rolls of "123456" x9 in 1-6 MODE produces: "universe intact render tank net oval paddle thought trick movie chimney bullet".',
       '54 rolls of "123456" x9 in 0-5 MODE (hashes "123450" x9) produces: "open believe minor wise manual canvas rib north prepare gadget episode tackle" (SR-ENT-013).'
     ],
@@ -2376,14 +2376,14 @@ const TESTS = [
       'Bootloader and app flash regions match the release .hex byte-for-byte, and the settings page 0x1D03F800..0x1D03FFFF contains only 8-byte preference records with zero seed, passphrase, key, or vault bytes (SR-SEC-001).',
       'Zero real wallet data or personal paths/metadata appear anywhere in the release (SR-SEC-007).'
     ] },
-  { id: 'HOST-06', sec: 'HOST', rev: 7, title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
+  { id: 'HOST-06', sec: 'HOST', rev: 10, title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
     about: 'Runs the firmware sources, unchanged, on a simulated device (display, keys, timers, SD card, QR scanner, settings, battery) and compares a screenshot of every screen of its scripts with a reference the owner looked at; PSBTs signed in those flows are compared with the independent Python signer. It checks screens and flows on the code of the PC compiler: it supports the device tests, it does not replace them.',
     steps: [
       'From SW/test/sim run build_sim.bat on the commit of the release.',
       'If a screenshot differs, open it in out and decide whether the change is wanted; only then run build_sim.bat accept and look at git status of ref.'
     ],
     expect: [
-      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (267 in 45 scripts at rev 7), seven qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, seven check_signed lines, one per signed file (native segwit from SD and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), two check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware) and the wipe line (the wiped card image is all 0xAA).',
+      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (315 in 55 scripts at rev 10), seven qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, seven check_signed lines, one per signed file (native segwit from SD and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), two check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware) and the wipe line (the wiped card image is all 0xAA).',
       'git status shows no changed file in SW/test/sim/ref.'
     ] },
 ];

@@ -1,0 +1,27 @@
+# OPSEC > OBFUSCATION > WORDS ADD/SUB, ADD 1000, on the ozone seed of device
+# test OPS-04 (read as a SeedQR): breeze say time sport rebel tiny clay fresh
+# random session sentence planet. The amount goes from 1 to 1000 with UP held
+# down for the time of 999 repeats; its screenshot checks that it is 1000.
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key DOWN
+key OK
+key OK
+key DOWN
+key DOWN
+key OK
+shot 530_add_config
+key RIGHT
+key UP 120200
+shot 531_add_1000
+key OK
+key DOWN
+key DOWN
+key OK
+scan text 126805350810068504330811138517900421057005671313
+key OK
+shot 532_obfuscated_add

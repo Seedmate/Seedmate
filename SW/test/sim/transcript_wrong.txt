@@ -1,0 +1,14 @@
+# VERIFY TRANSCRIPT with a wrong word picked at word 1: it says which word
+# does not match.
+key OK
+include load_abandon.txt
+key LEFT
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+shot 525_transcript_wrong_word
+key OK
+shot 526_after_wrong_word

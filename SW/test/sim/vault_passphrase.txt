@@ -1,0 +1,40 @@
+# A passphrase kept in the vault and used from there: WALLET > VAULT > NEW
+# ENTRY > PASSPHRASE with the text "aj", then ADD PASSPHRASE > FROM VAULT
+# lists it and USE loads it: the fingerprint is 51841FE0 (computed in Python
+# for the abandon seed with that passphrase).
+card file out/sd_card.img
+key OK
+include load_abandon.txt
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key OK
+key DOWN
+key DOWN
+key OK
+shot 540_passphrase_entry
+key OK
+key DOWN
+key OK
+key LEFT
+shot 541_passphrase_aj
+key OK
+shot 542_save_passphrase
+key OK
+shot 543_vault_with_passphrase
+key BACK
+key UP
+key UP
+key OK
+shot 544_passphrase_from
+key DOWN
+key DOWN
+key OK
+shot 545_passphrase_entries
+key OK
+shot 546_passphrase_shown
+key OK
+shot 547_wallet_passphrase_from_vault

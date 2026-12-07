@@ -1,0 +1,35 @@
+# CREATE > MIX ENTROPY - XOR, 2 inputs read as SeedQR: the abandon seed (all
+# zero bits) and "zoo" x11 "wrong" (all one bits) give "zoo" x11 "wrong". It
+# is a new seed, so WALLET asks for the transcript first; the red row below
+# the words skips it.
+key OK
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 490_mix_entropy_menu
+key OK
+shot 491_mix_seed_1_from
+key DOWN
+key DOWN
+key OK
+scan text 000000000000000000000000000000000000000000000003
+key OK
+key DOWN
+key DOWN
+key OK
+scan text 204720472047204720472047204720472047204720472037
+key OK
+shot 492_mix_result
+key OK
+shot 493_verify_transcript
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+shot 494_skip_and_load
+key OK
+shot 495_wallet_of_mixed_seed

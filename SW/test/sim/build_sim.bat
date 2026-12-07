@@ -64,7 +64,8 @@ set FAILED=0
 for %%s in (smoke sd sd_load settings_1 settings_2 sign_sd sign_taproot qr recovery sign_qr ms bbqr desc_qr faults ^
             sign_legacy sign_nested hostile seed_card battery idle bip85 derive coins xor kef kef_load ^
             shamir shamir_merge testnet tools wipe obfus_not obfus_swap cards seedqr vault_desc vault_desc_load ^
-            qrcodes obfus_shift signed_qr export_desc erase dice poker stopwatch) do (
+            qrcodes obfus_shift signed_qr export_desc erase dice poker stopwatch string_hash word_pick triple ^
+            mix string_hash_05 obfus_xor obfus_add transcript transcript_wrong vault_passphrase) do (
   if "%1"=="accept" (
     .\seedmate_sim.exe %%s.txt out 1
   ) else (

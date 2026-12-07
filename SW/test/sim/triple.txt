@@ -1,0 +1,29 @@
+# CREATE > TRIPLE MNEMONIC, the case of device test NEW-08: a 12 word SeedQR
+# is refused, then "abandon" x23 "art" (as a SeedQR) gives three seeds: the
+# 24 words, words 1 to 12 ("abandon" x11 "about") and words 13 to 24
+# ("abandon" x10 "able" "gloom"), all three valid (checked with Python too).
+key OK
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 480_triple_from
+key DOWN
+key DOWN
+key OK
+scan text 000000000000000000000000000000000000000000000003
+key OK
+snap 481_triple_needs_24_words 500
+scan text 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000102
+key OK
+shot 482_triple_first
+key OK
+shot 483_triple_second
+key OK
+shot 484_triple_third
+key DOWN
+shot 485_triple_down
+key DOWN
+shot 486_triple_down_2
