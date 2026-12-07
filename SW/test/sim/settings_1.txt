@@ -1,0 +1,13 @@
+# Permanent settings in a file: UNENCRYPTED SD SAVE is turned on here and
+# settings_2.txt, a new power-on, must find it on.
+settings out/settings.txt
+key OK
+key UP
+key OK
+key OK
+shot 50_seed_settings_default
+key DOWN
+key OK
+key OK
+key OK
+shot 51_sd_save_on

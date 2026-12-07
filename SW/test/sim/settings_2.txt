@@ -1,0 +1,6 @@
+settings out/settings.txt
+key OK
+key UP
+key OK
+key OK
+shot 52_sd_save_still_on

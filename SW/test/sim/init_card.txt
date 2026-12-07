@@ -1,0 +1,16 @@
+# From the main menu with the cursor on its first entry: SD CARD > INITIALIZE CARD on the card in the
+# slot, then back to the main menu with the cursor on its first entry
+key UP
+key UP
+key UP
+key OK
+key DOWN
+key OK
+key OK
+key OK
+key BACK
+key UP
+key UP
+key UP
+key UP
+key UP

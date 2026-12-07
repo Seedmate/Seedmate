@@ -1,0 +1,67 @@
+# SD card: a blank card is initialized, the abandon seed is written to slot 2
+# (after UNENCRYPTED SD SAVE is turned on) and a note is saved in its vault.
+# The card image is kept for sd_load.txt.
+card blank 8
+shot 20_start_with_card
+key OK
+include sd_setting_on.txt
+shot 21_main_sd_ok
+# SD CARD > INITIALIZE CARD
+key UP
+key UP
+key UP
+key OK
+key DOWN
+key OK
+shot 22_initialize_warning
+key OK
+shot 23_initialized
+key OK
+key BACK
+key UP
+key UP
+key UP
+key UP
+key UP
+include load_abandon.txt
+# SEED BACKUP > UNENCRYPTED SD > SLOT 2
+key LEFT
+shot 24_backup_menu
+key OK
+shot 25_sd_warning
+key OK
+shot 26_slots
+key DOWN
+key OK
+shot 27_slot_2_written
+key OK
+shot 28_slot_2_in_use
+key BACK
+shot 29_slots_12w
+key BACK
+key BACK
+# WALLET > VAULT > NEW ENTRY > NOTE, title "ab"
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 30_vault_empty
+key OK
+shot 31_new_entry
+key OK
+shot 32_editor
+key OK
+key RIGHT
+key OK
+key LEFT
+key LEFT
+key DOWN
+shot 33_editor_ab_on_save
+key OK
+shot 34_save_to_vault
+key OK
+shot 35_vault_one_entry
+key OK
+shot 36_note_view
+card save out/sd_card.img

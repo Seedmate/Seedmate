@@ -1,0 +1,21 @@
+# The card that sd.txt left: the seed of slot 2 loads, and its vault opens
+# with the note saved there.
+card file out/sd_card.img
+key OK
+key DOWN
+key OK
+key DOWN
+key OK
+shot 40_slots_to_read
+key DOWN
+key OK
+shot 41_words_from_sd
+key OK
+shot 42_wallet
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 43_vault_with_note
+key OK
+shot 44_note

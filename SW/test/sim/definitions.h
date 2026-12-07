@@ -1,0 +1,106 @@
+// Seedmate simulator: stands in for the generated config/v2/definitions.h (and
+// for <xc.h>) when the firmware is built for the PC. The firmware sources are
+// compiled unchanged; every register they name is declared here.
+//
+// Registers the firmware waits on (keys, timers, status bits) are macros that
+// call into sim.c, so each read lets the simulated time advance and the test
+// script press keys. The rest are plain variables.
+#ifndef DEFINITIONS_H
+#define DEFINITIONS_H
+
+#include <stdint.h>
+#include <stddef.h>
+#include <stdbool.h>
+
+#define CPU_CLOCK_FREQUENCY 24000000U
+typedef unsigned int uint;          // From <xc.h> on the device
+
+void SYS_Initialize(void *data);
+void sim_tick(void);
+#define SYS_Tasks() sim_tick()
+
+// Core timer: 12 MHz, from the simulated time
+uint32_t sim_count(void);
+#define _CP0_GET_COUNT() sim_count()
+
+// Ports: one field per pin the firmware names. Keys read 1 when released.
+typedef struct { unsigned RA2, RA4; } sim_porta_t;
+typedef struct { unsigned RB2, RB3, RB4, RB5, RB8, RB10; } sim_portb_t;
+typedef struct { unsigned RC0, RC1, RC2, RC3; } sim_portc_t;
+sim_porta_t *sim_porta(void);
+sim_portb_t *sim_portb(void);
+sim_portc_t *sim_portc(void);
+#define PORTAbits (*sim_porta())
+#define PORTBbits (*sim_portb())
+#define PORTCbits (*sim_portc())
+
+// Timer 1 (entropy jitter): a free running 16 bit counter
+uint32_t sim_tmr1(void);
+#define TMR1 sim_tmr1()
+typedef struct { unsigned ON, SIDL, TCKPS, TCS, TGATE; } sim_t1con_t;
+extern sim_t1con_t T1CONbits;
+extern uint32_t PR1;
+typedef struct { unsigned T1MD; } sim_pmd4_t;
+extern sim_pmd4_t PMD4bits;
+
+// UART2 (QR scanner): nothing arrives, the transmitter is never busy
+typedef struct { unsigned OERR, URXDA, URXEN, UTXBF, UTXEN; } sim_u2sta_t;
+typedef struct { unsigned ON, PDSEL, STSEL, UEN; } sim_u2mode_t;
+sim_u2sta_t *sim_u2sta(void);
+#define U2STAbits (*sim_u2sta())
+extern sim_u2mode_t U2MODEbits;
+extern uint32_t U2MODE, U2BRG, U2TXREG, U2RXREG;
+typedef enum { UART_ERROR_NONE = 0 } UART_ERROR;
+typedef void (*UART_CALLBACK)(uintptr_t context);
+bool UART2_Read(void *buffer, const size_t size);
+bool UART2_ReadAbort(void);
+void UART2_ReadCallbackRegister(UART_CALLBACK callback, uintptr_t context);
+UART_ERROR UART2_ErrorGet(void);
+
+// SPI3 (SD card): the byte written to SPI3BUF is exchanged with the card when
+// the firmware polls SPIRBF, which it does once after every write
+typedef struct { unsigned SPIRBF; } sim_spistat_t;
+extern sim_spistat_t SPI1STATbits;
+sim_spistat_t *sim_spi3stat(void);
+#define SPI3STATbits (*sim_spi3stat())
+extern uint32_t SPI3BUF, SPI3CON, SPI3BRG, SPI1CON, SPI1BRG, SPI1BUF;
+
+// ADC (battery): every conversion is done at once, the value from the script
+typedef struct { unsigned DONE, MODE12, ON, SAMP, SSRC; } sim_ad1con1_t;
+typedef struct { unsigned ADCS, SAMC; } sim_ad1con3_t;
+typedef struct { unsigned VBGADC; } sim_ancfg_t;
+sim_ad1con1_t *sim_ad1con1(void);
+#define AD1CON1bits (*sim_ad1con1())
+extern sim_ad1con3_t AD1CON3bits;
+extern sim_ancfg_t ANCFGbits;
+extern uint32_t AD1CON1, AD1CON2, AD1CON3, AD1CHS;
+uint32_t sim_adc(void);
+#define ADC1BUF0 sim_adc()
+
+// System: unlock key, peripheral disable, software reset (ends the run)
+extern uint32_t SYSKEY, PMD1CLR, RSWRSTSET;
+uint32_t sim_reset(void);
+#define RSWRST sim_reset()
+#define _PMD1_ADCMD_MASK   0x00000001u
+#define _RSWRST_SWRST_MASK 0x00000001u
+
+// Device serial number and flash write protection (SETTINGS > MCU SERIAL NUMBER)
+extern uint32_t UDID1, UDID2, NVMPWP, NVMBWP;
+#define _NVMPWP_PWP_MASK      0x00FFFFFFu
+#define _NVMPWP_PWPULOCK_MASK 0x80000000u
+#define _NVMBWP_BWP0_MASK     0x00000100u
+#define _NVMBWP_BWP1_MASK     0x00000200u
+#define _NVMBWP_BWP2_MASK     0x00000400u
+#define _NVMBWP_BWPULOCK_MASK 0x00008000u
+
+// The stack measurement paints the free stack up to its own frame: here the
+// "stack" is an array of sim.c and the frame is its top
+// (_splim and _stack). The PC's setjmp() takes the frame address too, so it is
+// declared again to pass none: longjmp() then only restores the registers,
+// which is what the firmware's AUTO UNLOAD expects.
+#include <setjmp.h>
+#undef setjmp
+#define setjmp(buf) _setjmp((buf), NULL)
+#define __builtin_frame_address(n) ((void *)_stack)
+
+#endif // DEFINITIONS_H

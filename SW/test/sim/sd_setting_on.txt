@@ -1,0 +1,12 @@
+# From the main menu with the cursor on its first entry: SETTINGS > SEED SETTINGS > UNENCRYPTED SD SAVE
+# turned on (it must be off), then back to the main menu with the cursor on its first entry
+key UP
+key OK
+key OK
+key DOWN
+key OK
+key OK
+key OK
+key BACK
+key BACK
+key DOWN
