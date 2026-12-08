@@ -1,0 +1,17 @@
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key OK
+key OK
+key OK
+key BACK
+key BACK
+shot a_empty
+key BACK
+shot b_back_on_empty
+key BACK
+shot c

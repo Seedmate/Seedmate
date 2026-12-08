@@ -1,0 +1,19 @@
+card file out/fat_test.img
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key OK
+shot files
+key DOWN
+key OK
+shot flow_testnet
+key OK
+shot page

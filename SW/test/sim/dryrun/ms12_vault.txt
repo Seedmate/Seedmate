@@ -1,0 +1,34 @@
+card file out/dry/ms12.img
+key OK
+include load_abandon.txt
+key OK
+key UP
+key UP
+key OK
+key DOWN
+key RIGHT
+key OK
+key UP
+key OK
+key OK
+key DOWN
+key OK
+key OK
+key OK
+key OK
+key BACK
+key BACK
+card file out/sd_card.img
+key UP
+key UP
+key OK
+key DOWN
+key OK
+key UP
+key OK
+key DOWN
+key OK
+shot a_save_7
+key OK
+shot b_vault_with_7
+card save out/dry/ms12_vault.img

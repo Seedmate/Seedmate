@@ -845,6 +845,18 @@ const TESTS = [
       'The independent reference tool produces the exact same 12 words as Seedmate for each recorded physical sequence.',
       'Entering 128 zeros in Binary mode in Ian Coleman\'s tool also produces "abandon" x11 + "about" (matching NEW-01).'
     ] },
+  { id: 'NEW-13', sec: 'NEW', rev: 1, title: 'Coins and dice start empty after another entropy flow',
+    about: 'The bit counter is shared by coins, raw dice, cards, the stopwatch and the dice string, and is not cleared on the way back to the main menu. Until 2026-12-08 the coin and dice screen was drawn before the counter was cleared, so a count left by a 24 word flow could list words past a 12 word seed and overrun a small buffer on the stack (simulator dry run H3, found with random keys on a build with the undefined behaviour checks of the compiler).',
+    steps: [
+      'CREATE NEW SEED WORDS > ROLL DICE > STRING HASH > 24 WORDS: enter 99 rolls or more and finish to the 24 words; UNLOAD (WIPE).',
+      'Without switching off, open CREATE NEW SEED WORDS > ROLL DICE > RAW ENTROPY BITS > 12 WORDS and look at the screen before any roll; enter a few rolls. Leave it (hold BACK until empty, then hold BACK again).',
+      'Open CREATE NEW SEED WORDS > THROW COINS > 12 WORDS and look at the screen before any coin.',
+      'Repeat steps 2 and 3 after a 24 word seed from POKER CARDS and, with STOPWATCH SEED on, after 20 stops of a 24 word STOPWATCH seed left with BACK.'
+    ],
+    expect: [
+      'Each time the coin or dice screen opens with "000/128 bits", gray "WAITING FOR INPUT..." and no word listed under it; the device does not freeze, restart or show "STACK OVERFLOW".',
+      'The first rolls or coins appear as the first bits of word 1, as on a device just switched on.'
+    ] },
 
   // ---------------------------------------------------------------- LOAD
   { id: 'LOAD-01', sec: 'LOAD', rev: 3, title: 'Load the test seed from the keyboard (12 and 24 words)',
@@ -1026,15 +1038,16 @@ const TESTS = [
       'Every obfuscation outputs a valid 12-word or 24-word BIP39 seed matching the expected reference words, and applying its inverse operation on Seedmate restores the exact original seed in every case (SR-OBF-001).'
     ],
     data: 'Input 12w seed: ozone drill grab fiber curtain grace pudding thank cruise elder eight picnic\n- CIRCULAR SHIFT left 5 -> speed frown power regular sheriff push polar web never trouble teach plunge\n- NOT OPERATOR -> gesture rug one prevent six once fan cage slender reward ribbon food\n- WORDS ADD 1000 -> breeze say time sport rebel tiny clay fresh random session sentence planet\n- 1 WORD XOR "satoshi" -> capable work surface turn matter sure banner gaze mesh wealth wet brick\n- BYTE SWAP -> mass visa first play protect couple desert grief year essence cruel dash' },
-  { id: 'OPS-05', sec: 'OPS', rev: 2, title: 'Mnemonic to cards round trip (12 and 24 words)',
+  { id: 'OPS-05', sec: 'OPS', rev: 3, title: 'Mnemonic to cards round trip (12 and 24 words)',
     about: 'Checks hiding a 12-word (1 deck, 28 cards) or 24-word (2 decks) BIP39 seed inside the physical order of playing cards via factorial/lehmer permutation encoding, and decoding the card sequence back to the exact words.',
     steps: [
       'Open OPSEC > MNEMONIC TO CARDS > ENCODE on the 12-word "ozone drill..." seed (or "abandon" x11 + "about"), write down the shown card order, then run MNEMONIC TO CARDS > DECODE entering those cards in order.',
-      'Repeat ENCODE and DECODE with the 24-word seed ("abandon" x23 + "art"), using UP / DOWN to page through the 2-deck card list.'
+      'Repeat ENCODE and DECODE with the 24-word seed of B85-01 ("trade clock mom turtle clutch love surge truth bus reward hover truck palm paddle fossil near group cactus alley gas borrow amateur learn leisure"), using UP / DOWN to page through the 2-deck card list. Then ENCODE "abandon" x11 + "about" and "abandon" x23 + "art".'
     ],
     expect: [
       '12-word encoding shows "DECKS NEEDED: 1" (28 cards; for "ozone drill...": 7D AH 5C 6C 2H 9H 8D 9D AD 7C QD TD JC 4H KH 3S 7S 6H 5D 4S QH 9C 8S 6D TH 3D JH QS), and decoding that sequence restores the exact 12 words.',
-      '24-word encoding shows "DECKS NEEDED: 2" with smooth UP / DOWN paging, and decoding restores the exact 24 words (SR-CRD-001).'
+      '24-word encoding shows "DECKS NEEDED: 2" with smooth UP / DOWN paging (first cards 3H AH 6D TD 8S 8C AD 7S), and decoding restores the exact 24 words (SR-CRD-001).',
+      'The abandon seeds repeat the same three cards (AC 7H TS), so they need one deck per repetition: "DECKS NEEDED: 12" for 12 words and "DECKS NEEDED: 24" for 24.'
     ],
     data: '12w seed: ozone drill grab fiber curtain grace pudding thank cruise elder eight picnic\nEncoded 28 cards: 7D AH 5C 6C 2H 9H 8D 9D AD 7C QD TD JC 4H KH 3S 7S 6H 5D 4S QH 9C 8S 6D TH 3D JH QS' },
   { id: 'OPS-06', sec: 'OPS', rev: 1, title: 'Seedmate format warning',
@@ -1149,7 +1162,7 @@ const TESTS = [
     expect: [
       'RESOURCES contains exactly 6 entries: USER MANUAL (https://www.seedmate.net/lynx_um.html), BACKUP TOOL, DICE TESTER, PRINT WORDLIST, BINARY WORDLIST, and SECURITY (the TUTORIAL link of the first model is absent), and each QR resolves to its intended documentation/tool URL.'
     ] },
-  { id: 'TOOL-06', sec: 'TOOL', rev: 1, title: 'Text editor: DEL held down',
+  { id: 'TOOL-06', sec: 'TOOL', rev: 2, title: 'Text editor: DEL held down',
     about: 'Checks ergonomic auto-repeat when holding BACK (DEL) in the free-text editor, and confirms holding DEL past the first character stops safely at an empty buffer instead of accidentally closing the editor and losing context.',
     steps: [
       'Open TOOLS > QR FROM TEXT and type roughly 30 characters.',
@@ -1158,7 +1171,7 @@ const TESTS = [
     ],
     expect: [
       'One character is deleted immediately on press, followed after ~500 ms by smooth auto-repeat (~1 every 120 ms, matching menu scrolling).',
-      'Once the text field reaches 0 characters, holding DEL stops — it does NOT exit the editor unless BACK is pressed anew on the empty field.'
+      'Once the text field reaches 0 characters, holding DEL stops — it never leaves the editor: BACK is only DEL there, also on an empty field, and the way out is the CANCEL key.'
     ] },
   { id: 'TOOL-07', sec: 'TOOL', rev: 1, title: 'Text editor: three layers, QR insert and EFF password insert',
     about: 'Verifies the full-featured text editor shared across Vault, QR FROM TEXT, Passphrases, and KEF keys: switching between uppercase/lowercase/number-symbol keyboard layers, moving the cursor mid-string, inserting scanned ASCII QR text at the cursor, rolling an inline EFF dice password at the cursor, rejecting non-ASCII/oversized inserts, and cancelling edits cleanly.',
@@ -1251,14 +1264,14 @@ const TESTS = [
       'Stopping before 1 MB finishes adds a yellow warning "SEEDS MAY REMAIN".',
       'Running to the end fills the progress bar, leaves the count at "total / total MB" (8 / 8 MB on an 8 MB card, not the last half megabyte counted) and shows green "WIPE FINISHED" with yellow "FLASH MAY KEEP OLD COPIES" / "DESTROY IT TO BE SURE" (the card\'s controller may keep old copies out of reach; audit IND-M13), returning to the main menu on OK.'
     ] },
-  { id: 'SD-03', sec: 'SD', rev: 3, title: 'ERASE SECTOR bounds (slots 2..200 only)',
+  { id: 'SD-03', sec: 'SD', rev: 4, title: 'ERASE SECTOR bounds (slots 2..200 only)',
     about: 'Verifies that SD CARD > ERASE SECTOR only allows erasing user seed slots 2..200 (sectors 1..199) and refuses out-of-range sectors such as sector 0 (legacy slot 1 / MBR), sector 200+ (Vault area), and sector 2047 (card marker).',
     steps: [
       'Save a test seed to slot 2 on an initialized Seeds card, then open SD CARD > ERASE SECTOR and erase slot 2 (sector 1).',
       'In SD CARD > ERASE SECTOR, attempt to erase sector 0, sector 200, and sector 2047 (if reachable in the selector).'
     ],
     expect: [
-      'OK on a slot first asks red "ERASE SLOT n?" with "WHAT IT HOLDS WILL BE LOST: CANNOT BE UNDONE" and BACK / DEL: BACK returns to the list with the slot untouched (its 12W / 24W / KEF label still there), DEL erases it and the row then shows only green "ERASE SUCCESS", the label gone. User seed slots 2..200 erase cleanly, while sector 0, sector 200, and sector 2047 are refused with "NOT A SEED" (preserving legacy slot 1, Vault sectors, and the card marker; SR-SD-003, SR-BAK-008).'
+      'OK on a slot first asks red "ERASE SLOT n?" with "WHAT IT HOLDS WILL BE LOST: CANNOT BE UNDONE" and BACK / DEL: BACK returns to the list with the slot untouched (its 12W / 24W / KEF label still there), DEL erases it and the row then shows only green "ERASE SUCCESS", the label and any "ID n" gone; moving the cursor afterwards leaves "ERASE SUCCESS" whole on that row. User seed slots 2..200 erase cleanly, while sector 0, sector 200, and sector 2047 are refused with "NOT A SEED" (preserving legacy slot 1, Vault sectors, and the card marker; SR-SD-003, SR-BAK-008).'
     ] },
   { id: 'SD-04', sec: 'SD', rev: 3, title: 'Seed card refused for files (including card swap)',
     about: 'Verifies strict separation between the raw Seeds card and FAT Files card, including re-checking the inserted card AFTER the user presses SAVE on the confirmation screen (audit IND-H14): swapping in a Seeds card mid-prompt is caught and blocked, whereas swapping in another valid FAT Files card mounts and writes cleanly.',
@@ -1431,10 +1444,10 @@ const TESTS = [
       'Account 1 Receive 0: bc1qku0qh0mc00y8tk0n65x2tqw4trlspak0fnjmfz (Change 0: bc1qt0x83f5vmnapgl2gjj9r3d67rcghvjaqrvgpck).'
     ],
     data: 'Account 1 (m/84\'/0\'/1\') of abandon x11 about:\nxpub: xpub6CatWdiZiodmYVtWLtEQsAg1H9ooS1bmsJUBwQ83FE1Fyk386FWcyicJgEZv3quZSJKA5dh5Lo2PbubMGxCfZtRthV6ST2qquL9w3HSzcUn\nzpub: zpub6rFR7y4Q2AijF6Gk1bofHLs1d66hKFamhXWdWBup1Em25wfabZqkDqvaieV63fDQFaYmaatCG7jVNUpUiM2hAMo6SAVHcrUpSnHDpNzucB7\nReceive 0: bc1qku0qh0mc00y8tk0n65x2tqw4trlspak0fnjmfz' },
-  { id: 'WAL-10', sec: 'WAL', rev: 2, title: 'Passphrase from keyboard, QR and vault, and invalid inputs',
+  { id: 'WAL-10', sec: 'WAL', rev: 3, title: 'Passphrase from keyboard, QR and vault, and invalid inputs',
     about: 'Checks BIP39 25th-word passphrases ("mnemonic" + passphrase salt in PBKDF2-HMAC-SHA512): derives an entirely separate master key and fingerprint, supports entry via keyboard, QR, or Vault, preserves the previous passphrase if cancelled, and strictly rejects multi-line, non-ASCII UTF-8, oversized, or empty-vault passphrases that could create unrecoverable cross-wallet encoding mismatches.',
     steps: [
-      'Reset CONFIG to ACCOUNT 0, NATIVE SEGWIT. Open WALLET > ADD PASSPHRASE > FROM KEYBOARD, type "TREZOR" (all caps), press SAVE, review it, press BACK once during PBKDF2 to verify cancellation, then apply "TREZOR" to completion; test opening CHANGE PASSPHRASE > FROM KEYBOARD and choosing CANCEL.',
+      'Reset CONFIG to ACCOUNT 0, NATIVE SEGWIT. Open WALLET > ADD PASSPHRASE > FROM KEYBOARD, type "TREZOR" (all caps), press SAVE, review it and confirm; press BACK once while its PBKDF2 runs (it is not cancellable: nothing happens and "TREZOR" is applied); test opening CHANGE PASSPHRASE > FROM KEYBOARD and choosing CANCEL.',
       'Test loading the same passphrase "TREZOR" via ADD/CHANGE PASSPHRASE > FROM QR (a plain text QR of "TREZOR") and FROM VAULT (after saving a PASSPHRASE entry containing "TREZOR" in VAULT).',
       'In FROM QR, scan: (a) a two-line text QR, (b) a UTF-8 QR containing non-ASCII characters such as "ñ", and (c) a 120-character ASCII text QR. In FROM VAULT, select a PASSPHRASE entry saved with an empty body.',
       'Read the master fingerprint, XPUB/ZPUB, and RECEIVE ADDRESS 0 for "abandon" x11 + "about" + passphrase "TREZOR".'
@@ -1442,7 +1455,7 @@ const TESTS = [
     expect: [
       'With passphrase "TREZOR" active (SINGLE SIG, NATIVE SEGWIT, ACC 0), the menu title reads "WALLET (PASSPHRASE)", the menu item becomes "CHANGE PASSPHRASE", and the master fingerprint changes from 73C5DA0A to B4E3F5ED.',
       'Expected keys/address for passphrase "TREZOR": zpub6rXDN3yuixCtvAyzKn3uWLDr8qXKEQ2orduEL5AAysdHZmuPVUL2vbMQDEhp8L9hRsgM8J8idDNPdZjrob8R5e7x7UoYXVdfjDG96TLa7La and Receive 0: bc1qv5rmq0kt9yz3pm36wvzct7p3x6mtgehjul0feu.',
-      'Pressing BACK during PBKDF2 or CANCEL in the editor leaves the prior wallet state intact (SR-WAL-001, SR-WAL-008).',
+      'BACK during the PBKDF2 of the new passphrase does nothing: the derivation ends and the passphrase reviewed is applied (SR-WAL-008). CANCEL in the editor, or BACK on the review screen, leaves the prior wallet state intact.',
       'Multi-line and non-ASCII UTF-8 QRs are rejected in red ("NOT USABLE / NOT PLAIN TEXT ON ONE LINE (A-Z, 0-9, SYMBOLS)"), the 120-char QR is rejected ("TOO LONG, MAX ..."), and an empty Vault passphrase shows "THE ENTRY IS EMPTY" (SR-WAL-007).'
     ],
     data: 'Seed: abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\nPassphrase: TREZOR\nMaster Fingerprint: B4E3F5ED\nxpub: xpub6Crgkie5Rb7wDabkf4Uf6A2qnuERMA3p2QrnmHNQDrsXTaGvz9zugU38Apne8WqrcbSjdLwbhtfHrzWjNCJPVAkkNoQhMfzhBm8rKMA8KxH\nzpub: zpub6rXDN3yuixCtvAyzKn3uWLDr8qXKEQ2orduEL5AAysdHZmuPVUL2vbMQDEhp8L9hRsgM8J8idDNPdZjrob8R5e7x7UoYXVdfjDG96TLa7La\nReceive 0: bc1qv5rmq0kt9yz3pm36wvzct7p3x6mtgehjul0feu' },
@@ -1480,15 +1493,15 @@ const TESTS = [
       'The bottom-right key grid dynamically labels the adjacent option on LEFT and RIGHT; changing any row updates the displayed derivation path and address prefix cleanly with no screen flicker; holding LEFT/RIGHT on ACCOUNT auto-repeats.',
       'BACK discards unsaved edits immediately; SAVE derives the new account keys with a progress bar.'
     ] },
-  { id: 'WAL-14', sec: 'WAL', rev: 1, title: 'CONFIG: BACK while the keys are derived',
+  { id: 'WAL-14', sec: 'WAL', rev: 2, title: 'CONFIG: BACK while the keys are derived does not cancel',
     about: 'Checks state consistency when cancelling a SINGLE SIG -> MULTI SIG switch mid-derivation: because BIP48 multisig supports only Native SegWit and Nested SegWit (not Legacy or Taproot), cancelling derivation must roll back BOTH MODE and SCRIPT so CONFIG is never stranded on an impossible pair like MULTI SIG + TAPROOT (audit R3).',
     steps: [
-      'Set WALLET > CONFIG to SINGLE SIG, TAPROOT and SAVE. Open CONFIG again, switch MODE to MULTI SIG (which auto-adjusts SCRIPT to NATIVE SEGWIT), press SAVE, and immediately press BACK while the derivation progress bar is running.',
+      'Set WALLET > CONFIG to SINGLE SIG, TAPROOT and SAVE. Open CONFIG again, switch MODE to MULTI SIG (which auto-adjusts SCRIPT to NATIVE SEGWIT), press SAVE, and immediately press and hold BACK while the derivation progress bar is running.',
       'Check the cyan mode/script line on the WALLET menu and open CONFIG to inspect MODE and SCRIPT.',
       'Repeat starting from SINGLE SIG, LEGACY.'
     ],
     expect: [
-      'After cancelling derivation, CONFIG and the WALLET menu both remain a valid pair (reverting cleanly to SINGLE SIG + TAPROOT or SINGLE SIG + LEGACY, never leaving MULTI SIG paired with TAPROOT or LEGACY).'
+      'BACK does not cancel: the change derives from the BIP32 root kept since the wallet was opened, with no PBKDF2, and completes (SR-WAL-011). The WALLET menu and CONFIG then show MULTI SIG + NATIVE SEGWIT (from TAPROOT) and MULTI SIG + NESTED SEGWIT (from LEGACY): always a valid pair, never MULTI SIG with TAPROOT or LEGACY.'
     ] },
 
   // ---------------------------------------------------------------- MS
@@ -1581,11 +1594,11 @@ const TESTS = [
     expect: [
       'All three QR formats decode cleanly, display "CHECKING THE DESCRIPTOR", and present the exact same multisig review screen as the SD file.'
     ] },
-  { id: 'MS-07', sec: 'MS', rev: 8, title: 'Descriptor refusals, switches and cancelled switch',
+  { id: 'MS-07', sec: 'MS', rev: 9, title: 'Descriptor refusals and switches',
     about: 'Verifies strict validation of hostile or mismatched multisig descriptors: combining script/account/network changes into a single confirmation prompt when no descriptor is loaded yet, rolling back cleanly (including account number) if derivation is cancelled, rejecting foreign or overflow descriptors BEFORE offering any config switch, and catching mismatched xpub prefixes, duplicate Coldcard headers, and overlong BIP32 key-origin paths (audits IND-H5, IND-H6, IND-M9).',
     steps: [
       'Unload and reload the 12-word test seed, set MULTI SIG + NATIVE SEGWIT (no descriptor loaded). Import SW/test/psbt/MSNDESC.TXT (Nested): press BACK on "SWITCH WALLET CONFIG", then import it again and press SET.',
-      'Unload, reload in MULTI SIG + NATIVE SEGWIT + ACCOUNT 1: import MSDESC.TXT (Account 0) and press SET; repeat once pressing BACK while keys derive during the switch, then check WALLET > CONFIG.',
+      'Unload, reload in MULTI SIG + NATIVE SEGWIT + ACCOUNT 1: import MSDESC.TXT (Account 0) and press SET; repeat once holding BACK while the keys derive during the switch, then check WALLET > CONFIG.',
       'With MSDESC.TXT actively loaded in NATIVE SEGWIT, try importing MSNDESC.TXT.',
       'Unload and reload in MULTI SIG + NESTED SEGWIT + ACCOUNT 1 (no descriptor loaded): import MSDESC.TXT (which requires both NATIVE SEGWIT and ACCOUNT 0).',
       'Attempt to import: (a) a descriptor without our key 73c5da0a (test both same script/network and another script/network), (b) a copy of MSDESC.TXT with one character altered in its #rkn9x0sf checksum, and (c) a descriptor mixing a mainnet xpub with a testnet tpub.',
@@ -1594,7 +1607,7 @@ const TESTS = [
     ],
     expect: [
       'Importing MSNDESC.TXT with no descriptor active offers "SWITCH WALLET CONFIG / THIS DESCRIPTOR IS FOR MULTI SIG, NESTED SEGWIT, m/48\'/0\'/0\'/1\'": BACK keeps NATIVE untouched, SET switches and opens the review (Receive 0: 36he8x...).',
-      'Switching from Account 1 to Account 0 works on SET; if cancelled with BACK mid-derivation, it shows "DESCRIPTOR REFUSED / SWITCH CANCELLED" and WALLET > CONFIG still shows ACCOUNT 1 (nothing left half-changed).',
+      'Switching from Account 1 to Account 0 works on SET, also with BACK held while the keys derive: the switch is not cancellable (no PBKDF2 runs, SR-WAL-011), the review opens and WALLET > CONFIG shows ACCOUNT 0. BACK on the SWITCH WALLET CONFIG question itself keeps ACCOUNT 1.',
       'When a descriptor is already loaded, no auto-switch is offered ("SWITCH TO NESTED SEGWIT").',
       'From NESTED + ACCOUNT 1, importing MSDESC.TXT shows ONE combined "SWITCH WALLET CONFIG" screen for both NATIVE SEGWIT and ACCOUNT 0 together (NOW m/48\'/0\'/1\'/1\', NEW m/48\'/0\'/0\'/2\'), never two prompts in a row.',
       'Descriptors without our key (even if for another script/network) are refused immediately with "MY KEY IS NOT IN IT" (or "MY KEY DOES NOT MATCH") without offering a switch first and without changing CONFIG (SR-MS-002); bad checksum gives "BAD CHECKSUM"; xpub + tpub gives "MIXED NETWORKS".',
@@ -2077,7 +2090,7 @@ const TESTS = [
       'Attempting to save without a title warns "TITLE NEEDED"; valid entries ask "SAVE TO VAULT" confirmation and appear sorted alphabetically.',
       'LOAD displays the decrypted fields cleanly, EDIT updates the encrypted record on SD, DEL asks for red confirmation before erasing the sector, and the entry count at the bottom left updates accurately after every add/delete.'
     ] },
-  { id: 'VLT-03', sec: 'VLT', rev: 1, title: 'Entry QR and seed warning',
+  { id: 'VLT-03', sec: 'VLT', rev: 2, title: 'Entry QR and seed warning',
     about: 'Checks displaying a Vault entry as a QR code (omitting the entry title on PASSPHRASE entries so scanning into another device transfers only the raw passphrase) and warning in red if the body text happens to be a valid BIP39 mnemonic.',
     steps: [
       'In WALLET > VAULT, open a normal NOTE/LOGIN entry and press OK to view and scan its QR; open a PASSPHRASE entry and press OK to scan its QR.',
@@ -2085,7 +2098,7 @@ const TESTS = [
     ],
     expect: [
       'Normal entry QRs include title + text, whereas PASSPHRASE entry QRs contain ONLY the passphrase string.',
-      'When an entry\'s text is a valid BIP39 seed, pressing OK intercepts QR display with a red plaintext-seed warning first.'
+      'When an entry\'s text is a valid BIP39 seed, pressing OK intercepts QR display with a red plaintext-seed warning first, whatever the title of the entry (title "s"), and also when the title is the first word and the text the other eleven (title "abandon", text "abandon" x10 + "about"): the QR holds the title and the text, twelve words in all.'
     ] },
   { id: 'VLT-04', sec: 'VLT', rev: 1, title: 'Entries of another seed or passphrase',
     about: 'Verifies cryptographic multi-tenant isolation on the same physical Seeds card: AES-256-GCM authentication tags ensure records encrypted under Seed A (no passphrase) are completely invisible and uncounted when the Vault is opened under Seed A + passphrase or Seed B — giving plausible deniability across wallets sharing one card.',

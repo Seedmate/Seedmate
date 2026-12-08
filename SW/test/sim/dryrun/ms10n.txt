@@ -1,0 +1,21 @@
+card file out/fat_ms.img
+key OK
+include load_abandon.txt
+key OK
+include ms_config.txt
+key UP
+key OK
+key OK
+key DOWN
+key OK
+key DOWN
+key OK
+key OK
+key OK
+key BACK
+key DOWN
+key DOWN
+key OK
+scan text 3AoixGyAE6dvsmzw9n9upcYrunfXky3k5a
+key OK
+shot r

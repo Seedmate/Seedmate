@@ -1,0 +1,19 @@
+key OK
+include load_abandon.txt
+key OK
+key UP
+key UP
+key OK
+key DOWN
+key DOWN
+key RIGHT
+key OK
+key OK
+key DOWN
+key RIGHT
+later 30t hold BACK
+later 60t release BACK
+key OK
+shot b_after
+key OK
+shot c

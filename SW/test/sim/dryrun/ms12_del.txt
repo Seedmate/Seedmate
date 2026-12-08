@@ -1,0 +1,14 @@
+card file out/dry/ms12_vault.img
+key OK
+include load_abandon.txt
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key LEFT
+shot g_delete_question
+key OK
+shot h_after_delete
+card save out/dry/ms12_deleted.img

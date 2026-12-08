@@ -1,0 +1,14 @@
+card file out/sd_card.img
+key OK
+key UP
+key UP
+key UP
+key OK
+key DOWN
+key OK
+later 300 battery 2900
+key OK
+shot a_init_low_battery
+key OK
+shot b
+card save out/dry/pwr_init.img

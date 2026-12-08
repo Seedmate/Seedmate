@@ -718,6 +718,11 @@ void draw_shared_entropy_building(void) {
             if (word_index >= 0) {
                 // There is a completed word to display for this row
                 int word_val = read_11bit_value(data_array_256b, word_index + 1); 
+                if (word_val < 0) {         // A count past the seed size: no word there, and -1 as a
+                    rectan(0, y_offset, 159, y_offset + 9, BLACK);      // number would overrun dec_str
+                    y_offset += 10;
+                    continue;
+                }
                 const char* word_str = get_confirmed_word_from_entropy(data_array_256b, word_index + 1);
 
                 int cursor_x = 1;
@@ -1501,6 +1506,9 @@ static void print_slot_share_id(int row) {
     if (id == 0) return;
     text[3] = (char)('0' + id);
     text[4] = '\0';
+    // Over what the row said before ("WRITE SUCCESS" of this share): a slot
+    // erased or written again gets its own result text there, which clears it
+    rectan(70, 20 + 10 * row, 159, 27 + 10 * row, ST7735_BLACK);
     text_at(70, 20 + 10 * row, text, ST7735_CYAN);
 }
 
@@ -1535,7 +1543,6 @@ void print_SD_preview(){
                 print_slot_share_id(i);
             }   else {
                 text_at(48, 20 + 10*i, "   ", ST7735_CYAN);
-                if (SD_page != 0 || i != 0) text_at(70, 20 + 10*i, "    ", ST7735_CYAN);   // An "ID n" left by an erased slot (not over READ ONLY)
             }
         } else {
             break;

@@ -1,0 +1,27 @@
+card file out/dry/cross.img
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+key OK
+key DOWN
+key OK
+key OK
+key DOWN
+key OK
+shot a_list
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+key DOWN
+key DOWN
+key DOWN
+shot b_on_slot7_default_id
+key RIGHT
+shot c_id3
+key OK
+shot d_merged

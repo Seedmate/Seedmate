@@ -20,6 +20,8 @@
 //   card blank MB | file PATH | none      put a card in the slot (an image in memory), or take it out
 //   card save PATH                        write the card image to a file
 //   card copy FROM,TO                     copy one sector of the card over another
+//   later MS COMMAND                      a set-up command MS after this line, without waiting for the firmware
+//                                         (written before the key that starts what it interrupts)
 //   settings PATH                         keep the permanent settings in this file
 //   battery MV                            supply voltage the ADC measures (3300 by default)
 //   hold KEY | release KEY                a key kept down, e.g. while the device is turned on
@@ -741,11 +743,29 @@ static char next_line[2000], snap_name[120];
 static bool have_next, at_end;
 static uint64_t snap_at;
 
+// "later MS COMMAND": a set-up command (hold, release, battery, card, scan) that
+// runs MS after its line, whatever the firmware is doing then: a key in the
+// middle of a derivation, the cells failing in the middle of a write
+#define LATER_MAX 8
+// "later Nt COMMAND" counts progress steps instead (calls of SYS_Tasks(), which the progress
+// callbacks make and the waits for a key do not): the Nth step of the next long operation
+static struct { uint64_t due; uint32_t due_tick; char word[32], arg[120], arg2[300]; } later[LATER_MAX];
+
 static void script_step(void) {
     char word[32], arg[120], arg2[300];
     if (in_step) return;                        // A command that draws or waits calls back in here
     in_step = true;
     if (now_us > run_max_us) finish("TIME LIMIT", 2);
+    for (int i = 0; i < LATER_MAX; i++) {
+        if (later[i].due != 0 && (later[i].due_tick != 0 ? n_tick >= later[i].due_tick : now_us >= later[i].due)) {
+            later[i].due = 0;
+            if (getenv("SIM_CLOCK") != NULL) printf("%llu us: (later) %s %s\n", (unsigned long long)now_us, later[i].word, later[i].arg);
+            if (!setup_command(later[i].word, later[i].arg, later[i].arg2, later[i].word)) {
+                printf("sim: later takes a set-up command, not: %s\n", later[i].word);
+                exit(3);
+            }
+        }
+    }
     if (held_key >= 0) {
         if (now_us >= release_at) {
             set_key(held_key, false);
@@ -809,6 +829,19 @@ static void script_step(void) {
                     }
                 } else if (strcmp(word, "expect") == 0 && strcmp(arg, "update") == 0) {
                     expect_update = true;
+                } else if (strcmp(word, "later") == 0) {
+                    int slot = 0;
+                    unsigned after = 0;
+                    char unit = 0;
+                    while (slot < LATER_MAX && later[slot].due != 0) slot++;
+                    if (slot == LATER_MAX) { printf("sim: too many later commands pending\n"); exit(3); }
+                    later[slot].arg[0] = later[slot].arg2[0] = '\0';
+                    if (sscanf(line, "%*s %u%c %31s %119s %299s", &after, &unit, later[slot].word, later[slot].arg, later[slot].arg2) < 3) {
+                        printf("sim: later MS COMMAND: %s", line);
+                        exit(3);
+                    }
+                    later[slot].due = now_us + after * 1000ull + 1u;
+                    later[slot].due_tick = (unit == 't') ? n_tick + after : 0;
                 } else if (strcmp(word, "wait") == 0) {
                     resume_at = now_us + strtoul(arg, NULL, 10) * 1000ull;
                     long_wait = resume_at - now_us >= 10000000u;

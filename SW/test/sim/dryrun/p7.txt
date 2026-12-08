@@ -1,0 +1,14 @@
+card file out/sd_card_ids.img
+scan text 000000000000000000000000000000000000000000000003
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+key OK
+key DOWN
+key OK
+key OK
+key DOWN
+key OK

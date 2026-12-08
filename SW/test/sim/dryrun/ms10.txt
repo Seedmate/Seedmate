@@ -1,0 +1,27 @@
+card file out/dry/msd.img
+key OK
+include load_abandon.txt
+key OK
+key UP
+key UP
+key OK
+key DOWN
+key RIGHT
+key OK
+key UP
+key OK
+key OK
+key DOWN
+key OK
+key OK
+key OK
+key OK
+key BACK
+key DOWN
+key DOWN
+key OK
+scan text bc1qfyhff8dsw9z0pe592u2ej6tdte9tk5kwa0cmzfjfhpry225qxxxs53pckw
+key OK
+shot r
+key RIGHT
+shot r2

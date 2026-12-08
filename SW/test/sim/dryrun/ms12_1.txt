@@ -1,0 +1,20 @@
+card file out/dry/ms12.img
+key OK
+include load_abandon.txt
+key OK
+key UP
+key UP
+key OK
+key DOWN
+key RIGHT
+key OK
+key UP
+key OK
+key OK
+key DOWN
+key OK
+key DOWN
+key OK
+shot review
+key OK
+shot loaded

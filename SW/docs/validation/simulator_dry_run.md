@@ -173,3 +173,82 @@ in this run.
 | COMP-01..06 | N | |
 | HOST-06 | R | the battery passes; not a formal run |
 | HOST-01..05 | - | not part of this run |
+
+## Second pass: the tests not tried the first time
+
+Same day, on the build `e762b21f...4a6b`. The simulator got one more command
+for it, `later MS COMMAND` (or `later Nt COMMAND`, after N progress steps): a
+set-up command that runs in the middle of what the firmware is doing, so a
+key can be pressed during a derivation and the cells can fail during a write.
+Scripts in `test/sim/dryrun/` (`cancel_*.txt`, `pwr_*.txt`, `ms10*.txt`,
+`ms12_*.txt`, `net4.txt`, `net8.txt`, `tool6*.txt`, `o24.txt`, `c24.txt`).
+
+| # | Kind | What |
+|---|---|---|
+| G1 | **For the owner to decide** | BACK during the PBKDF2 of a new passphrase does nothing: `precompute_bip84_account()` derives with `cancellable` false. WAL-10 asks to "press BACK once during PBKDF2 to verify cancellation". BACK on the first opening of the wallet does cancel (back to the words, and the wallet opens again afterwards). Either the test or the firmware changes. |
+| G2 | **For the owner to decide** | The cancellation that WAL-14, MS-07 (step 2) and SIG-17 describe ("SWITCH CANCELLED", CONFIG going back to the old pair) cannot happen: the BIP32 root is kept while the wallet is loaded, so a change of mode, script, network or account runs no PBKDF2, and only the PBKDF2 reads BACK. With BACK held through the whole derivation of TAPROOT to MULTI SIG and of LEGACY to MULTI SIG the switch simply completes, into a valid pair. Those steps cannot be done as written; the code behind them may be unreachable. Seen on the simulator and in `derive_root_with_progress()`; to confirm on the device. |
+| G4 | Catalogue wording, fixed | TOOL-06 said BACK leaves the editor when pressed again on an empty field. BACK is only DEL in the editor; CANCEL leaves it. TOOL-06 rev 2. |
+| G5 | Catalogue error, fixed | OPS-05 expected "DECKS NEEDED: 1" and "2" also for the abandon seeds. Those repeat the same three cards and need 12 and 24 decks. The test now uses the 24 word seed of B85-01 for the two deck case and names the abandon results. OPS-05 rev 3. |
+
+Reproduced as the tests expect: WAL-01 (BACK during the first PBKDF2),
+PWR-04 (cells failing at 1 MB of a wipe: "BATTERY TOO LOW AT 1 MB"; during
+INITIALIZE CARD: "INITIALIZE FAILED / BATTERY TOO LOW AT SECTOR 282", the old
+marker and vault left whole), MS-10 (receive 2 and change 1 found, native,
+nested and testnet, a single sig address refused), MS-12 (a 4 of 7
+sortedmulti and a 2 of 3 unsorted multi(), both receive addresses equal to
+an independent Python derivation, `dryrun/ms12_gen.py`; the 4 of 7 saved to
+the vault in two sectors, loaded back with the same address, deleted with
+both sectors freed), NET-04 (every script type on testnet, mainnet addresses
+refused), NET-08, TOOL-06 (ten characters deleted in 1.6 s: one, then one
+every 120 ms after 500 ms), OPS-04 for 24 words (NOT of the abandon seed is
+"zoo" x23 "vote"). Not done: QR-06 (two BBQr series in one scan), and the
+decode half of OPS-05 for 24 words.
+
+After this pass the owner chose to change the tests and the requirements for
+G1 and G2 (WAL-10 rev 3, WAL-14 rev 2, MS-07 rev 9, SR-WAL-001, SR-WAL-008,
+new SR-WAL-011): the PBKDF2 of a new passphrase and the derivations of a
+config switch are not cancellable. A descriptor switch with BACK held through
+its derivation was run too: the review opens (`dryrun/ms7_switch.txt`).
+
+## Third pass: the changes of the day, attacked
+
+On the share ID kept in the SD slots and the seed warning of the vault, both
+added after the first pass.
+
+| # | Kind | What |
+|---|---|---|
+| H1 | **Regression of the share ID change, fixed** | After ERASE SECTOR, moving the cursor redrew the list and cut "ERASE SUCCESS" to "E SUCCESS": the new code cleared four characters beside every empty slot. That clearing is gone (a result text already clears the row); `print_slot_share_id()` now clears its own row before it draws "ID n", so a share just written shows "WRITE SUCCESS" and, once the list is drawn again, "ID n" alone. SD-03 rev 4. It was in commit `e0faca7`. |
+| H2 | Gap in the vault warning, fixed | A NOTE with the title "abandon" and the other eleven words as its text gave a QR of twelve valid words with no warning, since only the text was tested. The whole of what the QR holds is tested too. VLT-03 rev 2. |
+
+Crossed cases of the share ID, all as they should be (`dryrun/x_*.txt`): a
+slot whose ID byte is damaged shows no ID and takes the one chosen by hand; a
+share of older firmware loaded as ID 1 and then the same share with its ID is
+"ID REPEATED"; an encrypted share opened with the wrong key says NOT
+DECRYPTED, BACK returns to the list and the merge goes on; a share slot
+overwritten with a plain seed loses its ID (byte 0 on the card); an erased
+slot loses its label.
+
+The scanner fuzz was run again on this build (245 reads, nothing new), and
+the monkey from three more starting points (MERGE > FROM SD on the card with
+IDs and on the old style card, and a split in progress).
+
+**H3, a stack overrun, found by the monkey in this pass and fixed.** Two runs
+(seeds 25 and 201 from the split starting point) stopped on a trap of the
+undefined behaviour build: `draw_shared_entropy_building()`, called when the
+coin or dice screen opens, printed a word value of -1 as the unsigned number
+4294967295, ten digits and a terminator into `dec_str[6]`. The debugger shows
+why: the size menu draws the screen before it clears the bit counter, the
+counter still held 253 or more from an earlier 24 word flow (it is shared by
+coins, dice, cards, the stopwatch and the dice string, and nothing clears it
+on the way to the main menu), the seed size was 12 words, and
+`read_11bit_value()` answers -1 for a word past the seed. On the device that
+is five bytes written past a buffer on the stack. It was there before today's
+changes. Whether the stale words are drawn depends on what the screen drew
+last (its static state), so three short manual paths tried did not show it;
+the recorded script `dryrun/h3_monkey_25_9.txt` stops on it before the fix
+and runs to its end after. Fix: the counter is cleared before the screen is
+drawn, and a word past the seed size is skipped. Device test NEW-13.
+
+Monkey of this pass: 34 runs (seeds 20 to 25 from the three new starting
+points, 200 and 201 with a held key from eight). Two stopped on H3, eleven
+ended in UPDATE FIRMWARE, the rest ran their 3,000 keys.

@@ -1,0 +1,17 @@
+card file out/sd_card_ids.img
+key OK
+key UP
+key UP
+key UP
+key OK
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+shot a_erased_slot5
+key UP
+shot b_moved
+card save out/dry/x_e.img

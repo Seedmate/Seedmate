@@ -1,0 +1,29 @@
+card file out/fat_mst.img
+key OK
+include load_abandon.txt
+key OK
+key UP
+key UP
+key OK
+key DOWN
+key RIGHT
+key DOWN
+key DOWN
+key RIGHT
+key OK
+key UP
+key OK
+key OK
+key DOWN
+key OK
+key DOWN
+key OK
+key OK
+key OK
+key BACK
+key DOWN
+key DOWN
+key OK
+scan text tb1qwff08zh7acg7e60vz4f0v7l757cr3zpajvmfq0zgn8znv5g6r2jqdaj0cx
+key OK
+shot r

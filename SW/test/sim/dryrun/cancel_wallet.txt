@@ -1,0 +1,8 @@
+key OK
+include load_abandon.txt
+later 30t hold BACK
+later 60t release BACK
+key OK
+shot a_after
+key OK
+shot b_again

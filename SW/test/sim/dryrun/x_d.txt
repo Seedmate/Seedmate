@@ -1,0 +1,20 @@
+card file out/sd_card_ids.img
+key OK
+include sd_setting_on.txt
+include load_abandon.txt
+key LEFT
+key OK
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot a_in_use
+key OK
+shot b_overwritten
+key BACK
+key BACK
+key LEFT
+key OK
+shot c_list_again
+card save out/dry/x_d.img

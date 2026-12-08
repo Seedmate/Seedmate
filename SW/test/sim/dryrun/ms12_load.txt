@@ -1,0 +1,15 @@
+card file out/dry/ms12_vault.img
+key OK
+include load_abandon.txt
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key OK
+shot d_switch
+key OK
+shot e_review
+key OK
+shot f_loaded

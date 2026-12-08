@@ -1,0 +1,20 @@
+key OK
+include load_abandon.txt
+key OK
+key UP
+key UP
+key OK
+key DOWN
+key DOWN
+key RIGHT
+key DOWN
+key RIGHT
+key OK
+key UP
+key OK
+key DOWN
+key DOWN
+key OK
+scan text tb1p8wpt9v4frpf3tkn0srd97pksgsxc5hs52lafxwru9kgeephvs7rqlqt9zj
+key OK
+shot r

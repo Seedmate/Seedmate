@@ -10845,6 +10845,9 @@ static vault_status_t vault_view(int k) {
                 memcpy(buffer, title, tl);
                 buffer[tl] = '\n';
             }
+            // And the whole of what the QR will hold: a title that is the first
+            // word of the seed, with the other words as the text
+            is_seed = is_seed || text_looks_like_seed((const char *)buffer, strlen((const char *)buffer));
             bool show = true;
             if (is_seed) {
                 print_text_seed_warning();
@@ -13299,9 +13302,9 @@ int SSS_N = 9;
                             init_dice_string_input_screen(dice_input_idx, dice_string_buf, target);
                         } else if (seed_pointer==cSEED_dice || seed_pointer==cSEED_coin){// Roll dice or coins
                             black_screen();
+                            bit_count_dice = 0;     // Before the screen: it draws the words of the count (dry run H3)
                             print_diceroll_screen(size_pointer, seed_pointer);
                             estado = ROLL_DICE1;
-                            bit_count_dice = 0;
                             dice_history_clear();
                         } else if (seed_pointer==cSEED_word){// Word pick
                             black_screen();

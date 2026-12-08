@@ -1,0 +1,25 @@
+card file out/dry/msd.img
+key OK
+include load_abandon.txt
+key OK
+key UP
+key UP
+key OK
+key RIGHT
+key DOWN
+key RIGHT
+key OK
+shot a_wallet_acc1
+key UP
+key OK
+key OK
+key DOWN
+key OK
+key OK
+shot b_switch_question
+later 1t hold BACK
+later 150 release BACK
+key OK
+shot c_after_set_with_back
+key OK
+shot d
