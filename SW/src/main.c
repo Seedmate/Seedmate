@@ -4118,6 +4118,25 @@ static bool kef_sd_mode;                // The slot list writes the KEF text, no
 typedef enum { KEF_LOAD_NOT_KEF, KEF_LOAD_OK, KEF_LOAD_CANCELLED } kef_load_t;
 static kef_load_t kef_load_from_qr(const char *text, int len);
 
+// Shamir share ID kept with a slot since 2026-12-08 (the simulator dry run
+// showed that MERGE > FROM SD took any ID for any slot): one byte, the ID
+// (1..cN_MAX) in its low half and the complement of the ID in its high half,
+// 0 for a seed that is not a share. It lives in a byte that was always zero
+// (cSD_ID_ADDR in an XOR slot, SD_KEF_ID_AT in an encrypted one), so slots
+// of older firmware and of the first Seedmate read as "no ID" and their ID
+// is asked as before, and older firmware, which reads only the checksum and
+// the size, still loads the new slots. Host bench in test/opsec/.
+#define SD_KEF_ID_AT        15
+uint8_t sd_share_id_code(uint8_t id) {
+    return (id >= 1 && id <= cN_MAX) ? (uint8_t)(id | ((~id & 0x0Fu) << 4)) : 0;
+}
+// The share ID of the slot in b (a valid XOR or KEF slot), 0 if it keeps none
+uint8_t sd_slot_share_id(const uint8_t *b) {
+    uint8_t code = sd_sector_is_kef(b) ? b[SD_KEF_ID_AT] : b[cSD_ID_ADDR];
+    uint8_t id = code & 0x0Fu;
+    return (id >= 1 && id <= cN_MAX && (code >> 4) == (~id & 0x0Fu)) ? id : 0;
+}
+
 static const char *const menu_kef_out[] = {"SHOW QR", "SAVE TO SD CARD"};
 static uint8_t kef_out_pointer;
 
@@ -10818,13 +10837,16 @@ static vault_status_t vault_view(int k) {
             redraw = true;
         } else if (bt == OK_BT) {
             size_t tl = (type == VAULT_TYPE_PASSPHRASE) ? 0 : strlen(title);
+            // The text alone says whether it is a seed: with the title before
+            // it, the title would count as one more word (dry run F8)
+            bool is_seed = text_looks_like_seed((const char *)buffer, strlen((const char *)buffer));
             if (tl > 0) {                   // Title and text, one per line
                 memmove(&buffer[tl + 1], buffer, len + 1u);
                 memcpy(buffer, title, tl);
                 buffer[tl] = '\n';
             }
             bool show = true;
-            if (text_looks_like_seed((const char *)buffer, strlen((const char *)buffer))) {
+            if (is_seed) {
                 print_text_seed_warning();
                 int w;
                 do { w = wait_any_key(); } while (w != OK_BT && w != BACK_BT);
@@ -11295,6 +11317,7 @@ static void derive_show_qr(const char *text) {
 static void print_password_config(bool full) {
     char text[26];
     int bits = (pwd_format == BIP85_PWD_BASE64) ? pwd_len * 6 : pwd_len * 641 / 100;
+    if (bits > 512) bits = 512;             // BIP85 gives 64 bytes of entropy, whatever the length
 
     if (full) {
         black_screen();
@@ -11850,6 +11873,7 @@ static bool sd_sector_is_seed(void) {
     if (sd_sector_is_kef(buffer)) return true;
     if (!sd_slot_in_use() || buffer[cSD_SIZE_ADDR] >= cSIZE_n_opt) return false;
     for (int i = 16 + 16 * buffer[cSD_SIZE_ADDR]; i < 512; i++) {
+        if (i == cSD_ID_ADDR && sd_slot_share_id(buffer) != 0) continue;   // A share with its ID
         if (i != cSD_CHECKSUM_ADDR && i != cSD_SIZE_ADDR && i != cSD_XOR_ADDR && buffer[i] != 0) return false;
     }
     return true;
@@ -11881,10 +11905,18 @@ static int sd_count_seeds(const char *title) {
     return count;
 }
 
+// The share ID of the seed on screen: the words of a Shamir split are share
+// selected_share_id; anything else is not a share (0)
+static uint8_t screen_share_id(void) {
+    return (main_pointer == cMAIN_SSS && sss_pointer == cSPLIT) ? selected_share_id : 0;
+}
+
 // Writes the seed on screen to a sector and shows the result beside its slot (list row).
 // The entropy is XORed with a timer byte: obfuscation, not encryption.
 static void sd_write_seed(uint32_t sector, int row) {
+    uint8_t id = screen_share_id();
     sd_seed_encode(buffer, data_array_256b, size_pointer, (uint8_t)TMR1);
+    buffer[cSD_ID_ADDR] = sd_share_id_code(id);
     // Read back and decoded again, as the KEF slot is (audit IND-M13): the
     // success is the entropy found on the card, not only an accepted write
     bool ok = sd_write_block(sector, buffer);
@@ -11893,7 +11925,7 @@ static void sd_write_seed(uint32_t sector, int row) {
         BYTE back[32];
         int n = 16 + 16 * size_pointer;
         ok = sd_read_block(sector, buffer) && sd_seed_decode(buffer, back) == size_pointer &&
-             memcmp(back, data_array_256b, (size_t)n) == 0;
+             memcmp(back, data_array_256b, (size_t)n) == 0 && sd_slot_share_id(buffer) == id;
         memzero(back, sizeof(back));
     }
     if (ok) {
@@ -11916,10 +11948,11 @@ static void sd_write_kef(uint32_t sector, int row) {
     buffer[12] = SD_KEF_VERSION;
     buffer[13] = (uint8_t)(len >> 8);
     buffer[14] = (uint8_t)len;
+    buffer[SD_KEF_ID_AT] = sd_share_id_code(screen_share_id());
     if (ok) memcpy(&buffer[SD_KEF_TEXT_AT], text, len);
     ok = ok && sd_write_block(sector, buffer);
     ok = ok && sd_read_block(sector, buffer) && sd_sector_is_kef(buffer) &&
-         memcmp(&buffer[SD_KEF_TEXT_AT], text, len) == 0;
+         memcmp(&buffer[SD_KEF_TEXT_AT], text, len) == 0 && sd_slot_share_id(buffer) == screen_share_id();
     slot_row_text(row, ok ? "WRITE SUCCESS" : sd_row_error("WRITE ERROR"), ok ? ST7735_GREEN : ST7735_RED);
     memzero(buffer, sizeof(buffer));
 }
@@ -13187,6 +13220,10 @@ int SSS_N = 9;
                 }
                 led_done();
                 memzero(buffer, sizeof(buffer));
+                if (sector < wipe_total_sectors) {      // The count where it stopped, as the line under it
+                    fmt(line, "%u / %u MB", (uint32_t)(sector / 2048u), (uint32_t)wipe_mb_total);
+                    progress_line(40, line);
+                }
                 if (write_error && battery_refused_write()) {
                     fmt(line, "BATTERY TOO LOW AT %u MB", (uint32_t)(sector / 2048u));
                     text_at(5, 60, line, ST7735_RED);
@@ -13697,6 +13734,15 @@ int SSS_N = 9;
                 switch (pulsed_bt) {
                     case OK_BT:
                         {
+                            // A slot that keeps its share ID gives it; an older one takes the ID chosen
+                            if (sd_read_block(SDblock_pointer + SD_page * cSDBLOCK_n_opt, buffer)) {
+                                uint8_t stored = sd_slot_in_use() ? sd_slot_share_id(buffer) : 0;
+                                memzero(buffer, sizeof(buffer));
+                                if (stored != 0 && stored != selected_share_id) {
+                                    selected_share_id = stored;
+                                    sel_sd_block_screen_merge(SDblock_pointer, selected_share_id);
+                                }
+                            }
                             if (is_share_id_already_loaded(selected_share_id, share_indices)) {
                                 slot_row_text(SDblock_pointer, "ID REPEATED", ST7735_RED);
                                 break;
@@ -13764,10 +13810,12 @@ int SSS_N = 9;
                         break;
                     case LEFT_BT:// Cannot page up/down here
                         if(selected_share_id>1)selected_share_id--;
+                        slot_row_text(SDblock_pointer, "", ST7735_RED);     // An "ID REPEATED" of the old ID
                         sel_sd_block_screen_merge(SDblock_pointer,selected_share_id);
                         break;
                     case RIGHT_BT:
                         if(selected_share_id<cN_MAX)selected_share_id++;
+                        slot_row_text(SDblock_pointer, "", ST7735_RED);
                         sel_sd_block_screen_merge(SDblock_pointer,selected_share_id);
                         break;
                     default:
@@ -15096,7 +15144,7 @@ int SSS_N = 9;
                         } else {
                             backup_compact = (backup_pointer == cBACKUP_COMPACT);
                             if (!seedqr_enabled) {
-                                print_blocked("SEEDQR IS OFF", "TURN IT ON IN", "SETTINGS > SEEDQR");
+                                print_blocked("SEEDQR IS OFF", "TURN IT ON IN SETTINGS >", "SEED SETTINGS > SEEDQR");
                                 estado = BACKUP_BLOCKED;
                             } else {
                                 if (warned_seedqr) {

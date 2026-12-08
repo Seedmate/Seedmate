@@ -1,0 +1,56 @@
+key OK
+key DOWN
+key OK
+key DOWN
+key DOWN
+key OK
+scan text ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABOUT
+key OK
+shot a_caps
+key BACK
+key OK
+key OK
+key DOWN
+key DOWN
+key OK
+scan text Abandon abandon ABANDON abandon abandon abandon abandon abandon abandon abandon abandon About
+key OK
+shot b_mixed
+key BACK
+key OK
+key OK
+key DOWN
+key DOWN
+key OK
+scan hex 00000000000000000000000000000000
+key OK
+shot c_compact
+key BACK
+key OK
+key OK
+key DOWN
+key DOWN
+key OK
+scan text abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon
+key OK
+snap d_bad_checksum 1000
+shot d2_after
+scan text abandon  abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about
+key OK
+snap e_double_space 1000
+shot e2_after
+scan text abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about
+key OK
+snap f_11_words 1000
+shot f2
+scan text 51GFLSCA:VCUKS2-VTY0GJTPSCT5BZCLK+SJE$V-73Z8+ZQLX0E3.Z/ANKO9*0J.NT
+key OK
+shot g_kef_v15
+key BACK
+shot h_back_from_kef
+scan none
+key OK
+wait 500
+snap i_waiting 100
+key BACK
+shot j_back_while_waiting

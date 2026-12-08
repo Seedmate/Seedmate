@@ -1,0 +1,14 @@
+# Coldcard Multisig setup file (test)
+#
+Name: Seedmate test
+Policy: 2 of 3
+Format: P2SH-P2WSH
+
+Derivation: m/48'/0'/0'/2'
+73C5DA0A: Zpub74Jru6aftwwHxCUCWEvP6DgrfFsdA4U6ZRtQ5i8qJpMcC39yZGv3egBhQfV3MS9pZtH5z8iV5qWkJsK6ESs6mSzt4qvGhzJxPeeVS2e1zUG
+
+Derivation: m/48'/0'/0'/2'
+010535A1: Zpub75R5e9d3Pot9RTZstVz3JVLr6sn5rQEBSq7Yj9cYp6XhpgFV4WZfisKQK9wD95sPGGBzyDoEibD9SaQdodVV5RqHbY2AQATgHkdcWy8me25
+
+Derivation: m/48'/0'/0'/2'
+BDC140DE: Zpub75AzEEaEzqXcaqMmfNpQPhHimDfWJ99ytES3gBc7ifBau5xSRQQ66DedmhjCe75ADKC7fE6yjxh7GX83PPsvjWktXWuEfbPbf6w77L7owVb

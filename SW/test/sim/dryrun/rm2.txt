@@ -1,0 +1,28 @@
+card file out/sd_card.img
+key OK
+include load_abandon.txt
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key OK
+key OK
+key OK
+key RIGHT
+key OK
+key LEFT
+key LEFT
+key DOWN
+key OK
+card file out/dry/other_card.img
+key OK
+shot b_other_seed_card
+key OK
+shot c_after
+card file out/fat_card.img
+key OK
+shot d_reopen_with_fat
+key OK
+shot e

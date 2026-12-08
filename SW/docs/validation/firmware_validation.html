@@ -847,7 +847,7 @@ const TESTS = [
     ] },
 
   // ---------------------------------------------------------------- LOAD
-  { id: 'LOAD-01', sec: 'LOAD', rev: 2, title: 'Load the test seed from the keyboard (12 and 24 words)',
+  { id: 'LOAD-01', sec: 'LOAD', rev: 3, title: 'Load the test seed from the keyboard (12 and 24 words)',
     about: 'Checks predictive BIP39 keyboard entry (disabling impossible next letters so typos cannot form non-BIP39 words, auto-completing unique prefixes in green) and verifies the master fingerprint of the 12-word and 24-word test seeds.',
     steps: [
       'Open LOAD SEED WORDS > 12 WORDS > FROM KEYBOARD. Type "z" as the first letter and check which letters remain enabled on the keyboard, then press BACK (DEL) to clear "z".',
@@ -857,7 +857,7 @@ const TESTS = [
     expect: [
       'After typing "z", only "a", "e", and "o" remain selectable (matching "zebra", "zero", "zone", "zoo" — the only z-words in BIP39; SR-SEED-002).',
       'Loaded words appear numbered in lower case showing their total ("1..12 of 12" and "1..24 of 24"; SR-SEED-005).',
-      'Opening WALLET on the 12-word test seed shows master fingerprint 73C5DA0A and ACC: 0 (on the 24-word seed "abandon" x23 + "art", fingerprint DB57A2EB).'
+      'Opening WALLET on the 12-word test seed shows master fingerprint 73C5DA0A and ACC: 0 (on the 24-word seed "abandon" x23 + "art", fingerprint 5436D724).'
     ],
     data: '12w: abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\n24w: abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art' },
   { id: 'LOAD-02', sec: 'LOAD', rev: 1, title: 'Wrong checksum is refused',
@@ -890,7 +890,7 @@ const TESTS = [
       'The unencrypted slot loads immediately into the 12-word seed screen (fingerprint 73C5DA0A in WALLET).',
       'The KEF slot prompts for the decryption key; a wrong key shows an error and lets you try again without re-scanning the card, and the right key loads the 12-word test seed.'
     ] },
-  { id: 'LOAD-05', sec: 'LOAD', rev: 3, title: 'Load from QR: SeedQR, Compact SeedQR, words (any case), KEF v20 and v15',
+  { id: 'LOAD-05', sec: 'LOAD', rev: 4, title: 'Load from QR: SeedQR, Compact SeedQR, words (any case), KEF v20 and v15',
     about: 'Verifies every QR seed import format: numeric SeedQR, binary Compact SeedQR, plain space-separated BIP39 words regardless of upper/lower/mixed letter case (audit IND-L1), current KEF v20 (AES-GCM), and legacy Krux KEF v15 (AES-CTR) envelopes.',
     steps: [
       'Using a second screen or printed/saved QR images, scan via LOAD SEED WORDS > FROM QR: (a) the standard SeedQR of the 12-word test seed, (b) its Compact SeedQR, and (c) a KEF v20 QR exported in BAK-03.',
@@ -901,7 +901,7 @@ const TESTS = [
     expect: [
       'Every format decodes to the exact 12-word test seed (master fingerprint 73C5DA0A).',
       'Both uppercase and mixed-case plain-word QRs normalize to lowercase BIP39 words and load cleanly (SR-SEED-004).',
-      'Both KEF v20 and KEF v15 display the key ID ("73c5da0a"), PBKDF2 iteration count (10000 for the v15 test vector), and estimated time; a wrong password shows red "NOT DECRYPTED / WRONG KEY OR DAMAGED QR" and offers retry; entering "test key" decrypts the test seed (SR-SEED-001, SR-BAK-009).',
+      'Both KEF v20 and KEF v15 display the key ID ("73c5da0a"), PBKDF2 iteration count (10000 for the v15 test vector), and estimated time; a wrong password shows red "NOT DECRYPTED / WRONG KEY OR DAMAGED DATA" and offers retry; entering "test key" decrypts the test seed (SR-SEED-001, SR-BAK-009).',
       'Pressing BACK while waiting turns off the scanner beam and returns cleanly.'
     ],
     data: 'KEF v15 Base45 QR payload (password: test key -> abandon x11 about):\n51GFLSCA:VCUKS2-VTY0GJTPSCT5BZCLK+SJE$V-73Z8+ZQLX0E3.Z/ANKO9*0J.NT\n\n12w SeedQR digits (48 digits):\n000000000000000000000000000000000000000000000003' },
@@ -915,7 +915,7 @@ const TESTS = [
     ] },
 
   // ---------------------------------------------------------------- BAK
-  { id: 'BAK-01', sec: 'BAK', rev: 2, title: 'SeedQR and Compact SeedQR (12 and 24 words)',
+  { id: 'BAK-01', sec: 'BAK', rev: 3, title: 'SeedQR and Compact SeedQR (12 and 24 words)',
     about: 'Checks SeedSigner-compatible SeedQR (4-digit decimal indices 0000..2047 per word) and Compact SeedQR (raw 128/256-bit binary entropy without checksum), including the mandatory safety opt-in in SEED SETTINGS and the zoomed 15x15 hand-transcribing grid.',
     steps: [
       'Ensure SETTINGS > SEED SETTINGS > SEEDQR is OFF. Load the 12-word test seed, press LEFT on the word list to open SEED BACKUP, and select SEEDQR.',
@@ -923,7 +923,7 @@ const TESTS = [
       'Load the 24-word test seed ("abandon" x23 + "art"), open SEED BACKUP > SEEDQR and COMPACT SEEDQR, inspect zoomed tiles, and verify both scan back into the exact 24-word seed.'
     ],
     expect: [
-      'When SEEDQR is OFF in settings, opening SEEDQR or COMPACT SEEDQR is blocked with instructions on where to enable it.',
+      'When SEEDQR is OFF in settings, opening SEEDQR or COMPACT SEEDQR is blocked in red, "SEEDQR IS OFF", with where to enable it: "TURN IT ON IN SETTINGS > / SEED SETTINGS > SEEDQR".',
       'When ON, a red plaintext-exposure warning appears once per power session before displaying the full-screen QR: for 12 words, SeedQR is QR v2 (25x25, ECC Q, 48 digits "0000...0003") and Compact SeedQR is QR v1 (21x21, ECC L, 16 zero bytes); for 24 words, SeedQR is QR v3 (29x29, ECC M, 96 digits "0000...0102") and Compact SeedQR is QR v2 (25x25, ECC L, 32 zero bytes; SR-BAK-001).',
       'Pressing OK enters tile-zoom view showing at most 15x15 modules per tile with grid lines and row/column coordinates numbered every 5 modules for hand-drawing onto paper templates (SR-BAK-003).',
       'Scanning all four QR codes back via LOAD SEED WORDS > FROM QR restores the exact 12-word and 24-word seeds.'
@@ -974,7 +974,7 @@ const TESTS = [
     ] },
 
   // ---------------------------------------------------------------- OPS
-  { id: 'OPS-01', sec: 'OPS', rev: 3, title: 'Shamir split and merge (2 of 3, 6 of 9, QR/SD entropy)',
+  { id: 'OPS-01', sec: 'OPS', rev: 4, title: 'Shamir split and merge (2 of 3, 6 of 9, QR/SD entropy)',
     about: 'Verifies Shamir Secret Sharing over GF(256): splitting a 12- or 24-word seed into N mnemonic shares such that ANY K shares reconstruct the exact secret while K-1 shares reveal zero mathematical information about it, enforcing 2 <= K <= N <= 9 and collecting fresh button-timing entropy when splitting a seed loaded from QR or SD.',
     steps: [
       'Open OPSEC > SHAMIR SECRET SHARE > SPLIT, load the 12-word test seed FROM KEYBOARD, choose K = 2 of N = 3, write down or photograph shares 1 and 3 (or save one to SD and one as QR), then run OPSEC > SHAMIR SECRET SHARE > MERGE with shares 1 and 3 (testing keyboard, SD, and QR inputs).',
@@ -983,11 +983,11 @@ const TESTS = [
     ],
     expect: [
       'Both the 2-of-3 merge (using shares 1 and 3) and the 6-of-9 merge (including share 9) reconstruct the exact 12-word test seed (fingerprint 73C5DA0A; SR-SSS-001).',
-      'When splitting a seed loaded from QR or SD, Seedmate first asks for physical button presses to seed its randomness pool before generating random polynomial coefficients, and shares are numbered starting at SHARE ID 1 (SR-SSS-004).',
+      'When splitting a seed loaded from QR or SD, Seedmate first asks for physical button presses to seed its randomness pool before generating random polynomial coefficients, and shares are numbered starting at SHARE ID 1 (SR-SSS-004). A share saved to an SD slot (plain or KEF) shows "ID n" beside the slot in every slot list, and MERGE > FROM SD takes that ID by itself (SR-SSS-007).',
       'On the K / N selector, K can never exceed N: raising K above N automatically pushes N up with it, and lowering N below K pulls K down with it (SR-SSS-002).'
     ],
     data: 'Seed to split: abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about (expected reconstructed fingerprint: 73C5DA0A)' },
-  { id: 'OPS-02', sec: 'OPS', rev: 2, title: 'Shamir merge: repeated ID, wrong size and wrong share',
+  { id: 'OPS-02', sec: 'OPS', rev: 4, title: 'Shamir merge: repeated ID, wrong size and wrong share',
     about: 'Checks error handling during Shamir reconstruction: entering the same share twice (same X coordinate in Lagrange interpolation) would divide by zero if not caught, mixing 12- and 24-word shares is invalid, and mixing shares from unrelated splits must never crash.',
     steps: [
       'Start OPSEC > SHAMIR SECRET SHARE > MERGE (2 of 3): enter share 1, then attempt to enter that same share 1 again (test both via keyboard/QR and via an SD slot).',
@@ -995,7 +995,7 @@ const TESTS = [
       'Run two independent 2-of-3 splits of the test seed, then merge share 1 from the first split with share 2 from the second split.'
     ],
     expect: [
-      'Entering a share whose SHARE ID was already entered is immediately refused in red with "ID REPEATED" (SR-SSS-003).',
+      'Entering a share whose SHARE ID was already entered is immediately refused in red with "ID REPEATED" (SR-SSS-003); from an SD slot the text is next to the slot and goes away when the ID is changed with ID-- / ID++; a slot that keeps its share ID is refused the second time whatever ID is on screen, since its own ID is the one used (SR-SSS-007).',
       'Entering a 24-word share after a 12-word share is refused with "SIZE DIFFERS FROM 1ST" or "WRONG SIZE".',
       'Merging two shares from different random splits produces a different (random) 12-word seed cleanly with no hang or crash.'
     ] },
@@ -1071,6 +1071,21 @@ const TESTS = [
     expect: [
       'Seedmate v2 reconstructs the exact 12-word and 24-word seeds from v1 shares (fingerprint 73C5DA0A for the 12-word test seed).',
       'Seedmate v1 reconstructs the exact 12-word and 24-word seeds from v2 shares (SR-SSS-001, SR-SSS-003).'
+    ] },
+  { id: 'OPS-09', sec: 'OPS', rev: 1, title: 'Card of the first Seedmate: seeds and shares without a share ID', need: 'v1 Seedmate and its SD card',
+    about: 'Since 2026-12-08 a Shamir share saved to an SD slot keeps its SHARE ID with it (one byte that was always zero; simulator dry run F4). Checks that nothing an older card holds is lost: seeds and shares written by the first Seedmate (and by v2 firmware before this change) still load, with the ID asked as before, and that the first Seedmate still loads a slot that carries an ID.',
+    steps: [
+      'On a Seedmate v1 unit save to its SD card: the 12-word test seed in one slot, a 24-word seed in another, and shares 1 and 3 of a 2 of 3 split of the 12-word test seed in two more (write down which slot holds which share).',
+      'Put that card in Seedmate v2 (do not initialize it). Open LOAD SEED WORDS > FROM SD: look at the slot list, then load the 12-word and the 24-word seed.',
+      'Open OPSEC > SHAMIR SECRET SHARE > MERGE (K = 2) > FROM SD: look at the slot list, pick the slot of share 1 with ID 1, then the slot of share 3 after setting ID 3 with ID++.',
+      'On Seedmate v2 split the 12-word test seed as 2 of 3 and save shares 1 and 3 to slots of a card v2 initialized; open the slot list again. Then merge them with MERGE > FROM SD picking the slot of share 3 first without touching the ID, and try the same slot a second time.',
+      'Put the v2 card in the v1 unit and merge those two shares there, entering their IDs by hand; also load a plain seed slot written by v2.'
+    ],
+    expect: [
+      'The v1 card is listed with its 12W / 24W labels and no "ID n" beside any slot; both seeds load with the right words (fingerprint 73C5DA0A for the test seed), and the card is not asked to be initialized for reading.',
+      'The v1 shares merge on v2 into the 12-word test seed with the IDs chosen by hand, exactly as before this change.',
+      'Slots written by v2 show "ID 1" and "ID 3" in cyan beside their 12W label in every slot list. In MERGE > FROM SD the title changes to the ID of the slot picked ("SELECT SLOT ID:3") whatever ID was on screen, the same slot a second time is refused with "ID REPEATED", and the two shares give the test seed (SR-SSS-007).',
+      'The v1 unit loads the v2 slots (seed and shares) and merges the shares with the IDs entered by hand: the byte that holds the ID is ignored by it.'
     ] },
 
   // ---------------------------------------------------------------- B85
@@ -1222,7 +1237,7 @@ const TESTS = [
       'Before showing the confirmation, INITIALIZE CARD scans sectors 0..2046 with a progress bar ("LOOKING FOR SEEDS") and accurately reports "2 SEEDS WILL BE ERASED" on the populated card and "NO SEEDS FOUND ON IT" on the empty card; after confirming, saving seeds and opening VAULT work cleanly (SR-SD-001).',
       'On the FAT Files card, pressing BACK at the red confirmation leaves the FAT partition and all PSBT/descriptor files completely untouched (SR-SEC-004).'
     ] },
-  { id: 'SD-02', sec: 'SD', rev: 4, title: 'WIPE ALL CARD',
+  { id: 'SD-02', sec: 'SD', rev: 5, title: 'WIPE ALL CARD',
     about: 'Verifies full-card physical sanitization (SD CARD > WIPE ALL CARD), which zeroes the first 1 MB (all seed slots, Vault, and marker) first before overwriting the rest of the card\'s capacity, and warns if stopped before the first 1 MB completes.',
     steps: [
       'Insert an initialized Seeds card holding at least one saved seed, open SD CARD > WIPE ALL CARD, read the red warning, press OK, let it run for ~1 minute (well past 1 MB), and press BACK (STOP).',
@@ -1232,7 +1247,7 @@ const TESTS = [
     ],
     expect: [
       'The initial red warning states the card capacity in MB and how many seeds were found. While wiping, the screen shows red "WIPE ALL CARD", cyan "WRITING EVERY SECTOR" with "n / total MB", a green-filled progress bar above STOP, and blinks the LED every 150 ms.',
-      'Stopping after 1 MB shows red "WIPE STOPPED AT n MB"; afterwards LOAD > FROM SD finds no initialized card/seeds and INITIALIZE CARD confirms "NO SEEDS FOUND ON IT" because the first 1 MB was wiped first.',
+      'Stopping after 1 MB shows red "WIPE STOPPED AT n MB", with the same n in the "n / total MB" line above it; afterwards LOAD > FROM SD finds no initialized card/seeds and INITIALIZE CARD confirms "NO SEEDS FOUND ON IT" because the first 1 MB was wiped first.',
       'Stopping before 1 MB finishes adds a yellow warning "SEEDS MAY REMAIN".',
       'Running to the end fills the progress bar, leaves the count at "total / total MB" (8 / 8 MB on an 8 MB card, not the last half megabyte counted) and shows green "WIPE FINISHED" with yellow "FLASH MAY KEEP OLD COPIES" / "DESTROY IT TO BE SURE" (the card\'s controller may keep old copies out of reach; audit IND-M13), returning to the main menu on OK.'
     ] },
@@ -1566,7 +1581,7 @@ const TESTS = [
     expect: [
       'All three QR formats decode cleanly, display "CHECKING THE DESCRIPTOR", and present the exact same multisig review screen as the SD file.'
     ] },
-  { id: 'MS-07', sec: 'MS', rev: 7, title: 'Descriptor refusals, switches and cancelled switch',
+  { id: 'MS-07', sec: 'MS', rev: 8, title: 'Descriptor refusals, switches and cancelled switch',
     about: 'Verifies strict validation of hostile or mismatched multisig descriptors: combining script/account/network changes into a single confirmation prompt when no descriptor is loaded yet, rolling back cleanly (including account number) if derivation is cancelled, rejecting foreign or overflow descriptors BEFORE offering any config switch, and catching mismatched xpub prefixes, duplicate Coldcard headers, and overlong BIP32 key-origin paths (audits IND-H5, IND-H6, IND-M9).',
     steps: [
       'Unload and reload the 12-word test seed, set MULTI SIG + NATIVE SEGWIT (no descriptor loaded). Import SW/test/psbt/MSNDESC.TXT (Nested): press BACK on "SWITCH WALLET CONFIG", then import it again and press SET.',
@@ -1583,7 +1598,7 @@ const TESTS = [
       'When a descriptor is already loaded, no auto-switch is offered ("SWITCH TO NESTED SEGWIT").',
       'From NESTED + ACCOUNT 1, importing MSDESC.TXT shows ONE combined "SWITCH WALLET CONFIG" screen for both NATIVE SEGWIT and ACCOUNT 0 together (NOW m/48\'/0\'/1\'/1\', NEW m/48\'/0\'/0\'/2\'), never two prompts in a row.',
       'Descriptors without our key (even if for another script/network) are refused immediately with "MY KEY IS NOT IN IT" (or "MY KEY DOES NOT MATCH") without offering a switch first and without changing CONFIG (SR-MS-002); bad checksum gives "BAD CHECKSUM"; xpub + tpub gives "MIXED NETWORKS".',
-      'MSACCBIG.TXT fails immediately with "ACCOUNT OVER 255" (no switch offered in any mode/network), and MSTHRBIG.TXT fails with "BAD M-OF-N".',
+      'MSACCBIG.TXT fails immediately with "ACCOUNT OVER 255" (no switch offered in any mode/network), and MSTHRBIG.TXT fails with "UNKNOWN FORMAT" (a number of 2^31 or more is not read at all, audit IND-H6; "BAD M-OF-N" is for a threshold of 0 or over the number of keys).',
       'Zpub keys with Format P2SH-P2WSH fail with "XPUB TYPE MISMATCH"; duplicate Format line fails with "UNKNOWN FORMAT"; 5-step key origin fails with "KEY PATH TOO LONG" (audit IND-M9).'
     ] },
   { id: 'MS-08', sec: 'MS', rev: 2, title: 'Descriptor in the vault',
@@ -2106,7 +2121,7 @@ const TESTS = [
       'Pressing LOAD promotes those 12 child words to the active seed, clears the parent passphrase, and wipes parent keys: opening WALLET shows no passphrase, child fingerprint 47C88C48, zpub6qp13ADTvUAJDctqsCDYrvh6oJ4KZSLHZnXuuEQQFqHdh3M9Vbx3UKDXHreg67dbkonrizXPX4e15GDDzyfkx3QD5hMV2dtTZv5Z9NMMAMN, and Receive 0: bc1qv2zytr9kmslreu8xsvasdce452v7w2g094elz2 (SR-B85-006, SR-WAL-003).'
     ],
     data: 'No passphrase (FP 73C5DA0A), 12w idx 0:\nprosper short ramp prepare exchange stove life snack client enough purpose fold\n\nWith passphrase "TREZOR" (FP B4E3F5ED), 12w idx 0:\nclimb typical because giraffe beach wool fit ship common chapter hotel arm\n-> Loaded child wallet (no passphrase): FP 47C88C48 | Receive 0: bc1qv2zytr9kmslreu8xsvasdce452v7w2g094elz2' },
-  { id: 'DER-02', sec: 'DER', rev: 2, title: 'BIP85 password: limits, passphrase and session memory',
+  { id: 'DER-02', sec: 'DER', rev: 3, title: 'BIP85 password: limits, passphrase and session memory',
     about: 'Verifies stateless deterministic password manager generation (BIP85 PWD BASE64 m/83696968\'/707764\'/len\'/idx\' for lengths 20..86, and PWD BASE85 m/83696968\'/707785\'/len\'/idx\' using the RFC 1924 85-character printable ASCII alphabet for lengths 10..80).',
     steps: [
       'Load the 12-word test seed (no passphrase, FP 73C5DA0A) and open WALLET > DERIVE > BIP85 PASSWORD.',
@@ -2116,7 +2131,7 @@ const TESTS = [
     ],
     expect: [
       'Passwords match the exact reference strings in Test data below, grouped in readable blocks of 4 characters with a yellow secret warning, "FROM FINGERPRINT ...", and a working QR view on OK (SR-B85-002, SR-B85-003, SR-B85-005).',
-      'Length selector enforces 20..86 for BASE64 and 10..80 for BASE85.',
+      'Length selector enforces 20..86 for BASE64 and 10..80 for BASE85; the cyan "ABOUT n BITS" line never says more than 512 (BASE64 of 86 characters: 512, not 516).',
       'Re-entering BIP85 PASSWORD within the same session remembers the format, length, and index last selected (SR-B85-002).'
     ],
     data: 'Seed: abandon x11 about (no passphrase, FP 73C5DA0A):\n- BASE64 len 21 idx 0: d3PQpHTKg65rkcsFXL7eU\n- BASE85 len 20 idx 1: {)JRFq)m>rwl*Ms*<d?*\n- BASE64 len 20 idx 0: 4/2dWZRXilYqD37x4kNR\n- BASE64 len 86 idx 0: pruP6/oXKDS179OAYMt0QkBv+mDPFVeFlFry80/J1hl6QXvxWaAU+yMG7ipee4rNfqKlsiPj3Px7ITi2qcaKmw\n- BASE85 len 10 idx 0: pM&)*9a=%t\n- BASE85 len 80 idx 0: LAmZDNAJFnYiYxoS4W>&0Cx46-dxLzaT9{%ysZ^<<vQ-Ij}5e_&ZK@PsV;;ZS#$^7fnOY?4OrY+qc(On\n\nWith passphrase "TREZOR" (FP B4E3F5ED):\n- BASE64 len 21 idx 0: xLV6XdyItvQncgPKJA7nH' },
@@ -2376,14 +2391,14 @@ const TESTS = [
       'Bootloader and app flash regions match the release .hex byte-for-byte, and the settings page 0x1D03F800..0x1D03FFFF contains only 8-byte preference records with zero seed, passphrase, key, or vault bytes (SR-SEC-001).',
       'Zero real wallet data or personal paths/metadata appear anywhere in the release (SR-SEC-007).'
     ] },
-  { id: 'HOST-06', sec: 'HOST', rev: 14, title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
+  { id: 'HOST-06', sec: 'HOST', rev: 15, title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
     about: 'Runs the firmware sources, unchanged, on a simulated device (display, keys, timers, SD card, QR scanner, settings, battery) and compares a screenshot of every screen of its scripts with a reference the owner looked at; PSBTs signed in those flows are compared with the independent Python signer. It checks screens and flows on the code of the PC compiler: it supports the device tests, it does not replace them.',
     steps: [
       'From SW/test/sim run build_sim.bat on the commit of the release.',
       'If a screenshot differs, open it in out and decide whether the change is wanted; only then run build_sim.bat accept and look at git status of ref.'
     ],
     expect: [
-      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (439 in 81 scripts at rev 14), five check_address lines (receive addresses against an independent derivation), seventeen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, four check_vault lines (the vaults of the card images opened with the Python reference), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, seven check_signed lines, one per signed file (native segwit from SD and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware) and the wipe line (the wiped card image is all 0xAA).',
+      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (459 in 85 scripts at rev 15), five check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, four check_vault lines (the vaults of the card images opened with the Python reference), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, seven check_signed lines, one per signed file (native segwit from SD and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware) and the wipe line (the wiped card image is all 0xAA).',
       'git status shows no changed file in SW/test/sim/ref.'
     ] },
 ];

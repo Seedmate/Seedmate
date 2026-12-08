@@ -1,0 +1,35 @@
+key OK
+key DOWN
+key OK
+key DOWN
+key DOWN
+key OK
+scan text abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about
+key OK
+snap f_11_words 1000
+shot f2
+scan text abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abouu
+key OK
+snap f3_bad_word 1000
+shot f4
+scan text 000000000000000000000000000000000000000000002048
+key OK
+snap f5_seedqr_index_2048 1000
+shot f6
+scan text 00000000000000000000000000000000000000000000000
+key OK
+snap f7_seedqr_47_digits 1000
+shot f8
+scan text 51GFLSCA:VCUKS2-VTY0GJTPSCT5BZCLK+SJE$V-73Z8+ZQLX0E3.Z/ANKO9*0J.NT
+key OK
+shot g_kef_v15
+key BACK
+shot h_back_from_kef
+scan none
+key OK
+wait 500
+snap i_waiting 100
+key BACK
+shot j_back_while_waiting
+key BACK
+shot k

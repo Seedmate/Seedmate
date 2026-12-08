@@ -1,0 +1,35 @@
+key OK
+key OK
+key OK
+key OK
+key LEFT
+key RIGHT
+key LEFT
+shot a_3coins
+key BACK
+shot b_2coins
+key BACK
+key BACK
+shot c_0coins
+key BACK
+shot d_size_menu
+key BACK
+key DOWN
+key OK
+shot e_dice_mode
+key OK
+key OK
+shot f_dice_start
+key RIGHT
+key RIGHT
+key LEFT
+key UP
+shot g_4rolls
+key BACK
+shot h_back_is_face1
+key BACK 1000
+shot i_hold_deletes_one
+key BACK 3500
+shot j_all_deleted
+key BACK 1000
+shot k_hold_on_empty

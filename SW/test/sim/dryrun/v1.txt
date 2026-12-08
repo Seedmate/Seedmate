@@ -1,0 +1,36 @@
+card file out/sd_card_entries.img
+key OK
+include load_abandon.txt
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot a_list
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+shot b_editor
+key LEFT
+key DOWN
+key OK
+shot c_save_no_title
+key OK
+shot c2
+key OK
+key LEFT
+key DOWN
+key DOWN
+shot d_row2_right
+key RIGHT
+shot e_right
+scan text abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about
+key OK
+shot f_qr_insert
+key OK
+shot g_read
+key OK
+shot h_added

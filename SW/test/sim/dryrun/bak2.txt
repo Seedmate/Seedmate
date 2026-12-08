@@ -1,0 +1,40 @@
+card file out/sd_card.img
+key OK
+include sd_setting_on.txt
+include load_abandon.txt
+key LEFT
+key OK
+shot a_warning
+key OK
+shot b_slots
+key OK
+snap c_slot1_ok 400
+shot c2
+key DOWN
+key DOWN
+shot d_on_slot3
+card file out/fat_card.img
+key OK
+shot e_swapped_fat
+key OK
+shot e2
+card blank 8
+key BACK
+key BACK
+shot f_where
+key OK
+shot g_blank_card
+key OK
+shot h
+card file out/sd_card.img
+key OK
+shot i_back_to_seed_card
+key DOWN
+key OK
+shot j_slot2_in_use
+key BACK
+shot k_after_back
+key OK
+key OK
+shot l_overwritten
+card save out/dry/bak2.img

@@ -1,0 +1,24 @@
+card file out/sd_card.img
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot a_sd_menu
+key DOWN
+key OK
+shot b_init_warning
+card none
+key OK
+shot c_init_no_card
+key OK
+shot d
+key DOWN
+key OK
+shot e_wipe_no_card
+key OK
+shot f
+key OK
+shot g

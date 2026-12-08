@@ -1,0 +1,41 @@
+key OK
+include load_abandon.txt
+key OK
+key DOWN
+key DOWN
+key OK
+key DOWN
+key OK
+shot a_config
+key DOWN
+key LEFT 9000
+shot b_len_min
+key OK
+shot c_pw_b64_20
+key BACK
+key RIGHT 14000
+shot d_len_max
+key OK
+shot e_pw_b64_86
+key BACK
+key UP
+key RIGHT
+shot f_base85
+key OK
+shot g_pw_b85
+key BACK
+key DOWN
+key LEFT 14000
+shot h_b85_min
+key OK
+shot i_pw_b85_10
+key BACK
+key DOWN
+key RIGHT
+shot j_index1
+key OK
+shot k_pw
+key BACK
+key BACK
+key OK
+shot l_remembered

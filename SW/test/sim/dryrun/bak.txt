@@ -1,0 +1,15 @@
+card file out/sd_card.img
+key OK
+include load_abandon.txt
+key LEFT
+shot a_backup_menu
+key OK
+shot b_sd_blocked
+key OK
+key DOWN
+key OK
+shot c_seedqr_blocked
+key OK
+key DOWN
+key OK
+shot d_compact_blocked

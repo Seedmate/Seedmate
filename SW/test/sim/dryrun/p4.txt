@@ -1,0 +1,5 @@
+card file out/sd_card_kef.img
+scan text bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu
+key OK
+include load_abandon.txt
+key OK

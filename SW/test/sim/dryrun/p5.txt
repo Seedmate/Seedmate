@@ -1,0 +1,6 @@
+card file out/fat_ms.img
+scan frames out/bbqr_taproot.txt 250
+key OK
+include load_abandon.txt
+key OK
+include ms_config.txt

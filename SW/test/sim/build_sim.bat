@@ -81,7 +81,7 @@ for %%s in (smoke sd sd_load settings_1 settings_2 sign_sd sign_taproot qr recov
             qrcodes obfus_shift signed_qr export_desc erase dice poker stopwatch string_hash word_pick triple ^
             mix string_hash_05 obfus_xor obfus_add transcript transcript_wrong vault_passphrase ^
             vault_entries vault_edit ms_testnet settings_more decoy_1 decoy_2 update seed24 ^
-            resources decoy_skip kef_iter_1 kef_iter_2 legacy_slot idle_recovery) do (
+            resources decoy_skip kef_iter_1 kef_iter_2 legacy_slot idle_recovery shamir_ids) do (
   if "%1"=="accept" (
     .\seedmate_sim.exe %%s.txt out 1
   ) else (
@@ -92,8 +92,12 @@ for %%s in (smoke sd sd_load settings_1 settings_2 sign_sd sign_taproot qr recov
 rem The card of sd.txt with its vault made full, then the scripts that use it and the rest
 python vault_full.py out\sd_card.img out\sd_card_vault_full.img
 if errorlevel 1 set FAILED=1
+rem The shares shamir_ids.txt saved (slots 4 and 5) and the seed of slot 2 as a card of the
+rem first Seedmate: from sector 0, no marker, no vault, no share ID
+python legacy_card.py out\sd_card_ids.img out\sd_card_legacy.img 4 5 2
+if errorlevel 1 set FAILED=1
 for %%s in (load_checks addresses passphrase seed24_backup xor_size card_full many_files vault_full ^
-            scan_refusals ms_attack kef_qr vault_other) do (
+            scan_refusals ms_attack kef_qr vault_other shamir_ids_merge legacy_shares vault_seed_note) do (
   if "%1"=="accept" (
     .\seedmate_sim.exe %%s.txt out 1
   ) else (
@@ -112,6 +116,12 @@ if errorlevel 1 set FAILED=1
 python check_address.py out\673_account_1_receive_3_qr.png native 1 3
 if errorlevel 1 set FAILED=1
 python check_address.py out\684_passphrase_receive_0_qr.png native 0 0 a
+if errorlevel 1 set FAILED=1
+rem Shares 1 and 3 of shamir_ids.txt joined without the firmware, and the QR of the vault note
+rem that is a seed: the title and the words
+python check_shamir.py out\sd_card_ids.img 00000000000000000000000000000000 4:1 5:3
+if errorlevel 1 set FAILED=1
+python qr_decode.py out\814_seed_note_qr.png --hex 730a6162616e646f6e206162616e646f6e206162616e646f6e206162616e646f6e206162616e646f6e206162616e646f6e206162616e646f6e206162616e646f6e206162616e646f6e206162616e646f6e206162616e646f6e2061626f7574
 if errorlevel 1 set FAILED=1
 rem The backups of the 24 word seed
 python qr_decode.py out\700_seedqr_24.png 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000102

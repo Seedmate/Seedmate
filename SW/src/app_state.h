@@ -79,6 +79,8 @@ bool sd_read_partial(uint32_t sector, uint32_t offset, uint32_t count, uint8_t *
 
 // An encrypted (KEF) seed slot (main.c)
 bool sd_sector_is_kef(const uint8_t *b);
+uint8_t sd_share_id_code(uint8_t id);
+uint8_t sd_slot_share_id(const uint8_t *b);
 
 // Stack measurement (main.c): deepest use since power-on and the stack size
 uint32_t stack_peak_bytes(void);

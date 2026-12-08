@@ -1,0 +1,23 @@
+card file out/dry/sss9.img
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+key OK
+key DOWN
+key OK
+key OK
+key DOWN
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+key LEFT
+key OK
+shot a_repeated
+key RIGHT
+shot b_id_changed

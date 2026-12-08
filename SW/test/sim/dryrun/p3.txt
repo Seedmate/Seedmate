@@ -1,0 +1,2 @@
+card file out/fat_card.img
+scan frames out/ur_high_r.txt 250

@@ -1,0 +1,76 @@
+# The Shamir share ID is kept with the SD slot: a 2 of 9 split of the abandon
+# seed, share 1 to slot 4, share 3 to slot 5 and share 2 encrypted (KEF, key
+# "a") to slot 6. The slot list then names each ID. shamir_ids_merge.txt joins
+# them, and build_sim.bat makes an old card of them (legacy_card.py).
+card file out/sd_card.img
+key OK
+include sd_setting_on.txt
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+key OK
+key OK
+key OK
+key DOWN
+key DOWN
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+scan text 000000000000000000000000000000000000000000000003
+key OK
+key LEFT
+key OK
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 790_share_1_to_slot_4
+key BACK
+key BACK
+key DOWN
+key DOWN
+key LEFT
+key OK
+key DOWN
+key OK
+shot 791_share_3_to_slot_5
+key BACK
+key BACK
+key UP
+key LEFT
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+key OK
+key LEFT
+key DOWN
+key OK
+key OK
+shot 792_encrypt_share_2
+key OK
+key DOWN
+key OK
+shot 793_slots_with_ids
+key DOWN
+key OK
+shot 794_share_2_kef_to_slot_6
+card save out/sd_card_ids.img

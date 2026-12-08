@@ -1,0 +1,18 @@
+card file out/fat_card.img
+key OK
+include load_abandon.txt
+key OK
+key OK
+key DOWN
+key OK
+key OK
+key OK
+key OK
+key OK
+key DOWN
+key OK
+shot a_confirm
+card file out/fat_card_signed.img
+key OK
+shot b_result
+card save out/dry/sv7.img

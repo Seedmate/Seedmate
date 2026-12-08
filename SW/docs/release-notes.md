@@ -113,8 +113,8 @@ it finds goes into the next candidate.
 
 - SHA-256 of `UPDATE.HEX` (`BIP39_MCC.X.production.hex`) built from the
   sources of this release:
-  `99bac36b04c63b0c92d08c60b5ab23612582de28e14601f5c6dd86b3d9bd11ae`.
-- Flash 235,629 B of 243,712 (96.7 %), RAM 23,952 B of 32,768 (73.1 %).
+  `e762b21fb2964f0e667c37faf11c2a406532ce332cc334fb735780a070e24a6b`.
+- Flash 236,161 B of 243,712 (96.9 %), RAM 23,952 B of 32,768 (73.1 %).
 - Bootloader (programmed at manufacturing; FAT32 and the boot check of the app):
   SHA-256 of `bootloader.production.hex`
   `0b3bbbb9985bd74e91158c0d8a5be805e4184053efb2904faf3e2510b78a39ee`.

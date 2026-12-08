@@ -22,7 +22,12 @@ void sim_tick(void);
 
 // Core timer: 12 MHz, from the simulated time
 uint32_t sim_count(void);
+#ifdef SIM_WHERE                        // Which line reads the core timer, for comparing two builds
+uint32_t sim_count_at(int line);
+#define _CP0_GET_COUNT() sim_count_at(__LINE__)
+#else
 #define _CP0_GET_COUNT() sim_count()
+#endif
 
 // Ports: one field per pin the firmware names. Keys read 1 when released.
 typedef struct { unsigned RA2, RA4; } sim_porta_t;

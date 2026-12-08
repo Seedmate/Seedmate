@@ -1,0 +1,23 @@
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key OK
+key LEFT
+key DOWN
+key DOWN
+key RIGHT
+scan text abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about
+key OK
+key OK
+shot a_read
+key OK
+key LEFT
+key UP
+key OK
+shot b_gen
+key OK
+shot c

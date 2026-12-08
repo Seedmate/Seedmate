@@ -32,6 +32,8 @@
 #define cSD_CHECKSUM_ADDR 64
 #define cSD_SIZE_ADDR 65
 #define cSD_XOR_ADDR 66
+#define cSD_ID_ADDR 67
+#define cN_MAX 9
 static BYTE buffer[512];
 static void SYS_Tasks(void) {}
 
@@ -215,6 +217,38 @@ static void test_sd_slot(void) {
     CHECK(!sd_sector_is_kef(buffer), "SD: a KEF slot of length 0 is not one");
     buffer[13] = 2; buffer[14] = 0;        // 512: longer than the sector allows
     CHECK(!sd_sector_is_kef(buffer), "SD: a KEF slot longer than the sector is not one");
+
+    // The Shamir share ID kept with a slot (since 2026-12-08): one byte that was
+    // always zero, so a slot of older firmware or of the first Seedmate has none
+    bool id_ok = true, old_ok = true, kef_ok = true;
+    for (int id = 0; id <= 255; id++) {
+        uint8_t code = sd_share_id_code((uint8_t)id);
+        if ((id >= 1 && id <= 9) != (code != 0)) id_ok = false;
+        sd_seed_encode(buffer, ent, cSIZE_24, 0x5A);
+        buffer[cSD_ID_ADDR] = code;
+        if (sd_slot_share_id(buffer) != ((id >= 1 && id <= 9) ? id : 0)) id_ok = false;
+        // What older firmware does with it: the same seed, the same checksum
+        if (sd_seed_decode(buffer, got) != cSIZE_24 || memcmp(got, ent, 32) != 0 || !sd_slot_in_use()) old_ok = false;
+        if (!sd_sector_is_seed()) old_ok = false;
+        memset(buffer, 0, sizeof(buffer));
+        memcpy(buffer, SD_KEF_MAGIC, SD_KEF_MAGIC_LEN);
+        buffer[12] = SD_KEF_VERSION; buffer[14] = 40; buffer[SD_KEF_ID_AT] = code;
+        if (!sd_sector_is_kef(buffer) || sd_slot_share_id(buffer) != ((id >= 1 && id <= 9) ? id : 0)) kef_ok = false;
+    }
+    CHECK(id_ok, "SD: share IDs 1..9 are kept with the slot and read back, any other is none");
+    CHECK(old_ok, "SD: a slot with a share ID still decodes to the same seed and passes both seed checks");
+    CHECK(kef_ok, "SD: an encrypted slot keeps the share ID too");
+    int bad = 0;
+    for (int v = 0; v <= 255; v++) {            // Every byte value: only the nine codes are an ID
+        sd_seed_encode(buffer, ent, cSIZE_12, 0x11);
+        buffer[cSD_ID_ADDR] = (uint8_t)v;
+        uint8_t id = sd_slot_share_id(buffer);
+        if (id != 0 && sd_share_id_code(id) != v) bad++;
+        if (v != 0 && id == 0 && sd_sector_is_seed()) bad++;       // Garbage there is not a seed for the strict count
+    }
+    CHECK(bad == 0, "SD: a damaged ID byte is no ID, and fails the strict check");
+    sd_seed_encode(buffer, ent, cSIZE_12, 0x33);                    // As the first Seedmate and older firmware wrote it
+    CHECK(sd_slot_share_id(buffer) == 0 && sd_sector_is_seed(), "SD: a slot written without an ID has none (its ID is asked)");
 }
 
 int main(void) {

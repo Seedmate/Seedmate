@@ -12,7 +12,6 @@ key OK
 key OK
 key OK
 key OK
-key OK
 key DOWN
 key OK
 shot 720_save_to_full_card

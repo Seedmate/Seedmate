@@ -1,0 +1,37 @@
+# MERGE > FROM SD of the card shamir_ids.txt left: slot 5 is picked with the
+# ID on screen still 1 and counts as share 3, its own ID; the same slot again
+# is ID REPEATED; the encrypted slot 6 is share 2, and the two give the
+# abandon seed back.
+card file out/sd_card_ids.img
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+key OK
+key DOWN
+key OK
+key OK
+key DOWN
+key OK
+shot 795_merge_slots_with_ids
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 796_share_3_taken
+key OK
+key OK
+snap 797_same_slot_id_repeated 300
+key DOWN
+key OK
+shot 798_encrypted_share_2
+key OK
+key OK
+key LEFT
+key DOWN
+key OK
+key OK
+shot 799_merged_from_ids

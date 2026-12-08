@@ -1,0 +1,4 @@
+card blank 8
+key OK
+include init_card.txt
+card save out/dry/other_card.img

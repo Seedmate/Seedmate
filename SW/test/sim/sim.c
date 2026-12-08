@@ -74,14 +74,31 @@ static void advance(uint32_t us) {
     script_step();
 }
 
-void sim_tick(void) { advance(READ_US); }
+static uint32_t n_tick, n_count, n_tmr1;       // Reads of pins, the core timer and TMR1 (SIM_CLOCK)
+void sim_tick(void) { n_tick++; advance(READ_US); }
 
 uint32_t sim_count(void) {
+    n_count++;
     advance(READ_US);
     return (uint32_t)(now_us * 12u);           // 12 MHz core timer
 }
 
+uint32_t sim_count_at(int line) {              // -DSIM_WHERE: the lines that read the core timer, in order
+    static FILE *log;
+    static int last, times;
+    if (log == NULL) log = fopen(getenv("SIM_WHERE_LOG") != NULL ? getenv("SIM_WHERE_LOG") : "where.log", "w");
+    if (line == last) {
+        times++;
+    } else {
+        if (last != 0) { fprintf(log, "%d x%d\n", last, times); fflush(log); }
+        last = line;
+        times = 1;
+    }
+    return sim_count();
+}
+
 uint32_t sim_tmr1(void) {
+    n_tmr1++;
     advance(READ_US);
     return (uint32_t)((now_us * 3u) & 0xFFFFu);
 }
@@ -680,6 +697,10 @@ static int shots, differences;
 static bool expect_update;              // "expect update": see sim_reset()
 static const char *ref_dir;
 
+// SIM_MONKEY set (random key runs): a screen that never settles is left after 5 s, the run may
+// take ten simulated hours
+static uint64_t settle_max = SETTLE_MAX, run_max_us = RUN_MAX_US;
+
 static void finish(const char *why, int code) {
     printf("sim: %s after %llu ms simulated, %d screenshots", why, (unsigned long long)(now_us / 1000u), shots);
     if (ref_dir != NULL) printf(", %d differ from the references", differences);
@@ -724,7 +745,7 @@ static void script_step(void) {
     char word[32], arg[120], arg2[300];
     if (in_step) return;                        // A command that draws or waits calls back in here
     in_step = true;
-    if (now_us > RUN_MAX_US) finish("TIME LIMIT", 2);
+    if (now_us > run_max_us) finish("TIME LIMIT", 2);
     if (held_key >= 0) {
         if (now_us >= release_at) {
             set_key(held_key, false);
@@ -756,10 +777,11 @@ static void script_step(void) {
         // The limit for a screen that never stops drawing counts from the end
         // of a "wait", or a long one would end it at once, in the middle of a screen
         uint64_t since = wait_from > resume_at ? wait_from : resume_at;
-        bool waiting = now_us - last_busy_us >= SETTLE_US || (now_us >= since && now_us - since >= SETTLE_MAX);
+        bool waiting = now_us - last_busy_us >= SETTLE_US || (now_us >= since && now_us - since >= settle_max);
         if (now_us >= resume_at && (waiting || (is_snap && now_us >= resume_at - SETTLE_US + 1000u))) {
             if (at_end) finish("script done", 0);
             have_next = false;
+            if (getenv("SIM_CLOCK") != NULL && n >= 1) printf("%llu us, %u pin %u core %u tmr1 reads: %s", (unsigned long long)now_us, n_tick, n_count, n_tmr1, line);
             unsigned ms = 80;
             if (n >= 1 && word[0] != '#') {
                 if (strcmp(word, "key") == 0) {
@@ -861,6 +883,7 @@ int main(int argc, char **argv) {
         printf("usage: %s SCRIPT OUTPUT_FOLDER [SCALE]\n", argv[0]);
         return 3;
     }
+    if (getenv("SIM_MONKEY") != NULL) { settle_max = 5000000u; run_max_us = 10u * RUN_MAX_US; }
     script = fopen(argv[1], "rb");            // Binary: ftell() and fseek() are exact
     if (script == NULL) { printf("sim: cannot open %s\n", argv[1]); return 3; }
     out_dir = argv[2];

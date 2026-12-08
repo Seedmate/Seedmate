@@ -780,8 +780,8 @@ void print_diceroll_screen(int sel, int sel2){
 
     // sel: 0 -> 128 bits, 1 -> 256 bits
 
-     char *text_dices = sel ? "ROLL DICE up to 256 bits" : "ROLL DICE up to 128 bits";
-     char *text_coins = sel ? "THROW COINS up to 256 bits" : "THROW COINS up to 128 bits";
+     char *text_dices = sel ? "ROLL DICE UP TO 256 BITS" : "ROLL DICE UP TO 128 BITS";
+     char *text_coins = sel ? "THROW COINS UP TO 256 BITS" : "THROW COINS UP TO 128 BITS";
      char *text_bits = sel ? "000/256 bits" : "000/128 bits";
 
         if (sel2==0){
@@ -1494,6 +1494,16 @@ void print_slots(int sel){
     }
 }
 
+// "ID n" beside a slot that keeps the ID of its Shamir share (the sector is in buffer)
+static void print_slot_share_id(int row) {
+    char text[6] = "ID ";
+    uint8_t id = sd_slot_share_id(buffer);
+    if (id == 0) return;
+    text[3] = (char)('0' + id);
+    text[4] = '\0';
+    text_at(70, 20 + 10 * row, text, ST7735_CYAN);
+}
+
 void print_SD_preview(){
 
     BYTE checksum_SD_aux =0;
@@ -1506,6 +1516,7 @@ void print_SD_preview(){
         if (sd_read_block(i+SD_page*cSDBLOCK_n_opt, buffer)) {
             if (sd_sector_is_kef(buffer)) {         // Encrypted seed: its size is inside
                 text_at(48, 20 + 10*i, "KEF", ST7735_CYAN);
+                print_slot_share_id(i);
                 continue;
             }
             checksum_SD_aux = 1; // Reset checksum and account for the checksum byte
@@ -1521,8 +1532,10 @@ void print_SD_preview(){
                         }   else {
                             text_at(48, 20 + 10*i, "24W", ST7735_CYAN);
                         }
+                print_slot_share_id(i);
             }   else {
                 text_at(48, 20 + 10*i, "   ", ST7735_CYAN);
+                if (SD_page != 0 || i != 0) text_at(70, 20 + 10*i, "    ", ST7735_CYAN);   // An "ID n" left by an erased slot (not over READ ONLY)
             }
         } else {
             break;

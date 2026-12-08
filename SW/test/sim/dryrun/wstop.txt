@@ -1,0 +1,53 @@
+card file out/sd_card.img
+card copy 1,199
+card copy 1,200
+key OK
+key UP
+key UP
+key UP
+key OK
+key OK
+key RIGHT
+key RIGHT
+key RIGHT
+key RIGHT
+key RIGHT
+key RIGHT
+key RIGHT
+key RIGHT
+key RIGHT
+key RIGHT
+key RIGHT
+key RIGHT
+key RIGHT
+key RIGHT
+key RIGHT
+key RIGHT
+key RIGHT
+key RIGHT
+key RIGHT
+key RIGHT
+key RIGHT
+key RIGHT
+key RIGHT
+key RIGHT
+shot a_last_page
+key RIGHT
+shot b_right_again
+key UP
+shot c_up_from_first_of_page
+key OK
+shot d_erase_200_question
+key OK
+shot e_erased_200
+key BACK
+key DOWN
+key DOWN
+key OK
+shot f_wipe_warning
+key OK
+key BACK
+shot g_wipe_stopped
+key OK
+shot h_after
+card save out/dry/wstop.img

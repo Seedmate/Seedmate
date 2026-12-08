@@ -1,0 +1,24 @@
+card file out/sd_card.img
+key OK
+include load_abandon.txt
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key OK
+key OK
+key OK
+key RIGHT
+key OK
+key LEFT
+key LEFT
+key DOWN
+key OK
+shot a_save_to_vault
+card none
+key OK
+shot b_no_card
+key OK
+shot c_after

@@ -1,0 +1,46 @@
+# A vault NOTE whose text is a seed (the twelve words, put in with the QR
+# key of the editor, title "s"): OK on the entry warns in red before the QR,
+# which holds the title and the words (read back by build_sim.bat).
+card file out/sd_card_entries.img
+key OK
+include load_abandon.txt
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+key DOWN
+key DOWN
+key OK
+key DOWN
+key DOWN
+key RIGHT
+key OK
+key UP
+key UP
+key LEFT
+key LEFT
+key LEFT
+key LEFT
+scan text abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about
+key OK
+key OK
+shot 810_seed_text_from_qr
+key OK
+key LEFT
+key UP
+key OK
+shot 811_save_seed_note
+key OK
+key OK
+shot 812_seed_note
+key OK
+shot 813_seed_note_warning
+key OK
+shot 814_seed_note_qr

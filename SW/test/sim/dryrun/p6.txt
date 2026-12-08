@@ -1,0 +1,5 @@
+card file out/fat_many.img
+scan text 51GFLSCA:VCUKT7+T6E.60FDF3+GZOWP7G62+1H7*TT/01ZVXBML+F*:CW/Q/+:K+Y
+key OK
+include load_abandon.txt
+key OK

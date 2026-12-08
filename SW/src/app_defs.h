@@ -160,6 +160,7 @@
 #define cSD_CHECKSUM_ADDR 64
 #define cSD_SIZE_ADDR 65
 #define cSD_XOR_ADDR 66 // Key storage offset
+#define cSD_ID_ADDR 67  // Shamir share ID of the slot (sd_share_id_code()), 0 in a seed and in every older slot
 #define cLEFT 0
 #define cRIGTH 1
 #define cADD 0
