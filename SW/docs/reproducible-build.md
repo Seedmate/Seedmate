@@ -9,7 +9,7 @@ source, tools and command always give the same `.hex`.
 | Tool | Version | Notes |
 |---|---|---|
 | MPLAB X IDE | v6.35 | Only its command line parts are used: `make` (gnuBins) and `prjMakefilesGenerator` |
-| XC32 compiler | v5.10 | Free mode is enough: the application uses `-O1` and the bootloader `-O2`, both in free mode; the PRO-only options (`-O3`, `-Os`) are never used, so nobody needs a license to check it (free mode ignores them with a warning) |
+| XC32 compiler | v6.00 for the application, v5.10 for the bootloader | No license needed: v6.00 has no license limits, and the application uses `-Os` with link time optimization (since 2026-12-09; v5.10 in free mode would ignore `-Os` and give another `.hex`); the bootloader keeps v5.10 and `-O2`, which free mode allows. Both install side by side in their own folders |
 | Device pack | PIC32MM-GPM-0XX_DFP 1.6.166 | Named in `BIP39_MCC.X/nbproject/configurations.xml`; MPLAB X installs it |
 
 Installed in their default folders (`C:\Program Files\Microchip\...`). Another
@@ -28,11 +28,21 @@ cd SW
 "/c/Program Files/Microchip/MPLABX/v6.35/mplab_platform/bin/prjMakefilesGenerator.bat" "BIP39_MCC.X@v2"
 
 cd BIP39_MCC.X
-export PATH="/c/Program Files/Microchip/MPLABX/v6.35/gnuBins/GnuWin32/bin:/c/Program Files/Microchip/xc32/v5.10/bin:$PATH"
+export PATH="/c/Program Files/Microchip/MPLABX/v6.35/gnuBins/GnuWin32/bin:/c/Program Files/Microchip/xc32/v6.00/bin:$PATH"
 make -B -f nbproject/Makefile-v2.mk SUBPROJECTS= .build-conf
 
 sha256sum dist/v2/production/BIP39_MCC.X.production.hex
 ```
+
+The link prints "lto-wrapper.exe: warning: using serial compilation of 6
+LTRANS jobs": it only says the link time step runs on one core, and does not
+change the result. The makefiles name the compiler of the project
+(`configurations.xml`, XC32 6.00), so MPLAB X must know that compiler before
+`prjMakefilesGenerator` runs: after installing it, open the IDE once (Tools >
+Options > Embedded > Build Tools; it is found on its own or with "Scan for
+Build Tools"). A generator that does not know it falls back to another
+installed version and writes its folder in `nbproject/Makefile-local-v2.mk`;
+check that file names `xc326.00`.
 
 The hash must be the one published for that release (table below, and the
 release notes, `docs/release-notes.md`), which is also the SHA-256 the
@@ -63,6 +73,12 @@ git.
 
 Not checked yet: another computer with a clean installation of the same tools.
 
+On 2026-12-09, after the change to XC32 v6.00 with `-Os` and link time
+optimization (working tree, not a release): the project folder, a copy of it
+in another folder, and a copy in a folder whose path has a space gave the
+same file, and two builds in a row too, so the link time step adds no
+randomness.
+
 ## Bootloader
 
 The bootloader (`bootloader/`, programmed on every unit at manufacturing)
@@ -73,13 +89,14 @@ application must be built first:
 ```bash
 cd seedmate
 "/c/Program Files/Microchip/MPLABX/v6.35/mplab_platform/bin/prjMakefilesGenerator.bat" "bootloader@default"
-# the application first, as above, then:
+# the application first, as above, then, with XC32 v5.10 in the PATH:
 cd bootloader
+export PATH="/c/Program Files/Microchip/MPLABX/v6.35/gnuBins/GnuWin32/bin:/c/Program Files/Microchip/xc32/v5.10/bin:$PATH"
 make -B -f nbproject/Makefile-default.mk BUILD_SUBPROJECTS= .build-conf
 sha256sum dist/default/production/bootloader.production.hex
 ```
 
-It uses `-O2`, which free mode allows, and `-Wall -Werror` like the
+It uses XC32 v5.10 and `-O2` (it stayed there when the application moved to v6.00: it is already programmed on the units, and its hash is the one of the manufacturing image), and `-Wall -Werror` like the
 application since 2026-11-28 (one generated file, `plib_evic.c`, adds
 `-Wno-array-bounds`: its register arithmetic is a false positive at `-O2`).
 `bootloader/Makefile` must be in git: without it a clone cannot build.

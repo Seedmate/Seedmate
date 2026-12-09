@@ -252,3 +252,61 @@ drawn, and a word past the seed size is skipped. Device test NEW-13.
 Monkey of this pass: 34 runs (seeds 20 to 25 from the three new starting
 points, 200 and 201 with a held key from eight). Two stopped on H3, eleven
 ended in UPDATE FIRMWARE, the rest ran their 3,000 keys.
+
+## Fourth pass: host benches, catalogue texts and values
+
+Every host bench was run on the build `441f8739...ab6cee`: opsec, psbt
+(hostile PSBTs and the switch simulation), backup, recovery, words, entropy,
+bbqr, bootfiles, kdf, ur_anim, derive, eff, kef, sdfiles, settings, vault,
+lms (`test_lms.js`, and `verify_lms.py` on the RFC vector and on both
+signatures published in `signatures/`), the QA check of the specifications,
+and the bootloader benches (`test_boot_lms`, `test_pff`, `test_hex_flash` on
+this app hex, `test_boot_sha` equal to `sha256sum`). All pass.
+
+`dryrun/catalogue_texts.py` looks for every upper case text the catalogue
+quotes among the string literals of the app and the bootloader (a part split
+at " / " or "...", numbers left out). One was not there: BOOT-16 expected no
+"SETTING FAILED", a text the firmware never shows; the failure screen says
+"SETTING NOT SAVED / FLASH WRITE FAILED" and the success "SETTING SAVED".
+BOOT-16 rev 3. The other hits were texts built from pieces or split over two
+lines, and the texts of the signing page, which are there.
+
+`dryrun/verify_ms.py` derives, with public BIP32 derivation in Python from
+the descriptor files of `test/psbt`, the receive and change addresses 0 to
+30 of the native, nested and testnet multisig wallets and the account keys
+of the abandon seed: every multisig value of MS-01, MS-03, MS-04, MS-05,
+MS-10, MS-11, NET-06 and SD-06 is right. The two addresses of TOOL-10 (24
+words taproot, and a passphrase on testnet) are right too, and the P2WSH
+address TOOL-11 scans is a valid bech32 address, as its refusal needs.
+
+## Fifth pass: buffer copies and the stack, by analysis
+
+On 2026-12-09, on the build `bfa88e67...0746` (the unreachable "SWITCH
+CANCELLED" code removed the same day at the owner's request: the derivations
+of a config switch are not cancellable, -208 B).
+
+**Copies.** Every firmware source was compiled with GCC's static analyzer
+(`-fanalyzer`) and the strictest overflow warnings (`-Wstringop-overflow=4`,
+`-Wformat-overflow=2`, `-Wformat-truncation=2`, `-Warray-bounds=2`). Nine
+warnings, read one by one, none a defect: `stack_paint()` writes below the
+frame on purpose; `multi_sources[n]` is guarded and the count is never
+negative; the title of `sel_sd_block_screen_generic()` is initialized; the
+card deck count printed in `print_card_encoding_screen()` is at most 24, two
+digits in a 4 byte buffer; `map_check()` reads again entries it has already
+read, so the key length it compares is always set. The copies with a length
+that comes from outside (the file name of a card, the vault title and text,
+the KEF text, the scanned descriptor, the EFF password) were read by hand:
+each has its bound before the copy.
+
+**Stack.** `dryrun/stack_paths.py` adds up the frame sizes XC32 gives
+(`-fcallgraph-info=su`, the project's options) along the call graph, with
+the progress callbacks the graph cannot see added by hand. The deepest path
+is 6,048 B of the 8,248 B stack: VAULT > MULTISIG DESCRIPTOR > FROM QR, the
+animated UR scan and the fountain decoder (`scan_ur_message()` alone takes
+1,560 B, `get_fountain_parts()` 1,488 B). Next come the PSBT review with a
+multisig descriptor (5,872 B), IMPORT DESCRIPTOR from QR (5,848 B) and a PSBT
+from an animated QR (5,672 B); every PBKDF2 path stays under 4,800 B. The
+UART interrupt of the scanner adds its own frames during a scan, a few
+hundred bytes. No recursion. About a quarter of the stack is left in the
+worst case; device test SEC-02 (STACK PEAK after the heaviest flows) should
+include a vault descriptor read by an animated QR and a multisig PSBT review.

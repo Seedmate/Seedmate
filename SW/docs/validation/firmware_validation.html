@@ -382,14 +382,14 @@ const TESTS = [
     expect: [
       'Both the firmware version ("FW ...") and the bootloader version ("BOOT ...") are clearly displayed at the bottom left and match the values recorded in the form at the top of this page.'
     ] },
-  { id: 'BOOT-09', sec: 'BOOT', rev: 2, title: 'Reproducible build of the application and the bootloader', need: 'PC build tools (MPLAB X / XC32)',
+  { id: 'BOOT-09', sec: 'BOOT', rev: 3, title: 'Reproducible build of the application and the bootloader', need: 'PC build tools (MPLAB X / XC32)',
     about: 'Verifies deterministic compilation: anyone compiling the tagged open-source C code with the documented MPLAB XC32 toolchain gets the exact same binary .hex byte-for-byte as the published release, proving no hidden code was added before signing.',
     steps: [
-      'On a computer with the documented XC32 compiler version installed, make a clean git clone of the release tag and follow SW/docs/reproducible-build.md step by step to build both SW/BIP39_MCC.X and bootloader.',
+      'On a computer with the documented compilers installed (XC32 v6.00 for the application, v5.10 for the bootloader, side by side; open MPLAB X once so it registers v6.00), make a clean git clone of the release tag and follow SW/docs/reproducible-build.md step by step to build both SW/BIP39_MCC.X and bootloader, each with its own compiler in the PATH; check that nbproject/Makefile-local-v2.mk names the v6.00 folder of XC32.',
       'Compute the SHA-256 of SW/BIP39_MCC.X/dist/v2/production/BIP39_MCC.X.production.hex and bootloader/dist/default/production/bootloader.production.hex and compare them with the hashes published with the release.'
     ],
     expect: [
-      'Both builds compile cleanly with zero warnings (-Wall -Werror enforced).',
+      'Both builds compile cleanly with zero warnings (-Wall -Werror enforced); the application link prints only the lto-wrapper note "using serial compilation of 6 LTRANS jobs".',
       'Both SHA-256 hashes are 100% identical to the published release .hex hashes.'
     ] },
   { id: 'BOOT-10', sec: 'BOOT', rev: 2, title: 'Update with no card, a wrong card or no file',
@@ -457,7 +457,7 @@ const TESTS = [
       'With no app in flash, the bootloader immediately displays "FIRMWARE UPDATE / NO APP INSTALLED" and starts the SD update flow on its own.',
       'Without a card it reports "NO APP: OK RETRIES"; once the card is inserted and OK is pressed, the firmware installs and boots normally.'
     ] },
-  { id: 'BOOT-16', sec: 'BOOT', rev: 2, title: 'Flash write protection', need: 'PICkit (step 3 only)',
+  { id: 'BOOT-16', sec: 'BOOT', rev: 3, title: 'Flash write protection', need: 'PICkit (step 3 only)',
     about: 'Verifies hardware NVM write-protection (NVMPWP / BWP registers): at every boot the bootloader locks both boot flash and the entire application flash up to 0x1D03F800 so a bug in the app could never overwrite itself or the bootloader, while keeping the 2 KB settings page writable. Steps 1-2 work on any unit; step 3 uses a PICkit to verify the negative test.',
     steps: [
       'Boot normally and open SETTINGS > MCU SERIAL NUMBER.',
@@ -466,7 +466,7 @@ const TESTS = [
     ],
     expect: [
       'On production hardware SETTINGS > MCU SERIAL NUMBER displays green "FLASH LOCK OK" (confirming boot flash and program flash below the settings page are hardware-locked, audit B2/B3).',
-      'Changing a setting succeeds without "SETTING FAILED" and persists across reboots because the settings page sits just above the locked boundary.',
+      'Changing a setting succeeds with green "SETTING SAVED" (never red "SETTING NOT SAVED / FLASH WRITE FAILED") and persists across reboots because the settings page sits just above the locked boundary.',
       'With the intentionally incomplete test bootloader in step 3, the screen shows red "FLASH NOT LOCKED", proving the diagnostic actively checks the hardware registers.'
     ] },
   { id: 'BOOT-17', sec: 'BOOT', rev: 2, title: 'Random code with valid addresses',
@@ -2245,12 +2245,12 @@ const TESTS = [
       'After UNLOAD SEED, zero state from the previous session survives: no passphrase is active, no descriptor is loaded, no Vault stays unlocked, and the new seed displays strictly its own fingerprint and xpub.',
       'Entering and backing out of OPSEC flows leaves clean state and produces identical deterministic card output on repeat.'
     ] },
-  { id: 'SEC-02', sec: 'SEC', rev: 3, title: 'Stack peak after the heaviest flows',
+  { id: 'SEC-02', sec: 'SEC', rev: 4, title: 'Stack peak after the heaviest flows',
     about: 'Verifies RAM safety margin on the PIC32MM0256 (32 KB SRAM, no heap/malloc): exercises the deepest call chains in a single boot session (multisig P2WSH signing, Taproot Schnorr signing, zlib inflate of BBQr Z PSBTs and descriptors) and reads the hardware stack watermark.',
     steps: [
       'Switch Seedmate off and back on. Load the 12-word test seed, import MSDESC.TXT in MULTI SIG, and sign SW/test/psbt/abandon multisig.psbt; switch to SINGLE SIG + TAPROOT and sign SW/test/psbt/abandon taproot.psbt.',
       'Run WALLET > SIGN > FROM QR scanning a zlib-compressed BBQr Z PSBT from SW/tools/ur_psbt_animator.html.',
-      'Insert the Seeds card and run WALLET > VAULT > NEW ENTRY > MULTISIG DESCRIPTOR > FROM QR scanning MSDESC.TXT encoded as a BBQr Z QR in the animator.',
+      'Insert the Seeds card and run WALLET > VAULT > NEW ENTRY > MULTISIG DESCRIPTOR > FROM QR scanning MSDESC.TXT encoded as a BBQr Z QR in the animator; repeat with the wallet as an animated UR:CRYPTO-OUTPUT (EXPORT DESCRIPTOR > SHOW QR of a second unit with the abandon seed, or MSDESC.TXT imported into Sparrow and shown as its Output Descriptor QR; the animator does not make this UR type): the UR scan is one of the deepest stack paths the call graph shows.',
       'Open SETTINGS > MCU SERIAL NUMBER and record the exact "STACK PEAK used/size B" numbers in the test note.'
     ],
     expect: [

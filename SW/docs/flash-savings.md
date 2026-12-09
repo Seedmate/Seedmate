@@ -605,3 +605,38 @@ and non-ASCII SD file names shown with `'?'` in `ff_ascii.c` / `sd_files.c`
 with an `"UNSUPPORTED FILE NAME"` explanation screen in `sd_pick_file()`)
 added 364 B: **228,363 B (93.7 %), 15.0 KB free**, RAM unchanged. Left:
 A7-A9 and the table-driven menu states of A13, only if flash runs out.
+
+## XC32 v6.00 with -Os and LTO, adopted on 2026-12-09 (measured)
+
+XC32 v6.00 removed the license limits of the optimization options, so `-Os`
+and link time optimization are now free. Measured on build bfa88e67 (flash
+used of the 238 KB left for the application):
+
+| Build | Flash used | Difference |
+|---|---|---|
+| v5.10, `-O1` and the per-file options | 235,997 B (96.8%) | - |
+| v6.00, the same options | 238,349 B | +2,352 B |
+| v6.00, `-Os` | 222,236 B (91.2%) | -13,761 B |
+| v6.00, `-Os` + LTO | 214,074 B (87.8%) | -21,923 B (RAM +4 B) |
+
+The user chose `-Os` + LTO. What it changes:
+- Speed: the KEF derivation at 100,000 iterations takes 49 s instead of
+  44 s (measured on the device), so `kef_time_text()` and `REC_PBKDF2_MS`
+  were raised in the same proportion.
+- Stack: inlining across files makes bigger frames (`scan_ur_message()` takes
+  3.5 KB). The call graph of the LTO build (`dryrun/stack_paths.py` on the
+  `.ltrans.ci` files of a link with `-fcallgraph-info=su -save-temps=obj`)
+  gives 7,176 B of 8,248 at worst; measured with STACK PEAK on the device:
+  6,304 B after a multisig PSBT reviewed and signed with MSDESC.TXT loaded,
+  6,476 B after a vault descriptor read by QR (76% and 79%).
+- `memzero()` survives LTO: it writes through a volatile pointer and stays
+  a function of its own.
+- The per-file options of the interface files are kept: they were measured
+  with this build, and `plib_evic.c` adds `-Wno-array-bounds` (the same false
+  positive as in the bootloader at `-O2`).
+- The build stays reproducible (the same `.hex` from two folders, one with a
+  space in its path); `docs/reproducible-build.md` names the new compiler.
+- The bootloader stays on v5.10 `-O2`: it is already programmed on the
+  units, its boot flash areas were laid out for that code, and its hash is
+  the reference of the manufacturing image. With v6.00 it builds to 10,008 B
+  at `-O2` and 8,112 B at `-Os`, should it ever move.

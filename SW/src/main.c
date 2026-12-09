@@ -2403,9 +2403,11 @@ static bool load_wallet_keys(void) {
 
 static void fast_itoa(uint32_t val, char* buf);    // Defined with the PSBT viewer
 
-// Derives the multisig account on first use (PBKDF2 again: the root is not
-// kept), on a loading screen where BACK cancels. Returns false if cancelled.
-static bool precompute_multisig_account(void) {
+// Derives the multisig account on first use, on a loading screen. From the
+// root kept while the wallet is loaded, so no PBKDF2 runs and there is nothing
+// to cancel; 'cancellable' (BACK, false returned) only for a root that is not
+// kept, which the wallet menu never meets (dry run G2).
+static bool precompute_multisig_account(bool cancellable) {
     char text[24];
 
     if (ms_account_cached) return true;
@@ -2414,10 +2416,10 @@ static bool precompute_multisig_account(void) {
     text_at(5, 25, "DERIVING THE KEY", ST7735_CYAN);
     fmt(text, "%s%u%s", bip84_testnet ? "m/48'/1'/" : "m/48'/0'/", (uint32_t)bip84_account_index, single_nested() ? "'/1'" : "'/2'");
     text_at(5, 35, text, ST7735_CYAN);
-    grid_back_only();
+    if (cancellable) grid_back_only();
 
     HDNode root;
-    bool ok = derive_root_with_progress(&root, true);
+    bool ok = derive_root_with_progress(&root, cancellable);
     if (ok) {
         key_progress_phase("2/2 PUBLIC KEYS", 2);
         derive_multisig_account(&root);
@@ -2453,11 +2455,11 @@ static void account_key_text(bool zpub, char *out) {
 
 // The single sig keys follow the script type chosen in CONFIG: switching
 // between NATIVE, NESTED and TAPROOT derives the account of that purpose from
-// the root (kept while the wallet is loaded, else the PBKDF2 again, BACK
-// cancels). False if cancelled: the keys stay as they were.
-static bool single_purpose_refresh(void) {
+// the root kept while the wallet is loaded: no PBKDF2 runs, so nothing to
+// cancel (dry run G2, SR-WAL-011)
+static void single_purpose_refresh(void) {
     if (!bip84_account_cached || (bip84_coin_purpose == single_purpose() && bip84_coin_testnet == bip84_testnet)) {
-        return true;
+        return;
     }
     char text[24];
     black_screen();
@@ -2465,19 +2467,15 @@ static bool single_purpose_refresh(void) {
     text_at(5, 25, "DERIVING THE KEYS", ST7735_CYAN);
     fmt(text, "m/%u%s%u'", (uint32_t)(single_purpose()), bip84_testnet ? "'/1'/" : "'/0'/", (uint32_t)bip84_account_index);
     text_at(5, 35, text, ST7735_CYAN);
-    grid_back_only();
 
     HDNode root;
-    bool ok = derive_root_with_progress(&root, true);
-    if (ok) {
+    if (derive_root_with_progress(&root, false)) {
         key_progress_phase("2/2 PUBLIC KEYS", 2);
         derive_single_coin(&root);
         key_progress_step();
         derive_bip84_account();
     }
     memzero(&root, sizeof(root));
-    wait_back_released();       // Do not let BACK reach the state machine
-    return ok;
 }
 
 // The multisig account follows the script type too: from the cached m/48'/0'
@@ -6594,7 +6592,7 @@ static bool desc_review(const desc_wallet_t *w, int mine, const char *ok_label) 
 // is one of the cosigners, shows it and loads it on OK. Not inlined: the
 // parsed copy lives on the stack only during the call.
 static void descriptor_check_and_load(const desc_wallet_t *w);
-static bool config_apply(uint32_t account, bool multi, uint8_t script, bool testnet);
+static void config_apply(uint32_t account, bool multi, uint8_t script, bool testnet);
 static bool config_switch_ask(const char *subject, uint32_t account, bool multi, uint8_t script, bool testnet);
 
 // EXPORT DESCRIPTOR (multisig ADDRESSES, active descriptor): the loaded wallet
@@ -6662,13 +6660,11 @@ static __attribute__((noinline)) void import_descriptor_from_sd(void) {
 }
 
 // Offers to switch the wallet config to the one a descriptor needs (multisig,
-// the same account unless given): 1 switched, 0 BACK, -1 a derivation was
-// cancelled (said on screen)
-static int descriptor_switch(uint32_t account, uint8_t script, bool testnet) {
-    if (!config_switch_ask("THIS DESCRIPTOR IS FOR", account, true, script, testnet)) return 0;
-    if (config_apply(account, true, script, testnet)) return 1;
-    psbt_sd_message("DESCRIPTOR REFUSED", "SWITCH CANCELLED");
-    return -1;
+// the same account unless given): true switched, false BACK
+static bool descriptor_switch(uint32_t account, uint8_t script, bool testnet) {
+    if (!config_switch_ask("THIS DESCRIPTOR IS FOR", account, true, script, testnet)) return false;
+    config_apply(account, true, script, testnet);
+    return true;
 }
 
 // Checks that this seed's multisig key at the current account is one of the
@@ -6703,8 +6699,7 @@ static bool descriptor_check(const desc_wallet_t *w, const char *ok_label, bool 
         // The network and the script type of the descriptor must be the ones chosen in CONFIG
         if (w->testnet != bip84_testnet || w->nested != single_nested()) {
             if (can_switch && !ms_wallet_loaded) {
-                int s = descriptor_switch(its_account, w->nested ? SCRIPT_NESTED : SCRIPT_NATIVE, w->testnet);
-                if (s > 0) continue;
+                if (descriptor_switch(its_account, w->nested ? SCRIPT_NESTED : SCRIPT_NATIVE, w->testnet)) continue;
                 return false;
             }
             if (w->testnet != bip84_testnet) {
@@ -6736,8 +6731,7 @@ static bool descriptor_check(const desc_wallet_t *w, const char *ok_label, bool 
             if (account > BIP84_ACCOUNT_MAX) {
                 strcpy(text, ACCOUNT_OVER_TEXT);
             } else if (can_switch) {
-                int s = descriptor_switch(account, bip84_script, bip84_testnet);
-                if (s > 0) continue;
+                if (descriptor_switch(account, bip84_script, bip84_testnet)) continue;
                 return false;
             } else {
                 fmt(text, "SWITCH TO ACCOUNT %u", (uint32_t)account);
@@ -7636,10 +7630,7 @@ static void psbt_review_and_sign(uint8_t *buf, uint32_t len, uint32_t capacity) 
             break;                              // Nothing to switch: the refusal stands
         }
         if (!config_switch_ask("THIS PSBT IS FOR", account, multi, script, testnet)) return;
-        if (!config_apply(account, multi, script, testnet)) {
-            psbt_sd_message("CANNOT SIGN", "SWITCH CANCELLED");
-            return;
-        }
+        config_apply(account, multi, script, testnet);
         psbt_progress_begin("CHECKING PSBT");
         psbt_plan_signing(&psbt, &plan);
     }
@@ -8919,10 +8910,11 @@ static void idle_setting_run(void) {
     }
 }
 
-// "PROCESS TIME: 44 SEC": the KEF key derivation on this device, measured at
-// 44 s for 100,000 iterations (2026-11-08, before -mmemcpy)
+// "PROCESS TIME: 49 SEC": the KEF key derivation on this device, measured at
+// 49 s for 100,000 iterations (2026-12-09, XC32 v6.00 -Os + LTO; 44 s with
+// v5.10 -O1)
 static void kef_time_text(uint32_t iterations, char *out) {
-    fmt(out, "PROCESS TIME: %u SEC", (uint32_t)((iterations / 1000u * 44u + 50u) / 100u));
+    fmt(out, "PROCESS TIME: %u SEC", (uint32_t)((iterations / 1000u * 49u + 50u) / 100u));
 }
 
 // KEF ITERATIONS (SETTINGS): count of the encrypted QR export, 10,000 to
@@ -9246,7 +9238,7 @@ static bool lr_repeat(bool right, bool first) {
     return false;
 }
 
-static bool config_apply(uint32_t account, bool multi, uint8_t script, bool testnet);
+static void config_apply(uint32_t account, bool multi, uint8_t script, bool testnet);
 
 static uint8_t config_script_min(bool multi) {
     return multi ? SCRIPT_NESTED : SCRIPT_LEGACY;
@@ -9381,51 +9373,35 @@ static void config_run(void) {
         }
         config_draw(false, row, account, multi, script, testnet);
     }
-    (void)config_apply(account, multi, script, testnet);
+    config_apply(account, multi, script, testnet);
 }
 
 // Applies a wallet config (CONFIG > SAVE, or a switch a PSBT or a descriptor
-// asked for), deriving what it needs with progress. False when a derivation
-// was cancelled: the config is then not the one asked for (the script and the
-// network stay as they were, and the mode with them; audit R3).
-static bool config_apply(uint32_t account, bool multi, uint8_t script, bool testnet) {
-    uint32_t old_account = bip84_account_index;
+// asked for), deriving what it needs with progress, always to the end.
+static void config_apply(uint32_t account, bool multi, uint8_t script, bool testnet) {
     // The account first, so a multisig account is derived for the new index
     if (account != bip84_account_index) set_account_index(account);
     if (script != bip84_script || testnet != bip84_testnet) {
         // Another script type or coin type: the single sig account derives
         // again from the kept root; the multisig one of another network when
         // it is next needed (below if in multisig mode)
-        uint8_t old_script = bip84_script;
-        bool old_testnet = bip84_testnet;
+        if (script != bip84_script) bip84_extended_key_page = 0;    // Taproot has no zpub page
+        if (testnet != bip84_testnet) ms_account_cached = false;
         bip84_script = script;
         bip84_testnet = testnet;
         bip84_address_index = 0;
-        if (script != old_script) bip84_extended_key_page = 0;      // Taproot has no zpub page
         shown_addr_valid = false;
-        if (!single_purpose_refresh()) {        // Cancelled: the mode stays too, so the
-            bip84_script = old_script;          // script is always one of the mode (audit R3)
-            bip84_testnet = old_testnet;
-            multi = bip84_multisig_mode;
-        } else if (testnet != old_testnet) {
-            ms_account_cached = false;
-        }
+        single_purpose_refresh();
     }
+    // Every derivation here is from the root kept while the wallet is loaded:
+    // no PBKDF2, nothing to cancel, so the pair asked for is always the one
+    // set (a script of the mode, audit R3; dry run G2, SR-WAL-011)
     bip84_multisig_mode = multi;
     if (multi && !ms_account_cached) {
         black_screen();
-        if (!precompute_multisig_account()) bip84_multisig_mode = false;    // Cancelled
+        (void)precompute_multisig_account(false);
     }
     ms_script_refresh();                        // The multisig account of the script type
-    bool done = bip84_account_index == account && bip84_multisig_mode == multi && bip84_script == script &&
-                bip84_testnet == testnet;
-    // Cancelled: the account goes back too (public derivations from the cached
-    // coin nodes, nothing to cancel), so nothing of the switch is left
-    if (!done && bip84_account_index != old_account) {
-        set_account_index(old_account);
-        ms_script_refresh();
-    }
-    return done;
 }
 
 // Asks to switch the wallet config to the one a PSBT or a descriptor needs
@@ -9469,7 +9445,7 @@ static bool config_switch_ask(const char *subject, uint32_t account, bool multi,
 // ============================================================================
 
 #define REC_INDEX_MAX   9999
-#define REC_PBKDF2_MS   3700        // Seed PBKDF2 on this MCU (from the KEF timing): the estimate before FIND
+#define REC_PBKDF2_MS   4100        // Seed PBKDF2 on this MCU (from the KEF timing, 3,700 before -Os + LTO): the estimate before FIND
 #define REC_ADDRESS_MS  250         // One curve multiplication and its hashes (estimate, measured on the device)
 
 static const char rec_title[] = "SEED RECOVERY";
@@ -10645,10 +10621,10 @@ static __attribute__((noinline)) vault_status_t vault_load_descriptor(int k) {
     }
     // In single sig mode, the switch to multisig (with the script and network
     // of the descriptor) is offered first; BACK leaves the mode as it is
-    if (!bip84_multisig_mode && descriptor_switch(bip84_account_index, w.nested ? SCRIPT_NESTED : SCRIPT_NATIVE,
-                                                  w.testnet) <= 0) {
+    if (!bip84_multisig_mode && !descriptor_switch(bip84_account_index, w.nested ? SCRIPT_NESTED : SCRIPT_NATIVE,
+                                                   w.testnet)) {
         r = VAULT_CANCELLED;
-    } else if (precompute_multisig_account()) {
+    } else if (precompute_multisig_account(true)) {
         descriptor_check_and_load(&w);      // Review, refusal or loaded, all on screen
     }
     r = VAULT_CANCELLED;                    // Nothing to read again
@@ -10750,7 +10726,7 @@ static __attribute__((noinline)) vault_status_t vault_descriptor_from_qr(uint16_
     vault_status_t r = VAULT_CANCELLED;
 
     *keep = 1;                              // Not a record sector: the cursor stays
-    if (!precompute_multisig_account()) return r;  // Our m/48'/0'/n'/2' key, for the check
+    if (!precompute_multisig_account(true)) return r;  // Our m/48'/0'/n'/2' key, for the check
     if (!scan_descriptor_qr(&msg, &len, &is_text)) return r;
     if (msg == NULL) {
         psbt_sd_message("QR ERROR", "PARTS DO NOT JOIN");
