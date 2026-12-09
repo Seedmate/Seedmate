@@ -9,7 +9,7 @@ source, tools and command always give the same `.hex`.
 | Tool | Version | Notes |
 |---|---|---|
 | MPLAB X IDE | v6.35 | Only its command line parts are used: `make` (gnuBins) and `prjMakefilesGenerator` |
-| XC32 compiler | v6.00 for the application, v5.10 for the bootloader | No license needed: v6.00 has no license limits, and the application uses `-Os` with link time optimization (since 2026-12-09; v5.10 in free mode would ignore `-Os` and give another `.hex`); the bootloader keeps v5.10 and `-O2`, which free mode allows. Both install side by side in their own folders |
+| XC32 compiler | v6.00 | No license needed: v6.00 has no license limits. The application uses `-Os` with link time optimization, the bootloader `-O2` (both since 2026-12-09; built with v5.10 before, which ignores `-Os` in free mode and gives other files) |
 | Device pack | PIC32MM-GPM-0XX_DFP 1.6.166 | Named in `BIP39_MCC.X/nbproject/configurations.xml`; MPLAB X installs it |
 
 Installed in their default folders (`C:\Program Files\Microchip\...`). Another
@@ -42,7 +42,7 @@ change the result. The makefiles name the compiler of the project
 Options > Embedded > Build Tools; it is found on its own or with "Scan for
 Build Tools"). A generator that does not know it falls back to another
 installed version and writes its folder in `nbproject/Makefile-local-v2.mk`;
-check that file names `xc326.00`.
+check that file names `xc32/v6.00`.
 
 The hash must be the one published for that release (table below, and the
 release notes, `docs/release-notes.md`), which is also the SHA-256 the
@@ -89,17 +89,24 @@ application must be built first:
 ```bash
 cd seedmate
 "/c/Program Files/Microchip/MPLABX/v6.35/mplab_platform/bin/prjMakefilesGenerator.bat" "bootloader@default"
-# the application first, as above, then, with XC32 v5.10 in the PATH:
+# the application first, as above, then:
 cd bootloader
-export PATH="/c/Program Files/Microchip/MPLABX/v6.35/gnuBins/GnuWin32/bin:/c/Program Files/Microchip/xc32/v5.10/bin:$PATH"
 make -B -f nbproject/Makefile-default.mk BUILD_SUBPROJECTS= .build-conf
 sha256sum dist/default/production/bootloader.production.hex
 ```
 
-It uses XC32 v5.10 and `-O2` (it stayed there when the application moved to v6.00: it is already programmed on the units, and its hash is the one of the manufacturing image), and `-Wall -Werror` like the
+It uses `-O2` (not `-Os` or link time optimization: its linker script places code in the boot flash by object file name, which link time optimization removes, and `-O2` keeps the speed of the boot check), and `-Wall -Werror` like the
 application since 2026-11-28 (one generated file, `plib_evic.c`, adds
 `-Wno-array-bounds`: its register arithmetic is a false positive at `-O2`).
 `bootloader/Makefile` must be in git: without it a clone cannot build.
+
+Checked on 2026-12-09 after the change to XC32 v6.00 (working tree, not a
+release): the bootloader folder and a copy in a folder whose path has a
+space gave the same file, and the same unified file:
+
+```
+90b4720150e64df36513641f05591b17d0aaabaef812fce4da566d10407adf54  bootloader.production.hex  (44,320 bytes)
+```
 
 The bootloader and the application of a release come from the same commit
 and go together: they share the flash layout (the app area from 0x1D003000,

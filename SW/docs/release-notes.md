@@ -115,9 +115,9 @@ it finds goes into the next candidate.
   sources of this release:
   `d53b38267b54312dc28dc76850dc3c477c198dd514af220872d1535c4746794f`.
 - Built with XC32 v6.00, `-Os` and link time optimization (the bootloader
-  with v5.10, `-O2`).
+  `-O2`).
 - Flash 214,074 B of 243,712 (87.8 %), RAM 23,956 B of 32,768 (73.1 %).
 - Bootloader (programmed at manufacturing; FAT32 and the boot check of the app):
   SHA-256 of `bootloader.production.hex`
-  `0b3bbbb9985bd74e91158c0d8a5be805e4184053efb2904faf3e2510b78a39ee`.
+  `90b4720150e64df36513641f05591b17d0aaabaef812fce4da566d10407adf54`.
 - Signature: not signed yet (to be recorded in `signatures/SIGNATURES.md`).

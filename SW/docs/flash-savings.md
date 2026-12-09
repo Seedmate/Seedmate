@@ -636,7 +636,9 @@ The user chose `-Os` + LTO. What it changes:
   positive as in the bootloader at `-O2`).
 - The build stays reproducible (the same `.hex` from two folders, one with a
   space in its path); `docs/reproducible-build.md` names the new compiler.
-- The bootloader stays on v5.10 `-O2`: it is already programmed on the
-  units, its boot flash areas were laid out for that code, and its hash is
-  the reference of the manufacturing image. With v6.00 it builds to 10,008 B
-  at `-O2` and 8,112 B at `-Os`, should it ever move.
+- The bootloader moved to v6.00 the same day (decided by the user: no unit
+  shipped yet), keeping `-O2`: 10,008 B of its 10,224 B main code area
+  (9,864 B with v5.10), the boot flash areas unchanged. `-Os` would give
+  8,112 B but slow the boot check of the app; `-Os` + LTO does not link,
+  since its linker script places code in the boot flash by object file name
+  (`*boot_sha.o`, `*boot_ui.o`, `*spi_boot.o`, `*pff.o`), which LTO removes.

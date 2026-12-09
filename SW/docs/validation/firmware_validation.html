@@ -385,7 +385,7 @@ const TESTS = [
   { id: 'BOOT-09', sec: 'BOOT', rev: 3, title: 'Reproducible build of the application and the bootloader', need: 'PC build tools (MPLAB X / XC32)',
     about: 'Verifies deterministic compilation: anyone compiling the tagged open-source C code with the documented MPLAB XC32 toolchain gets the exact same binary .hex byte-for-byte as the published release, proving no hidden code was added before signing.',
     steps: [
-      'On a computer with the documented compilers installed (XC32 v6.00 for the application, v5.10 for the bootloader, side by side; open MPLAB X once so it registers v6.00), make a clean git clone of the release tag and follow SW/docs/reproducible-build.md step by step to build both SW/BIP39_MCC.X and bootloader, each with its own compiler in the PATH; check that nbproject/Makefile-local-v2.mk names the v6.00 folder of XC32.',
+      'On a computer with the documented compiler installed (XC32 v6.00; open MPLAB X once so it registers it), make a clean git clone of the release tag and follow SW/docs/reproducible-build.md step by step to build both SW/BIP39_MCC.X and bootloader; check that nbproject/Makefile-local-v2.mk names the v6.00 folder of XC32.',
       'Compute the SHA-256 of SW/BIP39_MCC.X/dist/v2/production/BIP39_MCC.X.production.hex and bootloader/dist/default/production/bootloader.production.hex and compare them with the hashes published with the release.'
     ],
     expect: [
