@@ -1,0 +1,37 @@
+# Requirements (SRS): SR-SD-006, SR-SEC-004, SR-VLT-004
+# The card changed between the question and the write. A file: the seed card
+# put in at the confirmation is refused. A vault: the question CREATE AN EMPTY
+# VAULT was for a card without one; a file card or a card that has a vault,
+# put in before MAKE, is refused and nothing is written.
+card file out/fat_card.img
+key OK
+include load_abandon.txt
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key RIGHT
+shot 857_save_question
+card file out/sd_card.img
+key OK
+shot 858_seed_card_put_in
+key OK
+key BACK
+card file out/sd_card_no_vault.img
+key UP
+key OK
+shot 859_make_a_vault
+card file out/sd_card.img
+key OK
+shot 860_card_with_a_vault
+card save out/sd_card_swapped.img
+key OK
+card file out/sd_card_no_vault.img
+key OK
+shot 861_make_a_vault_again
+card file out/fat_card.img
+key OK
+shot 862_file_card
+card save out/fat_card_swapped.img

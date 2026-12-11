@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-MS-006
 # EXPORT DESCRIPTOR of the nested multisig wallet: imported from the file
 # card, shown as an animated UR:CRYPTO-OUTPUT (four frames, read back by
 # build_sim.bat) and saved to the card as a new file, which must be the

@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-ENT-001, SR-ENT-012
 # CREATE > TRIPLE MNEMONIC, the case of device test NEW-08: a 12 word SeedQR
 # is refused, then "abandon" x23 "art" (as a SeedQR) gives three seeds: the
 # 24 words, words 1 to 12 ("abandon" x11 "about") and words 13 to 24

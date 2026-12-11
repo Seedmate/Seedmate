@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-SET-001
 # Permanent settings in a file: UNENCRYPTED SD SAVE is turned on here and
 # settings_2.txt, a new power-on, must find it on.
 settings out/settings.txt

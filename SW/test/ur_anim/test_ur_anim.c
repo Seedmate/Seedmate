@@ -1,3 +1,4 @@
+// Requirements (SRS): SR-QR-001
 // Checks tools/ur_psbt_animator.html against the firmware's own code, with
 // the frames and QR matrices that gen_frames.js wrote from the page's script:
 //  - pure parts: byte-identical to ur_encode.c

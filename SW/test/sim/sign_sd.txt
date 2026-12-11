@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-SIG-001, SR-SIG-010, SR-SIG-011
 # Signing from a file card: "abandon high r.psbt" is picked from the SD file
 # list, reviewed, signed and saved back as a new file. build_sim.bat then
 # takes that file out of the card image and compares it with the PSBT the

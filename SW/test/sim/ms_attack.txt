@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-SIG-007, SR-SIG-013
 # A multisig PSBT with a fake change (MSNATTACK.PSB of gen_ms_nested.py): its
 # second output claims a key path of ours but is not an address of the
 # descriptor loaded, so it is shown as sent, NOT IN LOADED WALLET, and the

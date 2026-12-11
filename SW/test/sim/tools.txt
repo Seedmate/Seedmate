@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-TOOL-001
 # TOOLS without a seed: REVIEW PSBT from a file card (nothing is checked or
 # signed), EFF PASSWORD of two words from dice (1111 is "acid" and 6666
 # "zoom", the first and the last of the list) and QR FROM TEXT.

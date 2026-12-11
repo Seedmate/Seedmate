@@ -1,3 +1,4 @@
+// Requirements (SRS): SR-SIG-005, SR-SIG-010, SR-SIG-014, SR-IF-002
 // Host-side tests for psbt_sign.c and psbt_add_partial_sig(). Not part of the
 // firmware. The firmware signing code must produce exactly the PSBT that the
 // independent Python signer (sign_abandon.py) produced.

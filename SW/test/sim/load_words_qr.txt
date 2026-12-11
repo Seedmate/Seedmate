@@ -1,0 +1,48 @@
+# Requirements (SRS): SR-SEED-001, SR-SEED-004, SR-BAK-009
+# LOAD FROM QR with the seed as words, in upper, mixed and lower case, and an
+# encrypted one of KEF version 15 (its ID, iterations and time). Eleven words
+# and a wrong checksum are refused.
+key OK
+key DOWN
+key OK
+key DOWN
+key DOWN
+key OK
+scan text ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABOUT
+key OK
+shot 830_words_qr_upper
+key BACK
+key OK
+key OK
+key DOWN
+key DOWN
+key OK
+scan text Abandon abandon ABANDON abandon abandon abandon abandon abandon abandon abandon abandon About
+key OK
+shot 831_words_qr_mixed
+key BACK
+key OK
+key OK
+key DOWN
+key DOWN
+key OK
+scan text abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about
+key OK
+shot 832_words_qr_lower
+key BACK
+key OK
+key OK
+key DOWN
+key DOWN
+key OK
+scan text abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon
+key OK
+snap 833_words_qr_bad_checksum 1500
+scan text abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about
+wait 3000
+key OK
+snap 834_words_qr_eleven 1500
+scan text 51GFLSCA:VCUKS2-VTY0GJTPSCT5BZCLK+SJE$V-73Z8+ZQLX0E3.Z/ANKO9*0J.NT
+wait 3000
+key OK
+shot 835_kef_v15_from_qr

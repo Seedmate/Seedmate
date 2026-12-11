@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-SEED-001
 # The card that sd.txt left: the seed of slot 2 loads, and its vault opens
 # with the note saved there.
 card file out/sd_card.img

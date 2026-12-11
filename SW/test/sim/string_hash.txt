@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-ENT-001, SR-ENT-004, SR-ENT-013
 # CREATE > ROLL DICE > STRING HASH, 1-6 MODE: the 54 rolls "123456" nine
 # times of device test NEW-05. The seed is the SHA-256 of that text: universe
 # intact render tank net oval paddle thought trick movie chimney bullet

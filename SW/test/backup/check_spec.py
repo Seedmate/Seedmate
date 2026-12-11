@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-ENT-011, SR-ENT-013, SR-OBF-003, SR-CRD-003, SR-CRD-004, SR-SSS-006
 """An implementation of the backup formats written only from SPECIFICATION.md (the
 "Build your own" tab of the backup tool page), in another language than the page,
 run on seedmate_test_vectors.json: it shows the specification is enough to pass

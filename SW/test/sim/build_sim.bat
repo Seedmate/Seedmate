@@ -70,6 +70,14 @@ if errorlevel 1 exit /b 1
 if errorlevel 1 exit /b 1
 .\fat_card.exe make out\fat_ms_attack.img 16 "%P%\MSNDESC.TXT" "%P%\MSNATTACK.PSB"
 if errorlevel 1 exit /b 1
+rem Descriptors that must be refused, and the PSBT with most warnings with and without its previous tx
+python ms_refusals.py out\msref
+if errorlevel 1 exit /b 1
+.\fat_card.exe make out\fat_refusals.img 16 out\msref\A-NOTOURS.TXT out\msref\B-NOMATCH.TXT out\msref\C-CHECKSUM.TXT ^
+  out\msref\D-MIXED.TXT %P%\MSACCBIG.TXT %P%\MSDESC.TXT %P%\MSNDESC.TXT %P%\MSTDESC.TXT %P%\MSTHRBIG.TXT
+if errorlevel 1 exit /b 1
+.\fat_card.exe make out\fat_warnings.img 16 %M%\OWN-three_warnings.psbt "out\msref\four warnings.psbt"
+if errorlevel 1 exit /b 1
 .\ur_frames.exe "%P%\abandon high r.psbt" 100 out\ur_high_r.txt
 if errorlevel 1 exit /b 1
 python bbqr_frames.py "%P%\abandon taproot.psbt" Z P 224 out\bbqr_taproot.txt
@@ -89,6 +97,9 @@ for %%s in (smoke sd sd_load settings_1 settings_2 sign_sd sign_taproot qr recov
   )
   if errorlevel 1 set FAILED=1
 )
+rem The card of sd.txt without its vault header, as one initialized before the vault
+python -c "d = bytearray(open('out/sd_card.img', 'rb').read()); d[501 * 512:502 * 512] = bytes(512); open('out/sd_card_no_vault.img', 'wb').write(d)"
+if errorlevel 1 set FAILED=1
 rem The card of sd.txt with its vault made full, then the scripts that use it and the rest
 python vault_full.py out\sd_card.img out\sd_card_vault_full.img
 if errorlevel 1 set FAILED=1
@@ -97,7 +108,9 @@ rem first Seedmate: from sector 0, no marker, no vault, no share ID
 python legacy_card.py out\sd_card_ids.img out\sd_card_legacy.img 4 5 2
 if errorlevel 1 set FAILED=1
 for %%s in (load_checks addresses passphrase seed24_backup xor_size card_full many_files vault_full ^
-            scan_refusals ms_attack kef_qr vault_other shamir_ids_merge legacy_shares vault_seed_note) do (
+            scan_refusals ms_attack kef_qr vault_other shamir_ids_merge legacy_shares vault_seed_note ^
+            setting_failed shamir_kn scan_error load_words_qr ms_refusals warnings text_qr text_qr_seed ^
+            card_swap coins_mixed) do (
   if "%1"=="accept" (
     .\seedmate_sim.exe %%s.txt out 1
   ) else (
@@ -122,6 +135,17 @@ rem that is a seed: the title and the words
 python check_shamir.py out\sd_card_ids.img 00000000000000000000000000000000 4:1 5:3
 if errorlevel 1 set FAILED=1
 python qr_decode.py out\814_seed_note_qr.png --hex 730a6162616e646f6e206162616e646f6e206162616e646f6e206162616e646f6e206162616e646f6e206162616e646f6e206162616e646f6e206162616e646f6e206162616e646f6e206162616e646f6e206162616e646f6e2061626f7574
+if errorlevel 1 set FAILED=1
+rem The cards card_swap.txt changed at the question: not one byte written
+fc /b out\sd_card.img out\sd_card_swapped.img >nul
+if errorlevel 1 set FAILED=1
+fc /b out\fat_card.img out\fat_card_swapped.img >nul
+if errorlevel 1 set FAILED=1
+rem The text of text_qr.txt (300 characters) in its QR, and the seed of coins_mixed.txt
+python -c "import re; print(re.search('scan text (.*)', open('text_qr.txt').read())[1], end='')" > out\text_300.txt
+python qr_decode.py out\855_text_qr_300.png --file out\text_300.txt
+if errorlevel 1 set FAILED=1
+python check_coins.py coins_mixed.txt out\864_coins_words.png
 if errorlevel 1 set FAILED=1
 rem The backups of the 24 word seed
 python qr_decode.py out\700_seedqr_24.png 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000102

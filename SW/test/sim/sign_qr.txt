@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-SIG-001, SR-SIG-010
 # Signing from an animated QR: the frames of "abandon high r.psbt" as a
 # UR:CRYPTO-PSBT (ur_frames.exe) are read by the scanner in continuous mode
 # and joined, the PSBT is reviewed and signed, and the result saved to the

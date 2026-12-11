@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-VLT-005
 # The vault of another passphrase: on the card of sd.txt, whose vault holds
 # a note of the abandon seed without passphrase, the wallet of the passphrase
 # "a" has another vault key, so it sees no entries.

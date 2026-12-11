@@ -1,3 +1,4 @@
+// Requirements (SRS): SR-TOOL-003, SR-TOOL-004
 // Host test of SEED RECOVERY (../../src/recovery.c), with the firmware's own
 // BIP39 list (words_opt.h, checked against the official file by
 // ../words/test_wordlists.c):

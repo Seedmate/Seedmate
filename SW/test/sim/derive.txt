@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-B85-002, SR-B85-004
 # WALLET > DERIVE with the abandon seed: the BIP85 password (BASE64, 21
 # characters, index 0: d3PQpHTKg65rkcsFXL7eU) and the Nostr keys of account 0
 # (npub1az70...ghk0w7, nsec1tu56...2mkupq), the values of device tests DER-02

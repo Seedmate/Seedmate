@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-MS-001, SR-MS-002
 # The descriptor vault_desc.txt saved, loaded on a wallet in single sig: the
 # switch to multisig is offered, the review shows CHECKSUM OK and the receive
 # address 0 of the Python generator (36he8x7a...), and it is loaded.

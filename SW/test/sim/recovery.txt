@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-TOOL-003, SR-TOOL-004
 # SEED RECOVERY, the case of device test TOOL-08: "absent" typed for the first
 # "abandon", found with receive address 4 of the seed after three checks.
 key OK

@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-SIG-013, SR-SIG-005
 # Hostile and edge PSBTs of the test suite (test/psbt/malicious, made for the
 # abandon seed) picked from a file card: what the device shows for each. The
 # outcomes are those the host bench freezes in malicious_expected.txt:

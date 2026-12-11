@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-CRD-001
 # OPSEC > MNEMONIC TO CARDS of the abandon seed (read as a SeedQR): the
 # format warning, then the card sequence.
 key OK

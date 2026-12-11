@@ -1,3 +1,4 @@
+// Requirements (SRS): SR-MS-001, SR-MS-004, SR-MS-006, SR-WAL-004, SR-DAT-002
 // Host tests for descriptor.c and psbt_public_ckd() (psbt_sign.c).
 // Data from gen_descriptor.py: a 2-of-3 P2WSH wallet whose keys come from
 // private BIP32 derivation in Python.

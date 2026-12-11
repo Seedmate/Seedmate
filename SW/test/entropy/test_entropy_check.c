@@ -1,3 +1,4 @@
+// Requirements (SRS): SR-ENT-003, SR-ENT-008
 // Host test of the entropy check of CREATE (entropy_check_ok() in main.c,
 // copied by extract_check.py): fair coins, dice and cards must warn about
 // once in a thousand sessions (the tests run at p = 0.001), rigged ones must

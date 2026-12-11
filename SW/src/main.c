@@ -2903,6 +2903,10 @@ static void print_bip84_info_screen(void)
                 text_at(1 + (i % 3) * 54, 74 + (i / 3) * 10, line,
                         (fp == bip84_master_fingerprint) ? ST7735_GREEN : ST7735_WHITE);
             }
+        } else {
+            // The wallet this address is of, where the wallet menu shows it (SR-WAL-005)
+            u32_to_hex8(bip84_master_fingerprint, index_text);
+            text_at(5, 107, index_text, ST7735_CYAN);
         }
         
     } else {
@@ -8774,7 +8778,7 @@ static void check_scanned_address(void) {
     if (q != NULL) *q = '\0';
 
     if (len == 0) {
-        text_at(5, 20, (got < 0) ? "QR TOO LONG" : "NO QR DETECTED", ST7735_RED);
+        text_at(5, 20, (got < 0) ? "QR TOO LONG OR DATA LOST" : "NO QR DETECTED", ST7735_RED);
         grid_confirm("SCAN");
         return;
     }
@@ -9716,7 +9720,7 @@ static void recovery_run(void) {
                     break;
                 }
                 rectan(0, 50, 159, 100, ST7735_BLACK);
-                text_at(1, 50, (got == 0) ? "NO QR DETECTED" : (got < 0) ? "QR TOO LONG" :
+                text_at(1, 50, (got == 0) ? "NO QR DETECTED" : (got < 0) ? "QR TOO LONG OR DATA LOST" :
                                (err == REC_ERR_MULTISIG) ? "MULTISIG NOT SUPPORTED" :
                                (err == REC_ERR_TYPE) ? "TYPE NOT SUPPORTED" : "NOT A BITCOIN ADDRESS", ST7735_RED);
                 grid_confirm("SCAN");
@@ -15614,7 +15618,7 @@ int SSS_N = 9;
                                 text_at(10, 40, "NO QR DETECTED", ST7735_RED);
                             }
                         } else {
-                            text_at(10, 40, (got < 0) ? "QR TOO LONG" : "NO QR DETECTED", ST7735_RED);
+                            text_at(10, 40, (got < 0) ? "QR TOO LONG OR DATA LOST" : "NO QR DETECTED", ST7735_RED);
                         }
 
                         memzero(rx_buf, rx_cap);             // The QR text: the seed, in clear

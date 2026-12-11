@@ -1,3 +1,4 @@
+// Requirements (SRS): SR-SET-001, SR-SET-002, SR-SET-003, SR-SET-004, SR-DAT-002
 // Host-side test for settings.c with a mock of the reserved flash page. The
 // mock fails the test if a double-word is programmed twice without an erase
 // (that corrupts the ECC on the real PIC32MM) or if a slot is out of range.

@@ -1,3 +1,4 @@
+// Requirements (SRS): SR-BAK-005, SR-BAK-009, SR-IF-002
 // Host test of ../../src/kef.c against gen_kef.py (independent Python, itself
 // checked against the vectors of Krux v26.09.0). Only test seeds.
 /* Build and run (from this folder), one line for gcc:

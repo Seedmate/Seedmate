@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-SIG-011
 # The signed PSBT shown as an animated QR: "abandon high r.psbt" signed from
 # the file card, SHOW QR, and one screenshot of each of its five frames.
 # build_sim.bat reads them back (qr_decode.py, ur_read.py) and compares the

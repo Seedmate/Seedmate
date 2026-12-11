@@ -1,3 +1,4 @@
+// Requirements (SRS): SR-SIG-002, SR-SIG-003, SR-SIG-004, SR-SIG-005, SR-SIG-006, SR-SIG-007, SR-SIG-009, SR-SIG-013, SR-SIG-014, SR-MS-005, SR-MS-007, SR-SEC-008
 // Hostile PSBTs against the firmware's parser (psbt.c) and signing decision
 // (psbt_check_owner(), psbt_plan_signing(), copied from main.c by extract_plan.py).
 //

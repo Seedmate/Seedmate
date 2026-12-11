@@ -1,3 +1,4 @@
+// Requirements (SRS): SR-SIG-001, SR-SIG-002
 // Host-side tests for psbt.c and fountain_assemble_message(). Not part of the firmware.
 #include <stdio.h>
 #include <string.h>

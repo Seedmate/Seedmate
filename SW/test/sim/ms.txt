@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-MS-001, SR-MS-007, SR-SIG-007
 # Nested segwit multisig (2 of 3) from a file card: the wallet config is set,
 # the descriptor MSNDESC.TXT is imported and shows the receive address 0 of
 # the Python generator (36he8x7a...), then "abandon nested multisig.psbt" is

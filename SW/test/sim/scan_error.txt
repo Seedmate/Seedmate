@@ -1,0 +1,37 @@
+# Requirements (SRS): SR-QR-004
+# A byte the scanner line reports with an error (parity here) refuses the
+# whole code: QR READER shows nothing of it and a SeedQR is not loaded. With
+# the line good again both are read.
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+scan text bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu
+scan bad
+key OK
+shot 825_reader_line_error
+key BACK
+scan good
+key OK
+key OK
+shot 826_reader_line_good
+key BACK
+key BACK
+key UP
+key UP
+key UP
+key OK
+key DOWN
+key DOWN
+key OK
+scan text 000000000000000000000000000000000000000000000003
+scan bad
+key OK
+snap 827_seedqr_line_error 1500
+shot 828_after_line_error
+scan good
+key OK
+shot 829_seedqr_line_good

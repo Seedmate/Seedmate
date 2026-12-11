@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-WAL-002
 # TESTNET: WALLET CONFIG to testnet, receive address 0 of the abandon seed
 # (the published tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl), and "abandon
 # testnet.psbt" signed from a file card.

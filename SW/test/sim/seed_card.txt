@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-SD-006, SR-SEC-004
 # A seed card is never written as a file card: saving the wallet descriptor
 # (XPUB page, SD) on the card sd.txt initialized is refused.
 card file out/sd_card.img

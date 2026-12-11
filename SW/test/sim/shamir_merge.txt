@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-SSS-003
 # OPSEC > SHAMIR SECRET SHARE > MERGE with K = 2: shares 1 and 2 from the
 # slots 4 and 5 of the card shamir.txt left give the abandon seed back.
 card file out/sd_card_sss.img

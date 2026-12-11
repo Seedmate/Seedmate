@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-ENT-001
 # CREATE > MIX ENTROPY - XOR, 2 inputs read as SeedQR: the abandon seed (all
 # zero bits) and "zoo" x11 "wrong" (all one bits) give "zoo" x11 "wrong". It
 # is a new seed, so WALLET asks for the transcript first; the red row below

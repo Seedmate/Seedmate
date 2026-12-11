@@ -59,7 +59,7 @@ extern sim_u2mode_t U2MODEbits;
 extern uint32_t U2MODE, U2BRG, U2TXREG;
 uint32_t sim_u2rx(void);
 #define U2RXREG sim_u2rx()
-typedef enum { UART_ERROR_NONE = 0 } UART_ERROR;
+typedef enum { UART_ERROR_NONE = 0, UART_ERROR_PARITY = 8 } UART_ERROR;
 typedef void (*UART_CALLBACK)(uintptr_t context);
 bool UART2_Read(void *buffer, const size_t size);
 bool UART2_ReadAbort(void);

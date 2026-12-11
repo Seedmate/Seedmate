@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-BAK-005
 # ENCRYPTED (KEF): the abandon seed encrypted with the key "a" and saved to
 # slot 3 of the seed card sd.txt left. build_sim.bat opens that slot with the
 # Python reference of test/kef (check_kef.py); kef_load.txt loads it back.

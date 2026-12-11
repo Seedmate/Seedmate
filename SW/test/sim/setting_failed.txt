@@ -1,0 +1,16 @@
+# Requirements (SRS): SR-SET-003
+# A setting that cannot be written (here the file of the settings is in a
+# folder that does not exist): the failure is named, and the setting keeps
+# the value it had.
+settings out/nofolder/settings.txt
+key OK
+key UP
+key OK
+key OK
+key DOWN
+key OK
+key OK
+key OK
+shot 820_setting_not_saved
+key OK
+shot 821_setting_as_it_was

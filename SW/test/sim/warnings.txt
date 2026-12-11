@@ -1,0 +1,47 @@
+# Requirements (SRS): SR-SIG-009
+# The warnings of the signing confirmation, all of them visible before SIGN.
+# OWN-three_warnings.psbt in multisig without its descriptor fits on one page;
+# with SIGN WITHOUT PREV TX on and its previous transaction taken out there
+# are four, which go to a page of their own.
+card file out/fat_warnings.img
+key OK
+key UP
+key OK
+key DOWN
+key OK
+key OK
+key OK
+key BACK
+key DOWN
+include load_abandon.txt
+key OK
+key UP
+key UP
+key OK
+key DOWN
+key RIGHT
+key OK
+key DOWN
+key DOWN
+key OK
+key DOWN
+key OK
+key DOWN
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+shot 852_three_warnings
+key BACK
+key UP
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+shot 853_four_warnings
+key OK
+shot 854_warnings_page

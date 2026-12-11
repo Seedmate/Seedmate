@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-BAK-001, SR-BAK-005
 # The backups of a 24 word seed ("abandon" x23 "art", read as a SeedQR):
 # SeedQR and Compact SeedQR (read back by build_sim.bat), and ENCRYPTED (KEF)
 # with the key "a" saved to slot 6 of the seed card, which check_kef.py opens.

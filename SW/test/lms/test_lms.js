@@ -1,3 +1,4 @@
+// Requirements (SRS): SR-BL-002, SR-BL-004, SR-IF-002
 // Host test of signatures/lms_sign.html: runs the page's own crypto script.
 //   node test_lms.js
 // Checks SHA-256 against node's, the word list against the official hash, key

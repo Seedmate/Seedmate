@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-SSS-001
 # OPSEC > SHAMIR SECRET SHARE > SPLIT, 2 of 9: the abandon seed (read as a
 # SeedQR) is split with the entropy of 16 timer stops, and shares 1 and 2 are
 # saved to slots 4 and 5 of the seed card. build_sim.bat joins them with

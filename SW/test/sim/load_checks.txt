@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-SEED-002
 # Twelve times "abandon" is not a valid seed: the checksum is wrong and the
 # words are refused. Before that, DEL on word 12 deletes letters and then
 # goes back to word 11.

@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-ENT-004
 # CREATE > ROLL DICE > STRING HASH, 0-5 MODE (Keystone): the same 54 rolls
 # of device test NEW-05, where face 6 is written "0": the hash of "123450"
 # nine times gives open believe minor wise manual canvas rib north prepare

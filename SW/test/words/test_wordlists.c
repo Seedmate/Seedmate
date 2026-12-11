@@ -1,3 +1,4 @@
+// Requirements (SRS): SR-ENT-006, SR-SEED-002, SR-SEED-003
 // Host test of the packed BIP39 list (../../src/words_opt.h, wordpack.h) and of
 // the word functions of main.c that use it, copied by extract_words.py:
 //   - the list rebuilds the official english.txt (SHA-256)

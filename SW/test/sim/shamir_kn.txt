@@ -1,0 +1,34 @@
+# Requirements (SRS): SR-SSS-002
+# SHAMIR > SPLIT: K can never go over N. K raised to its maximum takes N up
+# with it, and N lowered to its minimum takes K down.
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+key OK
+key OK
+shot 822_k_n_default
+key UP
+key UP
+key UP
+key UP
+key UP
+key UP
+shot 823_k_raised
+key RIGHT
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+shot 824_n_lowered
+key LEFT
+key UP
+key UP
+key UP
+shot 865_n_follows_k

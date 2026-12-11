@@ -1,3 +1,4 @@
+// Requirements (SRS): SR-QR-001, SR-QR-004, SR-WAL-004, SR-MS-006, SR-IF-002
 // Host-side tests for ur_encode.c. Not part of the firmware.
 // 1) Real frames captured from Sparrow are decoded and encoded again: the
 //    encoder must reproduce Sparrow's text exactly.

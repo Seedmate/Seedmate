@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-BAK-009
 # LOAD > FROM QR with the encrypted (KEF) code kef.txt showed: its ID, count
 # and time, then the key. The wrong key "b" is refused and asked again; "a"
 # gives the abandon seed back.

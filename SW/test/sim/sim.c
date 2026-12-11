@@ -178,19 +178,24 @@ static int64_t code_seen(void) {
     return (int64_t)(((now_us - anim_start_us) / (code_ms * 1000ull)) % code_count);
 }
 
+// Faults of the sensor: "scan off" (no sensor, or a factory one at another
+// speed: nothing is answered) and "scan noraw" (an older sensor that has no
+// RAW OUTPUT: bit 3 of zone bit 0x00BC stays clear)
+// "scan bad" is a noisy line: a byte of every code (after the answer
+// to the trigger) arrives with a parity error, until "scan good".
+static bool scanner_off, scanner_no_raw, line_bad;
+static int code_bytes = -1;             // Bytes of a code taken by the interrupt, -1 outside one
+static UART_ERROR rx_error;
+
 static void send_code(int64_t i) {
     static const uint8_t cr = 0x0D;
     if (trace) printf("scan: code %d at %llu ms, %u bytes\n", (int)i, (unsigned long long)(now_us / 1000u), (unsigned)code_lens[i]);
     rx_push(codes[i], code_lens[i], now_us + READ_CODE_US);
     if (zone[0x60] & 0x01) rx_push(&cr, 1, 0);
+    code_bytes = 0;
     last_sent = i;
     last_sent_us = now_us;
 }
-
-// Faults of the sensor: "scan off" (no sensor, or a factory one at another
-// speed: nothing is answered) and "scan noraw" (an older sensor that has no
-// RAW OUTPUT: bit 3 of zone bit 0x00BC stays clear)
-static bool scanner_off, scanner_no_raw;
 
 static void scanner_command(void) {
     static const uint8_t ack[7] = {0x02, 0x00, 0x00, 0x01, 0x00, 0x33, 0x31};
@@ -236,6 +241,7 @@ static void scanner_step(void) {
         in_rx_callback = true;
         *rx_buffer = rx_pop();
         rx_buffer = NULL;
+        rx_error = (line_bad && code_bytes >= 0 && ++code_bytes == 12) ? UART_ERROR_PARITY : UART_ERROR_NONE;
         rx_callback(rx_context);
         in_rx_callback = false;
     }
@@ -259,7 +265,7 @@ uint32_t sim_u2rx(void) {
 bool UART2_Read(void *buffer, const size_t size) { (void)size; rx_buffer = buffer; return true; }
 bool UART2_ReadAbort(void) { rx_buffer = NULL; return true; }
 void UART2_ReadCallbackRegister(UART_CALLBACK callback, uintptr_t context) { rx_callback = callback; rx_context = context; }
-UART_ERROR UART2_ErrorGet(void) { return UART_ERROR_NONE; }
+UART_ERROR UART2_ErrorGet(void) { return rx_error; }
 
 static void codes_clear(void) {
     for (uint32_t i = 0; i < code_count; i++) free(codes[i]);
@@ -284,6 +290,7 @@ static void codes_add(const uint8_t *p, uint32_t n) {
 static void scan_command(const char *what, const char *arg, const char *line) {
     if (strcmp(what, "off") == 0 || strcmp(what, "on") == 0) { scanner_off = what[1] == 'f'; return; }
     if (strcmp(what, "noraw") == 0) { scanner_no_raw = true; return; }
+    if (strcmp(what, "bad") == 0 || strcmp(what, "good") == 0) { line_bad = what[0] == 'b'; return; }
     codes_clear();
     anim_start_us = now_us;
     code_ms = 0;

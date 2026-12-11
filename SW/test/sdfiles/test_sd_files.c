@@ -1,3 +1,4 @@
+// Requirements (SRS): SR-SD-005, SR-SD-006, SR-SD-007, SR-SD-008
 // Host test of sd_files.c with FatFs on a RAM card (FAT16 and FAT32, formatted
 // here with f_mkfs): find, read, long names, names for signed PSBTs, save with
 // read-back, full card, refused writes and a card that answers wrong data.

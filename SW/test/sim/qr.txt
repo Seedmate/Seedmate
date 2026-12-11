@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-SEED-001
 # QR scanner: QR READER names what it reads, a SeedQR loads the abandon seed,
 # and SCAN ADDRESS finds an address of the wallet (the values of device test
 # WAL-11) and does not find one of another account.

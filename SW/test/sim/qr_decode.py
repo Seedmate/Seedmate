@@ -194,7 +194,8 @@ if __name__ == '__main__':
     if len(sys.argv) == 2:
         print('qr_decode: version %d, level %s: %s' % (version, level, shown))
     else:
-        want = bytes.fromhex(sys.argv[3]) if sys.argv[2] == '--hex' else sys.argv[2].encode()
+        want = (bytes.fromhex(sys.argv[3]) if sys.argv[2] == '--hex' else
+                open(sys.argv[3], 'rb').read() if sys.argv[2] == '--file' else sys.argv[2].encode())
         if content != want:
             sys.exit('qr_decode: %s holds %s, NOT what was expected' % (sys.argv[1], shown))
         print('qr_decode: %s is version %d, level %s, %d bytes as expected' % (sys.argv[1], version, level, len(content)))

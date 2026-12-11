@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-VLT-001
 # The other kinds of vault entry, on the seed card sd.txt left (it holds the
 # note "ab"): LOGIN and CREDIT CARD with their templates, and EFF PASSWORD,
 # a one word password from dice (1111: "acid") put into a LOGIN entry.

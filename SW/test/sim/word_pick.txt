@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-ENT-001, SR-ENT-006
 # CREATE > RANDOM WORD PICK, 12 words, the case of device test NEW-06:
 # "abandon" eleven times and "zoo" as the last word. Its last four bits are
 # replaced by the checksum: the seed is "abandon" x11 "wrap" (index 2032,

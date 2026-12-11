@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-SIG-003, SR-SIG-014
 # A taproot PSBT with the wallet in native segwit: the device offers to switch
 # the wallet config, then signs both inputs (Schnorr) and saves the file.
 # build_sim.bat compares it with taproot_signed_psbt of the Python signer.

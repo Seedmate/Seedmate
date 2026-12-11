@@ -1,0 +1,24 @@
+# Requirements (SRS): SR-QR-007
+# QR FROM TEXT: a text of 300 characters read into the editor from a QR gives the
+# smallest code that holds it (build_sim.bat reads it back), and a text that is
+# a seed is warned about in red first.
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key OK
+key LEFT
+key DOWN
+key DOWN
+key RIGHT
+scan text The quick brown fox jumps over the lazy dog, 0123456789. The quick brown fox jumps over the lazy dog, 0123456789. The quick brown fox jumps over the lazy dog, 0123456789. The quick brown fox jumps over the lazy dog, 0123456789. The quick brown fox jumps over the lazy dog, 0123456789. The quick brown
+key OK
+key OK
+key OK
+key LEFT
+key UP
+key OK
+shot 855_text_qr_300

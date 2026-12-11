@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-SSS-003, SR-SSS-007
 # MERGE > FROM SD of the card shamir_ids.txt left: slot 5 is picked with the
 # ID on screen still 1 and counts as share 3, its own ID; the same slot again
 # is ID REPEATED; the encrypted slot 6 is share 2, and the two give the

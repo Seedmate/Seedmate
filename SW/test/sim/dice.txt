@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-ENT-001, SR-ENT-003, SR-ENT-008
 # CREATE from raw dice, the sequence of device test NEW-03: face 6 sixty
 # three times (two zero bits each), face 4 once (one zero bit) and face 3
 # once (bits 11: the second one is over 128 and is dropped). The entropy

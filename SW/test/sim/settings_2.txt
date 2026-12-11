@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-SET-001, SR-SET-002
 settings out/settings.txt
 key OK
 key UP

@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-SIG-001, SR-QR-002
 # A BBQr series (encoding Z, as Sparrow's low density) of "abandon
 # taproot.psbt" read by the scanner: the parts are joined and inflated, the
 # config switch to taproot is offered, both inputs are signed and the file is

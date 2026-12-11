@@ -1,3 +1,4 @@
+// Requirements (SRS): SR-BL-002
 // Host check of the bad UPDATE.HEX files of gen_bad_hex.py: pass 1 of the
 // bootloader (process_hex_file(false) in bootloader/src/main.c, nothing
 // written) over one file, with the bootloader's own hexflash_check_record().

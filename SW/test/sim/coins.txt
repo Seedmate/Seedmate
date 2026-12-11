@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-ENT-002, SR-ENT-008
 # CREATE from coins: 128 heads in a row give the abandon seed (all zero
 # bits), and the entropy check stops it first: coins do not look fair.
 key OK

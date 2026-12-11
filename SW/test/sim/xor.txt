@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-XOR-001
 # OPSEC > SEED WORD XOR of two seeds read as SeedQR: the abandon seed (all
 # zero bits) and "zoo" x11 "wrong" (all one bits) give "zoo" x11 "wrong".
 key OK

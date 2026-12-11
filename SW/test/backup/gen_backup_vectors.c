@@ -1,3 +1,4 @@
+// Requirements (SRS): SR-SSS-001, SR-OBF-001, SR-CRD-001
 // Writes backup_vectors.json: what the firmware computes for the functions the
 // backup HTML page (Seedmate_HTML_backup) also offers, with the firmware's own
 // code (backup_extract.inc, copied from src/main.c by extract_backup.py, plus

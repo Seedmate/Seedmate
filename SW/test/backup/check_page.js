@@ -1,3 +1,4 @@
+// Requirements (SRS): SR-ENT-003, SR-ENT-004, SR-ENT-005, SR-ENT-010, SR-ENT-013, SR-XOR-003, SR-OBF-001, SR-OBF-003, SR-CRD-001, SR-CRD-004, SR-SSS-006
 // Runs the core script of the backup HTML page (Seedmate_HTML_backup,
 // <script id="seedmate-core">, no DOM) against what the firmware computes
 // (backup_vectors.json from gen_backup_vectors.exe), plus BIP39 / SHA-256

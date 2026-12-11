@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-WAL-004
 # The QR codes of the wallet of the abandon seed, which build_sim.bat reads
 # back with qr_decode.py: the account key with its origin, the BIP85 password
 # and the Nostr public key.

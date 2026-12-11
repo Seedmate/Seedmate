@@ -1,3 +1,4 @@
+// Requirements (SRS): SR-B85-001, SR-VLT-001, SR-VLT-002, SR-VLT-003, SR-VLT-004, SR-VLT-005, SR-REL-001, SR-DAT-002
 // Host test of the vault module, crypto and format on a mock SD card, (../../src/vault.c, ../../src/bip85.c)
 // against the independent Python reference gen_vault.py (vault_vectors.h).
 //
@@ -299,6 +300,26 @@ int main(void) {
     memcpy(s, vec_header, 512);
     s[8] = 2;
     check(!vault_header_valid(s), "other version refused");
+
+    // A header sector half written by a power cut (the first bytes new, the
+    // rest old, or the reverse): never valid, unless it is the old or the new
+    // one whole (SR-REL-001)
+    {
+        uint8_t old_h[512], new_h[512], torn[512];
+        int taken = 0;
+        memcpy(old_h, vec_header, 512);
+        for (int round = 0; round < 64; round++) {
+            vault_header_init(new_h, vec_vault_id, (uint32_t)(0x10203040u * (unsigned)(round + 1)));
+            for (int n = 0; n <= 512; n++) {
+                for (int way = 0; way < 2; way++) {
+                    for (int i = 0; i < 512; i++) torn[i] = ((i < n) == (way == 0)) ? new_h[i] : old_h[i];
+                    if (vault_header_valid(torn) && memcmp(torn, old_h, 512) != 0 && memcmp(torn, new_h, 512) != 0) taken++;
+                }
+            }
+            memcpy(old_h, new_h, 512);
+        }
+        check(taken == 0, "a half written header is never valid");
+    }
 
     // Record seal: byte-exact with Python AES-GCM
     memset(s, 0xAA, sizeof(s));

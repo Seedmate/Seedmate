@@ -1,3 +1,4 @@
+// Requirements (SRS): SR-QR-002, SR-SEC-008
 // Host test of the BBQr decoder (../../src/bbqr.c, with the vendored tinf).
 // The frames come from gen_bbqr.py, an independent encoder written from the
 // spec. Every case is read in order, in reverse (the last part first, which

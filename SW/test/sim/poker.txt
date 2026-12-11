@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-ENT-001, SR-ENT-005, SR-ENT-008
 # CREATE from poker cards: the introduction, then the ace of clubs (bits
 # 00000) drawn 26 times. The entropy check stops it (cards not shuffled
 # well); used anyway, the bits over 128 are dropped and the seed is the

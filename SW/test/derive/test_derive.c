@@ -1,3 +1,4 @@
+// Requirements (SRS): SR-B85-002, SR-B85-004, SR-IF-002
 // Host test of WALLET > DERIVE: BIP85 passwords (../../src/bip85.c) and the
 // Nostr keys of NIP-06 (BIP32 of the vendored crypto, ../../src/nostr.c),
 // against the vectors of gen_derive.py (checked there against BIP85 and NIP-06).

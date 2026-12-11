@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-WAL-002, SR-WAL-005
 # Receive address 0 of every single sig script type, and of account 1: WALLET
 # CONFIG changes the script type (the keys of the other purpose are derived
 # from the kept root) and build_sim.bat compares each address QR with the

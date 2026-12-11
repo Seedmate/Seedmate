@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-ENT-001
 # STOPWATCH: the setting is turned on (its notice says the entropy cannot be
 # verified), the entry appears in CREATE, and sixteen stops of the timer make
 # a 12 word seed (in the simulator the stops fall at fixed times, so the seed

@@ -1,3 +1,4 @@
+// Requirements (SRS): SR-TOOL-001
 // Host test of the EFF Short Wordlist 1 in the firmware (EFF_short.c): it
 // rebuilds the official file "dddd<TAB>word\n" x 1296 from the list and its
 // dice order, and compares its SHA-256 with the one of the file published by

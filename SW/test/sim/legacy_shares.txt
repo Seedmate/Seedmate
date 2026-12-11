@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-SSS-007, SR-DAT-002
 # A card as the first Seedmate left it (legacy_card.py: slots from sector 0,
 # no marker, no vault, no share ID): shares 1 and 3 in slots 1 and 2, a seed
 # in slot 3. The seed loads; the shares show no ID, so MERGE asks for it as

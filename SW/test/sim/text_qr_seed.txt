@@ -1,0 +1,22 @@
+# Requirements (SRS): SR-QR-007
+# QR FROM TEXT with the words of a seed: the red warning first.
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key OK
+key LEFT
+key DOWN
+key DOWN
+key RIGHT
+scan text abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about
+key OK
+key OK
+key OK
+key LEFT
+key UP
+key OK
+shot 856_text_is_a_seed

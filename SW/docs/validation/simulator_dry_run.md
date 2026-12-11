@@ -310,3 +310,79 @@ UART interrupt of the scanner adds its own frames during a scan, a few
 hundred bytes. No recursion. About a quarter of the stack is left in the
 worst case; device test SEC-02 (STACK PEAK after the heaviest flows) should
 include a vault descriptor read by an animated QR and a multisig PSBT review.
+
+## Sixth pass: requirements against tests
+
+On 2026-12-11, `test/qa/trace.py` (new) crossed the 176 requirements in force
+of the SRS with the 183 tests of the catalogue. Before: 66 requirements
+validated by test were named by no test (all of them had one that covers them
+at least in part, it just did not say so) and no test named a requirement that
+does not exist. After a Requirements line was added to 123 tests: every requirement
+validated by test is named by one; 16 are validated by analysis, review or
+inspection. What reading them against each other found:
+
+- **K1, owner to decide.** SR-WAL-005 asks for the fingerprint on the address
+  screen: single sig shows only the index and the account (multisig does show
+  the fingerprints of its cosigners).
+- **K2, fixed in the SRS.** SR-WAL-010 said a config change is applied only
+  with SAVE in CONFIG; since 2026-12-02 the SWITCH WALLET CONFIG question
+  changes it too, with SET.
+- **K3, fixed in the catalogue.** NEW-11 (a wrong word returns to the word
+  list), BAK-01 (the SeedQR warning is once per session, not per power-on),
+  TOOL-03 (the digits come from the timer, they are not rolled), SET-02 (says
+  now that the other settings keep their value), HOST-05 (runs trace.py too).
+- **K4, requirements no device test covers whole, owner to decide** (a fault
+  that cannot be made on a normal unit; validation by review would fit them):
+  SR-BL-003 (the file read differently while it is written, "FILE CHANGED"),
+  SR-BL-007 (the bootloader refusing to start with the flash not locked) and
+  SR-QR-004 (a scanner byte with a link error). SR-SET-003, a setting that
+  cannot be written, was run here in the simulator
+  (`dryrun/setting_failed.txt`): "SETTING NOT SAVED / FLASH WRITE FAILED", and
+  the setting keeps its old value.
+- **K5, owner to decide.** Nine tests check something no requirement asks for:
+  SET-07 (the SETTINGS lists), TOOL-05 (RESOURCES), MS-02 and MS-09 (ADDRESSES
+  without a descriptor, a descriptor that becomes inactive), VLT-03 (the red
+  warning before the QR of a vault note that is a seed), UI-06 (help line),
+  COMP-01, 02 and 06 (Cove, Specter, BlueWallet).
+
+Every upper case text the SRS quotes was looked for in the firmware: all are
+there.
+
+The owner decided the same day: K1, the fingerprint is now on the single sig
+address screen (device test WAL-02); K4, those three requirements are
+validated by review; K5, left as it is.
+
+## Seventh pass: requirements against the benches of the PC
+
+On 2026-12-11. The 86 requirements verified by test were looked for in the
+benches of the PC and the scripts of the simulator; each bench now names the
+ones it checks ("Requirements (SRS)"), and `test/qa/trace.py` fails when one
+has none. What had no test, or only part of one, got it:
+
+- `test/bootflow/` (new): the update flow of the bootloader, its own sources
+  over a mock flash and card: the hash and the signature shown before the
+  question, the refusals without touching the flash, a file that changes while
+  it is written ("FILE CHANGED"), a power cut at 312 of its 34,279 flash
+  operations (never a half written application), the protection that does not
+  take. 680 checks; four faults put in `main.c` on purpose were all found.
+- `test/qr/` (new): the capacity of every QR version and level against the
+  table of the standard, and the smallest version for every length.
+- `test/repro/build_twice.sh` (new): both builds, twice, in two folders.
+- `test/vault/`: a header half written by a power cut is never valid.
+- Simulator, 10 scripts: words by QR in any case and KEF version 15, K over N,
+  a scanner line with errors (`scan bad`), descriptors refused, the warnings
+  page, a card changed before a file or a vault is written, long texts and
+  seeds in QR FROM TEXT, a setting that cannot be saved, and a seed from mixed
+  coins worked out in Python.
+
+Two findings:
+- **L1, fixed.** A code lost to a line error said "QR TOO LONG" in LOAD, SCAN
+  ADDRESS and SEED RECOVERY; now "QR TOO LONG OR DATA LOST", as QR READER.
+- **L2, accepted by the owner.** SR-REL-001 says a power cut never leaves a slot
+  read as valid with other content. An unencrypted slot has a one byte
+  checksum: if a card ever left a sector half new and half old, 1 time in
+  about 256 it would read as a seed that is neither (in a simulation of 20,000
+  mixed slots, 70). Cards write a sector whole, and the save is read back, so
+  it takes a power cut on a card that does not. KEF slots and the vault are
+  safe (tag and CRC-32). The owner keeps the checksum, for compatibility with
+  older firmware; unencrypted saving is off from the factory. SR-REL-001 says so.

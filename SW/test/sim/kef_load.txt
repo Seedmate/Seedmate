@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-SEED-001, SR-BAK-009
 # The card kef.txt left: slot 3 is listed as KEF, asks for the key and, with
 # "a", gives the abandon seed back.
 card file out/sd_card_kef.img

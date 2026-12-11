@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-SSS-007
 # The Shamir share ID is kept with the SD slot: a 2 of 9 split of the abandon
 # seed, share 1 to slot 4, share 3 to slot 5 and share 2 encrypted (KEF, key
 # "a") to slot 6. The slot list then names each ID. shamir_ids_merge.txt joins

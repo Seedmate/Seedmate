@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-SIG-005, SR-SET-001
 # Two more permanent settings and what they change. SIGN WITHOUT PREV TX on:
 # the PSBT without its previous transaction that hostile.txt saw refused is
 # now signed, with AMOUNTS NOT VERIFIED on the confirmation. AUTO UNLOAD at
