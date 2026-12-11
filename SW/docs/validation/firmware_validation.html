@@ -941,19 +941,21 @@ const TESTS = [
       'Scanning all four QR codes back via LOAD SEED WORDS > FROM QR restores the exact 12-word and 24-word seeds.'
     ],
     data: '12w SeedQR digits: 000000000000000000000000000000000000000000000003\n24w SeedQR digits: 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000102' },
-  { id: 'BAK-02', sec: 'BAK', rev: 3, req: 'SR-BAK-004 SR-DAT-001', title: 'Unencrypted SD slot, slot 1 read-only and marker re-check',
+  { id: 'BAK-02', sec: 'BAK', rev: 4, req: 'SR-BAK-004 SR-DAT-001', title: 'Unencrypted SD slot, slot 1 read-only and marker re-check',
     about: 'Checks saving obfuscated (unencrypted) seeds to raw SD slots 2..200: requires explicit opt-in, keeps sector 0 (slot 1, where an MBR/boot sector lives on PC cards) strictly read-only, warns before overwriting an occupied slot, and re-checks the "SEEDMATE" marker right before writing so swapping in a FAT Files card cannot corrupt files.',
     steps: [
       'With SETTINGS > SEED SETTINGS > UNENCRYPTED SD SAVE set to OFF, load the 12-word test seed and try LEFT (SEED BACKUP) > UNENCRYPTED SD; then turn UNENCRYPTED SD SAVE ON.',
       'Insert an uninitialized/FAT card and attempt SEED BACKUP > UNENCRYPTED SD.',
       'Insert an initialized Seeds card, open SEED BACKUP > UNENCRYPTED SD, check whether slot 1 is offered for writing, save to slot 2, then open SEED BACKUP > UNENCRYPTED SD and select slot 2 again.',
-      'Select an empty slot (for example slot 3), and BEFORE pressing confirm, physically swap the Seeds card for a FAT Files card, then press confirm.'
+      'Select an empty slot (for example slot 3), and BEFORE pressing confirm, physically swap the Seeds card for a FAT Files card, then press confirm.',
+      'Open the slot list again, take the card out, select slot 3 and press confirm.'
     ],
     expect: [
       'With the setting OFF, saving is blocked. With it ON, a yellow warning appears once per session, then slots 2..200 are offered (slot 1 / sector 0 is read-only for v1 compatibility and is never writable; SR-BAK-008).',
       'An uninitialized card is refused with "CARD NOT INITIALIZED / USE SD CARD > INITIALIZE CARD".',
       'Selecting an already occupied slot warns "SLOT 2 IS IN USE" (offering BACK or OVER) before overwriting (SR-BAK-006).', 'Each save says "WRITE SUCCESS" only after the slot was read back and gave the same seed (audit IND-M13); LOAD > FROM SD of slot 2 gives the abandon words.',
-      'Swapping in an uninitialized/FAT card before the final write confirmation is caught by the sector-2047 marker re-check and refused without writing anything to the swapped card (SR-BAK-007).'
+      'Swapping in an uninitialized/FAT card before the final write confirmation is caught by the sector-2047 marker re-check and refused without writing anything to the swapped card (SR-BAK-007).',
+      'With the card out, the row of slot 3 says red "READ ERROR" (not "CARD NOT INIT": the card could not be read) and nothing is written.'
     ] },
   { id: 'BAK-03', sec: 'BAK', rev: 5, req: 'SR-BAK-005', title: 'Encrypted backup (KEF): QR, SD, overwrite and 300,000 iterations',
     about: 'Verifies Krux Encrypted Format (KEF v20, PBKDF2-HMAC-SHA256 + AES-256-GCM) backups: works even with UNENCRYPTED SD SAVE off, adds a small deterministic 0-10% iteration delta, self-verifies by decrypting the envelope in RAM before displaying/writing it, protects occupied SD slots, and scales cleanly from 10,000 up to the maximum 300,000 iterations.',
@@ -2246,7 +2248,7 @@ const TESTS = [
       'After UNLOAD SEED, zero state from the previous session survives: no passphrase is active, no descriptor is loaded, no Vault stays unlocked, and the new seed displays strictly its own fingerprint and xpub.',
       'Entering and backing out of OPSEC flows leaves clean state and produces identical deterministic card output on repeat.'
     ] },
-  { id: 'SEC-02', sec: 'SEC', rev: 4, req: 'SR-RES-002', title: 'Stack peak after the heaviest flows',
+  { id: 'SEC-02', sec: 'SEC', rev: 5, req: 'SR-RES-002', title: 'Stack peak after the heaviest flows',
     about: 'Verifies RAM safety margin on the PIC32MM0256 (32 KB SRAM, no heap/malloc): exercises the deepest call chains in a single boot session (multisig P2WSH signing, Taproot Schnorr signing, zlib inflate of BBQr Z PSBTs and descriptors) and reads the hardware stack watermark.',
     steps: [
       'Switch Seedmate off and back on. Load the 12-word test seed, import MSDESC.TXT in MULTI SIG, and sign SW/test/psbt/abandon multisig.psbt; switch to SINGLE SIG + TAPROOT and sign SW/test/psbt/abandon taproot.psbt.',
@@ -2255,6 +2257,7 @@ const TESTS = [
       'Open SETTINGS > MCU SERIAL NUMBER and record the exact "STACK PEAK used/size B" numbers in the test note.'
     ],
     expect: [
+      'The size after the slash is 8752 B (the whole stack: the device has no heap since 2026-12-12; it was 8240 before).',
       'STACK PEAK remains comfortably below 7/8 of total allocated stack (displayed in normal white/cyan, never turning yellow).',
       'No "STACK OVERFLOW" halt occurs at any point.'
     ] },
@@ -2405,14 +2408,14 @@ const TESTS = [
       'Bootloader and app flash regions match the release .hex byte-for-byte, and the settings page 0x1D03F800..0x1D03FFFF contains only 8-byte preference records with zero seed, passphrase, key, or vault bytes (SR-SEC-001).',
       'Zero real wallet data or personal paths/metadata appear anywhere in the release (SR-SEC-007).'
     ] },
-  { id: 'HOST-06', sec: 'HOST', rev: 17, req: 'SR-QR-004 SR-DAT-001', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
+  { id: 'HOST-06', sec: 'HOST', rev: 18, req: 'SR-QR-004 SR-DAT-001', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
     about: 'Runs the firmware sources, unchanged, on a simulated device (display, keys, timers, SD card, QR scanner, settings, battery) and compares a screenshot of every screen of its scripts with a reference the owner looked at; PSBTs signed in those flows are compared with the independent Python signer. It checks screens and flows on the code of the PC compiler: it supports the device tests, it does not replace them.',
     steps: [
       'From SW/test/sim run build_sim.bat on the commit of the release.',
       'If a screenshot differs, open it in out and decide whether the change is wanted; only then run build_sim.bat accept and look at git status of ref.'
     ],
     expect: [
-      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (527 in 102 scripts at rev 17), five check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, six check_vault lines (the vaults of the card images opened with the Python reference, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) and the wipe line (the wiped card image is all 0xAA).',
+      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (556 in 106 scripts at rev 18), five check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, six check_vault lines (the vaults of the card images opened with the Python reference, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) and the wipe line (the wiped card image is all 0xAA).',
       'git status shows no changed file in SW/test/sim/ref.'
     ] },
   { id: 'HOST-07', sec: 'HOST', rev: 1, req: 'SR-SEC-002 SR-SEC-003', title: 'Secrets left in RAM after unloading', need: 'PC tools (gcc + Python); MPLAB X for step 2',
@@ -2434,6 +2437,24 @@ const TESTS = [
     expect: [
       'run_binary.py ends with ALL TESTS PASSED on the SHA-256 of the application hex (eleven checks: native, nested, legacy and taproot transactions byte for byte as the Python signer).',
       'run_boot.py ends with ALL TESTS PASSED on the SHA-256 of the bootloader hex: SHA-256 right three ways, the release signature accepted and one with a bit changed refused, and a note that the simulator loses bytes of unaligned stores.'
+    ] },
+  { id: 'HOST-09', sec: 'HOST', rev: 1, req: 'SR-SD-001 SR-SD-002 SR-SD-008 SR-REL-001 SR-QR-004', title: 'SD card and scanner failures on the simulator', need: 'PC tools (gcc + Python)',
+    about: 'Makes the simulated SD card fail at every read and write of every operation that uses it (read error, write refused, a block stored changed, the card taken out; once, and ten times in a row), and the scanner fail (no answer, a line error) on every screen that reads a code. The firmware must say so or do it after all, never hang or stay silent, and the card must hold what the screen says.',
+    steps: [
+      'From SW/test/sim, after build_sim.bat: python sd_faults.py (about two hours).',
+      'python scan_faults.py.'
+    ],
+    expect: [
+      'sd_faults.py ends with ALL TESTS PASSED (636 cases at rev 1).',
+      'scan_faults.py ends with ALL TESTS PASSED (22 cases: no code taken, BACK always leaves).'
+    ] },
+  { id: 'HOST-10', sec: 'HOST', rev: 1, req: 'SR-MS-001 SR-MS-004 SR-SIG-013', title: 'Mutated inputs through the readers of outside data', need: 'PC tools (gcc + Python)',
+    about: 'Mutates the test files (bits, bytes, lengths, cuts, bytes put in or taken out, pieces of other files) and runs each through the firmware code that reads data from outside: descriptors (text, Coldcard file, CBOR, vault copy), KEF envelopes, BBQr parts, single part UR codes, base64 PSBTs, recovery addresses, and the PSBT parser and signing decision in every wallet mode. Each input ends just before a page that cannot be read, and undefined behaviour stops the program.',
+    steps: [
+      'From SW/test/fuzz run build_test.bat (after build_sim.bat, whose frames it reads); for a longer run: build_test.bat 500000 100000.'
+    ],
+    expect: [
+      'fuzz_parsers prints 0 problems and ALL TESTS PASSED; fuzz_psbt prints "0 problems" (no stop, the same outcome twice, and what it would sign adds up).'
     ] },
 ];
 

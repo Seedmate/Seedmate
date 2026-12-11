@@ -120,7 +120,8 @@ if errorlevel 1 set FAILED=1
 for %%s in (load_checks addresses passphrase seed24_backup xor_size card_full many_files vault_full ^
             scan_refusals ms_attack kef_qr vault_other shamir_ids_merge legacy_shares vault_seed_note ^
             setting_failed shamir_kn scan_error load_words_qr ms_refusals warnings text_qr text_qr_seed ^
-            card_swap coins_mixed ms_big ms_big_load ms_big_del scan_ms sign_b64 bip85_wallet xor_sd) do (
+            card_swap coins_mixed ms_big ms_big_load ms_big_del scan_ms sign_b64 bip85_wallet xor_sd ^
+            ms_pages review_ms dice_del cards_del) do (
   if "%1"=="accept" (
     .\seedmate_sim.exe %%s.txt out 1
   ) else (

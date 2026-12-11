@@ -25,6 +25,9 @@
 //       ../../src/crypto/secp256k1.c ../../src/crypto/ripemd160.c ../../src/crypto/segwit_addr.c
 //   ./test_malicious
 #include <stdio.h>
+#ifdef FUZZ_GUARD
+#include <windows.h>                        // VirtualAlloc, VirtualProtect (--fuzz)
+#endif
 #include <stdlib.h>
 #include <string.h>
 #include <stdbool.h>
@@ -336,11 +339,32 @@ static void check_switch(const psbt_t *psbt, const psbt_sign_plan_t *plan, const
     }
 }
 
+// --- Fuzzing (--fuzz N [SEED], built with -DFUZZ_GUARD) -----------------------------
+// The PSBT is placed so that its last byte is the last one before a page with
+// no access: a read past its end stops the program at once. Built with the
+// undefined behaviour checks as traps (-fsanitize=undefined,bounds), so an
+// overflow, a shift too far or an index out of a known array stops it too.
+#ifdef FUZZ_GUARD
+static uint8_t *fuzz_page;
+static uint8_t *fuzz_place(uint32_t len) {
+    if (fuzz_page == NULL) {
+        fuzz_page = VirtualAlloc(NULL, 65536 + 4096, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+        DWORD old;
+        VirtualProtect(fuzz_page + 65536, 4096, PAGE_NOACCESS, &old);
+    }
+    return fuzz_page + 65536 - len;
+}
+#endif
+
 static void run(const uint8_t *data, uint32_t len, int mode, outcome_t *r, const char *name) {
     psbt_t psbt;
     psbt_sign_plan_t plan;
 
-    memcpy(buf, data, len);
+    uint8_t *at = buf;
+#ifdef FUZZ_GUARD
+    at = fuzz_place(len);                       // Its last byte just before a page that cannot be read
+#endif
+    memcpy(at, data, len);
     bool nested = mode == MODE_NESTED || mode == MODE_NMULTI || mode == MODE_NMULTI_DESC;
     bool multi = mode == MODE_MULTI || mode == MODE_MULTI_DESC || mode == MODE_NMULTI || mode == MODE_NMULTI_DESC;
     bool taproot = mode == MODE_TAPROOT, legacy = mode == MODE_LEGACY;
@@ -351,7 +375,7 @@ static void run(const uint8_t *data, uint32_t len, int mode, outcome_t *r, const
     r->ours = 0;
     r->refused = true;
     last_switch_kind = PSBT_SWITCH_NONE;
-    psbt_status_t st = psbt_parse(buf, len, &psbt);
+    psbt_status_t st = psbt_parse(at, len, &psbt);
     if (st != PSBT_OK) {
         snprintf(r->text, sizeof(r->text), "PARSE %s", psbt_status_name(st));
         return;
@@ -532,11 +556,112 @@ static int run_bip174(const char *gaps) {
     return unreviewed;
 }
 
+#ifdef FUZZ_GUARD
+// Mutations of the PSBTs of this folder and of the corpus, through the parser
+// and the signing decision in every mode. Checked: no stop (read past the end,
+// undefined behaviour), the same outcome twice (no state left between runs),
+// and, when it would sign, amounts that add up: what the inputs hold is what is
+// sent, kept as change and paid as fee.
+static uint64_t rng_state;
+static uint32_t rnd(void) {
+    rng_state = rng_state * 6364136223846793005ull + 1442695040888963407ull;
+    return (uint32_t)(rng_state >> 33);
+}
+static int fuzz(int iterations, uint64_t seed, int nfiles, char **files) {
+    static uint8_t seeds[200][9000];
+    static uint32_t seed_len[200];
+    static uint8_t data[12000];
+    int n = 0, bad = 0, signed_runs = 0, parsed = 0;
+    for (int i = 0; i < nfiles && n < 200; i++) {
+        uint32_t len = read_file(files[i]);
+        if (len == 0 || len > 9000) continue;
+        memcpy(seeds[n], file_buf, len);
+        seed_len[n++] = len;
+    }
+    rng_state = seed;
+    for (int it = 0; it < iterations; it++) {
+        int k = (int)(rnd() % (uint32_t)n);
+        uint32_t len = seed_len[k];
+        memcpy(data, seeds[k], len);
+        int muts = rnd() % 4 == 0 ? 2 + (int)(rnd() % 5) : 1;     // Mostly one change, so most still parse
+        for (int m = 0; m < muts && len > 0; m++) {
+            uint32_t at = rnd() % len, kind = rnd() % 9;
+            if (kind == 0) data[at] ^= (uint8_t)(1u << (rnd() % 8));           // One bit
+            else if (kind == 1) data[at] = (uint8_t)rnd();                     // One byte
+            else if (kind == 2) {                                              // A length or count made odd
+                static const uint8_t odd[] = {0x00, 0x01, 0xFC, 0xFD, 0xFE, 0xFF, 0x7F, 0x80, 0x40, 0x21, 0x20, 0x22};
+                data[at] = odd[rnd() % sizeof(odd)];
+            } else if (kind == 3) len = at + 1;                                // Cut
+            else if (kind == 4 && len < sizeof(data) - 64) {                   // Bytes put in
+                uint32_t c = 1 + rnd() % 40;
+                memmove(data + at + c, data + at, len - at);
+                for (uint32_t i = 0; i < c; i++) data[at + i] = (uint8_t)rnd();
+                len += c;
+            } else if (kind == 5) {                                            // Bytes taken out
+                uint32_t c = 1 + rnd() % 40;
+                if (at + c > len) c = len - at;
+                memmove(data + at, data + at + c, len - at - c);
+                len -= c;
+            } else if (kind == 6 && len < sizeof(data) - 600) {               // A piece repeated
+                uint32_t c = 1 + rnd() % 300;
+                if (at + c > len) c = len - at;
+                memmove(data + at + c, data + at, len - at);
+                len += c;
+            } else if (kind == 7) {                                            // A piece of another PSBT
+                int o = (int)(rnd() % (uint32_t)n);
+                uint32_t from = rnd() % seed_len[o], c = 1 + rnd() % 200;
+                if (from + c > seed_len[o]) c = seed_len[o] - from;
+                if (at + c <= len) memcpy(data + at, seeds[o] + from, c);
+            } else if (kind == 8 && at + 4 <= len) {                           // A 32 bit value set to an edge
+                static const uint32_t edge[] = {0, 1, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF, 0x80000030, 0x8000002C, 255, 256};
+                uint32_t v = edge[rnd() % (sizeof(edge) / sizeof(edge[0]))];
+                memcpy(data + at, &v, 4);
+            }
+        }
+        if (len == 0 || len > 8750) continue;               // The firmware takes at most 8,750 bytes
+        for (int mode = 0; mode < MODE_COUNT; mode++) {
+            outcome_t a, b;
+            run(data, len, mode, &a, "fuzz");
+            run(data, len, mode, &b, "fuzz");
+            if (strncmp(a.text, "PARSE", 5) != 0) parsed++;
+            if (strcmp(a.text, b.text) != 0) {
+                printf("DIFFERENT iteration %d mode %s: %s / %s\n", it, mode_name[mode], a.text, b.text);
+                bad++;
+            }
+            if (!a.refused) {
+                psbt_t psbt;
+                psbt_sign_plan_t plan;
+                memcpy(buf, data, len);
+                psbt_parse(buf, len, &psbt);
+                psbt_plan_signing(&psbt, &plan);
+                signed_runs++;
+                uint64_t in, out;
+                if (psbt_get_totals(&psbt, &in, &out) && (out != plan.send + plan.change || in - out != plan.fee)) {
+                    printf("AMOUNTS iteration %d mode %s: in %llu out %llu, send %llu + change %llu, fee %llu\n", it, mode_name[mode],
+                           (unsigned long long)in, (unsigned long long)out, (unsigned long long)plan.send,
+                           (unsigned long long)plan.change, (unsigned long long)plan.fee);
+                    bad++;
+                }
+            }
+        }
+        if ((it + 1) % 2000 == 0) printf("%d mutated PSBTs, %d runs parsed, %d would sign\n", it + 1, parsed, signed_runs);
+    }
+    printf("fuzz: %d mutated PSBTs in %d modes from %d files, %d runs parsed, %d would sign, %d problems\n",
+           iterations, MODE_COUNT, n, parsed, signed_runs, bad);
+    return bad;
+}
+#endif
+
 int main(int argc, char **argv) {
     bool do_update = argc > 1 && strcmp(argv[1], "--update") == 0;
     bool report = argc > 1 && strcmp(argv[1], "--report") == 0;
 
     setup_wallet();
+#ifdef FUZZ_GUARD
+    if (argc > 3 && strcmp(argv[1], "--fuzz") == 0) {
+        return fuzz(atoi(argv[2]), strtoull(argv[3], NULL, 10), argc - 4, argv + 4) != 0;
+    }
+#endif
     // test_malicious --file x.psbt [descriptor.txt]: the outcome of one file in
     // every mode, the "+desc" modes with that descriptor instead of the corpus one
     if (argc > 2 && strcmp(argv[1], "--file") == 0) {

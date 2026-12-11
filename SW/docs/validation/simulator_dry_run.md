@@ -485,3 +485,107 @@ turns the words on screen back into entropy and compares it with the BIP85
 entropy worked out in Python, ac98dac5...b9ad) and `xor_sd.txt` (SEED WORD
 XOR with one seed from the card). All gave the expected result; no firmware
 change.
+
+## Tenth pass: SD card and scanner failures, the last critical gaps
+
+On 2026-12-11.
+
+**SD card failures.** The simulator's card can now fail on request:
+`card fail KIND,N[,M]` makes the Nth read or write from then on (and the M
+after it) go wrong: `read` (a data error token), `write` (the card answers
+write error and keeps the old data), `garble` (it answers accepted but stores
+the block with its first byte changed: only a read back finds it), `pull`
+(taken out as the block arrives); `card back` puts it back. `test/sim/sd_faults.py`
+(new, about two hours) runs every operation that uses the card with each kind
+at N = 1, 2... and again with ten failures in a row: seed slot (empty and in
+use), KEF slot, vault note, vault open, slot list, slot load, PSBT file list,
+load and save, INITIALIZE CARD, WIPE ALL CARD. It checks the screen (said
+done, or said why in red, never silent or hung) and the card image (decoded
+independently: slot checksum and entropy, `check_kef.py`, `check_vault.py`,
+`fat_card` and `check_signed.py`, the marker and vault header, all 0xAA).
+636 cases; what it found:
+
+- S1, the important one: a write of the vault header that the card stored
+  wrong was found by the read back ("SD WRITE ERROR"), but the header was
+  left damaged, so the vault, every entry of it, no longer opened.
+  `store_header()` in `vault.c` now writes it again, up to three times, from a
+  copy of its used 226 bytes; one bad write is now recovered and the entry
+  saved. A card that spoils every write cannot be helped, and says so.
+- S2: the slot lists (LOAD and the other FROM SD) stopped at a slot that could
+  not be read and showed the rest as empty, with no reason.
+  `print_SD_preview()` now tries again and otherwise says red "READ ERROR" on
+  that row.
+- S3: choosing a slot to write when the marker could not be read said "CARD
+  NOT INIT" (the card may be initialized); now "READ ERROR" (BAK-02 rev 4).
+- Kept as it is (decided by the user): WIPE ALL CARD does not read back what
+  it writes, so a card that accepts a write and stores something else still
+  ends in "WIPE FINISHED" (it already says that the flash may keep old
+  copies). Reading every sector back would double its time.
+- Not a fault: a PSBT file left half written when the card is taken out is
+  named "BAD FILE LEFT ON CARD" (it cannot be deleted without the card).
+
+**Scanner failures.** `test/sim/scan_faults.py` (new) puts "scan off" (no
+answer) and "scan bad" (a byte of every code with a parity error) in front of
+eleven screens that read a code (QR READER, SCAN ADDRESS single sig and
+multisig, KEF, words as text, passphrase, descriptor, UR and BBQr PSBT,
+SEED RECOVERY, the editor's INSERT FROM QR): never a code taken, never hung,
+BACK always leaves. The words of the refusals vary ("NO QR DETECTED",
+"QR TOO LONG OR DATA LOST", "SCANNER SETUP FAILED", "UART BUFFER FULL" for a
+line error during the animated scan).
+
+**Critical gaps.** `ms_pages.txt` (the input page of a multisig PSBT with the
+2-OF-3 script and the cosigner fingerprints, ours green and verified, and
+DETAILS), `review_ms.txt` (REVIEW PSBT of it with no seed: "FP 73C5DA0A NOT
+CHECKED" and "NO SEED: KEYS NOT CHECKED" in yellow), `dice_del.txt` (three
+raw dice rolls deleted by holding BACK: 66 bits back to 60, the seed that of
+NEW-03) and `cards_del.txt` (two cards deleted with DEL: 60 bits back to 50,
+the abandon seed). The comment of `dice.txt` named the wrong seed ("abandon"
+x10 "ability" "able"); the screen, and NEW-03, give "abandon" x11 "actual".
+
+The firmware changes cost 116 bytes of flash and no RAM.
+
+## Eleventh pass: the final binary, mutated inputs, the manual, decisions
+
+On 2026-12-11, on `2a3d06ab...a56b` (214,270 B).
+
+**The final binary.** `test/repro/build_twice.sh`: the same hex from two
+folders. `test/mplab/run_binary.py`: the eleven checks pass on it (stack used
+by the harness 4,464 B), and `run_binary.py ram`: 0 secrets after two
+transactions, 11 with the ozone seed and passphrase loaded, 0 after
+unloading it.
+
+**Mutated inputs.** Each input is placed so that its last byte is the last
+one before a page with no access (a read past its end stops the program;
+the positive control does), and the code is built with the undefined
+behaviour checks as traps (`-fsanitize=undefined,bounds`; there is no
+AddressSanitizer for this MinGW). `test/fuzz/fuzz_parsers.c` (new) mutates
+the seeds of each reader of outside data (bits, bytes, lengths, cuts, bytes put
+in or taken out, pieces repeated or taken from another seed) and checks the
+same answer twice and a result that holds together: multisig descriptors as
+text and Coldcard file (and, when one is taken, its vault copy and its UR
+CBOR read back to the same policy), descriptor CBOR, the packed vault copy,
+KEF envelopes (base43, the envelope, a wrong key never opens), BBQr parts,
+single part UR, base64 PSBT files, SEED RECOVERY addresses: 4,000,000 inputs,
+no problem. `test_malicious.c --fuzz N SEED FILES` (built with `-DFUZZ_GUARD`)
+mutates the 160 PSBTs of `test/psbt` and the corpus and runs each through
+`psbt_parse()` and `psbt_plan_signing()` in the eleven wallet modes, twice,
+and checks that whatever it would sign adds up (outputs = send + change,
+inputs - outputs = fee): 100,000 mutated PSBTs, 308,605 runs that parsed,
+12,990 that would sign, no problem. `test/fuzz/build_test.bat` runs both.
+
+**The manual.** The full user manual is not published:
+RESOURCES > USER MANUAL shows https://www.seedmate.net/lynx_um.html, and the
+quick guide www.seedmate.net/start.html; both answer 404 (pending list). The
+other links of RESOURCES work. Every screen text the quick guide quotes is
+in the firmware; one path was out of date (UNENCRYPTED SD SAVE is under
+SETTINGS > SEED SETTINGS now), corrected.
+
+**Decisions.** `test/coverage/coverage.py` now also counts the outcomes of
+every decision (each way out of an if, loop or switch, as gcc counts them)
+in the code of the device, taken by any test of the PC: 7,807 of 11,014,
+70.9 % (lines 13,291 of 15,038, 88.4 %). main.c 65.7 %, psbt.c 74.3 %,
+psbt_sign.c 71.8 %, descriptor.c 72.9 %, vault.c 79.8 %, kef.c 90.5 %,
+the AES-GCM 61.8 %, bip32.c 56.7 % (vendored code, much of it for curves
+and modes the firmware does not use). SR-QUA-002 asks for 100 % or an
+analysis of what is not run: far from it, the next work of the quality
+programme.

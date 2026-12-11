@@ -12037,7 +12037,7 @@ uint32_t stack_peak_bytes(void) {
 // every stack_wipe(), and nothing but a stack that grew past its limit writes
 // it. Checked in app_tasks() (every wait for a key) and led_busy() (every
 // progress step), so not at the moment of the overflow but at the next of
-// these: below the limit is the unused 512 B heap, then .bss. RAM can no longer
+// these: below the limit is .bss (there is no heap since 2026-12-12). RAM can no longer
 // be trusted, so the device stops and says so, like tc_fault_handler().
 static __attribute__((noinline)) void stack_check(void) {
     if (*stack_floor() == STACK_FILL) return;
@@ -13545,8 +13545,9 @@ int SSS_N = 9;
                                 slot_row_text(SDblock_pointer, "READ ONLY", ST7735_RED);
                                 break;
                             }
-                            if (sd_marker_state() != 0) {       // Card swapped or not initialized
-                                slot_row_text(SDblock_pointer, "CARD NOT INIT", ST7735_RED);
+                            int marker = sd_marker_state();     // Card swapped, not initialized or not read
+                            if (marker != 0) {
+                                slot_row_text(SDblock_pointer, marker == 1 ? "CARD NOT INIT" : "READ ERROR", ST7735_RED);
                                 break;
                             }
                             // Reinitialize the SD card if the first read fails

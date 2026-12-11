@@ -1,0 +1,55 @@
+# Requirements (SRS): SR-SIG-004, SR-MS-007
+# The pages of a nested multisig PSBT signed with its descriptor loaded (ms.txt up to
+# the flow): input 1 with its 2-OF-3 script and the cosigner fingerprints, ours in
+# green, verified against the descriptor; the DETAILS page with our fingerprint.
+card file out/fat_ms.img
+key OK
+include load_abandon.txt
+key OK
+key UP
+key UP
+key OK
+shot 110_config_default
+key DOWN
+key RIGHT
+key DOWN
+key LEFT
+shot 111_config_multisig_nested
+key OK
+shot 112_wallet_multisig
+key UP
+key OK
+shot 113_addresses_no_descriptor
+key OK
+key DOWN
+key OK
+shot 114_select_descriptor
+key DOWN
+key OK
+shot 115_descriptor_review
+key OK
+shot 116_descriptor_loaded
+key OK
+key BACK
+shot 117_addresses_with_descriptor
+key OK
+shot 118_multisig_receive_0
+key BACK
+key BACK
+key UP
+key UP
+key UP
+key UP
+key UP
+key OK
+key DOWN
+key OK
+key OK
+shot 896_ms_pages_flow
+key DOWN
+key DOWN
+key DOWN
+shot 897_ms_input_1
+key DOWN
+key DOWN
+shot 898_ms_details

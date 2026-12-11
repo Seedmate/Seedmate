@@ -5,8 +5,10 @@
 // a key are patched out; every key press is OK.
 //
 // main() of the application is replaced by a jump here, so its own start-up
-// code has set the stack, gp and the variables. The results go to the heap
-// area, which the application never uses.
+// code has set the stack, gp and the variables. The jump first moves the stack
+// pointer down 1 KB: the results go there (A_HEAP), above every frame that runs
+// after, so neither the calls nor stack_wipe(), which paints only below its
+// caller, ever touch them (the device has no heap since 2026-12-12).
 #include <xc.h>
 #include <stdint.h>
 #include <stdbool.h>
@@ -156,6 +158,6 @@ void __attribute__((used)) harness(void) {
 // What replaces the first instructions of main(), and the boot flash at reset
 __asm__(
     ".section .patch_main,\"ax\"\n.set micromips\n.set noreorder\n"
-    "lui $25, %hi(harness)\naddiu $25, $25, %lo(harness)\njr $25\nnop\n"
+    "addiu $29, $29, -1024\nlui $25, %hi(harness)\naddiu $25, $25, %lo(harness)\njr $25\nnop\n"
     ".section .boot,\"ax\"\n"
     "lui $25, 0x9d00\nori $25, $25, 0x3801\njr $25\nnop\n.previous\n");

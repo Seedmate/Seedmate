@@ -32,7 +32,6 @@ MPLAB = 'C:/Program Files/Microchip/MPLABX/v6.35'
 XC32 = 'C:/Program Files/Microchip/xc32/v6.00/bin/'
 DFP = MPLAB + '/packs/Microchip/PIC32MM-GPM-0XX_DFP/1.6.166'
 APP = os.path.join(SW, 'BIP39_MCC.X', 'dist', 'v2', 'production', 'BIP39_MCC.X.production')
-HEAP = 0x80005DA0               # Above the application's .bss, below its stack: its unused heap
 LEGACY, NESTED, NATIVE, TAPROOT = range(4)
 OZONE = 'ozone drill grab fiber curtain grace pudding thank cruise elder eight picnic'
 OZONE_ENTROPY = '9e885d952ad362caeb4efe34a8e91bd2'
@@ -103,6 +102,9 @@ missing = [n for n in names + ['main', 'psbt_wait_key', 'export_choice', 'delay_
            if n not in symbols]
 if missing:
     sys.exit('not in this build of the application (the optimizer took them in): ' + ' '.join(missing))
+# The results of the harness: in the top 1 KB of the stack, which the jump to it leaves
+# above every frame (harness.c); 512 B
+HEAP = (symbols['_stack'] - 1024 + 15) & ~15
 with open(os.path.join(OUT, 'addresses.h'), 'w') as f:
     f.write('#define A_HEAP 0x%xu\n' % HEAP)
     f.write(''.join('#define A_%s 0x%xu\n' % (n, symbols[n]) for n in names))

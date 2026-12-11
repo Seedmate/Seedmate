@@ -25,5 +25,8 @@ for f in $APP $BOOT; do
     sha256sum "$TMP/one/$f" | cut -c1-64
     cmp -s "$TMP/one/$f" "$TMP/two with space/$f" || { echo "DIFFERENT: $f"; ok=0; }
 done
+# The RAM layout of what was built: no dynamic memory, the whole stack (test/mem)
+mem=$(python "$ROOT/SW/test/mem/check_memory.py" "$TMP/one/SW/BIP39_MCC.X/dist/v2/production/BIP39_MCC.X.production.elf") || ok=0
+echo "$mem" | grep -v PASSED
 rm -rf "$TMP"
 [ $ok = 1 ] && echo "ALL TESTS PASSED" || exit 1

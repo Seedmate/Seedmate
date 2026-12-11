@@ -1,0 +1,27 @@
+# Requirements (SRS): SR-SIG-004, SR-SIG-012
+# TOOLS > REVIEW PSBT of the nested multisig PSBT, with no seed: the input
+# page names the cosigner fingerprints as not checked (yellow) and the flow
+# says NO SEED / UNCHECKED.
+card file out/fat_ms.img
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key OK
+shot 899_review_ms_files
+key OK
+shot 900_review_ms_flow
+key DOWN
+key DOWN
+key DOWN
+shot 901_review_ms_input_1
+key DOWN
+key DOWN
+shot 902_review_ms_details

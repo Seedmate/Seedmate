@@ -1519,9 +1519,15 @@ void print_SD_preview(){
     sd_init();
     for (int i = 0; i < cSDBLOCK_n_opt; i++) {
 
-        // Display information about the slot.
-
-        if (sd_read_block(i+SD_page*cSDBLOCK_n_opt, buffer)) {
+        // Display information about the slot. A read that fails twice is
+        // named on its row (SD fault bench, 2026-12-11: the slots after it
+        // looked empty, with no word of why)
+        bool read = sd_read_block(i + SD_page * cSDBLOCK_n_opt, buffer);
+        if (!read) {
+            sd_init();
+            read = sd_read_block(i + SD_page * cSDBLOCK_n_opt, buffer);
+        }
+        if (read) {
             if (sd_sector_is_kef(buffer)) {         // Encrypted seed: its size is inside
                 text_at(48, 20 + 10*i, "KEF", ST7735_CYAN);
                 print_slot_share_id(i);
@@ -1545,6 +1551,7 @@ void print_SD_preview(){
                 text_at(48, 20 + 10*i, "   ", ST7735_CYAN);
             }
         } else {
+            text_at(48, 20 + 10*i, "READ ERROR", ST7735_RED);
             break;
         }
     }

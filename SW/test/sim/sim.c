@@ -514,6 +514,16 @@ static uint8_t sd_cmd[6], sd_out[520], sd_in[514];
 static uint32_t sd_cmd_n, sd_out_n, sd_out_at, sd_in_n, sd_write_sector;
 static int sd_write_state;              // 0 none, 1 waiting for the data token, 2 taking the block
 static bool sd_idle_state;
+// "card fail KIND,N[,M]": the Nth read (CMD17) or write (CMD24) from now goes wrong,
+// and the M after it too.
+// read: a data error token instead of the block; write: the card answers
+// "write error" and keeps the old data; garble: it answers "accepted" but
+// stores the block with its first byte changed (only a read back finds it); pull:
+// the card is taken out as the block arrives (nothing written, no answer).
+enum { FAIL_NONE, FAIL_READ, FAIL_WRITE, FAIL_GARBLE, FAIL_PULL };
+static int sd_fail_kind;
+static uint32_t sd_fail_left, sd_fail_more;  // sd_fail_more: how many more after it fail too
+static bool card_pulled;
 
 static void sd_answer(const uint8_t *p, uint32_t n) {
     sd_out[0] = 0xFF;                   // One byte of gap, as a card may take
@@ -543,6 +553,13 @@ static void sd_execute(void) {
         }
         case 17:
             if (arg >= card_sectors) { r[0] = 0x20; sd_answer(r, 1); break; }       // Address error
+            if (sd_fail_kind == FAIL_READ && --sd_fail_left == 0) {
+                if (sd_fail_more > 0) { sd_fail_more--; sd_fail_left = 1; } else sd_fail_kind = FAIL_NONE;
+                r[1] = 0xFF; r[2] = 0x08;           // R1 ready, then a data error token (out of range)
+                sd_answer(r, 3);
+                printf("sim: card read of sector %u failed (card fail read)\n", (unsigned)arg);
+                break;
+            }
             sd_out[0] = 0xFF; sd_out[1] = 0x00; sd_out[2] = 0xFF; sd_out[3] = 0xFE;
             memcpy(sd_out + 4, card + (size_t)arg * 512u, 512);
             sd_out[516] = sd_out[517] = 0;
@@ -560,7 +577,7 @@ static void sd_execute(void) {
 }
 
 static uint8_t sd_exchange(uint8_t tx) {
-    if (card == NULL || portb.RB5) {            // No card, or not selected
+    if (card == NULL || card_pulled || portb.RB5) {     // No card, or not selected
         sd_cmd_n = sd_out_n = sd_out_at = 0;
         sd_write_state = 0;
         return 0xFF;
@@ -574,8 +591,23 @@ static uint8_t sd_exchange(uint8_t tx) {
         sd_in[sd_in_n++] = tx;
         if (sd_in_n == 514) {                   // The block and its two CRC bytes
             static const uint8_t done[3] = {0x05, 0x00, 0xFF};      // Accepted, busy, ready
-            memcpy(card + (size_t)sd_write_sector * 512u, sd_in, 512);
-            memcpy(sd_out, done, 3);
+            static const uint8_t error[3] = {0x0D, 0x00, 0xFF};     // Write error, busy, ready
+            int fail = FAIL_NONE;
+            if (sd_fail_kind >= FAIL_WRITE && --sd_fail_left == 0) {
+                fail = sd_fail_kind;
+                if (sd_fail_more > 0) { sd_fail_more--; sd_fail_left = 1; } else sd_fail_kind = FAIL_NONE;
+            }
+            if (fail == FAIL_PULL) {
+                card_pulled = true;
+                sd_write_state = 0;
+                printf("sim: card taken out while sector %u was written (card fail pull)\n", (unsigned)sd_write_sector);
+                return 0xFF;
+            }
+            if (fail != FAIL_WRITE) memcpy(card + (size_t)sd_write_sector * 512u, sd_in, 512);
+            if (fail == FAIL_GARBLE) card[(size_t)sd_write_sector * 512u] ^= 0x10;
+            if (fail != FAIL_NONE) printf("sim: card write of sector %u %s\n", (unsigned)sd_write_sector,
+                                          fail == FAIL_WRITE ? "refused (card fail write)" : "stored changed (card fail garble)");
+            memcpy(sd_out, fail == FAIL_WRITE ? error : done, 3);
             sd_out_n = 3;
             sd_out_at = 0;
             sd_write_state = 0;
@@ -600,12 +632,15 @@ sim_spistat_t *sim_spi3stat(void) {
 }
 
 static void card_set(uint8_t *data, uint32_t sectors) {
+    card_pulled = false;
+    sd_fail_kind = FAIL_NONE;
     free(card);
     card = data;
     card_sectors = sectors;
 }
 
-// "card none", "card blank MB", "card file PATH", "card save PATH", "card copy FROM,TO"
+// "card none", "card blank MB", "card file PATH", "card save PATH", "card copy FROM,TO",
+// "card fail read|write|garble|pull,N[,M]", "card back"
 static void card_command(const char *what, const char *arg) {
     if (strcmp(what, "none") == 0) {
         card_set(NULL, 0);
@@ -623,6 +658,18 @@ static void card_command(const char *what, const char *arg) {
         if (data != NULL && fread(data, 1, (size_t)sectors * 512u, f) == 0) { printf("sim: empty card image\n"); exit(3); }
         fclose(f);
         card_set(data, sectors);
+    } else if (strcmp(what, "fail") == 0) {
+        char kind[16];
+        unsigned n, more = 0;
+        static const char *names[] = {"", "read", "write", "garble", "pull"};
+        if (sscanf(arg, "%15[^,],%u,%u", kind, &n, &more) < 2 || n == 0) { printf("sim: card fail read|write|garble|pull,N\n"); exit(3); }
+        sd_fail_kind = FAIL_NONE;
+        for (int k = FAIL_READ; k <= FAIL_PULL; k++) if (strcmp(kind, names[k]) == 0) sd_fail_kind = k;
+        if (sd_fail_kind == FAIL_NONE) { printf("sim: card fail read|write|garble|pull,N\n"); exit(3); }
+        sd_fail_left = n;
+        sd_fail_more = more;
+    } else if (strcmp(what, "back") == 0) {
+        card_pulled = false;                            // The pulled card put back as it is
     } else if (strcmp(what, "copy") == 0 && card != NULL) {
         unsigned from, to;                              // One sector over another: a legacy slot 1
         if (sscanf(arg, "%u,%u", &from, &to) != 2 || from >= card_sectors || to >= card_sectors) {
@@ -921,8 +968,8 @@ uint32_t sim_reset(void) {
 }
 
 // The stack the firmware measures: an array, see definitions.h
-// (8,248 B as on the device, then room for what the firmware reads above it)
-__asm__(".data\n.balign 16\n.globl _splim\n_splim:\n.space 8248\n.globl _stack\n_stack:\n.space 64\n.text");
+// (8,752 B as on the device, then room for what the firmware reads above it)
+__asm__(".data\n.balign 16\n.globl _splim\n_splim:\n.space 8752\n.globl _stack\n_stack:\n.space 64\n.text");
 
 // Addresses the firmware reads by number: the bootloader tag in flash and the
 // update flag in RAM

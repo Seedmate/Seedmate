@@ -202,17 +202,30 @@ static vault_status_t check_card(uint8_t s[512]) {
     return VAULT_OK;
 }
 
-// Writes the header in s with a new CRC and checks that it reads back
+// Writes the header in s with a new CRC and checks that it reads back. A
+// header that does not read back right is written again, up to three times:
+// left damaged, it would hide every entry of the vault (found by the SD fault
+// bench of the simulator, 2026-12-11). The used part (magic to bitmap) is
+// kept for that; the rest of the sector is written as zeros.
+#define HDR_USED (VAULT_HDR_BITMAP + VAULT_BITMAP_LEN)
 static vault_status_t store_header(uint8_t s[512]) {
+    uint8_t used[HDR_USED];
     uint64_t counter = get_be64(&s[VAULT_HDR_COUNTER]);
-    uint32_t crc = header_crc(s);
-    for (int i = 0; i < 4; i++) s[HDR_CRC + i] = (uint8_t)(crc >> (24 - 8 * i));
-    if (!vault_io_write(VAULT_HEADER_SECTOR, s)) return VAULT_ERR_WRITE;
-    memset(s, 0, 512);
-    if (!vault_io_read(VAULT_HEADER_SECTOR, s) || !vault_header_valid(s) ||
-        header_crc(s) != crc || get_be64(&s[VAULT_HDR_COUNTER]) != counter) return VAULT_ERR_WRITE;
-    session.counter = counter;
-    return VAULT_OK;
+    memcpy(used, s, HDR_USED);
+    for (int attempt = 0; attempt < 3; attempt++) {
+        memset(s, 0, 512);
+        memcpy(s, used, HDR_USED);
+        uint32_t crc = header_crc(s);
+        for (int i = 0; i < 4; i++) s[HDR_CRC + i] = (uint8_t)(crc >> (24 - 8 * i));
+        if (!vault_io_write(VAULT_HEADER_SECTOR, s)) continue;
+        memset(s, 0, 512);
+        if (vault_io_read(VAULT_HEADER_SECTOR, s) && vault_header_valid(s) &&
+            header_crc(s) == crc && get_be64(&s[VAULT_HDR_COUNTER]) == counter) {
+            session.counter = counter;
+            return VAULT_OK;
+        }
+    }
+    return VAULT_ERR_WRITE;
 }
 
 vault_status_t vault_read_record(uint8_t s[512], const uint8_t key[32], uint16_t sector_no) {

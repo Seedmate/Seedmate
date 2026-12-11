@@ -1,4 +1,5 @@
-"""Which lines of the firmware no test of the PC runs.
+"""Which lines of the firmware no test of the PC runs, and which outcomes of its decisions
+(each way out of an if, loop or switch, as gcc counts them) no test takes.
 
   python coverage.py            (from any folder; the simulator battery run before:
                                 it leaves the card images the scripts use)
@@ -196,13 +197,29 @@ if __name__ == '__main__':
     in_device()
     files = sorted({k[0] for k in lines})
     total = done = 0
-    print('%-34s %7s %7s %6s' % ('file', 'lines', 'run', '%'))
+    # Decisions: each outcome of a branch of a line in the device, taken by any build (gcc
+    # numbers the outcomes of a line the same way in every build of the same code, -O1)
+    outcomes = {}
+    for k, per in branches.items():
+        if k not in lines:
+            continue
+        builds = {}
+        for (folder, gcda, i), c in per.items():
+            builds.setdefault((folder, gcda), {})[i] = c
+        n = max(len(b) for b in builds.values())
+        taken = {i for b in builds.values() for i, c in b.items() if c > 0}
+        outcomes[k] = (n, len(taken))
+    btotal = bdone = 0
+    print('%-34s %7s %7s %6s %9s %7s %6s' % ('file', 'lines', 'run', '%', 'outcomes', 'taken', '%'))
     for f in files:
         n = [v for k, v in lines.items() if k[0] == f]
         r = sum(v > 0 for v in n)
+        bn = sum(v[0] for k, v in outcomes.items() if k[0] == f)
+        bt = sum(v[1] for k, v in outcomes.items() if k[0] == f)
         if f.endswith('.c') or len(n) > 10:
-            print('%-34s %7d %7d %5.1f%%' % (f, len(n), r, 100.0 * r / len(n)))
-        total, done = total + len(n), done + r
-    print('%-34s %7d %7d %5.1f%%' % ('all', total, done, 100.0 * done / total))
+            print('%-34s %7d %7d %5.1f%% %9d %7d %5.1f%%' % (f, len(n), r, 100.0 * r / len(n), bn, bt, 100.0 * bt / bn if bn else 100.0))
+        total, done, btotal, bdone = total + len(n), done + r, btotal + bn, bdone + bt
+    print('%-34s %7d %7d %5.1f%% %9d %7d %5.1f%%' % ('all', total, done, 100.0 * done / total, btotal, bdone, 100.0 * bdone / btotal))
     json.dump({'lines': [[k[0], k[1], v] for k, v in sorted(lines.items())],
+               'outcomes': [[k[0], k[1]] + list(v) for k, v in sorted(outcomes.items())],
                'functions': [[k[0], k[1]] + list(v) for k, v in sorted(functions.items())]}, open(os.path.join(OUT, 'coverage.json'), 'w'))
