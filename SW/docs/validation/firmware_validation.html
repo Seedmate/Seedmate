@@ -2405,15 +2405,35 @@ const TESTS = [
       'Bootloader and app flash regions match the release .hex byte-for-byte, and the settings page 0x1D03F800..0x1D03FFFF contains only 8-byte preference records with zero seed, passphrase, key, or vault bytes (SR-SEC-001).',
       'Zero real wallet data or personal paths/metadata appear anywhere in the release (SR-SEC-007).'
     ] },
-  { id: 'HOST-06', sec: 'HOST', rev: 16, req: 'SR-QR-004 SR-DAT-001', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
+  { id: 'HOST-06', sec: 'HOST', rev: 17, req: 'SR-QR-004 SR-DAT-001', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
     about: 'Runs the firmware sources, unchanged, on a simulated device (display, keys, timers, SD card, QR scanner, settings, battery) and compares a screenshot of every screen of its scripts with a reference the owner looked at; PSBTs signed in those flows are compared with the independent Python signer. It checks screens and flows on the code of the PC compiler: it supports the device tests, it does not replace them.',
     steps: [
       'From SW/test/sim run build_sim.bat on the commit of the release.',
       'If a screenshot differs, open it in out and decide whether the change is wanted; only then run build_sim.bat accept and look at git status of ref.'
     ],
     expect: [
-      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (501 in 95 scripts at rev 16), five check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, four check_vault lines (the vaults of the card images opened with the Python reference), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, seven check_signed lines, one per signed file (native segwit from SD and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware) and the wipe line (the wiped card image is all 0xAA).',
+      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (527 in 102 scripts at rev 17), five check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, six check_vault lines (the vaults of the card images opened with the Python reference, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) and the wipe line (the wiped card image is all 0xAA).',
       'git status shows no changed file in SW/test/sim/ref.'
+    ] },
+  { id: 'HOST-07', sec: 'HOST', rev: 1, req: 'SR-SEC-002 SR-SEC-003', title: 'Secrets left in RAM after unloading', need: 'PC tools (gcc + Python); MPLAB X for step 2',
+    about: 'Searches the whole RAM, variables and stack, for anything of the seed after it is unloaded: the entropy (also XORed with one byte), the words, their indexes, the SeedQR digits, the BIP39 seed, every private key and chain code of the paths the device derives (also reversed and as the 29 bit numbers of the curve code), the BIP85 and vault keys, the passphrase and texts given (a password, an nsec, a KEF key). A secret must be found while the flow runs (the search works) and nowhere once the main menu is back.',
+    steps: [
+      'From SW/test/sim, after build_sim.bat: python ram_flows.py (about 40 flows: every way to load or create a seed, the wallet, signing, OPSEC, BIP85, KEF, the vault, each left with BACK, WIPE or OK).',
+      'From SW/test/mplab: python run_binary.py ram (the binary of XC32 in the MPLAB X simulator: two transactions signed and unloaded, then the ozone seed with a passphrase loaded and unloaded).'
+    ],
+    expect: [
+      'ram_flows.py ends with ALL TESTS PASSED: every flow finds secrets while it runs where it should, and 0 after it is left.',
+      'run_binary.py ram prints 0 secrets after the two transactions, about 11 with the seed loaded (vault key, passphrase, root and account keys, entropy), and 0 after unloading it.'
+    ] },
+  { id: 'HOST-08', sec: 'HOST', rev: 1, req: 'SR-SIG-001 SR-BL-004', title: 'Device binaries on the MPLAB X simulator', need: 'MPLAB X v6.35 + XC32 v6.00 + Python',
+    about: 'Runs the application and the bootloader as XC32 built them (not the PC build of the other benches) in the MPLAB X simulator of the PIC32MM: their own SHA-256, HMAC, AES-GCM, key derivation and signatures; for the bootloader its SHA-256 and public key with a real release signature. The simulator loses bytes of unaligned stores and never ends a flash erase, so the compiled signature check and the flash writer of the bootloader are left to BOOT-03 and the other BOOT tests. Windows may ask about Azul Zulu, the Java of MPLAB X: it can be refused.',
+    steps: [
+      'Build both projects (the application first). From SW/test/mplab run python run_binary.py (about 40 minutes).',
+      'Run python run_boot.py (the bootloader; its signature check takes long in the simulator).'
+    ],
+    expect: [
+      'run_binary.py ends with ALL TESTS PASSED on the SHA-256 of the application hex (eleven checks: native, nested, legacy and taproot transactions byte for byte as the Python signer).',
+      'run_boot.py ends with ALL TESTS PASSED on the SHA-256 of the bootloader hex: SHA-256 right three ways, the release signature accepted and one with a bit changed refused, and a note that the simulator loses bytes of unaligned stores.'
     ] },
 ];
 

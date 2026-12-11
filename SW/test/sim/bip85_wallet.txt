@@ -1,0 +1,19 @@
+# Requirements (SRS): SR-B85-001
+# WALLET > DERIVE > BIP85 CHILD SEED with the abandon seed, 12 words, index 0:
+# the words shown are checked by build_sim.bat (check_bip85.py) against the
+# entropy worked out in Python, ac98dac5d4f4ebad6056682ac95eb9ad. BACK returns
+# to the wallet with the parent untouched.
+key OK
+include load_abandon.txt
+key OK
+key DOWN
+key DOWN
+key OK
+key OK
+shot 889_child_config
+key OK
+shot 890_child_from
+key OK
+shot 891_child_words
+key BACK
+shot 892_back_to_wallet

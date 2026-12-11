@@ -1,0 +1,18 @@
+# Requirements (SRS): SR-VLT-001
+# The 4 of 7 descriptor kept in two records of the vault (ms_big.txt) is
+# deleted: the red question, then the list without it; check_vault.py then
+# finds no record of it left on the card image.
+card file out/sd_card_ms7.img
+key OK
+include load_abandon.txt
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key LEFT
+shot 879_ms7_delete_question
+key OK
+shot 880_ms7_deleted
+card save out/sd_card_ms7_del.img

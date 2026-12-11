@@ -678,9 +678,27 @@ uint32_t sim_adc(void) { return 1200u * 4095u / battery_mv; }
 
 // Commands that set up the device: taken before power-on when they come first
 // in the script, and at any time later
+// "ram PATH": every variable of the program (.data and .bss, the firmware's and
+// this file's) and, after them, the stack in use (the variables of main() and of
+// the functions running) into a file, for check_ram.py to look for secrets in it
+extern char __data_start__[], __data_end__[], __bss_start__[], __bss_end__[];
+
+static void ram_command(const char *path) {
+    FILE *f = fopen(path, "wb");
+    if (f == NULL) { printf("sim: cannot write %s\n", path); exit(3); }
+    fwrite(__data_start__, 1, (size_t)(__data_end__ - __data_start__), f);
+    fseek(f, (long)(__bss_start__ - __data_start__), SEEK_SET);
+    fwrite(__bss_start__, 1, (size_t)(__bss_end__ - __bss_start__), f);
+    const char *top = (const char *)((NT_TIB *)NtCurrentTeb())->StackBase;
+    const char *here = (const char *)&f;
+    fwrite(here, 1, (size_t)(top - here), f);
+    fclose(f);
+}
+
 static bool setup_command(const char *word, const char *arg, const char *arg2, const char *line) {
     if (strcmp(word, "card") == 0) card_command(arg, arg2);
     else if (strcmp(word, "scan") == 0) scan_command(arg, arg2, line);
+    else if (strcmp(word, "ram") == 0) ram_command(arg);
     else if (strcmp(word, "settings") == 0) settings_file(arg);
     else if (strcmp(word, "battery") == 0) battery_mv = (uint32_t)strtoul(arg, NULL, 10);
     else if (strcmp(word, "hold") == 0 || strcmp(word, "release") == 0) {

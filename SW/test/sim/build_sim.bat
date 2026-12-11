@@ -76,6 +76,16 @@ if errorlevel 1 exit /b 1
 .\fat_card.exe make out\fat_refusals.img 16 out\msref\A-NOTOURS.TXT out\msref\B-NOMATCH.TXT out\msref\C-CHECKSUM.TXT ^
   out\msref\D-MIXED.TXT %P%\MSACCBIG.TXT %P%\MSDESC.TXT %P%\MSNDESC.TXT %P%\MSTDESC.TXT %P%\MSTHRBIG.TXT
 if errorlevel 1 exit /b 1
+python -c "import base64, os, sys; os.makedirs('out/b64', exist_ok=True); open('out/b64/HIGHR.TXT', 'w', newline='\n').write(base64.b64encode(open(sys.argv[1], 'rb').read()).decode() + '\n')" "%P%\abandon high r.psbt"
+if errorlevel 1 exit /b 1
+.\fat_card.exe make out\fat_msd.img 16 "%P%\MSDESC.TXT"
+if errorlevel 1 exit /b 1
+.\fat_card.exe make out\fat_b64.img 16 out\b64\HIGHR.TXT "%P%\MSDESC.TXT"
+if errorlevel 1 exit /b 1
+python ms_big.py out\ms12
+if errorlevel 1 exit /b 1
+.\fat_card.exe make out\fat_ms7.img 16 out\ms12\MS7.TXT out\ms12\MSUNSORT.TXT
+if errorlevel 1 exit /b 1
 .\fat_card.exe make out\fat_warnings.img 16 %M%\OWN-three_warnings.psbt "out\msref\four warnings.psbt"
 if errorlevel 1 exit /b 1
 .\ur_frames.exe "%P%\abandon high r.psbt" 100 out\ur_high_r.txt
@@ -110,7 +120,7 @@ if errorlevel 1 set FAILED=1
 for %%s in (load_checks addresses passphrase seed24_backup xor_size card_full many_files vault_full ^
             scan_refusals ms_attack kef_qr vault_other shamir_ids_merge legacy_shares vault_seed_note ^
             setting_failed shamir_kn scan_error load_words_qr ms_refusals warnings text_qr text_qr_seed ^
-            card_swap coins_mixed) do (
+            card_swap coins_mixed ms_big ms_big_load ms_big_del scan_ms sign_b64 bip85_wallet xor_sd) do (
   if "%1"=="accept" (
     .\seedmate_sim.exe %%s.txt out 1
   ) else (
@@ -170,6 +180,11 @@ if errorlevel 1 set FAILED=1
 python check_vault.py out\sd_card_edited.img ab c d
 if errorlevel 1 set FAILED=1
 python check_vault.py out\sd_card_desc.img ab "MULTISIG 2 OF 3 8450"
+if errorlevel 1 set FAILED=1
+rem The 4 of 7 descriptor of ms_big.txt in two records, and the vault once it is deleted
+python check_vault.py out\sd_card_ms7.img ab "MULTISIG 4 OF 7 99C2"
+if errorlevel 1 set FAILED=1
+python check_vault.py out\sd_card_ms7_del.img ab
 if errorlevel 1 set FAILED=1
 python qr_decode.py out\365_seedqr_code.png 000000000000000000000000000000000000000000000003
 if errorlevel 1 set FAILED=1
@@ -232,6 +247,13 @@ if errorlevel 1 set FAILED=1
 .\fat_card.exe get out\fat_card_taproot.img "abandon taproot-signed.psbt" out\signed_taproot.psbt
 if errorlevel 1 set FAILED=1
 python check_signed.py out\signed_taproot.psbt %P%\taproot_vectors.h taproot_signed_psbt
+if errorlevel 1 set FAILED=1
+.\fat_card.exe get out\fat_b64_signed.img "HIGHR-signed.psbt" out\signed_b64.psbt
+if errorlevel 1 set FAILED=1
+python check_signed.py out\signed_b64.psbt %P%\high_r_vectors.h high_r_signed_psbt
+if errorlevel 1 set FAILED=1
+rem The child words of WALLET > DERIVE against the BIP85 entropy worked out in Python
+python check_bip85.py out\891_child_words.png 12 0
 if errorlevel 1 set FAILED=1
 .\fat_card.exe get out\fat_card_qr.img signed.psbt out\signed_qr.psbt
 if errorlevel 1 set FAILED=1

@@ -386,3 +386,102 @@ Two findings:
   it takes a power cut on a card that does not. KEF slots and the vault are
   safe (tag and CRC-32). The owner keeps the checksum, for compatibility with
   older firmware; unencrypted saving is off from the factory. SR-REL-001 says so.
+
+## Eighth pass: the device's own binary, and what no test runs
+
+On 2026-12-11.
+
+**The binary of XC32.** Every other bench runs the firmware built by the
+compiler of the PC. `test/mplab/run_binary.py` (new) loads the application as
+XC32 v6.00 built it (`-Os`, link time optimization, `fdabfbad...4ed3`) in the
+MPLAB X simulator of the microcontroller and calls its functions. Patched out
+are only the LCD, the delays, the wait for a key (always OK) and the menu
+after signing. Eleven checks, all right: SHA-256, HMAC-SHA512, AES-256-GCM
+with a wrong key refused, the keys of the abandon seed with its vault key,
+and transactions native, nested, legacy and taproot signed byte for byte as
+the independent Python signer, nested multisig as the firmware on the PC, and
+one without its previous transaction left unsigned. In the binary the calls
+that wipe secrets are still there, and the four routines of key arithmetic
+read (`bn_inverse()`, `bn_mod()`, `bn_cmov()`, `bn_cnegate()`) have no jump
+that depends on a value. It takes about 40 minutes. It opens ports 9003 and
+9004 of the PC, so Windows asks about "Azul Zulu", the Java of MPLAB X: it
+can be refused.
+
+**Coverage.** `test/coverage/coverage.py` (new): the simulator battery and the
+benches run 13,059 of the 15,019 lines that are in the device's binary, 86.9 %;
+main.c 79.9 % (1,650 lines left), the signing, PSBT, descriptor, vault and KEF
+files 95 to 99 %. `report.py` lists what is left by function. Decisions
+(SR-QUA-002) are not measured yet, and a line that runs is not always checked.
+Left to test first: multisig SCAN ADDRESS and descriptors in the vault by QR
+or in two parts, the multisig page and the key owner texts of the review,
+PSBTs in base64 from a card, XOR from the SD card, the BIP85 child of the
+wallet, deleting dice and cards, and card and scanner failures.
+
+## Ninth pass: secrets left in RAM, the bootloader binary, the critical gaps
+
+On 2026-12-11.
+
+**Secrets in RAM.** A new script command of the simulator, `ram PATH`, writes
+the variables and the live stack of the firmware to a file, and
+`test/sim/check_ram.py` (new) looks in it for everything the seed gives (see
+HOST-07). `test/sim/ram_flows.py` (new) runs about 40 flows, each left with
+BACK, WIPE or OK: every secret is found while the flow runs (the search
+works) and must be gone once the main menu is back. Three findings, fixed:
+
+- M1: the name of the last PSBT file stayed after UNLOAD
+  (`psbt_source_name`): only privacy, it can name the payment. Wiped in
+  `session_wipe()`.
+- M2: the last word typed and its preview stayed in `word` / `result` of
+  `main()` (`clear_string()` zeroes only the first character). `main()`
+  never returns, so `stack_wipe()` never reaches its frame: both are now
+  wiped by `secrets_wipe()`.
+- M3, the important one: CREATE > DICE STRING HASH left the whole entropy of
+  the new seed (`hash`) and the SHA-256 state of the dice text (`ctx`) in
+  `main()` after UNLOAD, until power off (SR-SEC-002). Both are wiped once
+  the entropy is copied.
+
+With link time optimization other functions end up inside `main()`, with
+their locals in its frame. `test/sim/dryrun/inlined.py` (new) lists them from
+the debug data of the device's binary: `process_bip85_derivation()` (the
+mnemonic, the BIP39 seed and the root key, all wiped by it), PSBT file names,
+the account file text; nothing else secret. On the device's binary,
+`test/mplab/run_binary.py ram` (new mode) signs two transactions, loads the
+"ozone" seed with a passphrase and unloads it, and searches all 32 KB at each
+step: 0 secrets after the transactions, 11 with the seed loaded (where they
+belong: vault key, passphrase, root, coin and account keys, entropy), 0 after
+unloading. The fixes cost 60 bytes of flash and 8 of RAM.
+
+**The bootloader binary.** `test/mplab/run_boot.py` (new): the bootloader as
+XC32 v6.00 built it (`90b47201...df54`), in the MPLAB X simulator. Its own
+SHA-256 is right (one block, 1,452 bytes, three calls), and with it and the
+public key in the binary, the algorithm of `boot_lms.c` accepts the release
+signature of `signatures/001_...` and refuses it with a bit changed. Two
+things the simulator cannot judge:
+
+- `boot_lms_verify()` as compiled refuses every signature there. Traced to the
+  simulator: the compiled code copies each chain value with unaligned stores
+  (SWL / SWR), every instruction of the copy is right, and a 32 byte copy of
+  that kind loses 14 bytes in the simulator (`run_boot.py` checks it each
+  run). The same function is what verified signatures on the device with the
+  previous build; the new build is checked by device test BOOT-03, still to
+  run on it.
+- The flash writer: the simulator never ends an erase of the program flash
+  (`hexflash_begin()` stays in its first page). It stays covered by
+  `test/bootflow` (mock flash, power cuts) and the BOOT device tests.
+
+A lost byte in the simulator can only make a check fail, never pass, so the
+passes of `run_binary.py` stand.
+
+**Critical code no test ran.** New simulator scripts: `ms_big.txt`,
+`ms_big_load.txt`, `ms_big_del.txt` (a 4 of 7 descriptor from `ms_big.py`,
+its receive 0 worked out in Python, imported from a card, saved to the vault
+in two records, loaded from there in single sig mode with the switch, deleted;
+`check_vault.py` opens the vault before and after), `scan_ms.txt` (multisig
+SCAN ADDRESS: change 0, and receive 25 only after +20, both derived by
+`dryrun/verify_ms.py` from the xpubs of the file), `sign_b64.txt` (a PSBT as
+base64 text on a card, signed and saved: byte for byte the Python signer's),
+`bip85_wallet.txt` (WALLET > DERIVE > BIP85 CHILD SEED; `check_bip85.py`
+turns the words on screen back into entropy and compares it with the BIP85
+entropy worked out in Python, ac98dac5...b9ad) and `xor_sd.txt` (SEED WORD
+XOR with one seed from the card). All gave the expected result; no firmware
+change.

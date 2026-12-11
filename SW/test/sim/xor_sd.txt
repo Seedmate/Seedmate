@@ -1,0 +1,25 @@
+# Requirements (SRS): SR-XOR-001
+# SEED WORD XOR with seed 1 from the SD card (slot 2 of the card sd.txt left,
+# the abandon seed) and seed 2 by SeedQR ("zoo" x11 "wrong"): the result is
+# "zoo" x11 "wrong", as in xor.txt where both come by QR.
+card file out/sd_card.img
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key OK
+key OK
+key DOWN
+key OK
+shot 893_xor_sd_slots
+key DOWN
+key OK
+shot 894_xor_seed_2_from
+key DOWN
+key DOWN
+key OK
+scan text 204720472047204720472047204720472047204720472037
+key OK
+shot 895_xor_sd_result

@@ -1,0 +1,42 @@
+# Requirements (SRS): SR-MS-001, SR-MS-007, SR-VLT-001
+# A 4 of 7 sortedmulti descriptor (ms_big.py, from BIP39 test mnemonics, its
+# receive 0 worked out in Python: bc1q... printed by it): imported from a file
+# card and loaded, then kept in the vault in two records (5 to 7 cosigners
+# take two). ms_big_load.txt loads it from there and deletes it.
+card file out/fat_ms7.img
+key OK
+include load_abandon.txt
+key OK
+key UP
+key UP
+key OK
+key DOWN
+key RIGHT
+key OK
+key UP
+key OK
+key OK
+key DOWN
+key OK
+shot 870_ms7_files
+key OK
+shot 871_ms7_review
+key OK
+shot 872_ms7_loaded
+key OK
+key BACK
+key BACK
+card file out/sd_card.img
+key UP
+key UP
+key OK
+key DOWN
+key OK
+key UP
+key OK
+key DOWN
+key OK
+shot 873_ms7_save
+key OK
+shot 874_ms7_in_vault
+card save out/sd_card_ms7.img

@@ -4446,6 +4446,7 @@ void tc_fault_handler(const char *msg) {
 // (session_wipe(), with the share buffers of main() registered there), the
 // keys and the passphrase. Run whenever the main menu is reached.
 static uint8_t **wipe_shares, **wipe_shares_input, *wipe_sss_result;
+static char *wipe_word, *wipe_result;       // The last word typed and its preview: main() too
 static void session_wipe(uint8_t **shares, uint8_t **shares_input, uint8_t *sss_result, size_t len);
 static void stack_wipe(void);
 static void stack_paint(void);
@@ -4489,7 +4490,11 @@ static void wallet_keys_wipe(void) {
 }
 
 static void secrets_wipe(void) {
-    if (wipe_shares != NULL) session_wipe(wipe_shares, wipe_shares_input, wipe_sss_result, 32);
+    if (wipe_shares != NULL) {
+        session_wipe(wipe_shares, wipe_shares_input, wipe_sss_result, 32);
+        memzero(wipe_word, 32);
+        memzero(wipe_result, 32);
+    }
     memzero(word_ring, sizeof(word_ring));
     warned_seedqr = false;
     warned_sd = false;
@@ -11984,6 +11989,7 @@ static void session_wipe(uint8_t **shares, uint8_t **shares_input, uint8_t *sss_
     memzero(xor_merge_word2, sizeof(xor_merge_word2));
     memzero(xor_merge_word3, sizeof(xor_merge_word3));
     for (int i = 0; i < 5; i++) memzero(coefficient_buffers[i], BYTES_PER_COEFF);
+    memzero(psbt_source_name, sizeof(psbt_source_name));    // The last file opened: it can name the payment
     for (int i = 0; i < cN_MAX; i++) memzero(shares[i], len);
     multi_input_wipe(shares_input, sss_result, len);
     memzero(derive_child, sizeof(derive_child));
@@ -12493,7 +12499,7 @@ int SSS_N = 9;
 
     int lt_idx = 0; // Letter index
 
-    char word[32] = {0};
+    char word[32] = {0};                        // secrets_wipe() wipes both
     char result[32]; // Search result preview
     const char* found = NULL;
     bool found_bool = false;
@@ -12516,6 +12522,8 @@ int SSS_N = 9;
     wipe_shares = shares;                       // For secrets_wipe()
     wipe_shares_input = shares_input;
     wipe_sss_result = SSS_result;
+    wipe_word = word;
+    wipe_result = result;
 
     if (setjmp(idle_jump) != 0) {               // AUTO UNLOAD, from any wait of any flow
         idle_recover(shares, shares_input, SSS_result, LEN);
@@ -14218,6 +14226,9 @@ int SSS_N = 9;
                                 for (int i = 0; i < 32; i++) {
                                     data_array_256b[i] = hash[i];
                                 }
+                                // main() never returns: stack_wipe() does not reach its variables
+                                memzero(hash, sizeof(hash));
+                                memzero(&ctx, sizeof(ctx));
                                 bit_count_dice = (size_pointer == cSIZE_12) ? 128 : 256;
                                 
                                 black_screen();

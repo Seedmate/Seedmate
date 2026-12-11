@@ -1,0 +1,36 @@
+# Requirements (SRS): SR-MS-007, SR-WAL-006
+# SCAN ADDRESS in multisig with the 2 of 3 descriptor MSDESC.TXT loaded: change 0
+# is found among the first 20, receive 25 only after +20 (both addresses worked
+# out by dryrun/verify_ms.py from the xpubs of the file, not by the firmware).
+card file out/fat_msd.img
+key OK
+include load_abandon.txt
+key OK
+key UP
+key UP
+key OK
+key DOWN
+key RIGHT
+key OK
+key UP
+key OK
+key OK
+key DOWN
+key OK
+key OK
+key OK
+key OK
+key BACK
+key DOWN
+key DOWN
+key OK
+scan text bc1qfyhff8dsw9z0pe592u2ej6tdte9tk5kwa0cmzfjfhpry225qxxxs53pckw
+key OK
+shot 881_ms_scan_change_0
+key BACK
+key OK
+scan text bc1qvmgw3t854gjjpyf97wx5j0lq6dt6nnsn73uec3jqw69yjj9dajsqdghfeu
+key OK
+shot 882_ms_scan_not_in_0_19
+key RIGHT
+shot 883_ms_scan_receive_25

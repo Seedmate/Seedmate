@@ -1,0 +1,20 @@
+# Requirements (SRS): SR-MS-001, SR-MS-002, SR-VLT-001
+# The 4 of 7 descriptor ms_big.txt kept in the vault in two records: loaded
+# from there in single sig mode (the switch to multisig is offered first),
+# the same review, then deleted, which frees both records.
+card file out/sd_card_ms7.img
+key OK
+include load_abandon.txt
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 875_vault_with_ms7
+key DOWN
+key OK
+shot 876_ms7_switch
+key OK
+shot 877_ms7_review_from_vault
+key OK
+shot 878_ms7_loaded_from_vault

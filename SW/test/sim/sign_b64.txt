@@ -1,0 +1,25 @@
+# Requirements (SRS): SR-SIG-001, SR-SIG-011
+# A PSBT in base64 text on a file card (HIGHR.TXT, "abandon high r.psbt" in
+# base64, written by build_sim.bat) is picked from the SD file list, signed
+# and saved; build_sim.bat compares the file with the PSBT the Python signer
+# made (high_r_signed_psbt), as for the binary file of sign_sd.txt.
+card file out/fat_b64.img
+key OK
+include load_abandon.txt
+key OK
+key OK
+key DOWN
+key OK
+shot 884_b64_file_list
+key OK
+shot 885_b64_flow
+key OK
+key OK
+shot 886_b64_sign
+key OK
+key DOWN
+key OK
+shot 887_b64_save
+key OK
+shot 888_b64_saved
+card save out/fat_b64_signed.img
