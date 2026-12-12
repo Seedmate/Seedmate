@@ -5,10 +5,8 @@
 // a key are patched out; every key press is OK.
 //
 // main() of the application is replaced by a jump here, so its own start-up
-// code has set the stack, gp and the variables. The jump first moves the stack
-// pointer down 1 KB: the results go there (A_HEAP), above every frame that runs
-// after, so neither the calls nor stack_wipe(), which paints only below its
-// caller, ever touch them (the device has no heap since 2026-12-12).
+// code has set the stack, gp and the variables. The results stay in the frame
+// of harness() (see results_t; the device has no heap since 2026-12-12).
 #include <xc.h>
 #include <stdint.h>
 #include <stdbool.h>
@@ -20,8 +18,15 @@ typedef struct {
     uint32_t magic, step, fingerprint, stack_peak;
     uint32_t status[24];    // 1 right, 2 wrong
     uint32_t ticks[24];     // Core timer, 12 MHz
+    uint32_t t0;            // Start of the current step
+    uint8_t spare[64];      // What stands for main()'s share buffers (RAM_TEST)
 } results_t;
-#define R (*(volatile results_t *)A_HEAP)
+// The results live in harness()'s own frame, the top of the stack, which no
+// later frame or stack_wipe() (it paints only below its caller) reaches; their
+// address is in the word at 0x80007FF0, which the application never uses (its
+// bootloader flag is at 0x80007FF8). run_binary.py finds them through it.
+#define RESULTS_AT 0x80007FF0u
+#define R (**(volatile results_t * volatile *)RESULTS_AT)
 
 #define FN(type, name) ((type)(A_##name | 1u))
 typedef bool (*derive_keys_t)(bool);
@@ -48,9 +53,9 @@ void __attribute__((noinline, used)) mark2(void) { R.magic = 2; __asm__ volatile
 void __attribute__((noinline, used)) mark3(void) { R.magic = 3; __asm__ volatile("ssnop"); }
 #endif
 
-static void start(uint32_t step) { R.step = step; *(volatile uint32_t *)(A_HEAP + 0x1FC) = _CP0_GET_COUNT(); }
+static void start(uint32_t step) { R.step = step; R.t0 = _CP0_GET_COUNT(); }
 static void end(uint32_t step, bool ok) {
-    R.ticks[step] = _CP0_GET_COUNT() - *(volatile uint32_t *)(A_HEAP + 0x1FC);
+    R.ticks[step] = _CP0_GET_COUNT() - R.t0;
     R.status[step] = ok ? 1 : 2;
 }
 
@@ -76,11 +81,13 @@ static bool sign(uint32_t i) {
 }
 
 void __attribute__((used)) harness(void) {
+    volatile results_t results;
+    *(volatile uint32_t *)RESULTS_AT = (uint32_t)&results;
     uint8_t out[64];
     uint32_t words[64];
     // The stack guard of the application, as stack_paint()
     for (volatile uint32_t *p = (uint32_t *)A__splim; p < (volatile uint32_t *)__builtin_frame_address(0) - 160; p++) *p = 0x5EED57ACu;
-    for (uint32_t i = 0; i < sizeof(results_t) / 4; i++) ((volatile uint32_t *)A_HEAP)[i] = 0;
+    for (uint32_t i = 0; i < sizeof(results_t) / 4; i++) ((volatile uint32_t *)&results)[i] = 0;
 
     // No key held: the pins as outputs, high
     ANSELA = ANSELB = ANSELC = 0;
@@ -93,11 +100,11 @@ void __attribute__((used)) harness(void) {
     // reads the whole RAM at each mark.
     {
         uint8_t *none[16];
-        for (int i = 0; i < 16; i++) none[i] = (uint8_t *)(A_HEAP + 0x1C0);     // main()'s share buffers
+        for (int i = 0; i < 16; i++) none[i] = (uint8_t *)results.spare;          // main()'s share buffers
         *(volatile uint32_t *)A_wipe_shares = (uint32_t)none;
         *(volatile uint32_t *)A_wipe_shares_input = (uint32_t)none;
-        *(volatile uint32_t *)A_wipe_sss_result = A_HEAP + 0x1C0;
-        *(volatile uint32_t *)A_wipe_word = *(volatile uint32_t *)A_wipe_result = A_HEAP + 0x1C0;
+        *(volatile uint32_t *)A_wipe_sss_result = (uint32_t)results.spare;
+        *(volatile uint32_t *)A_wipe_word = *(volatile uint32_t *)A_wipe_result = (uint32_t)results.spare;
         bool ok = FN(derive_keys_t, bip84_derive_keys)(false) && sign(0) && sign(3);
         R.status[0] = ok ? 1 : 2;
         FN(to_main_t, transition_to_main)();
@@ -158,6 +165,6 @@ void __attribute__((used)) harness(void) {
 // What replaces the first instructions of main(), and the boot flash at reset
 __asm__(
     ".section .patch_main,\"ax\"\n.set micromips\n.set noreorder\n"
-    "addiu $29, $29, -1024\nlui $25, %hi(harness)\naddiu $25, $25, %lo(harness)\njr $25\nnop\n"
+    "lui $25, %hi(harness)\naddiu $25, $25, %lo(harness)\njr $25\nnop\n"
     ".section .boot,\"ax\"\n"
     "lui $25, 0x9d00\nori $25, $25, 0x3801\njr $25\nnop\n.previous\n");

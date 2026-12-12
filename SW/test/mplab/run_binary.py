@@ -102,11 +102,10 @@ missing = [n for n in names + ['main', 'psbt_wait_key', 'export_choice', 'delay_
            if n not in symbols]
 if missing:
     sys.exit('not in this build of the application (the optimizer took them in): ' + ' '.join(missing))
-# The results of the harness: in the top 1 KB of the stack, which the jump to it leaves
-# above every frame (harness.c); 512 B
-HEAP = (symbols['_stack'] - 1024 + 15) & ~15
+# The results of the harness live in its own frame, the top of the stack, and their
+# address in the word at 0x80007FF0 (harness.c): the top 2 KB of RAM is read
+TOP, TOP_WORDS = 0x80007800, 0x7F4 // 4
 with open(os.path.join(OUT, 'addresses.h'), 'w') as f:
-    f.write('#define A_HEAP 0x%xu\n' % HEAP)
     f.write(''.join('#define A_%s 0x%xu\n' % (n, symbols[n]) for n in names))
 
 # What each step must give
@@ -224,14 +223,16 @@ if RAM:
 
 limit = int(sys.argv[1]) if len(sys.argv) > 1 else 1500
 with open(os.path.join(OUT, 'run.mdb'), 'w') as f:
-    f.write('device PIC32MM0256GPM036\nhwtool sim\nprogram "%s"\nbreak *0x%x\nrun\nwait %d\nhalt\nx /trn54xw 0x%x\nquit\n'
-            % (os.path.abspath(os.path.join(OUT, 'image.hex')).replace('\\', '/'), own['finished'] & ~1, limit * 1000, HEAP))
+    f.write('device PIC32MM0256GPM036\nhwtool sim\nprogram "%s"\nbreak *0x%x\nrun\nwait %d\nhalt\nx /trn%dxw 0x%x\nquit\n'
+            % (os.path.abspath(os.path.join(OUT, 'image.hex')).replace('\\', '/'), own['finished'] & ~1, limit * 1000, TOP_WORDS, TOP))
 log = subprocess.run([MPLAB + '/mplab_platform/bin/mdb.bat', os.path.join(OUT, 'run.mdb')], capture_output=True, text=True, cwd=OUT).stdout
 open(os.path.join(OUT, 'mdb.log'), 'w').write(log)
 tail = log[log.rfind('x /trn'):]
-w = [int(x, 16) for x in re.findall(r'\b[0-9a-f]{8}\b', tail)]
-if len(w) < 52:
+top = [int(x, 16) for x in re.findall(r'\b[0-9a-f]{8}\b', tail)]
+at = (top[-1] - TOP) // 4 if len(top) == TOP_WORDS else -1
+if not 0 <= at < TOP_WORDS - 52:
     sys.exit('no answer from the simulator: see ' + os.path.join(OUT, 'mdb.log'))
+w = top[at:]
 steps = ['SHA-256', 'HMAC-SHA512', 'AES-256-GCM (KEF), and a wrong key refused', 'the keys of the abandon seed and its vault key'] + \
     ['transaction: ' + c[0] for c in CASES]
 bad = w[0] != 0x600DF00D and w[0] != 0
