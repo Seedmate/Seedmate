@@ -257,6 +257,131 @@ static void test_strict(void) {
     CHECK(psbt_parse(buf, len, &p) == PSBT_OK);
 }
 
+// Decision coverage of psbt.c (2026-12-12): the edges a PSBT from a wallet
+// rarely has, each with the answer it must give
+static void replace8(uint8_t *buf, uint32_t len, uint64_t from, uint64_t to) {
+    for (uint32_t i = 0; i + 8 <= len; i++) {
+        uint64_t v = 0;
+        for (int k = 7; k >= 0; k--) v = (v << 8) | buf[i + k];
+        if (v == from) {
+            for (int k = 0; k < 8; k++) buf[i + k] = (uint8_t)(to >> (8 * k));
+            return;
+        }
+    }
+    printf("FAIL replace8: %llu not found\n", (unsigned long long)from);
+    failures++;
+}
+
+static void test_edges(void) {
+    static uint8_t buf[400];
+    psbt_t p;
+    psbt_input_t in;
+    psbt_output_t out;
+    uint64_t a, b;
+    uint8_t m, n;
+    char addr[PSBT_ADDRESS_MAX_LEN];
+
+    // Arguments a caller never passes: no PSBT, an index past the end
+    CHECK(!psbt_get_input(NULL, 0, &in));
+    CHECK(psbt_parse(v1, sizeof(v1), &p) == PSBT_OK);
+    CHECK(!psbt_get_input(&p, 9, &in) && !psbt_get_output(&p, 9, &out));
+    CHECK(!psbt_get_output(NULL, 0, &out));
+    CHECK(!psbt_input_has_sig_from(NULL, 0, buf, 33) && !psbt_input_has_sig_from(&p, 9, buf, 33));
+    // Amounts over the 21 million BTC limit: an input, an output, outputs that together pass it
+    memcpy(buf, v1, sizeof(v1));
+    replace8(buf, sizeof(v1), 100000, 2100000000000001ULL);
+    CHECK(psbt_parse(buf, sizeof(v1), &p) == PSBT_OK && !psbt_get_totals(&p, &a, &b));
+    memcpy(buf, v1, sizeof(v1));
+    replace8(buf, sizeof(v1), 120000, 2100000000000001ULL);
+    CHECK(psbt_parse(buf, sizeof(v1), &p) == PSBT_OK && !psbt_get_totals(&p, &a, &b));
+    memcpy(buf, v1, sizeof(v1));
+    replace8(buf, sizeof(v1), 120000, 1500000000000000ULL);
+    replace8(buf, sizeof(v1), 29000, 1500000000000000ULL);
+    CHECK(psbt_parse(buf, sizeof(v1), &p) == PSBT_OK && !psbt_get_totals(&p, &a, &b));
+    CHECK(psbt_parse(v1, sizeof(v1), &p) == PSBT_OK && psbt_get_totals(&p, NULL, NULL));
+    // Scripts one byte off each standard form: not taken as that type
+    {
+        uint8_t s[34];
+        static const uint8_t pkh[25] = {0x76, 0xA9, 0x14, [23] = 0x88, 0xAC};
+        static const uint8_t sh[23] = {0xA9, 0x14, [22] = 0x87};
+        static const int pkh_at[] = {0, 1, 2, 23, 24}, sh_at[] = {0, 1, 22};
+        for (int i = 0; i < 5; i++) {
+            memcpy(s, pkh, 25);
+            s[pkh_at[i]] ^= 1;
+            CHECK(psbt_script_type(s, 25) == PSBT_SCRIPT_UNKNOWN);
+        }
+        for (int i = 0; i < 3; i++) {
+            memcpy(s, sh, 23);
+            s[sh_at[i]] ^= 1;
+            CHECK(psbt_script_type(s, 23) == PSBT_SCRIPT_UNKNOWN);
+        }
+        memset(s, 0, 34);
+        s[1] = 0x20;
+        CHECK(psbt_script_type(s, 34) == PSBT_SCRIPT_P2WSH);
+        s[0] = 0x01;
+        CHECK(psbt_script_type(s, 34) == PSBT_SCRIPT_UNKNOWN);
+        s[0] = 0x00;
+        s[1] = 0x21;
+        CHECK(psbt_script_type(s, 34) == PSBT_SCRIPT_UNKNOWN);
+        CHECK(psbt_script_type(NULL, 0) == PSBT_SCRIPT_UNKNOWN && psbt_script_type(s, 0) == PSBT_SCRIPT_UNKNOWN);
+    }
+    // Every name of a script type and of a sighash type
+    CHECK(strcmp(psbt_script_type_name(PSBT_SCRIPT_P2PKH), "P2PKH") == 0 && strcmp(psbt_script_type_name(PSBT_SCRIPT_P2SH), "P2SH") == 0);
+    CHECK(strcmp(psbt_script_type_name(PSBT_SCRIPT_P2WPKH), "P2WPKH") == 0 && strcmp(psbt_script_type_name(PSBT_SCRIPT_P2WSH), "P2WSH") == 0);
+    CHECK(strcmp(psbt_script_type_name(PSBT_SCRIPT_P2TR), "P2TR") == 0 && strcmp(psbt_script_type_name(PSBT_SCRIPT_OP_RETURN), "OP_RETURN") == 0);
+    CHECK(strcmp(psbt_script_type_name(PSBT_SCRIPT_UNKNOWN), "UNKNOWN") == 0);
+    CHECK(strcmp(psbt_sighash_name(PSBT_SIGHASH_DEFAULT), "DEFAULT") == 0 && strcmp(psbt_sighash_name(PSBT_SIGHASH_NONE), "NONE") == 0);
+    CHECK(strcmp(psbt_sighash_name(PSBT_SIGHASH_SINGLE), "SINGLE") == 0);
+    CHECK(strcmp(psbt_sighash_name(PSBT_SIGHASH_ALL | PSBT_SIGHASH_ANYONECANPAY), "ALL|ACP") == 0);
+    CHECK(strcmp(psbt_sighash_name(PSBT_SIGHASH_NONE | PSBT_SIGHASH_ANYONECANPAY), "NONE|ACP") == 0);
+    CHECK(strcmp(psbt_sighash_name(PSBT_SIGHASH_SINGLE | PSBT_SIGHASH_ANYONECANPAY), "SINGLE|ACP") == 0);
+    CHECK(strcmp(psbt_sighash_name(0x42), "UNKNOWN") == 0);
+    // An address buffer too small
+    CHECK(!psbt_segwit_address(P2WPKH_SCRIPT, sizeof(P2WPKH_SCRIPT), "bc", addr, 10));
+    // Multisig scripts that are not quite one
+    {
+        uint8_t s[3 + 34 * 2];
+        s[0] = 0x51;                                    // 1 of 2
+        for (int i = 0; i < 2; i++) {
+            s[1 + 34 * i] = 0x21;
+            s[2 + 34 * i] = 0x02;
+            memset(&s[3 + 34 * i], 0x11 * (i + 1), 32);
+        }
+        s[69] = 0x52;
+        s[70] = 0xAE;
+        CHECK(psbt_multisig_info(s, sizeof(s), &m, &n) && m == 1 && n == 2);
+        CHECK(psbt_multisig_has_key(s, sizeof(s), &s[36]) && !psbt_multisig_has_key(s, sizeof(s), P2WPKH_SCRIPT));
+        CHECK(!psbt_multisig_info(NULL, 71, &m, &n) && !psbt_multisig_info(s, 2, &m, &n));
+        s[0] = 0x50; CHECK(!psbt_multisig_info(s, sizeof(s), &m, &n));          // OP_0 is no count
+        s[0] = 0x61; CHECK(!psbt_multisig_info(s, sizeof(s), &m, &n));
+        s[0] = 0x53; CHECK(!psbt_multisig_info(s, sizeof(s), &m, &n));          // 3 of 2
+        s[0] = 0x51;
+        s[69] = 0x50; CHECK(!psbt_multisig_info(s, sizeof(s), &m, &n));
+        s[69] = 0x61; CHECK(!psbt_multisig_info(s, sizeof(s), &m, &n));
+        s[69] = 0x52;
+        s[70] = 0xAD; CHECK(!psbt_multisig_info(s, sizeof(s), &m, &n));         // Not OP_CHECKMULTISIG
+        s[70] = 0xAE;
+        CHECK(!psbt_multisig_info(s, sizeof(s) - 1, &m, &n));                  // Length does not match
+        s[35] = 0x20; CHECK(!psbt_multisig_info(s, sizeof(s), &m, &n));        // A push that is not 33 bytes
+        s[35] = 0x21;
+        s[36] = 0x04; CHECK(!psbt_multisig_info(s, sizeof(s), &m, &n));        // Not a compressed key
+        CHECK(!psbt_multisig_has_key(s, sizeof(s), &s[2]));
+    }
+    // Base64 that stops with bits left over, or after a group of 2 or 3
+    {
+        psbt_base64_t b64;
+        uint32_t got = 0;
+        psbt_base64_init(&b64);
+        CHECK(psbt_base64_feed(&b64, "cHM", 3, buf, sizeof(buf), &got) && !psbt_base64_finish(&b64));
+        psbt_base64_init(&b64);
+        got = 0;
+        CHECK(psbt_base64_feed(&b64, "cB==", 4, buf, sizeof(buf), &got) && !psbt_base64_finish(&b64));    // Bits left that are not zero
+        psbt_base64_init(&b64);
+        got = 0;
+        CHECK(!psbt_base64_feed(&b64, "cHNidA==", 8, buf, 2, &got));                                 // Does not fit
+    }
+}
+
 int main(void) {
     psbt_t p;
     psbt_input_t in;
@@ -266,6 +391,7 @@ int main(void) {
     test_v1(v1, sizeof(v1));
     test_v1(v1_cbor, sizeof(v1_cbor));
     test_strict();
+    test_edges();
 
     // NON_WITNESS_UTXO input, legacy outputs and OP_RETURN
     CHECK(psbt_parse(v2, sizeof(v2), &p) == PSBT_OK);

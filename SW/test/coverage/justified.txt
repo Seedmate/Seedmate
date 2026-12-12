@@ -1,0 +1,49 @@
+# Outcomes of decisions in the device's code that no test of the PC takes, justified
+# by analysis (SR-QUA-002): FILE | a piece of the code of the line | why it is not taken
+# or need not be. coverage.py counts them apart; report.py --outcomes FILE lists the rest.
+# A line is matched by its code, not its number, so the entry survives edits around it.
+
+# --- Cryptographic outcomes with a probability under 2^-127 (no input can make them) ---
+psbt_sign.c | if (bn_is_zero(&k) || !bn_is_less(&k, &curve->order)) continue; | RFC6979 candidate 0 or >= n: probability about 2^-128 per candidate
+psbt_sign.c | if (bn_is_zero(&R.x)) continue; | R = k*G with x = 0: no point of secp256k1 has x = 0
+psbt_sign.c | if (bn_is_zero(s)) continue; | s = 0 needs z + r*d = 0 mod n: probability 2^-256
+psbt_sign.c | if (attempt > 0) { | a second RFC6979 candidate is needed only after one of the three outcomes above
+psbt_sign.c | if (bn_is_zero(&u1)) return false; | a digest that is 0 mod n: SHA-256 preimage, probability 2^-256
+psbt_sign.c | if (!bn_is_less(t, &curve->order)) return false; | BIP86 tweak >= n: probability under 2^-127 (the comment says so)
+psbt_sign.c | if (!bn_is_less(&il, &curve->order)) return false; | BIP32 child tweak >= n: probability under 2^-127
+psbt_sign.c | if (point_is_infinity(&child)) return false; | a BIP32 child at infinity: probability 2^-256
+psbt_sign.c | if (bn_is_zero(&e)) { | BIP340 challenge 0 mod n: probability 2^-256
+psbt_sign.c | if (!bn_is_zero(&k)) { | BIP340 nonce 0 mod n: probability 2^-256
+psbt_sign.c | while (skip < 31 && v[skip] == 0) skip++; | an r or s with 31 leading zero bytes: probability 2^-248
+# --- Fault checks: the signature is verified after it is made; only a fault of the hardware makes them fail ---
+psbt_sign.c | ok = ok && ecdsa_verify(curve, pub_key, &r, &s, &z); | ECDSA verify of the signature just made (fault detection; a wrong key is tested)
+psbt_sign.c | return ok && bip340_verify_point(&q, qx, digest, sig); | BIP340 verify of the signature just made (fault detection)
+psbt_sign.c | if (!ecdsa_sign_rfc6979(curve, priv_key, &z, h1, counter ? extra : NULL, &r, &s)) break; | fails only for a secret key 0 or >= n, refused before (tested)
+psbt_sign.c | if (point_multiply(curve, &rr, &pub, &pub) != 0) return false; | the public key was read and checked on the curve just before
+psbt_sign.c | } else if (point_multiply(curve, &e, p, &ep) != 0) { | p is a valid point (lift_x succeeded before)
+psbt_sign.c | if (taproot_output_point(pub_key, &t, &q)) { | the key is the one derived for this input, always on the curve
+# --- Lengths no supported script reaches ---
+psbt_sign.c | if (script_code_len < 0xFD) { | the longest script code signed is a 7 of 7 witness script, 241 bytes (DESC_MAX_KEYS)
+psbt_sign.c | } else if (n <= 0xFFFF) { | same: script codes are under 253 bytes
+psbt_sign.c | if (b != NULL) sha256_update(&ctx, b, 32); | tagged hash helper: every caller passes both parts
+psbt_sign.c | if (c != NULL) sha256_update(&ctx, c, 32); | same
+# --- AES-256-GCM key set-up with a 32 byte key cannot fail (Gladman's aes_encrypt_key256 returns good) ---
+vault.c | ok = gcm_init_and_key(key, 32, &ctx) == RETURN_GOOD && | AES-256 key schedule of a 32 byte key: always RETURN_GOOD
+kef.c | ok = gcm_init_and_key(key, KEF_KEY_SIZE, &ctx) == RETURN_GOOD && | same
+kef.c | if (!ok) { | the seal fails only if the key set-up above failed
+# --- Maps psbt_parse() validated, read again: their reader cannot meet an error ---
+psbt.c | for (uint32_t i = 0; i < index && !r.err; i++) { | skips maps psbt_parse() already read whole
+psbt.c | if (r.err) return false; | after reading again a map psbt_parse() validated
+psbt.c | if (r.err) return 0; | same
+psbt.c | for (uint32_t i = 0; i < psbt->output_count && !r.err; i++) { | outputs of the unsigned tx, validated by psbt_parse()
+psbt.c | for (uint32_t i = 0; i < psbt->input_count && !r.err; i++) { | inputs of the unsigned tx, validated by psbt_parse()
+psbt_sign.c | if (!psbt_get_input(psbt, index, &signed_in) || !psbt_tx_outputs(psbt, &outputs, &outputs_len)) return false; | a PSBT psbt_parse() validated, an index the caller checked: cannot fail
+psbt_sign.c | if (!psbt_get_input(psbt, i, &in)) return false; | same: every input of a validated PSBT reads
+psbt_sign.c | if (index >= psbt->input_count || !psbt_tx_outputs(psbt, &outputs, &outputs_len)) return false; | same (the index refusal is tested)
+psbt_sign.c | if (!psbt_get_input(psbt, i, &in) || !in.has_amount || in.script == NULL || | the caller signs taproot only when every input has its amount and script (psbt_plan_signing), tested there
+psbt_sign.c | in.script_len > 0xFFFF) return false; | same
+psbt_sign.c | if (n < 0xFD) { | a transaction of 253 or more inputs or outputs: over the 64 of PSBT_OWNER_CACHE the plan refuses
+psbt_sign.c | if (bn_is_zero(r) || bn_is_zero(s) || !bn_is_less(r, &curve->order) || !bn_is_less(s, &curve->order)) return false; | verify of a signature this code just made, r and s in range by construction (fault check)
+psbt_sign.c | if (bn_is_zero(&s) || !bn_is_less(&s, &curve->order)) return false; | same, for the s of BIP340
+psbt_sign.c | if (ok) { | taproot signature made; false only when the key set-up refused a key already checked (fault check)
+psbt_sign.c | if (len2 > 0) sha256_update(&inner, msg2, len2); | every caller passes a second part

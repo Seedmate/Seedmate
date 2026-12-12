@@ -1,0 +1,24 @@
+# Requirements (SRS): SR-SIG-001, SR-SIG-014
+# A taproot PSBT whose inputs ask for SIGHASH_ALL (taproot_all.py make, from
+# "abandon taproot.psbt"): signed from a file card after the switch to
+# taproot; build_sim.bat checks with taproot_all.py that both signatures are
+# 65 bytes ending in 01 and verify for the BIP341 SIGHASH_ALL hash.
+card file out/fat_tap_all.img
+key OK
+include load_abandon.txt
+key OK
+key OK
+key DOWN
+key OK
+key OK
+key OK
+shot 925_tap_all_flow
+key OK
+key OK
+shot 926_tap_all_sign
+key OK
+key DOWN
+key OK
+key OK
+shot 927_tap_all_saved
+card save out/fat_tap_all_signed.img

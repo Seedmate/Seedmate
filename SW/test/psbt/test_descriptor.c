@@ -451,12 +451,57 @@ static void test_strictness(void) {
     printf("strictness: key types, repeated lines, long origins, vault duplicates, bounds\n");
 }
 
+// Decision coverage of descriptor.c (2026-12-12): a file with a byte order
+// mark, every error text, and the refusals of desc_format()
+static size_t b58_fails(const uint8_t *data, size_t len, char *out, size_t cap) {
+    (void)data; (void)len; (void)out; (void)cap;
+    return 0;
+}
+
+static void test_edges(void) {
+    desc_wallet_t w;
+    static char bom[1400];
+    static char out[DESC_FORMAT_CAP];
+    size_t n = strlen(desc_text);
+    bom[0] = (char)0xEF; bom[1] = (char)0xBB; bom[2] = (char)0xBF;
+    memcpy(bom + 3, desc_text, n);
+    CHECK(desc_parse(bom, (uint32_t)(n + 3), &w) == DESC_OK, "a file that starts with a UTF-8 byte order mark");
+    static const desc_result_t codes[] = {DESC_OK, DESC_ERR_SCRIPT, DESC_ERR_CHECKSUM, DESC_ERR_KEY, DESC_ERR_NETWORK,
+                                          DESC_ERR_TOO_MANY, DESC_ERR_THRESHOLD, DESC_ERR_PATH, DESC_ERR_DUPLICATE,
+                                          DESC_ERR_KEY_TYPE, DESC_ERR_ORIGIN, DESC_ERR_FORMAT};
+    for (unsigned i = 0; i < sizeof(codes) / sizeof(codes[0]); i++) {
+        const char *t = desc_error_text(codes[i]);
+        CHECK(t != NULL && t[0] != 0, "every result has a text");
+        for (unsigned j = 0; j < i; j++) CHECK(strcmp(t, desc_error_text(codes[j])) != 0, "and they differ");
+    }
+    CHECK(desc_parse(desc_text, (uint32_t)n, &w) == DESC_OK, "parse for desc_format");
+    CHECK(desc_format(&w, out, 100, b58check) == 0, "desc_format: buffer under DESC_FORMAT_CAP refused");
+    {
+        desc_wallet_t bad = w;
+        bad.key_count = 0;
+        CHECK(desc_format(&bad, out, sizeof(out), b58check) == 0, "desc_format: no key refused");
+        bad = w;
+        bad.keys[1].has_xpub_data = false;
+        CHECK(desc_format(&bad, out, sizeof(out), b58check) == 0, "desc_format: a key without its xpub data refused");
+        bad = w;
+        bad.keys[0].origin_len = DESC_ORIGIN_MAX + 1;
+        CHECK(desc_format(&bad, out, sizeof(out), b58check) == 0, "desc_format: an origin too long refused");
+        bad = w;
+        bad.keys[0].origin_len = 0;
+        memset(bad.keys[0].fingerprint, 0, 4);
+        CHECK(desc_format(&w, out, sizeof(out), b58_fails) == 0, "desc_format: a Base58 that fails refused");
+        CHECK(desc_format(&bad, out, sizeof(out), b58check) > 0 && strncmp(strchr(out, ',') + 1, "xpub", 4) == 0,
+              "desc_format: a key with no origin is written bare");
+    }
+}
+
 int main(void) {
     check_repeated_key_array();
     test_number_overflow();
     test_nested_multisig();
     test_strictness();
     test_single_sig_checksums();
+    test_edges();
     desc_wallet_t w;
     uint8_t script[3 + 34 * DESC_MAX_KEYS];
     static const int abc[3] = {0, 1, 2}, cab[3] = {2, 0, 1};

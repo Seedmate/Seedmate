@@ -32,12 +32,14 @@ static uint8_t card[2048][512];
 static int fail_write_sector = -1;              // Next write to this sector fails
 static int fail_write_always = -1;              // Every write to this sector fails
 static int corrupt_read_sector = -1;            // Reads of this sector come back changed
+static int fail_read_sector = -1;               // Reads of this sector fail
+static int corrupt_write_sector = -1;           // Writes to this sector are stored changed
 static uint8_t nonces[64][12];                  // Every record nonce written to the card
 static int nonce_count;
 static int nonce_reused;
 
 bool vault_io_read(uint32_t sector, uint8_t buf[512]) {
-    if (sector >= 2048) return false;
+    if (sector >= 2048 || (int)sector == fail_read_sector) return false;
     memcpy(buf, card[sector], 512);
     if ((int)sector == corrupt_read_sector) buf[300] ^= 0x01;
     return true;
@@ -57,6 +59,7 @@ bool vault_io_write(uint32_t sector, const uint8_t buf[512]) {
         if (nonce_count < 64) memcpy(nonces[nonce_count++], &buf[VAULT_REC_NONCE], 12);
     }
     memcpy(card[sector], buf, 512);
+    if ((int)sector == corrupt_write_sector) card[sector][40] ^= 0x01;
     return true;
 }
 
@@ -324,6 +327,114 @@ static void format_tests(void) {
     vault_close();
 }
 
+// Decision coverage of vault.c (2026-12-12): reads and writes that fail,
+// fields out of range, titles that sort equal, calls a caller never makes
+static void edge_tests(void) {
+    static uint8_t bitmap[VAULT_BITMAP_LEN];
+    static vault_entry_t list[8];
+    uint8_t s[512];
+    uint16_t count, others, sec[2];
+    uint64_t counter;
+    const uint8_t *key = vec_vault_key;
+    printf("\nedges (mock card)\n");
+
+    // A header of another format version, a record of another version or not a record
+    FRESH_CARD();
+    memcpy(s, card[VAULT_HEADER_SECTOR], 512);
+    s[8] = 2;
+    fix_crc(s);
+    check(!vault_header_valid(s), "header of version 2: not valid");
+    vault_open(s, NULL);
+    uint16_t a = add_note(s, key, "a", "b");
+    memcpy(s, card[a], 512);
+    s[1] = 'X';
+    check(!vault_record_open(s, key, a), "record not marked VR: refused");
+    memcpy(s, card[a], 512);
+    s[2] = 9;
+    check(!vault_record_open(s, key, a), "record of another version: refused");
+    check(!vault_bitmap_test(bitmap, 100), "a seed slot is never a vault sector");
+    check(vault_read_record(s, key, VAULT_HEADER_SECTOR) == VAULT_ERR_NOT_OURS, "the header is not a record");
+    // Reads that fail: the header and its copy, the marker, a record, a record in a scan
+    fail_read_sector = VAULT_HEADER_SECTOR;
+    check(vault_open(s, NULL) == VAULT_OK, "header unreadable: its copy is read");
+    fail_read_sector = -1;
+    memset(card[VAULT_HEADER_COPY_SECTOR], 0, 512);
+    fail_read_sector = VAULT_HEADER_SECTOR;
+    check(vault_open(s, NULL) == VAULT_ERR_READ, "header unreadable, no copy: read error");
+    fail_read_sector = -1;
+    check(vault_open(s, bitmap) == VAULT_OK, "open again");
+    fail_read_sector = 2047;
+    check(vault_reserve(s, 1, sec, &counter) == VAULT_ERR_READ, "marker unreadable: read error");
+    fail_read_sector = a;
+    check(vault_read_record(s, key, a) == VAULT_ERR_READ, "record unreadable: read error");
+    check(vault_scan(s, key, bitmap, list, 8, &count, &others, NULL) == VAULT_ERR_READ, "scan stops on an unreadable record");
+    fail_read_sector = -1;
+    // A header written but stored changed: written again (corrupt every time: refused)
+    corrupt_write_sector = VAULT_HEADER_SECTOR;
+    check(vault_reserve(s, 1, sec, &counter) == VAULT_ERR_WRITE, "header that never reads back: write error");
+    corrupt_write_sector = -1;
+    {
+        uint8_t id[VAULT_ID_LEN] = {1, 2, 3, 4, 5, 6, 7, 8};
+        fail_write_always = VAULT_HEADER_COPY_SECTOR;
+        check(vault_header_create(s, id, 77) == VAULT_ERR_WRITE, "new header: its copy cannot be written");
+        fail_write_always = VAULT_HEADER_SECTOR;
+        check(vault_header_create(s, id, 77) == VAULT_ERR_WRITE, "new header: the header cannot be written");
+        fail_write_always = -1;
+        check(vault_header_create(s, id, 77) == VAULT_OK, "new header: written with its copy");
+    }
+    // Fields out of range in a record that authenticates
+    FRESH_CARD();
+    vault_open(s, bitmap);
+    {
+        uint64_t c;
+        check(vault_reserve(s, 1, sec, &c) == VAULT_OK, "reserve for a bad record");
+        make_plain(s, VAULT_TYPE_NOTE, "t", "x");
+        s[VAULT_REC_DATA + VAULT_PT_TITLE_LEN] = VAULT_TITLE_MAX + 1;
+        check(vault_write_record(s, key, sec[0], c, VAULT_PART_SINGLE) == VAULT_OK, "a record with a title too long written");
+        check(vault_read_record(s, key, sec[0]) == VAULT_ERR_ENTRY, "title too long: entry damaged");
+        check(vault_reserve(s, 1, sec, &c) == VAULT_OK, "reserve for a bad title");
+        make_plain(s, VAULT_TYPE_NOTE, "t\x01", "x");
+        check(vault_write_record(s, key, sec[0], c, VAULT_PART_SINGLE) == VAULT_OK && vault_read_record(s, key, sec[0]) == VAULT_ERR_ENTRY,
+              "a control character in the title: entry damaged");
+    }
+    // Equal titles, ignoring case: sorted by sector
+    FRESH_CARD();
+    vault_open(s, bitmap);
+    uint16_t x1 = add_note(s, key, "Same", "1"), x2 = add_note(s, key, "same", "2");
+    vault_open(s, bitmap);
+    check(vault_scan(s, key, bitmap, list, 8, &count, &others, NULL) == VAULT_OK && count == 2 &&
+          list[0].sector == (x1 < x2 ? x1 : x2), "equal titles: by sector");
+    // Calls a caller never makes, and write failures in the middle
+    check(vault_reserve(s, 0, sec, &counter) == VAULT_ERR_FULL && vault_reserve(s, 3, sec, &counter) == VAULT_ERR_FULL,
+          "reserve of 0 or 3 parts refused");
+    make_plain(s, VAULT_TYPE_NOTE, "x", "x");
+    check(vault_write_record(s, key, 100, 1, VAULT_PART_SINGLE) == VAULT_ERR_CLOSED, "record to a seed slot refused");
+    check(vault_write_record(s, key, 600, 0, VAULT_PART_SINGLE) == VAULT_ERR_CLOSED, "counter 0 refused");
+    check(vault_reserve(s, 1, sec, &counter) == VAULT_OK, "reserve");
+    fail_write_always = sec[0];
+    make_plain(s, VAULT_TYPE_NOTE, "x", "x");
+    check(vault_write_record(s, key, sec[0], counter, VAULT_PART_SINGLE) == VAULT_ERR_WRITE, "record not written: write error");
+    fail_write_always = -1;
+    corrupt_write_sector = sec[0];
+    make_plain(s, VAULT_TYPE_NOTE, "x", "x");
+    check(vault_write_record(s, key, sec[0], counter, VAULT_PART_SINGLE) == VAULT_ERR_WRITE, "record stored changed: write error");
+    corrupt_write_sector = -1;
+    check(vault_commit(s, sec, 1, (const uint16_t[]){100}, 1) == VAULT_ERR_CLOSED, "commit clearing a seed slot refused");
+    fail_write_always = VAULT_HEADER_COPY_SECTOR;
+    check(vault_commit(s, sec, 1, NULL, 0) == VAULT_ERR_WRITE, "commit whose header copy fails: write error");
+    fail_write_always = -1;
+    vault_open(s, bitmap);
+    check(vault_reserve(s, 1, sec, &counter) == VAULT_OK, "reserve again");
+    make_plain(s, VAULT_TYPE_NOTE, "y", "y");
+    check(vault_write_record(s, key, sec[0], counter, VAULT_PART_SINGLE) == VAULT_OK, "record");
+    fail_write_always = x1;
+    check(vault_commit(s, sec, 1, &x1, 1) == VAULT_ERR_WRITE, "old record that cannot be cleared: write error");
+    fail_write_always = -1;
+    vault_close();
+    make_plain(s, VAULT_TYPE_NOTE, "x", "x");
+    check(vault_write_record(s, key, 600, 1, VAULT_PART_SINGLE) == VAULT_ERR_CLOSED, "no vault open: nothing sealed");
+}
+
 int main(void) {
     uint8_t out[64];
     uint8_t key[32];
@@ -431,6 +542,7 @@ int main(void) {
     check(!vault_record_open(s, vec_vault_key, 502), "empty sector is not a record");
 
     format_tests();
+    edge_tests();
 
     printf(failures ? "\n%d FAILED\n" : "\nall tests passed\n", failures);
     return failures != 0;

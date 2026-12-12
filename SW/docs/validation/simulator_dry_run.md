@@ -645,3 +645,21 @@ both copies bad no longer advises INITIALIZE THE CARD (it says INITIALIZE
 ERASES SEEDS), and magenta joins the palette of rule 7 (the bits of the last
 entropy input). The battery passes; `build_sim.bat` now blanks sectors 500
 and 501 for its card "initialized before the vault".
+
+## Thirteenth pass: decision coverage and MISRA
+
+On 2026-12-12. Decision coverage now counts the fuzz benches and an analysis
+file (`test/coverage/justified.txt`) for the outcomes that cannot or need not
+be taken; new tests in the benches of psbt, signing, descriptors, KEF and the
+vault, and two simulator scripts: `ms_account.txt` (a descriptor with our key
+at account 1: the switch is offered, also while another descriptor is loaded,
+since the account is not set by a descriptor; saving it to the vault is
+refused SWITCH TO ACCOUNT 1) and `sign_tap_all.txt` (taproot inputs that ask
+for SIGHASH_ALL, never signed before in any test: 65 byte signatures that an
+independent BIP340 / BIP341 check in Python verifies). 74.0 % of the outcomes
+taken or justified (70.9 % taken before), the critical files from 89.8 % to
+99.5 %; details in the pending list. No fault found by these tests.
+
+MISRA C:2012: first run with cppcheck's addon, 7,016 findings in the
+project's own code, `docs/misra.md`. One fixed: an array sized by its input
+on the stack (`b58enc()`, rule 18.8).

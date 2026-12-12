@@ -2037,10 +2037,13 @@ bool b58enc(char *b58, size_t *b58sz, const void *data, size_t binsz) {
     // 1. Count leading null bytes (zeros)
     while (zcount < binsz && !bin[zcount]) ++zcount;
 
-    // 2. Allocate maximum size needed for base58 conversion
+    // 2. The digits, at most (132 * 138 / 100 + 1) for the 128 + 4 bytes
+    // base58_encode_check() passes; a fixed array, not one sized by the input
+    // (MISRA C:2012 rule 18.8: the stack it takes is known)
+    uint8_t buf[(128 + 4) * 138 / 100 + 1];
     size = (binsz - zcount) * 138 / 100 + 1;
-    uint8_t buf[size];
-    memzero(buf, size);
+    if (size > sizeof(buf)) return false;
+    memzero(buf, sizeof(buf));
 
     // 3. Process the binary array and convert it
     for (i = zcount, high = size - 1; i < binsz; ++i, high = j) {

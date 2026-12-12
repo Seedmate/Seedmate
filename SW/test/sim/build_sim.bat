@@ -82,6 +82,14 @@ if errorlevel 1 exit /b 1
 if errorlevel 1 exit /b 1
 .\fat_card.exe make out\fat_b64.img 16 out\b64\HIGHR.TXT "%P%\MSDESC.TXT"
 if errorlevel 1 exit /b 1
+python ms_account.py out\msacc
+if errorlevel 1 exit /b 1
+.\fat_card.exe make out\fat_msacc.img 16 out\msacc\MSACC1.TXT "%P%\MSDESC.TXT"
+if errorlevel 1 exit /b 1
+python taproot_all.py make out\tap_all.psbt
+if errorlevel 1 exit /b 1
+.\fat_card.exe make out\fat_tap_all.img 16 out\tap_all.psbt
+if errorlevel 1 exit /b 1
 python ms_big.py out\ms12
 if errorlevel 1 exit /b 1
 .\fat_card.exe make out\fat_ms7.img 16 out\ms12\MS7.TXT out\ms12\MSUNSORT.TXT
@@ -121,7 +129,7 @@ for %%s in (load_checks addresses passphrase seed24_backup xor_size card_full ma
             scan_refusals ms_attack kef_qr vault_other shamir_ids_merge legacy_shares vault_seed_note ^
             setting_failed shamir_kn scan_error load_words_qr ms_refusals warnings text_qr text_qr_seed ^
             card_swap coins_mixed ms_big ms_big_load ms_big_del scan_ms sign_b64 bip85_wallet xor_sd ^
-            ms_pages review_ms dice_del cards_del) do (
+            ms_pages review_ms dice_del cards_del ms_account sign_tap_all) do (
   if "%1"=="accept" (
     .\seedmate_sim.exe %%s.txt out 1
   ) else (
@@ -252,6 +260,11 @@ if errorlevel 1 set FAILED=1
 .\fat_card.exe get out\fat_b64_signed.img "HIGHR-signed.psbt" out\signed_b64.psbt
 if errorlevel 1 set FAILED=1
 python check_signed.py out\signed_b64.psbt %P%\high_r_vectors.h high_r_signed_psbt
+if errorlevel 1 set FAILED=1
+rem The taproot inputs that ask for SIGHASH_ALL: 65 byte signatures that verify
+.\fat_card.exe get out\fat_tap_all_signed.img "tap_all-signed.psbt" out\tap_all_signed.psbt
+if errorlevel 1 set FAILED=1
+python taproot_all.py check out\tap_all_signed.psbt
 if errorlevel 1 set FAILED=1
 rem The child words of WALLET > DERIVE against the BIP85 entropy worked out in Python
 python check_bip85.py out\891_child_words.png 12 0

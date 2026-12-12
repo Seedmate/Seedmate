@@ -1,0 +1,56 @@
+# Requirements (SRS): SR-MS-002
+# A descriptor with our key at account 1 (ms_account.py, MSACC1.TXT, receive 0
+# bc1qm7yfmt7tdtxufsc74reaj8e4lcla8fk8a8u3a069g72d3schclks9z0z06, worked out in
+# Python): with no descriptor loaded the import offers the switch to account 1,
+# SET loads it at account 1; with it loaded, MSDESC.TXT (account 0) offers the
+# switch back to account 0 (the account is not set by a descriptor). Saving
+# MSACC1 to the vault (by QR) at account 0 is refused: SWITCH TO ACCOUNT 1
+# (saving never switches).
+card file out/fat_msacc.img
+key OK
+include load_abandon.txt
+key OK
+key UP
+key UP
+key OK
+key DOWN
+key RIGHT
+key OK
+key UP
+key OK
+key OK
+key DOWN
+key OK
+shot 918_msacc_files
+key OK
+shot 919_msacc_switch_to_account_1
+key OK
+shot 920_msacc_review
+key OK
+shot 921_msacc_loaded
+key OK
+key OK
+key DOWN
+key OK
+shot 922_msacc_switch_to_account_0
+key OK
+key OK
+shot 923_msacc_account_0_loaded
+key OK
+key BACK
+key BACK
+card file out/sd_card.img
+key UP
+key UP
+key OK
+key DOWN
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+scan text wsh(sortedmulti(2,[73c5da0a/48h/0h/1h/2h]xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqnQCPbTj3fGKTuKFLHzzwpJkp5Dtc3UtLKZKaVZe1yqMBXd6Vk/<0;1>/*,[b8688df1/48h/0h/0h/2h]xpub6FQya7zGhR92kacYsNnjreouvnHJMpXYsUXnW6NJJAJRCKsa26TzDy4LdnGhEurr3d6y1J8PJ7EEMKQp74XTqYvmGJNogYXSKDszYHtF8mX/<0;1>/*))
+key OK
+shot 924_msacc_vault_refused

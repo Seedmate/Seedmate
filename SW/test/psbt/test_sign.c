@@ -425,6 +425,77 @@ static void test_sign_legacy(void) {
     printf("Legacy: both sighashes and the signed PSBT identical to the Python signer (%u bytes)\n", len);
 }
 
+// Refusals of the signing code for arguments a caller should never pass, and
+// signatures out of range (decision coverage, 2026-12-12): each must be false,
+// never a digest or a signature
+static void test_refusals(void) {
+    static uint8_t buf[1024];
+    static const uint8_t big[0x10001] = {0};
+    psbt_t p;
+    psbt_input_t in;
+    uint8_t digest[32], sig[PSBT_SIG_MAX_LEN], sig64[64], q[32], cc[32], key[33];
+    uint32_t sig_len;
+    static const uint8_t zero32[32] = {0};
+    static const uint8_t n_order[32] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFE,
+                                        0xBA, 0xAE, 0xDC, 0xE6, 0xAF, 0x48, 0xA0, 0x3B, 0xBF, 0xD2, 0x5E, 0x8C, 0xD0, 0x36, 0x41, 0x41};
+    const uint8_t script[25] = {0x76, 0xA9, 0x14};
+
+    memcpy(buf, abandon, sizeof(abandon));
+    CHECK(psbt_parse(buf, sizeof(abandon), &p) == PSBT_OK);
+    // Script code absent, empty or longer than 65535 bytes; an input that does not exist
+    CHECK(!psbt_sighash_segwit_v0(&p, 0, NULL, 25, 1000, PSBT_SIGHASH_ALL, digest));
+    CHECK(!psbt_sighash_segwit_v0(&p, 0, script, 0, 1000, PSBT_SIGHASH_ALL, digest));
+    CHECK(!psbt_sighash_segwit_v0(&p, 0, big, sizeof(big), 1000, PSBT_SIGHASH_ALL, digest));
+    CHECK(!psbt_sighash_segwit_v0(&p, 7, script, 25, 1000, PSBT_SIGHASH_ALL, digest));
+    CHECK(!psbt_sighash_legacy(&p, 0, NULL, 25, PSBT_SIGHASH_ALL, digest));
+    CHECK(!psbt_sighash_legacy(&p, 0, script, 0, PSBT_SIGHASH_ALL, digest));
+    CHECK(!psbt_sighash_legacy(&p, 0, big, sizeof(big), PSBT_SIGHASH_ALL, digest));
+    CHECK(!psbt_sighash_legacy(&p, 7, script, 25, PSBT_SIGHASH_ALL, digest));
+    CHECK(!psbt_sighash_taproot(&p, 7, 0, digest));
+    // The previous tx: absent or too short to be one
+    CHECK(psbt_get_input(&p, 0, &in));
+    in.prev_tx = NULL;
+    CHECK(!psbt_prev_tx_matches(&in));
+    in.prev_tx = script;
+    in.prev_tx_len = 9;
+    CHECK(!psbt_prev_tx_matches(&in));
+    // A P2WSH check with something else than a P2WSH output, or no witness script
+    CHECK(!psbt_p2wsh_matches(script, sizeof(script), script, sizeof(script)));
+    {
+        uint8_t wsh[34] = {0x00, 0x20};
+        CHECK(!psbt_p2wsh_matches(wsh, sizeof(wsh), NULL, 0));
+    }
+    // A public key that is not on the curve, or of an unknown prefix
+    memcpy(key, pub_0_0, 33);
+    key[0] = 0x05;
+    CHECK(!psbt_taproot_output_key(key, q));
+    memset(key + 1, 0xFF, 32);                          // x >= p
+    key[0] = 0x02;
+    CHECK(!psbt_taproot_output_key(key, q));
+    memcpy(cc, zero32, 32);
+    CHECK(!psbt_public_ckd(cc, key, 0, cc, key));
+    CHECK(!psbt_public_ckd(cc, pub_0_0, 0x80000000u, cc, key));     // Hardened: never from a public key
+    // Secret keys 0 and n refused; signatures with r or s 0 or >= n refused
+    memset(digest, 0x11, 32);
+    CHECK(!psbt_taproot_sign(zero32, pub_0_0, digest, sig64, NULL));
+    CHECK(!psbt_taproot_sign(n_order, pub_0_0, digest, sig64, NULL));
+    CHECK(!psbt_ecdsa_sign(zero32, pub_0_0, digest, PSBT_SIGHASH_ALL, sig, &sig_len, NULL));
+    CHECK(!psbt_bip340_sign(zero32, digest, zero32, sig64));
+    {
+        uint8_t px[32];
+        CHECK(psbt_taproot_output_key(pub_0_0, px));
+        memset(sig64, 0, 64);                           // r = 0 is not an x on the curve, s = 0
+        CHECK(!psbt_bip340_verify(px, digest, sig64));
+        memset(sig64, 0xFF, 64);                        // r >= p, s >= n
+        CHECK(!psbt_bip340_verify(px, digest, sig64));
+        memset(sig64 + 32, 0, 32);
+        memcpy(sig64 + 32, n_order, 32);                // s = n
+        CHECK(!psbt_bip340_verify(px, digest, sig64));
+        memset(key, 0xFF, 32);                          // A public x >= p
+        CHECK(!psbt_bip340_verify(key, digest, sig64));
+    }
+}
+
 int main(void) {
     (void)expected_txid_v1_in0;     // Shared vector file; unused here
     test_bip143_vector();
@@ -440,6 +511,7 @@ int main(void) {
     test_bip341_vectors();
     test_sign_taproot();
     test_sign_legacy();
+    test_refusals();
     printf(failures ? "\n%d FAILURE(S)\n" : "\nALL TESTS PASSED\n", failures);
     return failures != 0;
 }

@@ -191,12 +191,46 @@ static void test_unwrap(void) {
     CHECK(kef_open(k, &env, plain, &n) == KEF_ERR_SIZE);
 }
 
+// Decision coverage of kef.c (2026-12-12): envelopes too short for their
+// version, of no known version, a version 15 text with a wrong key, base43
+// too long or not fitting the output
+static void test_edges(void) {
+    static const uint8_t key[KEF_KEY_SIZE] = {1};
+    uint8_t payload[KEF_IV_LEN + KEF_PLAIN_MAX + KEF_AUTH_LEN + 8] = {0};
+    uint8_t plain[KEF_PLAIN_MAX], out[64];
+    uint32_t plen = 0;
+    kef_envelope_t env = {0};
+    env.payload = payload;
+    env.version = KEF_V_GCM;
+    env.payload_len = KEF_IV_LEN + KEF_TAG_LEN;                     // No text at all
+    CHECK(kef_open(key, &env, plain, &plen) == KEF_ERR_SIZE);
+    env.version = KEF_V_CTR;
+    env.payload_len = KEF_IV_LEN + KEF_AUTH_LEN;
+    CHECK(kef_open(key, &env, plain, &plen) == KEF_ERR_SIZE);
+    env.payload_len = KEF_IV_LEN + KEF_PLAIN_MAX + KEF_AUTH_LEN + 8;  // Longer than any seed
+    CHECK(kef_open(key, &env, plain, &plen) == KEF_ERR_SIZE);
+    env.payload_len = KEF_IV_LEN + 16 + KEF_AUTH_LEN;               // 16 bytes, but not ours
+    CHECK(kef_open(key, &env, plain, &plen) == KEF_ERR_AUTH);
+    env.version = 7;                                                // A version this firmware does not read
+    CHECK(kef_open(key, &env, plain, &plen) == KEF_ERR_AUTH);
+    {
+        static uint8_t big[KEF_ENVELOPE_MAX + 1];
+        static const uint8_t zeros_then_one[4] = {0, 0, 0, 1};
+        char text[200];
+        CHECK(kef_base43_encode(big, 0, text, sizeof(text)) == 0);                     // Nothing to encode
+        CHECK(kef_base43_encode(big, sizeof(big), text, sizeof(text)) == 0);           // Longer than any envelope
+        CHECK(kef_base43_encode(zeros_then_one, 4, text, 2) == 0);                     // Its leading zeros do not fit
+        (void)out;
+    }
+}
+
 int main(void) {
     test_base43();
     test_kdf();
     test_unwrap();
     test_open();
     test_seal();
+    test_edges();
     if (failures == 0) printf("test_kef: all tests passed\n");
     return failures != 0;
 }

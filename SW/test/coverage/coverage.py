@@ -194,6 +194,13 @@ if __name__ == '__main__':
     bench('psbt', ['test_malicious.c', '@psbt.c', '@psbt_sign.c', '@descriptor.c', '@ur_encode.c', '@bytewords.c'] + EC + HASH)
     bench('opsec', ['test_opsec.c', '@sha256.c', '@SSS/memzero.c'])
     bench('entropy', ['test_entropy_check.c'])
+    # The fuzz benches (test/fuzz): mutated inputs with their checks, fewer of them
+    bench('fuzz', ['fuzz_parsers.c', '@descriptor.c', '@ur_encode.c', '@bytewords.c', '@kef.c', '@bbqr.c', '@psbt.c', '@recovery.c',
+                   '@psbt_sign.c', '@crypto/consteq.c', '@crypto/fault_handler_noop.c'] + EC + HASH + AES, args=['30000', '1'])
+    bench('psbt', ['test_malicious.c', '@psbt.c', '@psbt_sign.c', '@descriptor.c', '@ur_encode.c', '@bytewords.c'] + EC + HASH,
+          flags=['-DFUZZ_GUARD'], args=['--fuzz', '4000', '1'] + sorted(glob.glob(os.path.join(TEST, 'psbt', '*.psbt')) +
+                                                                     glob.glob(os.path.join(TEST, 'psbt', '*.PSB')) +
+                                                                     glob.glob(os.path.join(TEST, 'psbt', 'malicious', '*.psbt'))))
     in_device()
     files = sorted({k[0] for k in lines})
     total = done = 0
@@ -209,17 +216,35 @@ if __name__ == '__main__':
         n = max(len(b) for b in builds.values())
         taken = {i for b in builds.values() for i, c in b.items() if c > 0}
         outcomes[k] = (n, len(taken))
-    btotal = bdone = 0
-    print('%-34s %7s %7s %6s %9s %7s %6s' % ('file', 'lines', 'run', '%', 'outcomes', 'taken', '%'))
+    # Outcomes no test takes that are justified by analysis (justified.txt: FILE | a piece of the
+    # code of the line | why): counted apart, so what is left is what still needs a test
+    just = {}
+    for row in open(os.path.join(HERE, 'justified.txt'), encoding='utf-8'):
+        if row.strip() and not row.startswith('#'):
+            f, code, why = (x.strip() for x in row.split('|', 2))
+            just.setdefault(f, []).append((code, why))
+    sources = {}
+    justified = {}
+    for (f, l), (n, t) in outcomes.items():
+        if t < n and f in just:
+            text = sources.setdefault(f, open(os.path.join(SRC, f), encoding='latin-1').read().split('\n'))[l - 1]
+            if any(code in text for code, _ in just[f]):
+                justified[(f, l)] = n - t
+    btotal = bdone = bjust = 0
+    print('%-34s %7s %7s %6s %9s %7s %6s %9s %6s' % ('file', 'lines', 'run', '%', 'outcomes', 'taken', '%', 'justified', '%'))
     for f in files:
         n = [v for k, v in lines.items() if k[0] == f]
         r = sum(v > 0 for v in n)
         bn = sum(v[0] for k, v in outcomes.items() if k[0] == f)
         bt = sum(v[1] for k, v in outcomes.items() if k[0] == f)
+        bj = sum(v for k, v in justified.items() if k[0] == f)
         if f.endswith('.c') or len(n) > 10:
-            print('%-34s %7d %7d %5.1f%% %9d %7d %5.1f%%' % (f, len(n), r, 100.0 * r / len(n), bn, bt, 100.0 * bt / bn if bn else 100.0))
-        total, done, btotal, bdone = total + len(n), done + r, btotal + bn, bdone + bt
-    print('%-34s %7d %7d %5.1f%% %9d %7d %5.1f%%' % ('all', total, done, 100.0 * done / total, btotal, bdone, 100.0 * bdone / btotal))
+            print('%-34s %7d %7d %5.1f%% %9d %7d %5.1f%% %9d %5.1f%%' % (f, len(n), r, 100.0 * r / len(n), bn, bt, 100.0 * bt / bn if bn else 100.0,
+                                                                     bj, 100.0 * (bt + bj) / bn if bn else 100.0))
+        total, done, btotal, bdone, bjust = total + len(n), done + r, btotal + bn, bdone + bt, bjust + bj
+    print('%-34s %7d %7d %5.1f%% %9d %7d %5.1f%% %9d %5.1f%%' % ('all', total, done, 100.0 * done / total, btotal, bdone, 100.0 * bdone / btotal,
+                                                             bjust, 100.0 * (bdone + bjust) / btotal))
     json.dump({'lines': [[k[0], k[1], v] for k, v in sorted(lines.items())],
                'outcomes': [[k[0], k[1]] + list(v) for k, v in sorted(outcomes.items())],
+               'justified': [[k[0], k[1], v] for k, v in sorted(justified.items())],
                'functions': [[k[0], k[1]] + list(v) for k, v in sorted(functions.items())]}, open(os.path.join(OUT, 'coverage.json'), 'w'))
