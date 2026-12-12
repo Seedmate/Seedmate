@@ -266,6 +266,9 @@ rem The taproot inputs that ask for SIGHASH_ALL: 65 byte signatures that verify
 if errorlevel 1 set FAILED=1
 python taproot_all.py check out\tap_all_signed.psbt
 if errorlevel 1 set FAILED=1
+rem Screen texts that would not fit, from the sources (rules 6 and 7)
+python ..\ui\text_fit.py > out\text_fit.txt
+if errorlevel 1 (type out\text_fit.txt & set FAILED=1)
 rem The child words of WALLET > DERIVE against the BIP85 entropy worked out in Python
 python check_bip85.py out\891_child_words.png 12 0
 if errorlevel 1 set FAILED=1

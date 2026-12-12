@@ -6262,7 +6262,9 @@ static bool psbt_viewer(const psbt_t *psbt) {
             psbt_view_details(psbt);
         }
         if (page > 0) {
-            fmt(text, "PAGE %u/%u", (uint32_t)(page + 1), (uint32_t)page_count);
+            // Left of the grid: 10 characters; a PSBT of 100 pages or more (up to about
+            // 200 outputs fit 8,750 bytes) drops the word (test/ui/text_fit.py)
+            fmt(text, page_count >= 100 ? "%u/%u" : "PAGE %u/%u", (uint32_t)(page + 1), (uint32_t)page_count);
             text_at(1, 117, text, ST7735_CYAN);
         }
         grid_pager((can_sign && next_dest >= outs) ? "SIGN" : "NEXT");
@@ -13212,9 +13214,11 @@ int SSS_N = 9;
                     progress_line(40, line);
                 }
                 if (write_error && battery_refused_write()) {
-                    fmt(line, "BATTERY TOO LOW AT %u MB", (uint32_t)(sector / 2048u));
-                    text_at(5, 60, line, ST7735_RED);
-                    if (sector <= cSD_MARKER_SECTOR) text_at(5, 70, "SEEDS MAY REMAIN", ST7735_YELLOW);
+                    // Two lines: one would not fit with the 5 digits of a card of 10 GB or more
+                    text_at(5, 60, "BATTERY TOO LOW", ST7735_RED);
+                    fmt(line, "STOPPED AT %u MB", (uint32_t)(sector / 2048u));
+                    text_at(5, 70, line, ST7735_RED);
+                    if (sector <= cSD_MARKER_SECTOR) text_at(5, 80, "SEEDS MAY REMAIN", ST7735_YELLOW);
                 } else if (write_error) {
                     text_at(5, 60, "PHYSICAL WRITE ERROR", ST7735_RED);
                 } else if (sector < wipe_total_sectors) {

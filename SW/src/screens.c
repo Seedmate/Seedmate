@@ -1640,12 +1640,15 @@ void print_settings_screen(int sel) {
     char text[16];
     const char *tag = (const char *)BOOT_TAG_ADDRESS;
     _Static_assert(sizeof("FW ") - 1 + sizeof(cVersion) <= sizeof(text), "cVersion too long for the line");   // Audit A8
+    // From x 1, 10 characters end at x 59, left of the grid line at x 63 (at x 5
+    // the last one touched it: test/ui/text_fit.py, 2026-12-12)
+    _Static_assert(sizeof("FW ") - 1 + sizeof(cVersion) - 1 <= 10, "cVersion reaches the button grid");
     fmt(text, "FW %s", cVersion);
-    text_at(5, 107, text, ST7735_CYAN);
+    text_at(1, 107, text, ST7735_CYAN);
     strcpy(text, "BOOT ");
     if (memcmp(tag, "BOOT ", 5) == 0 && tag[15] == 0) strcat(text, tag + 5);
     else strcat(text, "?");
-    text_at(5, 117, text, ST7735_CYAN);
+    text_at(1, 117, text, ST7735_CYAN);
 
     grid_menu2();
 }

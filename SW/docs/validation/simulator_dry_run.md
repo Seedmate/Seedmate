@@ -663,3 +663,15 @@ taken or justified (70.9 % taken before), the critical files from 89.8 % to
 MISRA C:2012: first run with cppcheck's addon, 7,016 findings in the
 project's own code, `docs/misra.md`. One fixed: an array sized by its input
 on the stack (`b58enc()`, rule 18.8).
+
+## Fourteenth pass: texts that do not fit
+
+On 2026-12-12. `test/ui/text_fit.py` (new, in the battery) reads the sources
+for every text drawn at a literal place and checks that it fits: the screen
+width, the button grid, titles, grid labels and help lines, and for texts with
+numbers the digits they may take. Three found and fixed: the firmware version
+on SETTINGS touched the left line of the button grid (one pixel of the last
+character, on every SETTINGS screen: now from x 1); "PAGE n/m" of the PSBT
+viewer would reach into the grid with 100 pages or more; "BATTERY TOO LOW AT
+n MB" of WIPE ALL CARD would not fit with a card of 10 GB or more (now two
+lines). The ten SETTINGS references changed only in the version lines.

@@ -374,13 +374,13 @@ const TESTS = [
     expect: [
       'Both AUTO UNLOAD (20 MINUTES) and KEF ITERATIONS (50000) retain their saved values across the firmware update.'
     ] },
-  { id: 'BOOT-08', sec: 'BOOT', rev: 1, req: 'SR-CFG-003', title: 'Versions in SETTINGS',
+  { id: 'BOOT-08', sec: 'BOOT', rev: 2, req: 'SR-CFG-003', title: 'Versions in SETTINGS',
     about: 'Checks that the application reads and displays both its own firmware version and the bootloader version left in flash/RAM, matching the versions being validated.',
     steps: [
       'From the main menu open SETTINGS and look at the bottom-left corner of the screen.'
     ],
     expect: [
-      'Both the firmware version ("FW ...") and the bootloader version ("BOOT ...") are clearly displayed at the bottom left and match the values recorded in the form at the top of this page.'
+      'Both the firmware version ("FW ...") and the bootloader version ("BOOT ...") are clearly displayed at the bottom left and match the values recorded in the form at the top of this page; the last character of "FW ..." is clear of the left line of the button grid (it touched it before 2026-12-12).'
     ] },
   { id: 'BOOT-09', sec: 'BOOT', rev: 3, req: 'SR-DES-001 SR-CFG-001', title: 'Reproducible build of the application and the bootloader', need: 'PC build tools (MPLAB X / XC32)',
     about: 'Verifies deterministic compilation: anyone compiling the tagged open-source C code with the documented MPLAB XC32 toolchain gets the exact same binary .hex byte-for-byte as the published release, proving no hidden code was added before signing.',
@@ -677,14 +677,14 @@ const TESTS = [
       'Reads (loading a seed slot or browsing FAT files) still work at 2.90 V.',
       'When voltage is restored, every seed slot, vault entry, and FAT file on both cards is completely unchanged.'
     ] },
-  { id: 'PWR-04', sec: 'PWR', rev: 1, req: 'SR-REL-003', title: 'Cells too low during a long write', need: 'Bench supply + multimeter',
+  { id: 'PWR-04', sec: 'PWR', rev: 2, req: 'SR-REL-003', title: 'Cells too low during a long write', need: 'Bench supply + multimeter',
     about: 'Checks live voltage monitoring during multi-minute operations (WIPE ALL CARD): if battery voltage sags below 2.95 V mid-wipe, the firmware aborts cleanly before brownout and warns if the seed region (first 1 MB) was not yet finished.',
     steps: [
       'Insert a spare microSD card with the bench supply at 3.6 V, start SD CARD > WIPE ALL CARD, and press OK to confirm.',
       'While "WRITING EVERY SECTOR" is running, slowly lower the bench supply until the 3.3 V rail drops below 2.95 V.'
     ],
     expect: [
-      'The wipe stops cleanly with red "BATTERY TOO LOW AT n MB" (plus yellow "SEEDS MAY REMAIN" if stopped before 1 MB).',
+      'The wipe stops cleanly with red "BATTERY TOO LOW" and, under it, "STOPPED AT n MB" (plus yellow "SEEDS MAY REMAIN" if stopped before 1 MB); with a card of 10 GB or more the number has 5 digits and still fits the line.',
       'It stops cleanly via the voltage check rather than crashing or reporting a raw "PHYSICAL WRITE ERROR".'
     ] },
   { id: 'PWR-05', sec: 'PWR', rev: 1, req: 'SR-REL-001', title: 'Power cut during SD writes',
@@ -2460,10 +2460,10 @@ const TESTS = [
     about: 'Cuts the power of the simulated device at every write of the operations that write a card (nothing of that block written, or half of it), then powers on with the card as it was left and opens what was written. Seed and KEF slots, the vault, INITIALIZE CARD and PSBT files must read as the state before or after, or be refused by name, never as something else.',
     steps: ['From SW/test/sim, after build_sim.bat: python power_cuts.py.'],
     expect: ['It ends with ALL TESTS PASSED: a cut half way through the vault header write opens from its copy (sector 500) with the state after, one half way through the copy with the state before.'] },
-  { id: 'HOST-12', sec: 'HOST', rev: 1, req: 'SR-IF-003 SR-OPR-005', title: 'Screen rules on every screenshot', need: 'PC tools (Python)',
+  { id: 'HOST-12', sec: 'HOST', rev: 2, req: 'SR-IF-003 SR-OPR-005', title: 'Screen rules on every screenshot', need: 'PC tools (Python)',
     about: 'Checks rules 6 and 7 on every reference screenshot of the simulator: only the colours of rule 7 (the start screen and the decoy game excepted), nothing drawn inside the button grid but its lines and labels, titles light grey (red or green on error and success screens) and centred.',
-    steps: ['From SW/test/sim: python screen_rules.py.'],
-    expect: ['No colour outside rule 7 but the magenta of the entropy screens and the logo orange, nothing inside the button grid, and the screens without a title listed in the pending list (decisions of the owner).'] },
+    steps: ['From SW/test/sim: python screen_rules.py.', 'From SW/test/ui: python text_fit.py (build_sim.bat runs it too): the texts that would not fit, from the sources.'],
+    expect: ['No colour outside rule 7 (magenta is in it since 2026-12-12) but the logo orange of the start screen, nothing inside the button grid, and the screens without a title listed in the pending list (decisions of the owner).', 'text_fit.py ends with ALL TEXTS FIT.'] },
 ];
 
 // ===========================================================================
