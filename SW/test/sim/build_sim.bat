@@ -107,8 +107,8 @@ for %%s in (smoke sd sd_load settings_1 settings_2 sign_sd sign_taproot qr recov
   )
   if errorlevel 1 set FAILED=1
 )
-rem The card of sd.txt without its vault header, as one initialized before the vault
-python -c "d = bytearray(open('out/sd_card.img', 'rb').read()); d[501 * 512:502 * 512] = bytes(512); open('out/sd_card_no_vault.img', 'wb').write(d)"
+rem The card of sd.txt without its vault header and its copy, as one initialized before the vault
+python -c "d = bytearray(open('out/sd_card.img', 'rb').read()); d[500 * 512:502 * 512] = bytes(1024); open('out/sd_card_no_vault.img', 'wb').write(d)"
 if errorlevel 1 set FAILED=1
 rem The card of sd.txt with its vault made full, then the scripts that use it and the rest
 python vault_full.py out\sd_card.img out\sd_card_vault_full.img

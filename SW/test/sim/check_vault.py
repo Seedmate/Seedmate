@@ -11,6 +11,7 @@ the text of the ones given as TITLE=TEXT) must be the ones expected.
 Usage: python check_vault.py IMAGE TITLE[=TEXT]...
 """
 import hashlib
+import zlib
 import hmac
 import os
 import sys
@@ -29,16 +30,30 @@ master = hmac.new(b'Bitcoin seed', seed, hashlib.sha512).digest()
 key = ref['vault_key'](master[:32], master[32:])
 
 card = open(image, 'rb').read()
+
+
+def header_ok(h):
+    # Magic, version 1 and the CRC32 of the first 508 bytes, big endian (vault.c)
+    return len(h) == 512 and h[:8] == b'SMVAULT\x00' and h[8] == 1 and \
+        (zlib.crc32(h[:508]) & 0xFFFFFFFF).to_bytes(4, 'big') == h[508:512]
+
+
+# The header, or its copy in sector 500 when the header does not read as valid
+# (a power cut half way through writing it; the copy exists since 2026-12-12)
 head = card[501 * 512:502 * 512]
-if head[:8] != b'SMVAULT\x00':
-    sys.exit('check_vault: no vault header in sector 501 of %s' % image)
-counter_now = int.from_bytes(head[9:17], 'big') if len(head) > 17 else 0
+if not header_ok(head):
+    head = card[500 * 512:501 * 512]
+    if not header_ok(head):
+        sys.exit('check_vault: no valid vault header in sector 501 or its copy in 500 of %s' % image)
+counter_now = int.from_bytes(head[16:24], 'big')
+bitmap = head[32:32 + 194]
 
 found = {}
 for sector in range(502, min(2047, len(card) // 512)):
     rec = card[sector * 512:(sector + 1) * 512]
-    if rec[:2] != b'VR':
-        continue
+    n = sector - 502
+    if rec[:2] != b'VR' or not bitmap[n >> 3] & (1 << (n & 7)):
+        continue                                # Not a record, or not in the bitmap: not listed by the firmware
     hdr, nonce, sealed = rec[:8], rec[8:20], rec[20:]
     if int.from_bytes(hdr[4:8], 'big') != sector:
         sys.exit('check_vault: the record of sector %d says another sector' % sector)

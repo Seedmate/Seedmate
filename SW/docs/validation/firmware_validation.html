@@ -2456,6 +2456,14 @@ const TESTS = [
     expect: [
       'fuzz_parsers prints 0 problems and ALL TESTS PASSED; fuzz_psbt prints "0 problems" (no stop, the same outcome twice, and what it would sign adds up).'
     ] },
+  { id: 'HOST-11', sec: 'HOST', rev: 2, req: 'SR-REL-001 SR-SD-008', title: 'Power cuts during every card write, on the simulator', need: 'PC tools (gcc + Python)',
+    about: 'Cuts the power of the simulated device at every write of the operations that write a card (nothing of that block written, or half of it), then powers on with the card as it was left and opens what was written. Seed and KEF slots, the vault, INITIALIZE CARD and PSBT files must read as the state before or after, or be refused by name, never as something else.',
+    steps: ['From SW/test/sim, after build_sim.bat: python power_cuts.py.'],
+    expect: ['It ends with ALL TESTS PASSED: a cut half way through the vault header write opens from its copy (sector 500) with the state after, one half way through the copy with the state before.'] },
+  { id: 'HOST-12', sec: 'HOST', rev: 1, req: 'SR-IF-003 SR-OPR-005', title: 'Screen rules on every screenshot', need: 'PC tools (Python)',
+    about: 'Checks rules 6 and 7 on every reference screenshot of the simulator: only the colours of rule 7 (the start screen and the decoy game excepted), nothing drawn inside the button grid but its lines and labels, titles light grey (red or green on error and success screens) and centred.',
+    steps: ['From SW/test/sim: python screen_rules.py.'],
+    expect: ['No colour outside rule 7 but the magenta of the entropy screens and the logo orange, nothing inside the button grid, and the screens without a title listed in the pending list (decisions of the owner).'] },
 ];
 
 // ===========================================================================

@@ -520,7 +520,12 @@ static bool sd_idle_state;
 // "write error" and keeps the old data; garble: it answers "accepted" but
 // stores the block with its first byte changed (only a read back finds it); pull:
 // the card is taken out as the block arrives (nothing written, no answer).
-enum { FAIL_NONE, FAIL_READ, FAIL_WRITE, FAIL_GARBLE, FAIL_PULL };
+// cut: the power fails as the block arrives (nothing of it written); torn: it fails
+// half way (its first 256 bytes new, the rest old). Both end the run at once, the
+// card image written to OUT_DIR/cut.img, for a run that powers on again with it.
+enum { FAIL_NONE, FAIL_READ, FAIL_WRITE, FAIL_GARBLE, FAIL_PULL, FAIL_CUT, FAIL_TORN };
+static void finish(const char *why, int code);
+static const char *out_dir = ".";
 static int sd_fail_kind;
 static uint32_t sd_fail_left, sd_fail_more;  // sd_fail_more: how many more after it fail too
 static bool card_pulled;
@@ -597,6 +602,16 @@ static uint8_t sd_exchange(uint8_t tx) {
                 fail = sd_fail_kind;
                 if (sd_fail_more > 0) { sd_fail_more--; sd_fail_left = 1; } else sd_fail_kind = FAIL_NONE;
             }
+            if (fail == FAIL_CUT || fail == FAIL_TORN) {
+                if (fail == FAIL_TORN) memcpy(card + (size_t)sd_write_sector * 512u, sd_in, 256);
+                char path[400];
+                snprintf(path, sizeof(path), "%s/cut.img", out_dir);
+                FILE *f = fopen(path, "wb");
+                if (f == NULL || fwrite(card, 512, card_sectors, f) != card_sectors) { printf("sim: cannot write %s\n", path); exit(3); }
+                fclose(f);
+                printf("sim: power cut while sector %u was written%s\n", (unsigned)sd_write_sector, fail == FAIL_TORN ? ", half of it new" : "");
+                finish("POWER CUT", 0);
+            }
             if (fail == FAIL_PULL) {
                 card_pulled = true;
                 sd_write_state = 0;
@@ -640,7 +655,7 @@ static void card_set(uint8_t *data, uint32_t sectors) {
 }
 
 // "card none", "card blank MB", "card file PATH", "card save PATH", "card copy FROM,TO",
-// "card fail read|write|garble|pull,N[,M]", "card back"
+// "card fail read|write|garble|pull|cut|torn,N[,M]", "card back"
 static void card_command(const char *what, const char *arg) {
     if (strcmp(what, "none") == 0) {
         card_set(NULL, 0);
@@ -661,10 +676,10 @@ static void card_command(const char *what, const char *arg) {
     } else if (strcmp(what, "fail") == 0) {
         char kind[16];
         unsigned n, more = 0;
-        static const char *names[] = {"", "read", "write", "garble", "pull"};
-        if (sscanf(arg, "%15[^,],%u,%u", kind, &n, &more) < 2 || n == 0) { printf("sim: card fail read|write|garble|pull,N\n"); exit(3); }
+        static const char *names[] = {"", "read", "write", "garble", "pull", "cut", "torn"};
+        if (sscanf(arg, "%15[^,],%u,%u", kind, &n, &more) < 2 || n == 0) { printf("sim: card fail KIND,N[,M]\n"); exit(3); }
         sd_fail_kind = FAIL_NONE;
-        for (int k = FAIL_READ; k <= FAIL_PULL; k++) if (strcmp(kind, names[k]) == 0) sd_fail_kind = k;
+        for (int k = FAIL_READ; k <= FAIL_TORN; k++) if (strcmp(kind, names[k]) == 0) sd_fail_kind = k;
         if (sd_fail_kind == FAIL_NONE) { printf("sim: card fail read|write|garble|pull,N\n"); exit(3); }
         sd_fail_left = n;
         sd_fail_more = more;
@@ -762,7 +777,6 @@ static bool setup_command(const char *word, const char *arg, const char *arg2, c
 static FILE *script;
 static FILE *outer[4];                 // Scripts that included the one being read
 static int outer_n;
-static const char *out_dir = ".";
 static int png_scale = 1;
 static int held_key = -1;
 static uint64_t release_at, resume_at, wait_from;

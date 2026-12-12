@@ -15,6 +15,11 @@
 #include <stdbool.h>
 
 #define VAULT_HEADER_SECTOR     501u
+// A copy of the header, written before it on every change (since 2026-12-12):
+// a power cut half way through the header write leaves the copy, with the new
+// state, and one through the copy leaves the header, with the old one.
+// Firmware older than that reads the header only.
+#define VAULT_HEADER_COPY_SECTOR 500u
 #define VAULT_FIRST_SECTOR      502u
 #define VAULT_LAST_SECTOR       2046u           // The card marker is at 2047
 #define VAULT_SECTORS           (VAULT_LAST_SECTOR - VAULT_FIRST_SECTOR + 1u)   // 1545
@@ -96,6 +101,11 @@ void vault_header_init(uint8_t sector[512], const uint8_t vault_id[VAULT_ID_LEN]
 
 // True if the sector is a valid header (magic, version and CRC)
 bool vault_header_valid(const uint8_t sector[512]);
+
+// Writes a new header (vault_header_init()) to the copy and then to the header
+// sector, each read back. Used by INITIALIZE CARD and CREATE AN EMPTY VAULT;
+// s holds the header afterwards.
+vault_status_t vault_header_create(uint8_t s[512], const uint8_t vault_id[VAULT_ID_LEN], uint64_t counter);
 
 // Encrypts the plaintext in sector[VAULT_REC_DATA..] in place and fills the
 // plain header, nonce and tag: record number 'sector_no' (VAULT_FIRST_SECTOR

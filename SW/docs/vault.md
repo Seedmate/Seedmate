@@ -23,7 +23,8 @@ Same raw card as the seeds (see the SD layout in `CLAUDE.md`):
 |---|---|
 | 0 | Legacy seed slot 1 (read only) |
 | 1..199 | Seed slots 2..200 |
-| 200..500 | Free, reserved |
+| 200..499 | Free, reserved |
+| **500** | **Copy of the vault header** (plain; since 2026-12-12) |
 | **501** | **Vault header** (plain) |
 | **502..2046** | **Vault records**, one per sector (1545 sectors) |
 | 2047 | Card marker (INITIALIZE CARD) |
@@ -106,9 +107,25 @@ vault_key = BIP85 HEX, 32 bytes, index 8377      (m/83696968'/128169'/32'/8377')
 - A card whose header sector is blank (initialized before the vault existed)
   is offered "CREATE AN EMPTY VAULT" (nothing else on the card is touched; the
   marker and the blank sector are checked again after MAKE). A header with a
-  bad magic, version or CRC is refused as a whole, "VAULT MAP DAMAGED", and
-  nothing is read or written: the bitmap cannot be trusted to say which
-  sectors are records.
+  bad magic, version or CRC is not used: its copy in sector 500 is read
+  instead; when both are bad the vault is refused as a whole, "VAULT MAP
+  DAMAGED / NOTHING IS WRITTEN / INITIALIZE ERASES SEEDS", and nothing is
+  read or written: the bitmap cannot be trusted to say which sectors are
+  records (and INITIALIZE CARD, the way to a new vault, would also erase the
+  seeds of that card).
+- The copy (sector 500, since 2026-12-12) is the same sector, written before
+  the header on every change and each read back (`store_header()`, and
+  `vault_header_create()` for INITIALIZE CARD and CREATE AN EMPTY VAULT); a
+  sector that does not read back is written again, up to three times. A power
+  cut half way through the header write leaves the copy, with the state
+  after; one half way through the copy leaves the header, with the state
+  before; nothing is written to the header when the copy could not be. Found
+  by the power cut bench of the simulator (`test/sim/power_cuts.py`), where a
+  torn header write made every entry unreachable. Firmware older than that
+  reads only the header and never writes the copy: a card it changed keeps an
+  older copy, which is read only if its header is damaged (then the state of
+  the last change made by this firmware). Cards made by older firmware have
+  no copy until their first change.
 - The bitmap says which sectors are taken, not by whom: several vaults (other
   passphrases) can share a card without overwriting each other. It reveals how
   many sectors are used, nothing else.
@@ -160,7 +177,7 @@ and each passphrase would need its own): each record stands alone.
 
 Opening the vault:
 
-1. Read the header (sector 501): magic, version, CRC.
+1. Read the header (sector 501): magic, version, CRC; if it is not valid, its copy (sector 500).
 2. For every sector marked in the bitmap (free sectors are not read): read it
    and try to decrypt it with the vault key.
    - Tag verifies: ours. Keep its sector and title in the list.

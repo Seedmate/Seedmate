@@ -695,7 +695,7 @@ void draw_shared_entropy_building(void) {
     } else if (bit_count_dice == 0) {
         // Draw a solid black row to clear TFT pixels before writing
         rectan(0, 35, 159, 44, BLACK); 
-        text_at(1, 35, "WAITING FOR INPUT...", ST7735_GREY); 
+        text_at(1, 35, "WAITING FOR INPUT...", ST7735_DARKGREY); 
     } else {
         // Clears the active row cleanly when bits exactly match a word boundary
         rectan(0, 35, 159, 44, BLACK); 
@@ -904,7 +904,7 @@ void print_dice_string_keyboard(int sel, int current_len, int target) {
     } else if (current_len >= target) {
         done_color = ST7735_GREEN;  // Enough rolls, can be selected
     } else {
-        done_color = ST7735_GREY;   // Not enough rolls yet
+        done_color = ST7735_DARKGREY;   // Not enough rolls yet
     }
     
     text_at(130, 90, "DONE", done_color);
@@ -1181,7 +1181,7 @@ void print_keyboard(int index, bool word_found, bool *valid_letters){
         } else if (valid_letters[current_index]) {
             color = ST7735_WHITE;
         } else {
-            color = ST7735_GREY;
+            color = ST7735_DARKGREY;
         }
         
         text_at(print_index_x,print_index_y, letter_text, color);
@@ -1197,7 +1197,7 @@ void print_keyboard(int index, bool word_found, bool *valid_letters){
         color = (current_index == index) ? ST7735_ORANGE : ST7735_GREEN;
         text_at(print_index_x,print_index_y, OK_MSG, color);
     } else {
-        color = (current_index == index) ? ST7735_ORANGE : ST7735_GREY;
+        color = (current_index == index) ? ST7735_ORANGE : ST7735_DARKGREY;
         text_at(print_index_x,print_index_y, OK_MSG, color);
     }
 
@@ -1360,8 +1360,8 @@ static int draw_qr_view(QRCode *qr, int tile) {
         }
     }
     for (int k = 0; k <= t; k++) {              // Grid lines to count modules
-        drawFastVLine(x0 + k * scale, y0, t * scale + 1, ST7735_GREY);
-        drawFastHLine(x0, y0 + k * scale, t * scale + 1, ST7735_GREY);
+        drawFastVLine(x0 + k * scale, y0, t * scale + 1, ST7735_DARKGREY);
+        drawFastHLine(x0, y0 + k * scale, t * scale + 1, ST7735_DARKGREY);
     }
     for (int k = 0; k < t; k++) {               // Numbers every 5 modules
         if ((gx + k) % 5 == 0) {
@@ -1587,7 +1587,7 @@ void sel_sd_block_screen_wr(int sel) {
     draw_title("SELECT SLOT TO WRITE", ST7735_LIGHTGREY);
     // Paint 8 lines "SLOT <num>"
     print_slots(sel);
-    if (SD_page == 0) text_at(70, 20, "READ ONLY", ST7735_GREY);     // Legacy slot
+    if (SD_page == 0) text_at(70, 20, "READ ONLY", ST7735_DARKGREY);     // Legacy slot
     print_SD_preview();
     grid_menuwr();
 }

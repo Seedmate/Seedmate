@@ -15,6 +15,7 @@
 
 #define QR_SCALE 4 // Size of each module in pixels
 #define ST7735_LIGHTGREY 0xC618     // Titles and fixed messages the user cannot interact with (rule 7)
+#define ST7735_DARKGREY 0x8410      // Disabled items and decoration (rule 7); not ST7735_GREY, 0x7BEF
 #define SCREEN_WIDTH 160
 #define SCREEN_HEIGHT 128
 #define GRID_X 63           // Left line of the button grid (x 63-153, y 105-125)

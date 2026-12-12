@@ -30,6 +30,7 @@ static void check(int ok, const char *what) {
 
 static uint8_t card[2048][512];
 static int fail_write_sector = -1;              // Next write to this sector fails
+static int fail_write_always = -1;              // Every write to this sector fails
 static int corrupt_read_sector = -1;            // Reads of this sector come back changed
 static uint8_t nonces[64][12];                  // Every record nonce written to the card
 static int nonce_count;
@@ -48,6 +49,7 @@ bool vault_io_write(uint32_t sector, const uint8_t buf[512]) {
         fail_write_sector = -1;
         return false;
     }
+    if ((int)sector == fail_write_always) return false;
     if (sector >= VAULT_FIRST_SECTOR && sector <= VAULT_LAST_SECTOR && buf[0] == 'V' && buf[1] == 'R') {
         for (int i = 0; i < nonce_count; i++) {
             if (memcmp(nonces[i], &buf[VAULT_REC_NONCE], 12) == 0) nonce_reused = 1;
@@ -217,8 +219,15 @@ static void format_tests(void) {
     check(vault_reserve(s, 1, sec, &counter) == VAULT_ERR_CHANGED, "other counter: refused");
     memcpy(card[VAULT_HEADER_SECTOR], saved, 512);
     card[VAULT_HEADER_SECTOR][VAULT_HDR_BITMAP + 5] ^= 0x10;  // Bitmap changed, CRC not
-    check(vault_reserve(s, 1, sec, &counter) == VAULT_ERR_DAMAGED, "header with bad CRC: refused");
+    check(vault_reserve(s, 1, sec, &counter) == VAULT_OK, "header with bad CRC: its copy is used");
+    check(memcmp(card[VAULT_HEADER_SECTOR], card[VAULT_HEADER_COPY_SECTOR], 512) == 0 &&
+          vault_header_valid(card[VAULT_HEADER_SECTOR]), "header with bad CRC: written again, the same as its copy");
+    memcpy(saved, card[VAULT_HEADER_SECTOR], 512);
+    card[VAULT_HEADER_SECTOR][VAULT_HDR_BITMAP + 5] ^= 0x10;
+    card[VAULT_HEADER_COPY_SECTOR][VAULT_HDR_BITMAP + 5] ^= 0x10;
+    check(vault_reserve(s, 1, sec, &counter) == VAULT_ERR_DAMAGED, "header and copy with bad CRC: refused");
     memcpy(card[VAULT_HEADER_SECTOR], saved, 512);
+    memcpy(card[VAULT_HEADER_COPY_SECTOR], saved, 512);
     check(vault_reserve(s, 1, sec, &counter) == VAULT_OK, "same card again: accepted");
 
     memset(card[2047], 0, 512);
@@ -226,8 +235,50 @@ static void format_tests(void) {
     memcpy(card[2047], "SEEDMATE", 8);
 
     memset(card[VAULT_HEADER_SECTOR], 0, 512);
-    check(vault_open(s, NULL) == VAULT_ERR_DAMAGED, "no header: open refused");
+    check(vault_open(s, NULL) == VAULT_OK, "no header but its copy: opens");
+    memset(card[VAULT_HEADER_COPY_SECTOR], 0, 512);
+    check(vault_open(s, NULL) == VAULT_ERR_DAMAGED, "no header and no copy: open refused");
     check(vault_reserve(s, 1, sec, &counter) == VAULT_ERR_CLOSED, "no header: nothing written");
+
+    // Power cuts while the header changes (power cut bench of the simulator,
+    // 2026-12-12): the copy is written first, then the header
+    {
+        uint8_t before[512], after[512];
+        FRESH_CARD();
+        vault_open(s, NULL);
+        add_note(s, key, "a", "b");
+        memcpy(before, card[VAULT_HEADER_SECTOR], 512);
+        add_note(s, key, "c", "d");
+        memcpy(after, card[VAULT_HEADER_SECTOR], 512);
+        check(memcmp(card[VAULT_HEADER_COPY_SECTOR], after, 512) == 0, "after a change the copy equals the header");
+        // Cut half way through the header: copy new, header torn
+        memcpy(card[VAULT_HEADER_SECTOR], after, 256);
+        memcpy(card[VAULT_HEADER_SECTOR] + 256, before + 256, 256);
+        memcpy(card[VAULT_HEADER_COPY_SECTOR], after, 512);
+        check(vault_open(s, bitmap) == VAULT_OK && memcmp(bitmap, &after[VAULT_HDR_BITMAP], VAULT_BITMAP_LEN) == 0,
+              "header torn by a power cut: the copy, the state after");
+        // Cut half way through the copy: copy torn, header old
+        memcpy(card[VAULT_HEADER_SECTOR], before, 512);
+        memcpy(card[VAULT_HEADER_COPY_SECTOR], after, 256);
+        memcpy(card[VAULT_HEADER_COPY_SECTOR] + 256, before + 256, 256);
+        check(vault_open(s, bitmap) == VAULT_OK && memcmp(bitmap, &before[VAULT_HDR_BITMAP], VAULT_BITMAP_LEN) == 0,
+              "copy torn by a power cut: the header, the state before");
+        check(vault_reserve(s, 1, sec, &counter) == VAULT_OK && memcmp(card[VAULT_HEADER_COPY_SECTOR], card[VAULT_HEADER_SECTOR], 512) == 0,
+              "the next change writes both again");
+        // A card of older firmware: no copy; a damaged header is still refused
+        FRESH_CARD();
+        memset(card[VAULT_HEADER_COPY_SECTOR], 0, 512);
+        card[VAULT_HEADER_SECTOR][VAULT_HDR_BITMAP] ^= 1;
+        check(vault_open(s, NULL) == VAULT_ERR_DAMAGED, "older card, no copy, header damaged: refused");
+        // A copy that cannot be written: nothing written to the header
+        FRESH_CARD();
+        vault_open(s, NULL);
+        memcpy(before, card[VAULT_HEADER_SECTOR], 512);
+        fail_write_always = VAULT_HEADER_COPY_SECTOR;
+        check(vault_reserve(s, 1, sec, &counter) == VAULT_ERR_WRITE && memcmp(card[VAULT_HEADER_SECTOR], before, 512) == 0,
+              "copy not written: the header untouched");
+        fail_write_always = -1;
+    }
 
     // A counter set to its maximum on the card (CRC fixed): the next reserve
     // would wrap it to 0; refused and nothing written (audit IND-H12)

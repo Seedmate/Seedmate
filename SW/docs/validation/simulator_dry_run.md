@@ -589,3 +589,59 @@ the AES-GCM 61.8 %, bip32.c 56.7 % (vendored code, much of it for curves
 and modes the firmware does not use). SR-QUA-002 asks for 100 % or an
 analysis of what is not run: far from it, the next work of the quality
 programme.
+
+## Twelfth pass: the stack again, power cuts, the screen rules
+
+On 2026-12-12.
+
+**Stack.** `dryrun/stack_paths.py` on the call graph of the build with no
+heap: the deepest path is still 7,176 B (reviewing a multisig PSBT with its
+descriptor), of the 8,752 B stack, 82 %, under the 7/8 that turns STACK PEAK
+yellow (7,658 B). The path through the vault header write (`store_header()`,
+272 B frame with its copy of the header) is 3,344 B.
+
+**Power cuts.** `card fail cut,N` cuts the power as the Nth write arrives
+(nothing of it written) and `card fail torn,N` half way (the first 256 bytes
+new, the rest old); the run ends and the card image is written as left.
+`test/sim/power_cuts.py` (new) does it at every write of: a seed to an empty
+slot, a seed over another, a KEF slot, a vault note, a vault entry deleted,
+a descriptor in two vault records, INITIALIZE CARD (at the first writes and
+around the vault header and the marker) and a signed PSBT file; then powers on
+with that card and opens what was written. All right but one thing:
+
+- Seed slots: empty, the old seed or the new one; a torn slot reads as the
+  new seed or as empty, never as another. KEF slots: either opened by the
+  reference to the seed or not an encrypted slot. INITIALIZE: no marker, or
+  the marker and an empty vault (the marker is written last). A PSBT file
+  cut short is left with 0 bytes and refused when loaded.
+- The vault, when the power fails half way through writing its header
+  (sector 501): the header no longer reads, so the firmware shows "VAULT MAP
+  DAMAGED / NOTHING IS WRITTEN / INITIALIZE THE CARD" and none of the entries
+  opens, although their records are still on the card. A cut before or after
+  that write leaves the state before or after, as it should. The advice
+  INITIALIZE THE CARD would also erase the seeds kept on that card. For the
+  user: keep a second copy of the header (sectors 200..500 are free), and
+  change the advice.
+
+**Screen rules.** `test/sim/screen_rules.py` (new) checks every reference
+screenshot: only the colours of rule 7, nothing inside the button grid but
+its lines and labels, titles light grey (or red / green) and centred.
+
+- Nothing is drawn inside the button grid on any of the 556 screens.
+- `ST7735_GREY` (0x7BEF) on 30 screens (READ ONLY of slot 1, the disabled
+  letters of the word entry, WAITING FOR INPUT, the grid of the QR zoom, the
+  grey OK of STRING HASH) where rule 7 gives dark grey 0x8410: now
+  `ST7735_DARKGREY` (`screens.h`), no flash change.
+- For the user: magenta marks the bits of the last roll, coin or card on the
+  entropy screens (7 screens); it is not one of the colours of rule 7.
+- For the user: 60 screens have no light grey title on the top line: the
+  word lists (they start with "1 abandon" to fit 12 words), the text editor,
+  and "READY TO SCAN" in cyan on the top line of the seed QR scan.
+
+After the user's decisions of 2026-12-12: the vault header has a copy in
+sector 500, written first on every change and read when the header is not
+valid; `power_cuts.py` then passes all 54 cases, the screen of a vault with
+both copies bad no longer advises INITIALIZE THE CARD (it says INITIALIZE
+ERASES SEEDS), and magenta joins the palette of rule 7 (the bits of the last
+entropy input). The battery passes; `build_sim.bat` now blanks sectors 500
+and 501 for its card "initialized before the vault".

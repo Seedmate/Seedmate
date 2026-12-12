@@ -3833,7 +3833,7 @@ const char* refresh_word_input_preview(char *word, char *result, size_t result_s
 
     *found_bool = false;
     clear_write_word_current_display();
-    text_at(130, 60, OK_MSG, ST7735_GREY);
+    text_at(130, 60, OK_MSG, ST7735_DARKGREY);
 
     if (strlen(word) == 0) {
         return found;
@@ -10371,7 +10371,7 @@ static void vault_error(vault_status_t r) {
         case VAULT_ERR_READ:      vault_message("SD READ ERROR", ST7735_RED, "CHECK THE CARD AND", "OPEN THE VAULT AGAIN"); break;
         case VAULT_ERR_WRITE:     vault_message("SD WRITE ERROR", ST7735_RED, "THE CARD DID NOT TAKE", "THE WRITE, CHECK IT"); break;
         case VAULT_ERR_NO_MARKER: vault_message("CARD NOT INITIALIZED", ST7735_RED, "USE SD CARD >", "INITIALIZE CARD"); break;
-        case VAULT_ERR_DAMAGED:   vault_message("VAULT MAP DAMAGED", ST7735_RED, "NOTHING IS WRITTEN", "INITIALIZE THE CARD"); break;
+        case VAULT_ERR_DAMAGED:   vault_message("VAULT MAP DAMAGED", ST7735_RED, "NOTHING IS WRITTEN", "INITIALIZE ERASES SEEDS"); break;
         case VAULT_ERR_CHANGED:   vault_message("CARD CHANGED", ST7735_RED, "NOTHING WAS WRITTEN", "OPEN THE VAULT AGAIN"); break;
         case VAULT_ERR_FULL:      vault_message("VAULT FULL", ST7735_RED, "DELETE AN ENTRY", "FIRST"); break;
         case VAULT_ERR_ENTRY:
@@ -10418,13 +10418,9 @@ static vault_status_t vault_create(void) {
     draw_title("NO VAULT ON THIS CARD", ST7735_LIGHTGREY);
     text_at(5, 25, "WRITING THE VAULT HEADER", ST7735_CYAN);
     vault_new_id(id, &counter);
-    vault_header_init(buffer, id, counter);
-    bool ok = vault_io_write(VAULT_HEADER_SECTOR, buffer);
+    vault_status_t r = vault_header_create(buffer, id, counter);    // Its copy, then the header
     memzero(buffer, sizeof(buffer));
-    ok = ok && vault_io_read(VAULT_HEADER_SECTOR, buffer) && vault_header_valid(buffer) &&
-         memcmp(&buffer[VAULT_HDR_ID], id, VAULT_ID_LEN) == 0;
-    memzero(buffer, sizeof(buffer));
-    return ok ? VAULT_OK : VAULT_ERR_WRITE;
+    return r;
 }
 
 // Opens the vault of the card in the slot and lists our entries, with the
@@ -11818,13 +11814,10 @@ static bool sd_initialize_card(uint32_t *bad_sector) {
     uint8_t vault_id[VAULT_ID_LEN];
     uint64_t first_counter;
     vault_new_id(vault_id, &first_counter);
-    vault_header_init(buffer, vault_id, first_counter);
-    bool ok = sd_write_block(VAULT_HEADER_SECTOR, buffer);
+    bool ok = vault_header_create(buffer, vault_id, first_counter) == VAULT_OK;    // Its copy, then the header
     memzero(buffer, sizeof(buffer));
-    if (!ok || !sd_read_block(VAULT_HEADER_SECTOR, buffer) || !vault_header_valid(buffer) ||
-        memcmp(&buffer[VAULT_HDR_ID], vault_id, VAULT_ID_LEN) != 0) {
+    if (!ok) {
         *bad_sector = VAULT_HEADER_SECTOR;
-        memzero(buffer, sizeof(buffer));
         return false;
     }
     psbt_count_label("SECTOR ", cSD_MARKER_SECTOR, total, label);
