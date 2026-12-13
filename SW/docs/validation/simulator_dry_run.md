@@ -675,3 +675,19 @@ character, on every SETTINGS screen: now from x 1); "PAGE n/m" of the PSBT
 viewer would reach into the grid with 100 pages or more; "BATTERY TOO LOW AT
 n MB" of WIPE ALL CARD would not fit with a card of 10 GB or more (now two
 lines). The ten SETTINGS references changed only in the version lines.
+
+## Fifteenth pass: AUTO UNLOAD everywhere, the long benches again
+
+On 2026-12-13, on firmware 88346282 (no firmware change in this pass).
+`test/sim/idle_sweep.py` (new, HOST-07 rev 2) runs each of the 41 flows of
+`ram_flows.py` up to each of its keys, then ten minutes and a second without
+a key, so the factory AUTO UNLOAD fires there through its `longjmp()`, and
+writes the RAM: 1,536 points, at every one the AUTO UNLOAD screen (or the
+main menu or start screen, where it does not run) and no secret of the flow
+left (`check_ram.py clean`); with a wait of 5 s instead, the same search
+finds 12 secrets, so it would see them. The long benches on the same
+firmware: `build_twice.sh` (the same app and bootloader hex as published,
+no heap, stack 8,752 B), `power_cuts.py` (every case), `sd_faults.py` (654
+cases) and `run_binary.py` with `ram` on the MPLAB X simulator (the seven
+transactions byte for byte, stack 4,736 B, 0 secrets after unloading, 11
+with the ozone seed and passphrase loaded, 0 after): all pass.
