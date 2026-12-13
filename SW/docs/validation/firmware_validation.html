@@ -555,10 +555,22 @@ const TESTS = [
       'After pressing OK on "UPDATE DONE", the device resets, runs "CHECKING THE APP" -> "APP OK", and starts the new firmware.',
       'Triggering SETTINGS > UPDATE FIRMWARE from the running app reliably signals the bootloader via the reserved RAM address 0x80007FF8.'
     ] },
+  { id: 'BOOT-24', sec: 'BOOT', rev: 1, req: 'SR-BL-013', title: 'Flash page that cannot be read at start (power cut during an update)', need: 'PICkit + bootloader test build (BOOT_ECC_TEST 1 in bootloader/src/main.c)',
+    about: 'Every start reads the page of the app reset block and the state page of the bootloader; a power cut during an update can leave in them 8 bytes the ECC of the flash cannot correct, whose reading raises an exception. Checks on the real chip that the bootloader gets out of it: the test build leaves such bytes in the state page at every start of the app.',
+    steps: [
+      'Program with the PICkit the unified hex of a bootloader built with BOOT_ECC_TEST set to 1. Switch on, and press OK on each warning until the app starts.',
+      'Switch off and on again and follow the screens. Repeat three times.',
+      'Program the normal unified hex again and install the signed update from SD.'
+    ],
+    expect: [
+      'The bytes are written just before the app starts; their check may already show red "FLASH READ ERROR", where OK restarts the device.',
+      'Every start reaches "WARNING / UNOFFICIAL FIRMWARE / NO RECORD" (the unreadable state page was erased) and OK goes on; the device never stays black, stopped, or restarting without end.',
+      'The normal bootloader and the signed update work as before ("APP OK").'
+    ] },
 
   // ---------------------------------------------------------------- SET
-  { id: 'SET-01', sec: 'SET', rev: 5, title: 'Factory defaults and older settings records',
-    about: 'Checks that a brand-new device starts with safe conservative defaults (risky export/signing features OFF, 10-minute auto-wipe, 100,000 KEF iterations — raised in audit IND-H13) and that updating from an older firmware preserves explicit user settings while migrating old default records cleanly and defaulting newly added flags to OFF.',
+  { id: 'SET-01', sec: 'SET', rev: 6, title: 'Factory defaults and older settings records',
+    about: 'Checks that a brand-new device starts with safe conservative defaults (risky export/signing features OFF, 10-minute auto-wipe, 100,000 KEF iterations — raised in audit IND-H13) and that a settings record of a firmware before 2026-12-06, which has no complements for all its bytes, is ignored and gives those same defaults (since 2026-12-13: a record cut half way could look like one).',
     steps: [
       'On a device with factory/blank settings (new, or after programming with a PICkit), open SETTINGS from the main menu, read every item, then open SEED SETTINGS and read every item.',
       '(If an older signed build from before 2026-12-01 is available in SW/signatures/001_*) Install it, change KEF ITERATIONS to 50000 and AUTO UNLOAD to 20 MINUTES, update back to the version under test via OK + BACK at power-on, and inspect SETTINGS and SEED SETTINGS.',
@@ -567,7 +579,7 @@ const TESTS = [
     expect: [
       'Blank page defaults in SETTINGS: SEED SETTINGS, SIGN WITHOUT PREV TX: OFF, DECOY GAME: OFF, AUTO UNLOAD: 10 MINUTES, MCU SERIAL NUMBER, UPDATE FIRMWARE.',
       'Blank page defaults in SEED SETTINGS: SEEDQR: OFF, UNENCRYPTED SD SAVE: OFF, STOPWATCH SEED: OFF, KEF ITERATIONS: 100000 (the default since 2026-12-05, audit IND-H13).',
-      'When upgrading from an older settings record, explicit KEF ITERATIONS (50000) and AUTO UNLOAD (20 MINUTES) are preserved (whereas an older record left at the legacy 10000 default reads as the new 100000 default), and the newer SIGN WITHOUT PREV TX option defaults to OFF (SR-SET-001, SR-DAT-002).',
+      'After the update the record of the older build is ignored: KEF ITERATIONS 100000, AUTO UNLOAD 10 MINUTES and everything else at its factory default, with no error on screen (SR-SET-001, SR-SET-004).',
       'The older build reads the record this version wrote (KEF ITERATIONS 30000): the complements now kept in its two spare bytes are ignored by it (audit IND-M12, SR-SET-004).'
     ] },
   { id: 'SET-02', sec: 'SET', rev: 2, req: 'SR-SET-002 SR-SET-003', title: 'Every change is confirmed and permanent',
@@ -593,18 +605,20 @@ const TESTS = [
       'STOPWATCH SEED warns in yellow that the randomness of button-press timing cannot be independently verified, and "STOPWATCH TEST ONLY" appears in CREATE NEW SEED WORDS only while this setting is ON.',
       'SIGN WITHOUT PREV TX first shows a yellow warning screen explaining that without previous transactions input amounts and miner fees are not cryptographically verified on SegWit v0 (Taproot is unaffected); BACK leaves it OFF, while OK advances to a yellow confirmation screen (SR-SIG-005).'
     ] },
-  { id: 'SET-04', sec: 'SET', rev: 2, req: 'SR-SET-005', title: 'AUTO UNLOAD inside deep flows',
+  { id: 'SET-04', sec: 'SET', rev: 3, req: 'SR-SET-005', title: 'AUTO UNLOAD inside deep flows',
     about: 'Checks the inactivity dead-man timer: if a user walks away leaving a seed, passphrase, vault, or transaction open on screen, Seedmate automatically wipes all secrets from RAM after the configured idle period, while active button presses or long computations keep the session alive.',
     steps: [
       'Set SETTINGS > AUTO UNLOAD to 5 MINUTES (the shortest interval).',
       'Load the 12-word test seed and test leaving the device completely untouched past 5 minutes inside nested screens: (a) the seed word list, (b) the text editor, (c) the VAULT entry list, (d) a PSBT review screen, and (e) a QR scan wait screen.',
       'Repeat once while pressing navigation keys every minute past 5 minutes to confirm active use prevents auto-unload; also leave it idle on the main menu.',
-      'Load the seed, open WALLET > ADD PASSPHRASE > FROM VAULT (which opens VAULT in "pick a passphrase" mode), let AUTO UNLOAD trigger there, then reload the seed and open WALLET > VAULT normally. Restore AUTO UNLOAD to 10 MINUTES afterwards.'
+      'Load the seed, open WALLET > ADD PASSPHRASE > FROM VAULT (which opens VAULT in "pick a passphrase" mode), let AUTO UNLOAD trigger there, then reload the seed and open WALLET > VAULT normally. Restore AUTO UNLOAD to 10 MINUTES afterwards.',
+      'Optional, with the case open: unplug the QR scanner, load the seed, open WALLET > SIGN > FROM QR until SCANNER SETUP FAILED shows, plug the scanner in again with nothing in front of it, and leave the device untouched past the interval. Needs the interval at 5 MINUTES.'
     ],
     expect: [
       'After 5 minutes with no button press on any screen holding or entering data, RAM is wiped, an informational AUTO UNLOAD notice explains why, and pressing OK returns to the main menu.',
       'Pressing keys (or running long operations) resets the idle timer, and AUTO UNLOAD never triggers on the start screen or main menu where no secret is loaded.',
-      'After timing out inside ADD PASSPHRASE > FROM VAULT, opening WALLET > VAULT later opens in full vault mode (showing all entry types, NEW ENTRY, and LOAD / DEL / EDIT in the key grid, rather than remaining stuck in passphrase-picker VIEW mode).'
+      'After timing out inside ADD PASSPHRASE > FROM VAULT, opening WALLET > VAULT later opens in full vault mode (showing all entry types, NEW ENTRY, and LOAD / DEL / EDIT in the key grid, rather than remaining stuck in passphrase-picker VIEW mode).',
+      'With SCANNER SETUP FAILED on the scan screen AUTO UNLOAD triggers too: the answers of the scanner to each trigger are not a QR code and do not count as use.'
     ] },
   { id: 'SET-05', sec: 'SET', rev: 4, req: 'SR-SET-001', title: 'KEF ITERATIONS setting',
     about: 'Checks tuning the PBKDF2-HMAC-SHA256 key-stretching count (10,000 to 300,000 iterations, defaulting to 100,000) used when encrypting KEF seed backups: verifies that explicitly saving 10,000 (which has its own distinct setting code from the blank-page default) persists even when another setting is changed afterwards (audit IND-H2).',
@@ -640,6 +654,18 @@ const TESTS = [
       'In SETTINGS, pressing UP from item 1 wraps to the last item (UPDATE FIRMWARE) updating the bottom help line; pressing DOWN from the last item wraps back to item 1; holding DOWN scrolls smoothly around the list.',
       'SEED SETTINGS (gray centered title) lists SEEDQR, UNENCRYPTED SD SAVE, STOPWATCH SEED, and KEF ITERATIONS with identical wrap-around; pressing BACK returns to SETTINGS with the cursor on SEED SETTINGS.',
       'After an AUTO UNLOAD from inside SEED SETTINGS, opening SETTINGS from the main menu opens the top-level SETTINGS list (not the submenu) with the cursor on SEED SETTINGS.'
+    ] },
+  { id: 'SET-08', sec: 'SET', rev: 1, req: 'SR-SET-006', title: 'Settings page that cannot be read (power cut while saving)', need: 'Test build (SETTINGS_ECC_TEST 1 in settings.h); PICkit if it does not start',
+    about: 'The flash of the MCU has an ECC: a save cut by a loss of power can leave 8 bytes it cannot correct, and reading them raises an exception, at every start. Checks on the real chip that the firmware gets out of it: the test build leaves such bytes on purpose at every change of a setting.',
+    steps: [
+      'Install a build with SETTINGS_ECC_TEST set to 1 (OK + BACK update; it is unofficial). Change SETTINGS > AUTO UNLOAD to 20 MINUTES, press OK to confirm, wait for "SETTING SAVED" and switch the power off.',
+      'Switch the power on and follow the start to the main menu. Open SETTINGS and SEED SETTINGS. Switch off and on once more.',
+      'Install the firmware under test again and change AUTO UNLOAD to 20 MINUTES, then switch off and on.'
+    ],
+    expect: [
+      'The device starts by itself, with one extra restart (the screens of the bootloader appear twice), and shows yellow "SETTINGS RESET" before the start screen. It does not stay black or stopped.',
+      'Every setting is at its factory default (AUTO UNLOAD 10 MINUTES) and the next start shows no notice.',
+      'With the firmware under test the change is kept after the power-on: the page works again.'
     ] },
 
   // ---------------------------------------------------------------- PWR
@@ -1104,7 +1130,7 @@ const TESTS = [
     ] },
 
   // ---------------------------------------------------------------- B85
-  { id: 'B85-01', sec: 'B85', rev: 2, title: 'BIP85 child seed from the main menu',
+  { id: 'B85-01', sec: 'B85', rev: 3, req: 'SR-B85-005', title: 'BIP85 child seed from the main menu',
     about: 'Verifies BIP85 deterministic child-mnemonic derivation (path m/83696968\'/39\'/0\'/words\'/index\') directly from the main menu: allows deriving numbered, cryptographically independent spare wallets (for mobile hot wallets, gifts, or compartments) from one master backup without opening WALLET or applying a passphrase.',
     steps: [
       'From the main menu open BIP85 CHILD SEED, load the 12-word test seed ("abandon" x11 + "about") FROM KEYBOARD, derive 12 WORDS at INDEX 0, and compare the resulting words with Test data below.',
@@ -1112,7 +1138,7 @@ const TESTS = [
       'Repeat BIP85 CHILD SEED loading the parent 12-word test seed FROM QR (SeedQR) and FROM SD (both a plain slot and a KEF-encrypted slot).'
     ],
     expect: [
-      'Every derivation screen displays "DERIVED FROM FINGERPRINT 73C5DA0A" (SR-B85-005).',
+      'Every derivation shows "DERIVED FROM FINGERPRINT 73C5DA0A" with the size and index before the words; SHOW goes on to the words and BACK returns to the main menu (SR-B85-005).',
       'Regardless of whether the parent was loaded from keyboard, QR, plain SD, or KEF SD, 12 words at index 0 yields: "prosper short ramp prepare exchange stove life snack client enough purpose fold".',
       '24 words at index 1 yields: "trade clock mom turtle clutch love surge truth bus reward hover truck palm paddle fossil near group cactus alley gas borrow amateur learn leisure" (SR-B85-001).'
     ],
@@ -2408,14 +2434,14 @@ const TESTS = [
       'Bootloader and app flash regions match the release .hex byte-for-byte, and the settings page 0x1D03F800..0x1D03FFFF contains only 8-byte preference records with zero seed, passphrase, key, or vault bytes (SR-SEC-001).',
       'Zero real wallet data or personal paths/metadata appear anywhere in the release (SR-SEC-007).'
     ] },
-  { id: 'HOST-06', sec: 'HOST', rev: 18, req: 'SR-QR-004 SR-DAT-001', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
+  { id: 'HOST-06', sec: 'HOST', rev: 20, req: 'SR-QR-004 SR-DAT-001', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
     about: 'Runs the firmware sources, unchanged, on a simulated device (display, keys, timers, SD card, QR scanner, settings, battery) and compares a screenshot of every screen of its scripts with a reference the owner looked at; PSBTs signed in those flows are compared with the independent Python signer. It checks screens and flows on the code of the PC compiler: it supports the device tests, it does not replace them.',
     steps: [
       'From SW/test/sim run build_sim.bat on the commit of the release.',
       'If a screenshot differs, open it in out and decide whether the change is wanted; only then run build_sim.bat accept and look at git status of ref.'
     ],
     expect: [
-      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (556 in 106 scripts at rev 18), five check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, six check_vault lines (the vaults of the card images opened with the Python reference, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) and the wipe line (the wiped card image is all 0xAA).',
+      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (564 in 109 scripts at rev 20), five check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, six check_vault lines (the vaults of the card images opened with the Python reference, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) and the wipe line (the wiped card image is all 0xAA).',
       'git status shows no changed file in SW/test/sim/ref.'
     ] },
   { id: 'HOST-07', sec: 'HOST', rev: 2, req: 'SR-SEC-002 SR-SEC-003 SR-SET-005', title: 'Secrets left in RAM after unloading', need: 'PC tools (gcc + Python); MPLAB X for step 2',
@@ -2466,6 +2492,15 @@ const TESTS = [
     about: 'Checks rules 6 and 7 on every reference screenshot of the simulator: only the colours of rule 7 (the start screen and the decoy game excepted), nothing drawn inside the button grid but its lines and labels, titles light grey (red or green on error and success screens) and centred.',
     steps: ['From SW/test/sim: python screen_rules.py.', 'From SW/test/ui: python text_fit.py (build_sim.bat runs it too): the texts that would not fit, from the sources.'],
     expect: ['No colour outside rule 7 (magenta is in it since 2026-12-12) but the logo orange of the start screen, nothing inside the button grid, and the screens without a title listed in the pending list (decisions of the owner).', 'text_fit.py ends with ALL TEXTS FIT.'] },
+  { id: 'HOST-13', sec: 'HOST', rev: 1, req: 'SR-SEC-002 SR-SET-005 SR-REL-003', title: 'Random keys with the hardware failing under them', need: 'PC tools (gcc + Python)',
+    about: 'Presses random keys on the simulated device, starting in the middle of every flow of ram_flows.py, while the SD card fails, is taken out or is changed, the scanner is cut off, damages bytes or has a code in front, and the battery goes low. It runs on the build that stops at any undefined behaviour. Then the hardware works again and nobody touches the device for half an hour.',
+    steps: [
+      'From SW/test/sim, after build_sim.bat: bash dryrun/build_ub.sh, then python monkey_faults.py 3000 10000 (50 minutes from seed 10000; another first seed gives other runs). Do not run build_sim.bat meanwhile: it makes again the card images the runs use.',
+      'If a run is reported as BAD, run it again with python monkey_faults.py --seed N and look at its screens in out/monkey/N.'
+    ],
+    expect: [
+      'It ends with ALL TESTS PASSED: no run stops, AUTO UNLOAD has fired (or the main menu or start screen was on), the device answers the next key, and no secret of the starting flow is left in RAM.'
+    ] },
 ];
 
 // ===========================================================================

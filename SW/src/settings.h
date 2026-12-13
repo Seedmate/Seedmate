@@ -19,13 +19,17 @@
  *   factory default, so no initialization is needed and settings added in
  *   later firmware keep their default for older records.
  *
- *   Record: A5 flags ~flags kef flags2 ~kef ~flags2 5A (FF FF for ~kef
- *   ~flags2 in a record of a firmware before 2026-12-06, still taken). kef is the KEF iteration
+ *   Record: A5 flags ~flags kef flags2 ~kef ~flags2 5A (a record of a
+ *   firmware before 2026-12-06 has FF FF for ~kef ~flags2 and is ignored
+ *   since 2026-12-13: a record cut half way could look like it). kef is the KEF iteration
  *   count of the encrypted QR export, stored as SETTING_KEF_FIELD(): 0xFF
  *   (blank, or a record of an older firmware) is the default, 100,000. flags2 is a
  *   second byte of flags, 1 = factory default as the first (0xFF in a
  *   record of a firmware before 2026-12-01, so all of them default). A record that
- *   does not match (power lost while writing) is ignored.
+ *   does not match (power lost while writing) is ignored. A double-word that
+ *   the ECC of the flash cannot correct raises an exception when it is read:
+ *   the page is erased and the device restarts with the factory defaults
+ *   (settings_were_reset()), instead of stopping at every start.
  *   The only function that writes flash takes a slot number, so it cannot
  *   touch anything outside the page. Host tests in ../test/settings/.
  *
@@ -37,6 +41,13 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+
+// 1 only in a test build (device test SET-08): every change is programmed twice
+// with different data, which leaves a double-word the ECC cannot correct, as a
+// power cut may
+#ifndef SETTINGS_ECC_TEST
+#define SETTINGS_ECC_TEST   0
+#endif
 
 #define SETTINGS_SLOTS      256                 // 2 KB / 8 byte records
 
@@ -76,5 +87,8 @@ uint32_t settings_load(void);
 // ones). Returns false if the flash did not take it: the settings in flash
 // are then unchanged.
 bool settings_save(uint32_t flags);
+
+// True once after the page could not be read and was erased (see above)
+bool settings_were_reset(void);
 
 #endif // SETTINGS_H

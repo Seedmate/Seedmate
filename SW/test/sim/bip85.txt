@@ -1,8 +1,8 @@
-# Requirements (SRS): SR-B85-001
+# Requirements (SRS): SR-B85-001, SR-B85-005
 # BIP85 CHILD SEED from the main menu: the abandon seed typed, 12 words at
 # index 0. The child is the one of the BIP85 vectors used in device test
 # B85-01: prosper short ramp prepare exchange stove life snack client enough
-# purpose fold.
+# purpose fold. Before its words, the fingerprint of the seed it comes from.
 key OK
 key DOWN
 key DOWN
@@ -14,4 +14,6 @@ key OK
 shot 232_bip85_third
 key OK
 include type_abandon.txt
+shot 233a_bip85_from
+key OK
 shot 233_bip85_child_words

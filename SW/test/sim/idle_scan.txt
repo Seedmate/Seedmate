@@ -1,0 +1,16 @@
+# Requirements (SRS): SR-SET-005
+# AUTO UNLOAD while a PSBT is scanned with a scanner whose setup failed: it
+# then answers every trigger (an ACK) with no code in front of it, which is
+# not a sign of use (found by monkey_faults.py, seed 1029).
+key OK
+include load_abandon.txt
+key OK
+key OK
+scan off
+key OK
+wait 3000
+scan on
+wait 8000
+shot 910_scan_setup_failed
+wait 601000
+shot 911_scan_auto_unload

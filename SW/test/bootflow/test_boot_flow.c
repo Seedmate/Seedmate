@@ -1,4 +1,4 @@
-// Requirements (SRS): SR-BL-002, SR-BL-003, SR-BL-004, SR-BL-005, SR-BL-006, SR-BL-007, SR-BL-008, SR-BL-012
+// Requirements (SRS): SR-BL-002, SR-BL-003, SR-BL-004, SR-BL-005, SR-BL-006, SR-BL-007, SR-BL-008, SR-BL-012, SR-BL-013
 // Host test of the update flow of the bootloader: its own main.c, hex_flash.c,
 // boot_sha.c and boot_lms.c, unchanged, over a mock flash, a mock card and a
 // mock screen. Not part of the bootloader image.
@@ -11,7 +11,9 @@
 //     boot starts it with no warning, and a changed flash is told;
 //   - a missing, short or wrong signature is named, and installs as unofficial;
 //   - a file that changes between the check and the writing is never started;
-//   - a power cut at any flash operation never starts a half written app;
+//   - a power cut at any flash operation never starts a half written app, also
+//     when it leaves double-words the ECC of the flash cannot correct: reading
+//     one raises an exception, which the bootloader must get out of by itself;
 //   - the bootloader and the settings page are never written;
 //   - an app is not started when the write protection did not take.
 //
@@ -52,17 +54,35 @@ static uint8_t programmed[SIZE / 8];    // A double-word written twice without a
 static uint8_t before[SIZE], image[SIZE];
 static int operations, cut_at, outside, twice;
 static jmp_buf out;
-enum { END_CUT = 1, END_FINISH, END_APP };
+static uint8_t torn[SIZE / 8];          // Double-words that cannot be read: the exception
+static bool tear;                       // The cut leaves the operation half done
+static int erase_fails;                 // 1 the erase says so, 2 the page stays torn
+static uint32_t rng = 1;
+static uint32_t rnd(void) { rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5; return rng; }
+enum { END_CUT = 1, END_FINISH, END_APP, END_RESET };
 
 static void operation(uint32_t phys, uint32_t len) {
     if (phys < BOOT_STATE_PHYS || phys + len > HEXFLASH_APP_PHYS_END) outside++;
-    if (cut_at != 0 && operations + 1 == cut_at) longjmp(out, END_CUT);
+    if (cut_at != 0 && operations + 1 == cut_at) {
+        if (tear) {                     // Some double-words done, some not, some torn (one at least)
+            uint32_t n = len / 8, sure = rnd() % n;
+            for (uint32_t i = 0; i < n; i++) {
+                uint32_t at = OFS(phys) / 8 + i;
+                if (i == sure || rnd() % 8 == 0) torn[at] = 1;
+                else if (len == 2048 && rnd() % 2) { memset(flash + 8 * at, 0xFF, 8); torn[at] = programmed[at] = 0; }
+            }
+        }
+        longjmp(out, END_CUT);
+    }
     operations++;
 }
 
 bool nvm_erase_page(uint32_t phys) {
     operation(phys, 2048);
+    if (erase_fails == 1) return false;
+    if (erase_fails == 2) return true;
     memset(flash + OFS(phys), 0xFF, 2048);
+    memset(torn + OFS(phys) / 8, 0, 256);
     memset(programmed + OFS(phys) / 8, 0, 256);
     return true;
 }
@@ -75,7 +95,16 @@ bool nvm_write_dw(uint32_t phys, uint32_t w0, uint32_t w1) {
     return true;
 }
 
-void nvm_read(uint32_t phys, uint8_t *dst, uint32_t len) { memcpy(dst, flash + OFS(phys), len); }
+void _general_exception_handler(void);
+void nvm_read(uint32_t phys, uint8_t *dst, uint32_t len) {
+    for (uint32_t i = 0; i < len; i += 8) if (torn[(OFS(phys) + i) / 8]) _general_exception_handler();
+    memcpy(dst, flash + OFS(phys), len);
+}
+void software_reset(void) { longjmp(out, END_RESET); }
+static bool any_torn(uint32_t from, uint32_t to) {
+    for (uint32_t a = from; a < to; a += 8) if (torn[OFS(a) / 8]) return true;
+    return false;
+}
 
 // --- Card ---
 static uint8_t *hex, *sig;
@@ -134,6 +163,7 @@ void ui_grid(bool back, bool ok) { }
 void delay_ms(unsigned int ms) { }
 bool app_missing(void) {                // As boot_ui.c
     uint32_t w[2];
+    if (torn[OFS(HEXFLASH_APP_PHYS_RESET) / 8]) { printf("FAIL: a torn reset block read unguarded\n"); failures++; }
     memcpy(w, flash + OFS(HEXFLASH_APP_PHYS_RESET), 8);
     return w[0] == 0xFFFFFFFF || w[1] == 0xFFFFFFFF;
 }
@@ -163,6 +193,7 @@ void fail_app_erased(int code, const char *what) { finish(code, what, UI_RED, "A
 static void app_started(void) { longjmp(out, END_APP); }
 
 // One power-on. 'update': the application asked for an update
+static int resets;                      // Restarts of the last start()
 static int power_on(bool update) {
     operations = 0; opens = 0; questions = 0; screen[0] = asked[0] = '\0'; touched_when_asked = false;
     pwp = bwp = 0;
@@ -170,6 +201,15 @@ static int power_on(bool update) {
     *UPDATE_FLAG_ADDR = update ? MAGIC_WORD_UPDATE : 0;
     int end = setjmp(out);
     if (end == 0) { boot_main(); end = END_APP; }
+    return end;
+}
+
+// As power_on(false), through the restarts the bootloader does by itself
+static int start(void) {
+    int end;
+    for (resets = 0; (end = power_on(false)) == END_RESET; resets++) {
+        if (resets > 5) { printf("FAIL: it restarts for ever\n"); failures++; break; }
+    }
     return end;
 }
 
@@ -189,6 +229,8 @@ static void old_unit(void) {
     memset(flash + OFS(HEXFLASH_APP_PHYS_BASE), 0xA1, APP_AREA_SIZE);       // The old application
     memset(flash + OFS(HEXFLASH_APP_PHYS_END), 0x5E, 2048);                 // The settings page
     memset(programmed, 0, sizeof(programmed));
+    memset(torn, 0, sizeof(torn));
+    erase_fails = 0;
     memcpy(before, flash, SIZE);
     card_status = 0; change_at = fail_at = 0; lock_fails = 0; cut_at = 0; press_ok = true;
 }
@@ -331,34 +373,72 @@ int main(int argc, char **argv) {
     CHECK(power_on(true) == END_FINISH && says("red SD READ ERROR") && says("APP ERASED") && app_missing());
     printf("ok   a file that changes, or a card that fails, while writing: no app that can start\n");
 
-    // 7. A power cut at each flash operation (a sample of them, all the first and the last)
+    // 7. A power cut at each flash operation (a sample of them, all the first and
+    // the last): nothing of the operation done, then half done and unreadable
     sig_len = 0;                                                // Unofficial: quicker, the same writes
-    old_unit();
-    power_on(true);
-    int total = operations, cuts = 0, started_old = 0, started_new = 0, none = 0;
-    CHECK(total > 10000);
-    for (int c = 1; c <= total; c = (c < 130 || c >= total - 20) ? c + 1 : (c + 211 < total - 20) ? c + 211 : total - 20) {
+    for (int mode = 0; mode < 2; mode++) {
+        tear = false;
         old_unit();
-        cut_at = c;
-        CHECK(power_on(true) == END_CUT);
-        cut_at = 0;
-        bool missing = app_missing();
-        press_ok = false;                                       // If it offers the update again, BACK
-        int end = power_on(false);
-        cuts++;
-        if (end == END_APP) {
-            bool is_old = app_is(before), is_new = app_is(image);
-            CHECK(is_old || is_new);                            // Never anything half written
-            CHECK(says("UNOFFICIAL"));                          // Never taken for official
-            started_old += is_old; started_new += is_new;
-        } else {
-            CHECK(missing && says("NO APP INSTALLED"));
-            none++;
+        power_on(true);
+        int total = operations, cuts = 0, started_old = 0, started_new = 0, none = 0, erased = 0;
+        CHECK(total > 10000);
+        tear = mode == 1;
+        for (int c = 1; c <= total; c = (c < 130 || c >= total - 20) ? c + 1 : (c + 211 < total - 20) ? c + 211 : total - 20) {
+            for (int again = 0; again < (tear && (c <= 2 || c >= total - 20) ? 200 : 1); again++) {
+                old_unit();
+                cut_at = c;
+                CHECK(power_on(true) == END_CUT);
+                cut_at = 0;
+                press_ok = false;                               // If it offers the update again, BACK
+                int end = start();
+                cuts++;
+                erased += resets;
+                CHECK(resets <= 1 && (tear || resets == 0));
+                CHECK(!any_torn(BOOT_STATE_PHYS, HEXFLASH_APP_PHYS_BASE) && !any_torn(HEXFLASH_APP_PHYS_RESET, HEXFLASH_APP_PHYS_RESET + 2048u));
+                if (end == END_APP) {
+                    bool is_old = app_is(before), is_new = app_is(image);
+                    CHECK(is_old || is_new);                    // Never anything half written
+                    CHECK(!any_torn(HEXFLASH_APP_PHYS_BASE, HEXFLASH_APP_PHYS_END));
+                    CHECK(says("UNOFFICIAL"));                  // Never taken for official
+                    started_old += is_old; started_new += is_new;
+                } else {
+                    CHECK(app_missing() && says("NO APP INSTALLED"));
+                    none++;
+                    press_ok = true;                            // And the update then goes through
+                    if (cuts % 20 == 0) CHECK(start() == END_FINISH && says("UPDATE DONE") && app_is(image) && !any_torn(BOOT_STATE_PHYS, HEXFLASH_APP_PHYS_END));
+                }
+            }
         }
+        CHECK(started_old >= 1 && started_new >= 1 && none > 100);
+        CHECK((erased > 0) == tear);
+        printf("ok   power cut at %d of %d flash operations%s: %d no app, %d the old one, %d the new one, whole%s",
+               cuts, total, tear ? ", left unreadable" : "", none, started_old, started_new, tear ? "" : "\n");
+        if (tear) printf("; %d pages erased by the exception\n", erased);
     }
-    CHECK(started_old >= 1 && started_new >= 1 && none > 100);
-    printf("ok   power cut at %d of %d flash operations: %d no app, %d the old one, %d the new one, whole\n",
-           cuts, total, none, started_old, started_new);
+    tear = false;
+    // A page that stays unreadable, or cannot be erased: said on screen, not erased for ever
+    for (erase_fails = 2; erase_fails >= 1; erase_fails--) {
+        int how = erase_fails;
+        old_unit();
+        erase_fails = how;
+        torn[OFS(BOOT_STATE_PHYS) / 8 + 7] = 1;
+        CHECK(start() == END_FINISH && says("red FLASH READ ERROR") && resets == 0 && operations == 1);
+        old_unit();
+    }
+    erase_fails = 0;
+    // An unreadable page of another place, while nothing checks it: also said
+    old_unit();
+    if (setjmp(out) == 0) { screen[0] = '\0'; operations = 0; _general_exception_handler(); }
+    CHECK(says("red FLASH READ ERROR") && operations == 0);
+    // Forced update with both pages unreadable
+    old_unit(); press_ok = true;
+    torn[OFS(BOOT_STATE_PHYS) / 8] = torn[OFS(HEXFLASH_APP_PHYS_RESET) / 8 + 100] = 1;
+    {
+        int end, n = 0;
+        while ((end = power_on(false)) == END_RESET && n < 5) n++;
+        CHECK(n == 2 && end == END_FINISH && says("UPDATE DONE") && app_is(image));
+    }
+    printf("ok   a page that stays unreadable is told, and no endless erases\n");
 
     // 8. Never outside the application and the state page, in all of the above
     CHECK(outside == 0 && twice == 0);

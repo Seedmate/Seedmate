@@ -246,7 +246,8 @@ is five bytes written past a buffer on the stack. It was there before today's
 changes. Whether the stale words are drawn depends on what the screen drew
 last (its static state), so three short manual paths tried did not show it;
 the recorded script `dryrun/h3_monkey_25_9.txt` stops on it before the fix
-and runs to its end after. Fix: the counter is cleared before the screen is
+and runs to its end after (checked on 2026-12-13: the menus changed since, so
+today it no longer reaches that point). Fix: the counter is cleared before the screen is
 drawn, and a word past the seed size is skipped. Device test NEW-13.
 
 Monkey of this pass: 34 runs (seeds 20 to 25 from the three new starting
@@ -691,3 +692,68 @@ no heap, stack 8,752 B), `power_cuts.py` (every case), `sd_faults.py` (654
 cases) and `run_binary.py` with `ram` on the MPLAB X simulator (the seven
 transactions byte for byte, stack 4,736 B, 0 secrets after unloading, 11
 with the ozone seed and passphrase loaded, 0 after): all pass.
+
+## Sixteenth pass: power cuts in the flash of the MCU, the texts of the catalogue
+
+On 2026-12-13, asked by the user. `test_settings.c` now cuts the write and the
+erase of the settings page at single bits. Two findings: a record programmed
+in part could be taken for one of an older firmware, with a KEF count nobody
+chose, and a cut erase of the full page could bring back an older record. The
+data sheet (DS60001387D, section 5.0) showed a worse one: reading a
+double-word with more errors than the ECC corrects raises a bus error
+exception, and both exception handlers were endless loops, so a page left like
+that would have stopped the device at every start. Three pages are read at
+every start: the settings, the page of the app's reset block (the first an
+update erases and the last it writes) and the state page of the bootloader.
+
+Fixed: such a page is erased and the device restarts, with the factory
+settings and the notice "SETTINGS RESET", with no application (the update is
+offered) or with no record (unofficial). A page that stays unreadable is told
+and not erased without end. The bootloader now reads the whole page of the
+reset block, so an erase cut after its first bytes survived no longer passes
+for an application.
+
+Benches: 1,121,008 cut writes and 20,000 cut erases of the settings page;
+4,889 power cuts of the update flow that leave unreadable double-words (2,408
+pages erased by the exception, always the old application whole, the new one
+whole or none). These are models: the exception has not been seen on the chip,
+which is what device tests SET-08 and BOOT-24 are for.
+
+`catalogue_texts.py` (it skipped the B85 tests, the texts of several lines and
+the signing page: fixed) left one real difference: B85-01 and SR-B85-005 want
+the fingerprint on BIP85 CHILD SEED of the main menu, which did not show it.
+It does now.
+
+## Seventeenth pass: random keys with the hardware failing under them
+
+On 2026-12-13, asked by the user. `test/sim/monkey_faults.py` (new, HOST-13)
+starts from the middle of the flows of `ram_flows.py` and presses up to 600
+random keys on the undefined behaviour build while the card fails, is pulled
+or changed, the scanner is cut off, damages bytes or shows a code, and the
+cells go low. Then the hardware works again and nobody touches the device.
+
+First run, 90 minutes on firmware e7bfe1bf: 4,024 runs, 1,284,375 keys, no
+trap and no secret left. One defect, in five of the runs (the first, seed
+1029): when the setup of the scanner fails, `scan_ur_message()` triggers it
+again and again, and the ACK of each trigger restarted the AUTO UNLOAD time,
+so with a scanner that answered again a loaded seed stayed on SCANNING PSBT
+or SCANNING DESCRIPTOR for ever. Only bytes of a code count now (+4 B);
+`idle_scan.txt` keeps the case. Another 230 runs of that session stopped
+because `build_sim.bat` was making their card images again at the same time;
+all of them, and the five, were repeated on the fixed firmware and pass.
+
+Second run, 50 minutes on the fixed firmware (e2c4aec9): 2,070 runs,
+661,937 keys. Two stopped (seeds 10565 and 11027), a fault of the simulator
+and not of the firmware: a smaller card put in while WIPE ALL CARD wrote a
+block was written past its end. The simulated card now behaves as a real one:
+put in, it does not answer until a CMD0 starts it. With that, the simulator
+battery passes, the two seeds pass, and 25 minutes more (1,062 runs, 346,985
+keys) pass whole.
+
+The bench sees what it should: on a copy where AUTO UNLOAD does not wipe, and
+on one that waits without end for the card, it fails within two minutes. The
+overrun of the third pass (H3), put back, was not found in one minute: random
+keys rarely line it up, so a clean run is evidence, not proof.
+
+Long benches on e2c4aec9: `build_twice.sh` (same hex twice), `run_binary.py`
+(eleven checks, stack 4,736 B) and its `ram` (0 secrets after unloading) pass.

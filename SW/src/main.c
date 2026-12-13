@@ -682,6 +682,7 @@ static void get_mnemonic_string(char *out_str) {
 // Footer progress for key computations, defined with the BIP84 code below
 static void key_progress_phase(const char *label, uint8_t total_steps);
 static void key_progress_step(void);
+static uint32_t hdnode_fingerprint(HDNode *node);
 
 // BIP85 application 39 (BIP39 mnemonic), m/83696968'/39'/0'/words'/index',
 // from a BIP32 master key and chain code (bip85_size, bip85_index). The
@@ -703,8 +704,9 @@ static void bip85_derive_entropy(const uint8_t *master_k, const uint8_t *master_
 }
 
 // BIP85 child seed of the mnemonic on screen, without passphrase (BIP85 CHILD
-// SEED in the main menu). The child replaces the entropy on screen.
-static void process_bip85_derivation(void) {
+// SEED in the main menu). The child replaces the entropy on screen. Returns
+// the master fingerprint of the seed it comes from.
+static uint32_t process_bip85_derivation(void) {
     char mnemonic_str[250];
     get_mnemonic_string(mnemonic_str);
 
@@ -714,15 +716,17 @@ static void process_bip85_derivation(void) {
     memzero(mnemonic_str, sizeof(mnemonic_str));
     key_progress_phase("2/2 BIP85 CHILD KEY", 5);
 
-    uint8_t I[64];
-    HmacSha512((uint8_t *)"Bitcoin seed", 12, seed, 64, I);
+    HDNode root;
+    (void)hdnode_from_seed(seed, 64, "secp256k1", &root);
+    memzero(seed, sizeof(seed));
 
     memset(data_array_256b, 0, 36);
-    bip85_derive_entropy(I, I + 32, data_array_256b);
+    bip85_derive_entropy(root.private_key, root.chain_code, data_array_256b);
     size_pointer = bip85_size;
 
-    memzero(seed, sizeof(seed));
-    memzero(I, sizeof(I));
+    uint32_t fp = hdnode_fingerprint(&root);
+    memzero(&root, sizeof(root));
+    return fp;
 }
 // ============================================================================
 
@@ -891,6 +895,7 @@ typedef enum
     SHOW_TRIPLE_CHKSUM_12,
     SHOW_TRIPLE_CHKSUM_24,
     PROCESS_BIP85,
+    BIP85_RESULT,                   // Main menu: where the child comes from, before its words
     SEL_DICE_MODE,
     SEL_HASH_MODE,
     DICE_STRING_INPUT,
@@ -8141,7 +8146,6 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
 
         uint8_t rx;
         if (scan_rx_get(&rx)) {
-            idle_touch();                       // A code is being read
             int burst_idx = 0;
             uint32_t last_byte = _CP0_GET_COUNT();
             bool have_byte = true;
@@ -8174,6 +8178,10 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
                 burst_idx -= 7;
                 memmove(burst_buffer, &burst_buffer[7], (size_t)burst_idx + 1);
             }
+            // A code was read, so this is not idle time. The ACK alone does not
+            // count: one comes for every trigger, with nothing in front of the
+            // scanner, and AUTO UNLOAD never fired here (found by the monkey)
+            if (burst_idx > 0) idle_touch();
 
             // A code longer than the buffer is from too dense a QR (BBQr:
             // Sparrow low and medium fit; UR: low)
@@ -8831,8 +8839,7 @@ static void check_scanned_address(void) {
 
 static uint32_t setting_pending;    // Flags to save when the user confirms
 
-// AUTO UNLOAD in the flags: 7 (three bits at 1, a blank page or an older
-// firmware's record) is NEVER, 6 the first time, 5 the second...
+// AUTO UNLOAD in the flags, three bits.
 // The field holds 7 - (option ^ IDLE_DEFAULT_OPTION), so 7 (a blank page,
 // no record yet) is the factory default, 10 minutes (audit L11: the seed is
 // not left loaded by mistake), and every option has its own value
@@ -12415,6 +12422,16 @@ int main ( void ){
     while (BT_OK == 0 || BT6 == 0) SYS_Tasks();     // Keys released before the app reads them
 #endif
 
+    if (settings_were_reset()) {            // See settings.h
+        draw_title("SETTINGS RESET", ST7735_YELLOW);
+        text_lines(5, 25, 10, "THEY WERE DAMAGED, AS A\nPOWER CUT CAN DO. NOW\nTHE FACTORY SETTINGS\nARE IN USE.", ST7735_WHITE);
+        grid_OK_only();
+        while (wait_any_key() != OK_BT) { }
+        wait_back_released();
+        while (BT_OK == 0) app_tasks();     // Do not let OK reach the start screen
+        black_screen();
+    }
+
     print_logo();       // Animated logo, prompt and version (start screen: no grid)
 
     PULSED_BT_t pulsed_bt = NONE;
@@ -14927,8 +14944,12 @@ int SSS_N = 9;
                 }
                 break;
             case PROCESS_BIP85:
-                process_bip85_derivation();
-                redraw_show_seed_with_offset();
+                print_derive_info(process_bip85_derivation());
+                estado = BIP85_RESULT;
+                break;
+            case BIP85_RESULT:
+                if (pulsed_bt == OK_BT) redraw_show_seed_with_offset();
+                else if (pulsed_bt == BACK_BT) transition_to_main();    // Wipes the child, not seen yet
                 break;
             case PROCESS_TRIPLE: {
                 black_screen();

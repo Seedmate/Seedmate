@@ -22,6 +22,8 @@
 //   card copy FROM,TO                     copy one sector of the card over another
 //   later MS COMMAND                      a set-up command MS after this line, without waiting for the firmware
 //                                         (written before the key that starts what it interrupts)
+//   later none                            forget those still to come
+//   settings damaged                      the flash page could not be read and was erased
 //   settings PATH                         keep the permanent settings in this file
 //   battery MV                            supply voltage the ADC measures (3300 by default)
 //   hold KEY | release KEY                a key kept down, e.g. while the device is turned on
@@ -529,6 +531,7 @@ static const char *out_dir = ".";
 static int sd_fail_kind;
 static uint32_t sd_fail_left, sd_fail_more;  // sd_fail_more: how many more after it fail too
 static bool card_pulled;
+static bool card_started;               // Got a CMD0 since it has power: until then a card does not answer in SPI mode
 
 static void sd_answer(const uint8_t *p, uint32_t n) {
     sd_out[0] = 0xFF;                   // One byte of gap, as a card may take
@@ -540,6 +543,8 @@ static void sd_answer(const uint8_t *p, uint32_t n) {
 static void sd_execute(void) {
     uint8_t cmd = sd_cmd[0] & 0x3F, r[8] = {0};
     uint32_t arg = (uint32_t)sd_cmd[1] << 24 | (uint32_t)sd_cmd[2] << 16 | (uint32_t)sd_cmd[3] << 8 | sd_cmd[4];
+    if (cmd == 0) card_started = true;
+    if (!card_started) return;
     switch (cmd) {
         case 0:  sd_idle_state = true; r[0] = 0x01; sd_answer(r, 1); break;
         case 8:  r[0] = 0x01; r[3] = 0x01; r[4] = 0xAA; sd_answer(r, 5); break;
@@ -585,6 +590,7 @@ static uint8_t sd_exchange(uint8_t tx) {
     if (card == NULL || card_pulled || portb.RB5) {     // No card, or not selected
         sd_cmd_n = sd_out_n = sd_out_at = 0;
         sd_write_state = 0;
+        if (card_pulled) card_started = false;
         return 0xFF;
     }
     if (sd_out_at < sd_out_n) return sd_out[sd_out_at++];
@@ -647,7 +653,9 @@ sim_spistat_t *sim_spi3stat(void) {
 }
 
 static void card_set(uint8_t *data, uint32_t sectors) {
-    card_pulled = false;
+    card_pulled = card_started = false;     // A card just put in: what the other was doing is gone
+    sd_cmd_n = sd_out_n = sd_out_at = 0;
+    sd_write_state = 0;
     sd_fail_kind = FAIL_NONE;
     free(card);
     card = data;
@@ -684,7 +692,8 @@ static void card_command(const char *what, const char *arg) {
         sd_fail_left = n;
         sd_fail_more = more;
     } else if (strcmp(what, "back") == 0) {
-        card_pulled = false;                            // The pulled card put back as it is
+        if (card_pulled) card_started = false;          // The pulled card put back as it is, without power meanwhile
+        card_pulled = false;
     } else if (strcmp(what, "copy") == 0 && card != NULL) {
         unsigned from, to;                              // One sector over another: a legacy slot 1
         if (sscanf(arg, "%u,%u", &from, &to) != 2 || from >= card_sectors || to >= card_sectors) {
@@ -709,7 +718,9 @@ static void card_command(const char *what, const char *arg) {
 static uint32_t settings_flags = SETTINGS_DEFAULT;
 static char settings_path[300];
 
+static bool settings_reset;
 uint32_t settings_load(void) { return settings_flags; }
+bool settings_were_reset(void) { bool was = settings_reset; settings_reset = false; return was; }
 
 bool settings_save(uint32_t flags) {
     settings_flags = flags;
@@ -761,6 +772,7 @@ static bool setup_command(const char *word, const char *arg, const char *arg2, c
     if (strcmp(word, "card") == 0) card_command(arg, arg2);
     else if (strcmp(word, "scan") == 0) scan_command(arg, arg2, line);
     else if (strcmp(word, "ram") == 0) ram_command(arg);
+    else if (strcmp(word, "settings") == 0 && strcmp(arg, "damaged") == 0) settings_reset = true;
     else if (strcmp(word, "settings") == 0) settings_file(arg);
     else if (strcmp(word, "battery") == 0) battery_mv = (uint32_t)strtoul(arg, NULL, 10);
     else if (strcmp(word, "hold") == 0 || strcmp(word, "release") == 0) {
@@ -915,6 +927,8 @@ static void script_step(void) {
                     }
                 } else if (strcmp(word, "expect") == 0 && strcmp(arg, "update") == 0) {
                     expect_update = true;
+                } else if (strcmp(word, "later") == 0 && strcmp(arg, "none") == 0) {
+                    for (int i = 0; i < LATER_MAX; i++) later[i].due = 0;
                 } else if (strcmp(word, "later") == 0) {
                     int slot = 0;
                     unsigned after = 0;

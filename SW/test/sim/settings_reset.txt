@@ -1,0 +1,9 @@
+# Requirements (SRS): SR-SET-006
+# The settings page could not be read at power-on and was erased (a write cut by
+# a loss of power): the firmware says so once, before the start screen.
+settings damaged
+shot 900_settings_reset
+key OK
+shot 901_settings_reset_start
+key OK
+shot 902_settings_reset_menu

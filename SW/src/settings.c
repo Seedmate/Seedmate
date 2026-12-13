@@ -25,6 +25,12 @@ static bool nvm_erase_page(void);
 static bool nvm_write_slot(unsigned slot, const uint8_t rec[8]);
 static void nvm_read_slot(unsigned slot, uint8_t rec[8]);
 
+// The flash has an ECC: a write or an erase cut by a loss of power can leave a
+// double-word it cannot correct, and reading that raises a bus error exception
+// (data sheet DS60001387D, section 5.0), here at every start. While this is
+// set the page is being read, and the exception handler calls settings_recover().
+static volatile bool page_in_use;
+
 static bool is_blank(const uint8_t *r) {
     for (int i = 0; i < 8; i++) {
         if (r[i] != 0xFF) return false;
@@ -32,14 +38,14 @@ static bool is_blank(const uint8_t *r) {
     return true;
 }
 
-// Every byte checked: the flags by bytes 2, the KEF field and flags2 by bytes
-// 5 and 6 (their complements since 2026-12-06, audit IND-M12). A record of an
-// older firmware has 0xFF 0xFF there and is taken as before; a new one never
-// has, since flags2 keeps its unused bits at 1 (its complement is 0x00 or 0x01).
+// Every byte checked: the flags by byte 2, the KEF field and flags2 by bytes 5
+// and 6, their complements. A part of the bits of a record never passes: a bit
+// not programmed yet is 1 in both. A record of a firmware before 2026-12-06,
+// with 0xFF 0xFF in those two, is ignored since 2026-12-13: one of today's cut
+// half way could look like it.
 static bool is_valid(const uint8_t *r) {
-    bool older = r[5] == 0xFF && r[6] == 0xFF;
     return r[0] == REC_TAG && r[2] == (uint8_t)~r[1] && r[7] == REC_END &&
-           (older || (r[5] == (uint8_t)~r[3] && r[6] == (uint8_t)~r[4]));
+           r[5] == (uint8_t)~r[3] && r[6] == (uint8_t)~r[4];
 }
 
 // Scans the page: newest valid flags (or default), and the slot after the
@@ -63,10 +69,30 @@ static uint32_t scan(unsigned *first_blank) {
 
 uint32_t settings_load(void) {
     unsigned blank;
-    return scan(&blank);
+    page_in_use = true;
+    uint32_t flags = scan(&blank);
+    page_in_use = false;
+    return flags;
 }
 
-bool settings_save(uint32_t flags) {
+// For the exception handler: the page could not be read, so it is erased and
+// the settings are the factory defaults, the safe ones. False if the exception
+// did not come from the page, or if the erase left it unreadable (the flag is
+// cleared before it is read again, so a second exception ends here): then the
+// device stops, instead of erasing the page at every start.
+static bool settings_recover(void) {
+    uint8_t rec[8];
+    if (!page_in_use) return false;
+    page_in_use = false;
+    if (!nvm_erase_page()) return false;
+    for (unsigned i = 0; i < SETTINGS_SLOTS; i++) {
+        nvm_read_slot(i, rec);
+        if (!is_blank(rec)) return false;
+    }
+    return true;
+}
+
+static bool save(uint32_t flags) {
     unsigned slot;
     uint32_t current = scan(&slot);
     uint8_t low = (uint8_t)flags;
@@ -81,9 +107,20 @@ bool settings_save(uint32_t flags) {
         slot = 0;
     }
     if (!nvm_write_slot(slot, rec)) return false;
+#if SETTINGS_ECC_TEST
+    static const uint8_t other[8] = {0x12, 0x34, 0x56, 0x78, 0x9A, 0xBC, 0xDE, 0x01};
+    return nvm_write_slot(slot, other);         // Not read back: the next start finds it
+#endif
 
     nvm_read_slot(slot, rec);                   // Read it back
     return is_valid(rec) && rec[1] == low && rec[3] == (uint8_t)(flags >> 8) && rec[4] == (uint8_t)(flags >> 16);
+}
+
+bool settings_save(uint32_t flags) {
+    page_in_use = true;
+    bool ok = save(flags);
+    page_in_use = false;
+    return ok;
 }
 
 #ifndef SETTINGS_HOST_TEST
@@ -123,6 +160,31 @@ static bool nvm_write_slot(unsigned slot, const uint8_t rec[8]) {
 
 static void nvm_read_slot(unsigned slot, uint8_t rec[8]) {
     memcpy(rec, (const void *)(SETTINGS_KSEG1 + 8u * slot), 8);
+}
+
+// A word of the RAM outside the linker script (as the update flag next to it),
+// which a restart keeps: the page was erased by settings_recover()
+#define RESET_NOTICE        (*(volatile uint32_t *)0x80007FFCu)
+#define RESET_NOTICE_MAGIC  0x5E771465u
+
+bool settings_were_reset(void) {
+    bool was = RESET_NOTICE == RESET_NOTICE_MAGIC;
+    RESET_NOTICE = 0;
+    return was;
+}
+
+// Replaces the weak one of exceptions.c, which stops the device for any
+// exception: this one restarts it when the settings page was the cause
+void __attribute__((noreturn)) _general_exception_handler(void) {
+    if (settings_recover()) {
+        RESET_NOTICE = RESET_NOTICE_MAGIC;
+        SYSKEY = 0x00000000;
+        SYSKEY = 0xAA996655;
+        SYSKEY = 0x556699AA;
+        RSWRSTSET = _RSWRST_SWRST_MASK;
+        (void)RSWRST;
+    }
+    while (true) { }
 }
 
 #endif // SETTINGS_HOST_TEST

@@ -133,6 +133,49 @@ void JumpToApp(void)
     fptr(); 
 }
 
+// The flash has an ECC: an erase or a write cut by a loss of power can leave
+// double-words it cannot correct, and reading one raises a bus error exception
+// (data sheet DS60001387D, section 5.0). Every start reads the page of the
+// app's reset block (erased first and written last by an update) and the state
+// page, so both are read whole here first, before anything trusts them.
+static volatile uint32_t page_checked;      // Page being read, 0 none
+
+// 1 only in a test build (device test BOOT-24): every start leaves in the state
+// page a double-word the ECC cannot correct, programmed twice, as a power cut may
+#ifndef BOOT_ECC_TEST
+#define BOOT_ECC_TEST 0
+#endif
+#if BOOT_ECC_TEST               // In the boot flash with ui_hash(): the main area has no room
+__attribute__((noinline, section(".text.ui_hash"))) static void tear_state_page(void) {
+    (void)nvm_write_dw(BOOT_STATE_PHYS + 0x7F8u, 0x12345678u, 0x12345678u);
+    (void)nvm_write_dw(BOOT_STATE_PHYS + 0x7F8u, 0x0F1E2D3Cu, 0x0F1E2D3Cu);
+}
+#endif
+
+static void check_page(uint32_t phys) {
+    page_checked = phys;
+    nvm_read(phys, asciiBuffer, HEXFLASH_PAGE_SIZE);
+    page_checked = 0;
+}
+
+// Replaces the weak one of exceptions.c, which stopped here at every start. A
+// page that cannot be read is erased and the device restarts: then there is no
+// app (the update is offered) or no record of what was installed (unofficial).
+// Any other exception, also a page that stays unreadable after its erase, is
+// told on the screen; OK restarts.
+void __attribute__((noreturn)) _general_exception_handler(void) {
+    uint32_t page = page_checked;
+    page_checked = 0;
+    if (page != 0 && nvm_erase_page(page)) {
+        nvm_read(page, asciiBuffer, HEXFLASH_PAGE_SIZE);
+        software_reset();
+    }
+    ui_init();
+    ui_screen("WARNING");
+    finish(6, "FLASH READ ERROR", UI_RED, NULL, 0);
+    while (true);
+}
+
 // OK and BACK held together at power-on force an update from the SD card,
 // so a missing or broken application (which cannot set the update flag)
 // can still be replaced without a programmer. Checked twice, 50 ms apart.
@@ -364,12 +407,17 @@ int main(void)
     // Update if the main application requested it, if OK + BACK are held,
     // or if there is no app to start (factory state, failed update)
     bool forced = forced_update_requested();
+    check_page(HEXFLASH_APP_PHYS_RESET);
+    check_page(BOOT_STATE_PHYS);
     bool no_app = app_missing();
     if (!forced && !no_app && *UPDATE_FLAG_ADDR != MAGIC_WORD_UPDATE) {
         // No update requested: the application starts, after a warning if it
         // was not installed with a valid signature
         if (state_known()) app_check();
         if (!state_official()) warn_unofficial();
+#if BOOT_ECC_TEST
+        tear_state_page();
+#endif
         JumpToApp();
     }
 

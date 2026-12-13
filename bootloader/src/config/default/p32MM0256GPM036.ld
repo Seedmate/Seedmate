@@ -169,6 +169,8 @@ SECTIONS
   .boot_ui :
   {
     *main.o(.text.ui_hash)
+    /* Seedmate: the handler of a flash page that cannot be read (2026-12-13) */
+    *main.o(.text._general_exception_handler)
     /* pf_mount() too since 2026-12-06: the TFT set-up as a table (flash
        audit A4) left room here, and the main area had 16 B */
     *pff.o(.text.pf_mount)
