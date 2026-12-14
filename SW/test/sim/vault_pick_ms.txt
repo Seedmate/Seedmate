@@ -1,0 +1,53 @@
+# Requirements (SRS): SR-MS-001, SR-VLT-002
+# IMPORT DESCRIPTOR > FROM VAULT: the list of the descriptor entries of the
+# vault, the one chosen reviewed and loaded. Then, in the vault, EDIT of a
+# descriptor is refused, a note cannot be saved without a title, and one whose
+# write meets low cells says so.
+card file out/sd_card_desc.img
+key OK
+include load_abandon.txt
+key OK
+include ms_config.txt
+key UP
+key OK
+key OK
+key DOWN
+key DOWN
+key OK
+shot 1040_descriptors_in_vault
+key OK
+shot 1041_review_from_vault
+key BACK
+shot 1042_back_to_the_list
+key OK
+key OK
+shot 1043_loaded_from_vault
+key OK
+key BACK
+key BACK
+key UP
+key UP
+key OK
+key DOWN
+key RIGHT
+shot 1044_not_editable
+key OK
+key DOWN
+key OK
+key OK
+key LEFT
+key DOWN
+key OK
+shot 1045_title_needed
+key OK
+key OK
+key RIGHT
+key OK
+key LEFT
+key LEFT
+key DOWN
+key OK
+shot 1046_save_note
+battery 2900
+key OK
+shot 1047_battery_too_low

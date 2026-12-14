@@ -1,0 +1,51 @@
+# Requirements (SRS): SR-SD-001, SR-SEED-001
+# Standard capacity cards (2 GB or less), whose addresses are in bytes and whose
+# CSD is of version 1: one from before CMD8 is initialized, takes the abandon
+# seed in slot 2 and a vault; sdsc_read.txt reads the image it leaves as a high
+# capacity card, so every block must have gone to its sector.
+card blank 8
+card v1
+key OK
+include sd_setting_on.txt
+key UP
+key UP
+key UP
+key OK
+key DOWN
+key OK
+shot 920_sdsc_initialize
+key OK
+shot 921_sdsc_initialized
+key OK
+key BACK
+key UP
+key UP
+key UP
+key UP
+key UP
+include load_abandon.txt
+key LEFT
+key OK
+key OK
+key DOWN
+key OK
+shot 922_sdsc_slot_2_written
+key BACK
+key BACK
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+key OK
+key OK
+key RIGHT
+key OK
+key LEFT
+key LEFT
+key DOWN
+key OK
+key OK
+shot 923_sdsc_vault
+card save out/sd_card_sdsc.img

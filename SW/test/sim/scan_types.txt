@@ -1,0 +1,107 @@
+# Requirements (SRS): SR-WAL-006
+# SCAN ADDRESS in every other single sig script type, with addresses worked out by
+# the Python of test/recovery: one of the wallet is found in legacy, nested
+# and taproot, one of another type is named, and so is a text that is no
+# address. Then legacy and nested on testnet.
+key OK
+include load_abandon.txt
+key OK
+key UP
+key UP
+key OK
+key DOWN
+key DOWN
+key RIGHT
+key OK
+key UP
+key OK
+key DOWN
+key DOWN
+key OK
+scan text bc1pgcwgsu8naxp7xlp5p7ufzs7emtfza2las7r2e7krzjhe5qj5xz2q88kmk5
+key OK
+shot 1000_taproot_change_2
+scan text bc1qnpzzqjzet8gd5gl8l6gzhuc4s9xv0djt0rlu7a
+key OK
+shot 1001_not_taproot
+scan text bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyx
+key OK
+shot 1002_not_an_address
+key BACK
+key BACK
+key DOWN
+key OK
+key DOWN
+key DOWN
+key LEFT
+key LEFT
+key OK
+key UP
+key OK
+key DOWN
+key DOWN
+key OK
+scan text 37mbeJptxfQC6SNNLJ9a8efCY4BwBh5Kak
+key OK
+shot 1003_nested_receive_4
+scan text 1DzVLMA4HzjXPAr6aZoaacDPHXXntsZ2zL
+key OK
+shot 1004_not_nested
+key BACK
+key BACK
+key DOWN
+key OK
+key DOWN
+key DOWN
+key LEFT
+key OK
+key UP
+key OK
+key DOWN
+key DOWN
+key OK
+scan text 1DzVLMA4HzjXPAr6aZoaacDPHXXntsZ2zL
+key OK
+shot 1005_legacy_change_3
+scan text 37mbeJptxfQC6SNNLJ9a8efCY4BwBh5Kak
+key OK
+shot 1006_not_legacy
+key BACK
+key BACK
+key DOWN
+key OK
+key DOWN
+key DOWN
+key DOWN
+key RIGHT
+key OK
+key UP
+key OK
+key DOWN
+key DOWN
+key OK
+scan text mzpbWabUQm1w8ijuJnAof5eiSTep27deVH
+key OK
+shot 1008_testnet_legacy
+scan text 1DzVLMA4HzjXPAr6aZoaacDPHXXntsZ2zL
+key OK
+shot 1009_not_testnet_legacy
+key BACK
+key BACK
+key DOWN
+key OK
+key DOWN
+key DOWN
+key RIGHT
+key OK
+key UP
+key OK
+key DOWN
+key DOWN
+key OK
+scan text 2MvdUi5o3f2tnEFh9yGvta6FzptTZtkPJC8
+key OK
+shot 1010_testnet_nested
+scan text 37mbeJptxfQC6SNNLJ9a8efCY4BwBh5Kak
+key OK
+shot 1011_not_testnet_nested

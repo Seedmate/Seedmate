@@ -757,3 +757,39 @@ keys rarely line it up, so a clean run is evidence, not proof.
 
 Long benches on e2c4aec9: `build_twice.sh` (same hex twice), `run_binary.py`
 (eleven checks, stack 4,736 B) and its `ram` (0 secrets after unloading) pass.
+
+## Eighteenth pass: the decisions of main.c no test took
+
+On 2026-12-14, asked by the user. The 66 % of the outcomes of `main.c` was
+too low a figure: `coverage.py` did not count `ram_flows.py`,
+`scan_faults.py` or the random keys. With them it was 83 %, and about 500 of
+8,222 lines never ran. 31 new scripts run most of them: the confirmation and
+review pages of unusual PSBTs (`review_psbts.py`), SCAN ADDRESS in every
+script type, UR codes refused by name or read as a single part
+(`ur_codes.py`), a scanner that fails in the middle of a scan, files that
+must be refused, a descriptor from the vault, the rows of BIP85 PASSWORD,
+OPSEC flows fed from a slot or the keyboard, SEED RECOVERY stopped. Results
+are compared with Python where there is a value: passwords, XOR, shift,
+addresses, the signed PSBT. The simulator has standard capacity cards too
+(2 GB or less), which no bench had: the firmware writes and reads them right.
+
+Two defects, both of text. From 1,000 BTC on, an amount and its label took one
+character more than the line, so the last letter of BTC fell on the line under
+it (the figures were whole): the decimals are not grouped from there on. And
+SEED RECOVERY said "CORRECT YOUR BACKUP" when the words typed were the right
+ones.
+
+Now: main.c 96.7 % of the lines, 86.8 % of the outcomes and 87.4 % with the
+justified ones; the whole firmware 96.8 %, 85.7 % and 86.5 %. What is left in
+main.c is mostly parts of && and || conditions, card errors that
+`sd_faults.py` makes (counted only with `coverage.py --long`, not run this
+time) and stops for faults.
+
+Then the bar of the QR scan: every progress bar starts white and fills in
+green, but after UR CHECKSUM FAILED this one was emptied in black. White now
+(firmware e695a1ce, only that colour: the battery, the PSBT bench and
+`build_twice.sh` pass again, the binary was not run again on MPLAB X).
+
+Firmware e9956dd1: the battery (142 scripts, 685 screenshots), the benches
+that take code from main.c, `build_twice.sh`, `run_binary.py` (eleven checks)
+and its `ram` pass.

@@ -2,6 +2,7 @@
 """Random keys with the hardware failing at random under them.
 
   python monkey_faults.py [SECONDS [FIRST_SEED]]      (after build_sim.bat and dryrun/build_ub.sh)
+  python monkey_faults.py --runs N [FIRST_SEED]       so many runs, however long they take
   python monkey_faults.py --seed N                    one run again, its script and screens kept
 
 Each run starts from one of the flows of ram_flows.py (a wallet loaded, a
@@ -184,13 +185,20 @@ if __name__ == '__main__':
     if len(sys.argv) > 2 and sys.argv[1] == '--seed':
         print(run(int(sys.argv[2]), keep=True))
         sys.exit()
-    seconds = int(sys.argv[1]) if len(sys.argv) > 1 else 600
+    runs_asked = None
+    if len(sys.argv) > 2 and sys.argv[1] == '--runs':
+        runs_asked = int(sys.argv[2])
+        del sys.argv[1]
+    seconds = int(sys.argv[1]) if len(sys.argv) > 1 and runs_asked is None else 600
     seed = int(sys.argv[2]) if len(sys.argv) > 2 else 1
+    last = None if runs_asked is None else seed + runs_asked
+    if last is not None:
+        seconds = 1e9
     end, total, kinds, bad = time.time() + seconds, 0, {}, 0
     with concurrent.futures.ThreadPoolExecutor(max(1, (os.cpu_count() or 4) - 4)) as pool:
         waiting = set()
-        while waiting or time.time() < end:
-            while time.time() < end and len(waiting) < (os.cpu_count() or 4):
+        while waiting or (time.time() < end and seed != last):
+            while time.time() < end and seed != last and len(waiting) < (os.cpu_count() or 4):
                 waiting.add(pool.submit(run, seed))
                 seed += 1
             done, waiting = concurrent.futures.wait(waiting, return_when=concurrent.futures.FIRST_COMPLETED)

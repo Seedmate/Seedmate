@@ -96,6 +96,25 @@ if errorlevel 1 exit /b 1
 if errorlevel 1 exit /b 1
 .\fat_card.exe make out\fat_warnings.img 16 %M%\OWN-three_warnings.psbt "out\msref\four warnings.psbt"
 if errorlevel 1 exit /b 1
+rem The PSBTs and files of confirm_pages, review_*, bad_files and no_free_name, the last with
+rem a name that is not ASCII (written in the directory of the image), and the UR codes of ur_scan
+python review_psbts.py out\review
+if errorlevel 1 exit /b 1
+set R=out\review
+.\fat_card.exe make out\fat_review.img 16 %R%\A-ALLBACK.psbt %R%\B-P2WSH.psbt %R%\C-ONLYDATA.psbt %R%\C1-1234BTC.psbt ^
+  %R%\D-WARNINGS.psbt %R%\E-MIXED.psbt %R%\F-3OF5.psbt %R%\G-ZERO.psbt %R%\H-LONGPATH.psbt %M%\XTRAS.MISSING_UTXO.psbt
+if errorlevel 1 exit /b 1
+.\fat_card.exe make out\fat_bad_files.img 16 %R%\1BOM.TXT %R%\2BADB64.TXT %R%\3EMPTY.PSB %R%\4NOTPSBT.TXT ^
+  %R%\5BIGB64.TXT %R%\6TOOBIG.psbt "%R%\qXqqq name.psbt" %R%\BIGDESC.TXT
+if errorlevel 1 exit /b 1
+python review_psbts.py --accent out\fat_bad_files.img
+if errorlevel 1 exit /b 1
+set N=%R%\names
+.\fat_card.exe make out\fat_names.img 16 %N%\full.psbt %N%\full-signed.psbt %N%\full-signed-2.psbt %N%\full-signed-3.psbt ^
+  %N%\full-signed-4.psbt %N%\full-signed-5.psbt %N%\full-signed-6.psbt %N%\full-signed-7.psbt %N%\full-signed-8.psbt %N%\full-signed-9.psbt
+if errorlevel 1 exit /b 1
+python ur_codes.py out\ur
+if errorlevel 1 exit /b 1
 .\ur_frames.exe "%P%\abandon high r.psbt" 100 out\ur_high_r.txt
 if errorlevel 1 exit /b 1
 python bbqr_frames.py "%P%\abandon taproot.psbt" Z P 224 out\bbqr_taproot.txt
@@ -121,6 +140,9 @@ if errorlevel 1 set FAILED=1
 rem The card of sd.txt with its vault made full, then the scripts that use it and the rest
 python vault_full.py out\sd_card.img out\sd_card_vault_full.img
 if errorlevel 1 set FAILED=1
+rem The same card with its vault header and the copy both damaged
+python -c "d = bytearray(open('out/sd_card.img', 'rb').read()); d[500 * 512 + 20] ^= 255; d[501 * 512 + 20] ^= 255; open('out/sd_card_map.img', 'wb').write(d)"
+if errorlevel 1 set FAILED=1
 rem The shares shamir_ids.txt saved (slots 4 and 5) and the seed of slot 2 as a card of the
 rem first Seedmate: from sector 0, no marker, no vault, no share ID
 python legacy_card.py out\sd_card_ids.img out\sd_card_legacy.img 4 5 2
@@ -129,7 +151,11 @@ for %%s in (load_checks addresses passphrase seed24_backup xor_size card_full ma
             scan_refusals ms_attack kef_qr vault_other shamir_ids_merge legacy_shares vault_seed_note ^
             setting_failed shamir_kn scan_error load_words_qr ms_refusals warnings text_qr text_qr_seed ^
             card_swap coins_mixed ms_big ms_big_load ms_big_del scan_ms sign_b64 bip85_wallet xor_sd ^
-            ms_pages review_ms dice_del cards_del ms_account sign_tap_all settings_reset bip85_back idle_scan) do (
+            ms_pages review_ms dice_del cards_del ms_account sign_tap_all settings_reset bip85_back idle_scan ^
+            sdsc sdsc_read sdsc_large sdsc_sign confirm_pages review_mix review_large review_long_path bad_files ^
+            no_free_name scan_types scan_ms_nested ur_scan desc_ur ur_fallback password_rows vault_pick_ms ^
+            vault_map opsec_sd opsec_slots opsec_kbd cards_kbd shamir_kbd xor_slots kef_15 recovery_swap ^
+            recovery_right recovery_stop obfus_right editor_full xor_three) do (
   if "%1"=="accept" (
     .\seedmate_sim.exe %%s.txt out 1
   ) else (
@@ -265,6 +291,30 @@ rem The taproot inputs that ask for SIGHASH_ALL: 65 byte signatures that verify
 .\fat_card.exe get out\fat_tap_all_signed.img "tap_all-signed.psbt" out\tap_all_signed.psbt
 if errorlevel 1 set FAILED=1
 python taproot_all.py check out\tap_all_signed.psbt
+if errorlevel 1 set FAILED=1
+rem What the standard capacity card took: the PSBT it signed, the vault note and its seed slot
+.\fat_card.exe get out\fat_card_sdsc.img "abandon high r-signed.psbt" out\signed_sdsc.psbt
+if errorlevel 1 set FAILED=1
+python check_signed.py out\signed_sdsc.psbt %P%\high_r_vectors.h high_r_signed_psbt
+if errorlevel 1 set FAILED=1
+python check_vault.py out\sd_card_sdsc.img ab
+if errorlevel 1 set FAILED=1
+rem Seeds worked out in Python: A XOR B XOR zeros, the shift undone, the same seed twice, NOT of zeros
+python check_words.py out\1086_xor_of_three.png "126805350810068504330811138517900421057005671313^204720472047204720472047204720472047204720472037"
+if errorlevel 1 set FAILED=1
+python check_words.py out\1082_seed_back.png "126805350810068504330811138517900421057005671313"
+if errorlevel 1 set FAILED=1
+python check_words.py out\1058_xor_of_one_seed.png "000000000000000000000000000000000000000000000003"
+if errorlevel 1 set FAILED=1
+python check_words.py out\1055_obfuscated_from_slot.png "204720472047204720472047204720472047204720472037"
+if errorlevel 1 set FAILED=1
+rem The passwords of password_rows.txt, and the QR of OBFUSCATION > HOW TO
+python qr_decode.py out\1031_password_22_1_qr.png RgbMKqppzQOQvFPT5xNSkj
+if errorlevel 1 set FAILED=1
+python -c "import re; print(re.search('# BASE85: (.*)', open('password_rows.txt').read())[1], end='')" > out\password_85.txt
+python qr_decode.py out\1033_password_b85_qr.png --file out\password_85.txt
+if errorlevel 1 set FAILED=1
+python qr_decode.py out\1054_obfuscation_how_to.png seedmate.net/obfuscation.html
 if errorlevel 1 set FAILED=1
 rem Screen texts that would not fit, from the sources (rules 6 and 7)
 python ..\ui\text_fit.py > out\text_fit.txt

@@ -1,0 +1,18 @@
+# Requirements (SRS): SR-SD-001, SR-SEED-001
+# The card sdsc.txt wrote as a standard capacity one, read as a high capacity
+# one: the seed of slot 2 and the vault.
+card file out/sd_card_sdsc.img
+key OK
+key DOWN
+key OK
+key DOWN
+key OK
+key DOWN
+key OK
+shot 924_seed_as_sdhc
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 925_vault_as_sdhc

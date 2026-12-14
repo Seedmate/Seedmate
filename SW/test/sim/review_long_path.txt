@@ -1,0 +1,24 @@
+# Requirements (SRS): SR-SIG-004
+# Multisig without its descriptor, and an output of the wallet at an address
+# index of ten digits: its path takes two lines of the page.
+card file out/fat_review.img
+key OK
+include load_abandon.txt
+key OK
+key UP
+key UP
+key OK
+key DOWN
+key RIGHT
+key OK
+key DOWN
+key DOWN
+key OK
+key DOWN
+key OK
+key UP
+key UP
+key OK
+key DOWN
+key DOWN
+shot 956_long_path

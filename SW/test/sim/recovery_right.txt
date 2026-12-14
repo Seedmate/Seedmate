@@ -1,0 +1,22 @@
+# Requirements (SRS): SR-TOOL-005, SR-TOOL-006
+# SEED RECOVERY of a seed whose words are right: it says so.
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+key OK
+include type_abandon.txt
+key OK
+scan text bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu
+key OK
+key OK
+key OK
+shot 1072_words_were_right

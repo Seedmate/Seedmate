@@ -1,0 +1,44 @@
+# Requirements (SRS): SR-SIG-009, SR-SIG-004
+# SIGN TRANSACTION? for what the other scripts do not have: everything back to
+# us, one destination with a 62 character address, only an OP_RETURN besides
+# the change, an amount over 1,000 BTC, and an input already signed with a non-standard output and the
+# change at a high index (files of review_psbts.py).
+card file out/fat_review.img
+key OK
+include load_abandon.txt
+key OK
+key OK
+key DOWN
+key OK
+shot 930_review_files
+key OK
+shot 931_all_back_flow
+key OK
+shot 932_all_back
+key BACK
+key DOWN
+key OK
+key OK
+shot 933_p2wsh_page
+key OK
+shot 934_p2wsh_destination
+key BACK
+key DOWN
+key OK
+key OK
+key OK
+shot 935_only_data
+key BACK
+key DOWN
+key OK
+key OK
+shot 938_1234_btc_page
+key OK
+shot 939_1234_btc
+key BACK
+key DOWN
+key OK
+shot 936_warnings_flow
+key OK
+key OK
+shot 937_non_standard_high_index

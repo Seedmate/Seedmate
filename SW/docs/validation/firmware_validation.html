@@ -1229,16 +1229,18 @@ const TESTS = [
       'LOAD shows "abandon" x11 "about"; receive 4 in the wallet is bc1qm97vqzgj934vnaq9s53ynkyf9dgr05rargr04n. STACK PEAK stays under 7/8 (not yellow). Note the seconds per check (total time / 3) and the STACK PEAK in the note.'
     ],
     data: 'Address QR (any offline QR generator, or TOOLS > QR FROM TEXT on a second device):\nReceive 4 of abandon x11 about (m/84h/0h/0h/0/4):\n  bc1qm97vqzgj934vnaq9s53ynkyf9dgr05rargr04n' },
-  { id: 'TOOL-09', sec: 'TOOL', rev: 1, req: 'SR-TOOL-003 SR-TOOL-004', title: 'SEED RECOVERY: swapped words, index not known, nested segwit',
+  { id: 'TOOL-09', sec: 'TOOL', rev: 2, req: 'SR-TOOL-003 SR-TOOL-004 SR-TOOL-006', title: 'SEED RECOVERY: swapped words, index not known, nested segwit',
     about: 'Checks the swap phase, an address whose index is not known (receive 0 to 19 per candidate) and a 3... address taken as BIP49 single sig; loading sets the wallet to that script type.',
     steps: [
       'TOOLS > SEED RECOVERY, 12 WORDS: type "abandon", "about", then "abandon" x10 (words 2 and 12 swapped). PASSPHRASE: NO. Scan the address.',
       'Leave ADDRESS on UNKNOWN (INDEX is gray, the path ends in /0/0-19), NEXT, FIND.',
-      'LOAD, then open WALLET > CONFIG and WALLET > ADDRESSES > RECEIVE ADDRESS.'
+      'LOAD, then open WALLET > CONFIG and WALLET > ADDRESSES > RECEIVE ADDRESS.',
+      'UNLOAD SEED, then SEED RECOVERY again with the words right ("abandon" x11 "about") and the same address, FIND.'
     ],
     expect: [
       'The config screen names NESTED SEGWIT. The search finds it at its first check in the SWAPPED WORDS phase: "SEED FOUND", "WORDS 2 AND 12 SWAPPED", "ADDRESS: RECEIVE 0", path m/49\'/0\'/0\'/0/0.',
-      'The words are "abandon" x11 "about"; CONFIG shows SINGLE SIG, NESTED SEGWIT, account 0; receive 0 is 37VucYSaXLCAsxYyAPfbSi9eh4iEcbShgf.'
+      'The words are "abandon" x11 "about"; CONFIG shows SINGLE SIG, NESTED SEGWIT, account 0; receive 0 is 37VucYSaXLCAsxYyAPfbSi9eh4iEcbShgf.',
+      'With the words right: "SEED FOUND", "THE WORDS WERE RIGHT", the address and its path, and no "CORRECT YOUR BACKUP".'
     ],
     data: 'Address QR:\nReceive 0 of abandon x11 about, nested segwit (m/49h/0h/0h/0/0):\n  37VucYSaXLCAsxYyAPfbSi9eh4iEcbShgf' },
   { id: 'TOOL-10', sec: 'TOOL', rev: 2, req: 'SR-TOOL-003 SR-TOOL-004', title: 'SEED RECOVERY: 24 words, a word of another letter, taproot; passphrase and testnet',
@@ -1373,6 +1375,17 @@ const TESTS = [
       'Repeated saves create "-2" through "-9", and the 10th attempt is refused with red "SD CARD ERROR / NO FREE FILE NAME" without overwriting any existing file (SR-SD-006).',
       'On the nearly full card, saving fails cleanly with red "WRITE FAILED / THE CARD IS FULL" and leaves no truncated/corrupt partial file behind in the directory (SR-SD-008).',
       'Both files appear in the list, with the accented character shown as "?" ("env?o.psbt"); selecting "env?o.psbt" shows red "UNSUPPORTED FILE NAME" explaining that non-ASCII characters (shown as ?) must be renamed on a PC using only A-Z, 0-9 and standard symbols, and pressing OK or BACK returns to the list where "abandon send.psbt" opens as usual.'
+    ] },
+  { id: 'SD-10', sec: 'SD', rev: 1, req: 'SR-SD-001 SR-SEED-001 SR-SIG-010', title: 'Standard capacity card (2 GB or less)', need: 'An SD card of 2 GB or less (SDSC)',
+    about: 'Cards of 2 GB or less address their data in bytes, not in sectors, and describe their size in another way. The simulator has such a card; this checks a real one, which a PC shows with a capacity of 2 GB or less.',
+    steps: [
+      'SD CARD > INITIALIZE CARD on it, save the 12-word test seed in slot 2 (UNENCRYPTED SD SAVE on) and a note in the VAULT. Switch off and on, load the seed from slot 2 and open the note.',
+      'SD CARD > WIPE ALL CARD: read the size on the warning, start it and press BACK (STOP) after some seconds.',
+      'Format the card as FAT16 or FAT32 on the PC, copy "abandon high r.psbt", sign it and save it to the same card; open the file on the PC.'
+    ],
+    expect: [
+      'Everything works as with an SDHC card: the seed and the note come back, the PSBT is read and "abandon high r-signed.psbt" is written and verified.',
+      'CARD SIZE is the size of the card in MB (about 1,900 for one of 2 GB); the wipe says where it stopped.'
     ] },
 
   // ---------------------------------------------------------------- WAL
@@ -1892,6 +1905,18 @@ const TESTS = [
       'Unsupported script/path carrying our fingerprint is refused with "TYPE NOT SUPPORTED" (SR-SIG-003, SR-SIG-013).'
     ] },
 
+  { id: 'SIG-19', sec: 'SIG', rev: 1, req: 'SR-SIG-004 SR-SIG-009 SR-SIG-012', title: 'Review and confirmation of unusual transactions', need: 'File card with the files that python review_psbts.py out/review writes (run from SW/test/sim)',
+    about: 'Checks what the pages of the review and SIGN TRANSACTION? say in cases the other tests do not have: everything back to us, one destination with a long address, only data besides the change, an amount over 1,000 BTC, a non-standard script, and inputs that are not signed under this wallet config.',
+    steps: [
+      'Load abandon x11 about (SINGLE SIG, NATIVE SEGWIT). SIGN > FROM SD: A-ALLBACK.psbt, B-P2WSH.psbt, C-ONLYDATA.psbt, C1-1234BTC.psbt and D-WARNINGS.psbt, each up to SIGN TRANSACTION?, then BACK.',
+      'Open E-MIXED.psbt and go through its 15 pages.',
+      'TOOLS > REVIEW PSBT > FROM SD: F-3OF5.psbt, its input page and DETAILS.'
+    ],
+    expect: [
+      'A: "ALL GOES BACK TO YOU". B: the whole bc1quf4f... address on three lines. C: "SEND 0 SAT TO", "OP_RETURN DATA". C1: "AMOUNT: 1234.56789012 BTC" and "SEND 1234.56789012 BTC TO", each whole on one line. D: "NON-STANDARD SCRIPT" in yellow, the warnings HIGH CHANGE INDEX and NON-STANDARD OUTPUT, "ALREADY SIGNED: 1", "SIGN 1 OF 2 INPUTS".',
+      'E: "MINE 1/7" in yellow under the diagram; inputs 2 to 5 say MY FP, OTHER ACCOUNT / OTHER SCRIPT TYPE / MULTISIG MODE OFF / PATH NOT CHECKED; input 6 is FINAL, input 7 OTHER FP 28645006; DETAILS has "XPUBS: 1 (MINE IN)" and the red "WARNING: SIGHASH NOT ALL".',
+      'F: MULTISIG 3-OF-5, three fingerprints and "+2 MORE".'
+    ] },
   // ---------------------------------------------------------------- NET
   { id: 'NET-01', sec: 'NET', rev: 1, req: 'SR-WAL-009 SR-WAL-010', title: 'CONFIG: NETWORK row',
     about: 'Checks switching between MAINNET (coin type 0\') and TESTNET/SIGNET (coin type 1\'): displays prominent yellow TESTNET markers everywhere so worthless test coins can never be confused with mainnet BTC, locks NETWORK while a multisig descriptor sets it, and resets to MAINNET on unload.',
@@ -2434,14 +2459,14 @@ const TESTS = [
       'Bootloader and app flash regions match the release .hex byte-for-byte, and the settings page 0x1D03F800..0x1D03FFFF contains only 8-byte preference records with zero seed, passphrase, key, or vault bytes (SR-SEC-001).',
       'Zero real wallet data or personal paths/metadata appear anywhere in the release (SR-SEC-007).'
     ] },
-  { id: 'HOST-06', sec: 'HOST', rev: 20, req: 'SR-QR-004 SR-DAT-001', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
+  { id: 'HOST-06', sec: 'HOST', rev: 21, req: 'SR-QR-004 SR-DAT-001', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
     about: 'Runs the firmware sources, unchanged, on a simulated device (display, keys, timers, SD card, QR scanner, settings, battery) and compares a screenshot of every screen of its scripts with a reference the owner looked at; PSBTs signed in those flows are compared with the independent Python signer. It checks screens and flows on the code of the PC compiler: it supports the device tests, it does not replace them.',
     steps: [
       'From SW/test/sim run build_sim.bat on the commit of the release.',
       'If a screenshot differs, open it in out and decide whether the change is wanted; only then run build_sim.bat accept and look at git status of ref.'
     ],
     expect: [
-      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (564 in 109 scripts at rev 20), five check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, six check_vault lines (the vaults of the card images opened with the Python reference, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) and the wipe line (the wiped card image is all 0xAA).',
+      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (685 in 142 scripts at rev 21), five check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, six check_vault lines (the vaults of the card images opened with the Python reference, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) and the wipe line (the wiped card image is all 0xAA).',
       'git status shows no changed file in SW/test/sim/ref.'
     ] },
   { id: 'HOST-07', sec: 'HOST', rev: 2, req: 'SR-SEC-002 SR-SEC-003 SR-SET-005', title: 'Secrets left in RAM after unloading', need: 'PC tools (gcc + Python); MPLAB X for step 2',

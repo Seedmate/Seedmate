@@ -1,0 +1,50 @@
+# Requirements (SRS): SR-QR-004, SR-SIG-001
+# SIGN > FROM QR with UR codes (ur_codes.py) that are refused by name while the
+# scan goes on: a damaged single part, fragments that are too long, too many
+# parts, a wrong message checksum, a BBQr code after a UR part and the reverse,
+# and a part or a single part of another message. Then a PSBT as one single
+# part UR, reviewed and signed.
+card file out/fat_card.img
+key OK
+include load_abandon.txt
+key OK
+key OK
+scan frames out/ur/psbt_single_bad.txt 300
+key OK
+snap 980_ur_not_readable 2500
+key BACK
+scan frames out/ur/dense.txt 300
+key OK
+snap 981_ur_lower_density 2500
+key BACK
+scan frames out/ur/many.txt 300
+key OK
+snap 982_ur_too_many_parts 2500
+key BACK
+scan frames out/ur/checksum.txt 300
+key OK
+snap 983_ur_checksum_failed 2500
+key BACK
+scan frames out/ur/then_bbqr.txt 300
+key OK
+snap 984_ur_then_bbqr 2500
+key BACK
+scan frames out/ur/then_ur.txt 300
+key OK
+snap 985_bbqr_then_ur 2500
+key BACK
+scan frames out/ur/then_other.txt 300
+key OK
+snap 986_ur_of_another_message 2500
+key BACK
+scan frames out/ur/then_single.txt 300
+key OK
+snap 987_single_of_another 2500
+key BACK
+scan frames out/ur/psbt_single.txt 300
+key OK
+shot 988_single_part_flow
+key OK
+key OK
+key OK
+shot 989_single_part_signed

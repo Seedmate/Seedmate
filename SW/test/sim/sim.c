@@ -20,6 +20,8 @@
 //   card blank MB | file PATH | none      put a card in the slot (an image in memory), or take it out
 //   card save PATH                        write the card image to a file
 //   card copy FROM,TO                     copy one sector of the card over another
+//   card sdsc | card v1                   the card in the slot is a standard capacity one (addresses in bytes,
+//                                         CSD version 1), v1 also from before CMD8; a card put in is SDHC
 //   later MS COMMAND                      a set-up command MS after this line, without waiting for the firmware
 //                                         (written before the key that starts what it interrupts)
 //   later none                            forget those still to come
@@ -533,6 +535,12 @@ static uint32_t sd_fail_left, sd_fail_more;  // sd_fail_more: how many more afte
 static bool card_pulled;
 static bool card_started;               // Got a CMD0 since it has power: until then a card does not answer in SPI mode
 
+static bool card_sdsc, card_v1;         // Standard capacity; made before version 2.00 (CMD8 unknown)
+static uint32_t sd_block_len;           // CMD16 of a standard capacity card
+
+// READ_BL_LEN of a standard capacity card: 512 bytes up to 1 GB, 1024 over it
+static uint32_t sdsc_bl_len(void) { return (card_sectors > 2097152u) ? 10 : 9; }
+
 static void sd_answer(const uint8_t *p, uint32_t n) {
     sd_out[0] = 0xFF;                   // One byte of gap, as a card may take
     memcpy(sd_out + 1, p, n);
@@ -545,16 +553,34 @@ static void sd_execute(void) {
     uint32_t arg = (uint32_t)sd_cmd[1] << 24 | (uint32_t)sd_cmd[2] << 16 | (uint32_t)sd_cmd[3] << 8 | sd_cmd[4];
     if (cmd == 0) card_started = true;
     if (!card_started) return;
+    if (card_sdsc && (cmd == 17 || cmd == 24)) {            // Its addresses are in bytes
+        if (arg % 512u != 0 || sd_block_len != 512u) { r[0] = 0x20; sd_answer(r, 1); return; }
+        arg /= 512u;
+    }
     switch (cmd) {
-        case 0:  sd_idle_state = true; r[0] = 0x01; sd_answer(r, 1); break;
-        case 8:  r[0] = 0x01; r[3] = 0x01; r[4] = 0xAA; sd_answer(r, 5); break;
+        case 0:  sd_idle_state = true; sd_block_len = card_sdsc ? 1u << sdsc_bl_len() : 512u; r[0] = 0x01; sd_answer(r, 1); break;
+        case 8:
+            if (card_v1) { r[0] = 0x05; sd_answer(r, 1); break; }                  // Illegal command
+            r[0] = 0x01; r[3] = 0x01; r[4] = 0xAA; sd_answer(r, 5); break;
         case 55: r[0] = sd_idle_state; sd_answer(r, 1); break;
         case 41: sd_idle_state = false; sd_answer(r, 1); break;
-        case 58: r[1] = 0xC0; r[2] = 0xFF; r[3] = 0x80; sd_answer(r, 5); break;      // Ready, high capacity
-        case 16: sd_answer(r, 1); break;
+        case 58: r[1] = card_sdsc ? 0x80 : 0xC0; r[2] = 0xFF; r[3] = 0x80; sd_answer(r, 5); break;      // Ready, and its capacity
+        case 16: if (card_sdsc) sd_block_len = arg; sd_answer(r, 1); break;
         case 9: {
             uint8_t out[20] = {0x00, 0xFE, 0x40};
             uint32_t c_size = card_sectors / 1024u - 1u;
+            if (card_sdsc) {                    // CSD version 1: (C_SIZE + 1) * 2^(C_SIZE_MULT 7 + 2) blocks
+                c_size = card_sectors / (512u << (sdsc_bl_len() - 9u)) - 1u;
+                out[2] = 0x00;
+                out[2 + 5] = (uint8_t)(0x50 | sdsc_bl_len());
+                out[2 + 6] = (uint8_t)(c_size >> 10 & 0x03);
+                out[2 + 7] = (uint8_t)(c_size >> 2);
+                out[2 + 8] = (uint8_t)(c_size << 6);
+                out[2 + 9] = 0x03;
+                out[2 + 10] = 0x80;
+                sd_answer(out, 20);
+                break;
+            }
             out[2 + 7] = (uint8_t)(c_size >> 16 & 0x3F);
             out[2 + 8] = (uint8_t)(c_size >> 8);
             out[2 + 9] = (uint8_t)c_size;
@@ -653,6 +679,7 @@ sim_spistat_t *sim_spi3stat(void) {
 }
 
 static void card_set(uint8_t *data, uint32_t sectors) {
+    card_sdsc = card_v1 = false;
     card_pulled = card_started = false;     // A card just put in: what the other was doing is gone
     sd_cmd_n = sd_out_n = sd_out_at = 0;
     sd_write_state = 0;
@@ -681,6 +708,10 @@ static void card_command(const char *what, const char *arg) {
         if (data != NULL && fread(data, 1, (size_t)sectors * 512u, f) == 0) { printf("sim: empty card image\n"); exit(3); }
         fclose(f);
         card_set(data, sectors);
+    } else if (strcmp(what, "sdsc") == 0 || strcmp(what, "v1") == 0) {
+        card_sdsc = true;
+        card_v1 = what[0] == 'v';
+        card_started = false;
     } else if (strcmp(what, "fail") == 0) {
         char kind[16];
         unsigned n, more = 0;

@@ -29,7 +29,7 @@ KINDS = ('read', 'write', 'garble', 'pull')
 def sim(script, name):
     path = os.path.join(OUT, name + '.txt')
     open(path, 'w', newline='\n').write(script)
-    r = subprocess.run([os.path.join(HERE, 'seedmate_sim.exe'), path, OUT, '1'], capture_output=True, text=True, cwd=HERE, timeout=600)
+    r = subprocess.run([os.path.join(HERE, os.environ.get('SIM_EXE', 'seedmate_sim.exe')), path, OUT, '1'], capture_output=True, text=True, cwd=HERE, timeout=600)
     return r.stdout
 
 

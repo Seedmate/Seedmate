@@ -1,0 +1,19 @@
+# Requirements (SRS): SR-SIG-010
+# Saving a signed PSBT on a card that already has its nine names (-signed and
+# -signed-2 to -9): nothing is overwritten, the reason is shown.
+card file out/fat_names.img
+key OK
+include load_abandon.txt
+key OK
+key OK
+key DOWN
+key OK
+key UP
+shot 970_ten_files
+key OK
+key OK
+key OK
+key OK
+key DOWN
+key OK
+shot 971_no_free_name

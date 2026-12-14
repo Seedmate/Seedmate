@@ -1,0 +1,25 @@
+# Requirements (SRS): SR-QR-004, SR-SIG-001
+# The scanner fails while its registers are changed for the UR scan. First it
+# is dead when the scan starts (SCANNER SETUP FAILED) and answers afterwards:
+# the scan goes on by triggers, names a code that is not a PSBT and reads the
+# PSBT. Then it dies in the middle of a scan: BACK says that its setup could
+# not be put back.
+key OK
+include load_abandon.txt
+key OK
+key OK
+scan off
+key OK
+wait 3000
+scan on
+scan text HELLO, THIS IS NOT A PSBT
+snap 994_fallback_names_the_code 2000
+scan frames out/ur_high_r.txt 600
+shot 995_fallback_psbt_read
+key BACK
+scan none
+later 4000 scan off
+key OK
+wait 5000
+key BACK
+shot 996_scanner_reset_failed

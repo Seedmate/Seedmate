@@ -47,3 +47,25 @@ psbt_sign.c | if (bn_is_zero(r) || bn_is_zero(s) || !bn_is_less(r, &curve->order
 psbt_sign.c | if (bn_is_zero(&s) || !bn_is_less(&s, &curve->order)) return false; | same, for the s of BIP340
 psbt_sign.c | if (ok) { | taproot signature made; false only when the key set-up refused a key already checked (fault check)
 psbt_sign.c | if (len2 > 0) sha256_update(&inner, msg2, len2); | every caller passes a second part
+# --- main.c: what a user cannot reach, and second checks of what was checked before ---
+main.c | while (wait_any_key() != OK_BT) { } | a screen with one key: any other key is ignored and it waits again (monkey_faults.py presses them)
+main.c | while (psbt_wait_key() != BACK_BT) {} | same
+main.c | } while (key != OK_BT && key != BACK_BT); | same, with two keys
+main.c | do { w = wait_any_key(); } while (w != OK_BT && w != BACK_BT); | same
+main.c | do { bt = wait_any_key(); } while (bt != OK_BT && bt != BACK_BT); | same
+main.c | } while (--tries); | a card that never gets ready: the loop ends by its count and sd_init() returns false, as with no card (tested)
+main.c | } while (--wait); | a card that never sends its CSD: the loop ends by its count and the size is 0, "SD READ ERROR"
+main.c | if (!psbt_get_input(psbt, i, &in)) { | a PSBT psbt_parse() validated just before, an index under its count: cannot fail
+main.c | if (!psbt_get_input(psbt, i, &in)) continue; | same
+main.c | if (!psbt_get_output(psbt, o, &out)) { | same
+main.c | if (!psbt_get_output(psbt, o, &out)) continue; | same
+main.c | if (!psbt_get_input(psbt, index, &in)) { | same
+main.c | if (!psbt_get_output(psbt, index, &out)) { | same
+main.c | if (!psbt_get_input(psbt, index, &in)) return PSBT_OWNER_MISMATCH; | same
+main.c | if (!psbt_get_output(psbt, index, &out)) return PSBT_OWNER_MISMATCH; | same
+main.c | if (!psbt_get_input(&psbt, i, &in)) return 0; | same
+main.c | if (psbt_parse(buf, len, &psbt) != PSBT_OK) return | the PSBT was parsed already, or a signature was just added to it by psbt_add_input_field()
+main.c | if (!bip84_account_cached) { | SIGN and IMPORT DESCRIPTOR are entries of the wallet menu, which opens only with its keys derived
+main.c | if (c_buf == NULL) return; | every caller passes a buffer
+main.c | if (!data || N <= 0) { | same: the entropy, 16 or 32 bytes
+main.c | if (wipe_shares != NULL) { | registered at the start of main(), before the first wipe

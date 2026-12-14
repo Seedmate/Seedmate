@@ -1,0 +1,38 @@
+# Requirements (SRS): SR-TOOL-003, SR-TOOL-005
+# SEED RECOVERY: a code whose checksum is wrong is no address; with the index
+# set by holding RIGHT the search is stopped with BACK, which says how many
+# checks it made, and OK goes back to the rows.
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+key OK
+include type_abandon.txt
+key OK
+scan text bc1qnpzzqjzet8gd5gl8l6gzhuc4s9xv0djt0rlu7b
+key OK
+shot 1073_wrong_checksum
+scan text bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0g
+key OK
+scan text 1DzVLMA4HzjXPAr6aZoaacDPHXXntsZ2zL
+key OK
+key DOWN
+key RIGHT
+key DOWN
+key RIGHT 3000
+shot 1074_index_held
+later 900 hold BACK
+key OK
+key OK
+release BACK
+shot 1075_search_stopped
+key OK
+shot 1076_edit_again

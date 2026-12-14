@@ -45,7 +45,7 @@ for script, nth, name in CASES:
                                   'shot %s_end2' % tag, 'scan ' + ('on' if fault == 'off' else 'good')]
         path = os.path.join(OUT, tag + '.txt')
         open(path, 'w', newline='\n').write('\n'.join(l for l in body if not re.match(r'(shot|snap) \d', l)) + '\n')
-        r = subprocess.run([os.path.join(HERE, 'seedmate_sim.exe'), path, OUT, '1'], capture_output=True, text=True, cwd=HERE, timeout=900)
+        r = subprocess.run([os.path.join(HERE, os.environ.get('SIM_EXE', 'seedmate_sim.exe')), path, OUT, '1'], capture_output=True, text=True, cwd=HERE, timeout=900)
         e1, e2 = text(os.path.join(OUT, tag + '_end1.png')), text(os.path.join(OUT, tag + '_end2.png'))
         right = text(os.path.join(HERE, 'ref', good + '.png')) if good else ''
         verdict = 'ok'

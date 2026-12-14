@@ -5,7 +5,9 @@
                                 it leaves the card images the scripts use)
 
 Builds the simulator and the benches with gcc's coverage counters, runs every
-script of test/sim/build_sim.bat and the benches that compile src/*.c, and
+script of test/sim/build_sim.bat, the flows of ram_flows.py, scan_faults.py,
+300 runs of monkey_faults.py (always the same seeds) and, with --long,
+sd_faults.py (two hours), then the benches that compile src/*.c, and
 joins the counters of both: out/coverage.json, and a summary per file, with
 the functions that nothing runs and the lines left in each of the others.
 
@@ -121,6 +123,13 @@ def simulator():
     os.makedirs(shots)
     bad = [n for n in names if sh([exe, n + '.txt', shots, '1'], SIM, True) != 0]
     print('simulator: %d scripts, not ended well: %s' % (len(names), ' '.join(bad) or 'none'))
+    env = dict(os.environ, SIM_EXE=exe, MONKEY_EXE=exe)
+    more = [['ram_flows.py'], ['scan_faults.py'], ['monkey_faults.py', '--runs', '300', '30000']]
+    if '--long' in sys.argv:
+        more.append(['sd_faults.py'])
+    for args in more:
+        rc = subprocess.run([sys.executable] + args, cwd=SIM, env=env, capture_output=True).returncode
+        print('simulator, %s: %s' % (' '.join(args), 'ok' if rc == 0 else 'exit %d' % rc), flush=True)
     collect(d)
 
 

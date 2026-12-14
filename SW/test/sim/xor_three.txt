@@ -1,0 +1,29 @@
+# Requirements (SRS): SR-OPS-002
+# A XOR B XOR C: two seeds by QR and the abandon seed (all zeros) typed, so the
+# result is A XOR B; build_sim.bat works it out in Python.
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key OK
+key DOWN
+key OK
+key DOWN
+key DOWN
+key OK
+scan text 126805350810068504330811138517900421057005671313
+key OK
+key DOWN
+key DOWN
+key OK
+scan text 204720472047204720472047204720472047204720472037
+key OK
+shot 1085_seed_3_from
+key UP
+key UP
+key OK
+key OK
+include type_abandon.txt
+shot 1086_xor_of_three

@@ -1,0 +1,18 @@
+# Requirements (SRS): SR-SD-002
+# The size of a 1,100 MB standard capacity card, whose blocks are 1,024 bytes until
+# CMD16, and WIPE ALL CARD stopped at once: where it stopped is said.
+key OK
+card blank 1100
+card sdsc
+key UP
+key UP
+key UP
+key OK
+key DOWN
+key DOWN
+key OK
+shot 926_wipe_1100_mb
+later 2500 hold BACK
+key OK
+release BACK
+shot 929_wipe_stopped

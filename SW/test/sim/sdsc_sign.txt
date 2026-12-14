@@ -1,0 +1,21 @@
+# Requirements (SRS): SR-SIG-001, SR-SIG-010
+# sign_sd.txt on a standard capacity card of version 2: the file list, the
+# PSBT and the signed file, which build_sim.bat compares with the Python signer.
+card file out/fat_card.img
+card sdsc
+key OK
+include load_abandon.txt
+key OK
+key OK
+key DOWN
+key OK
+shot 927_sdsc_files
+key OK
+key OK
+key OK
+key OK
+key DOWN
+key OK
+key OK
+shot 928_sdsc_saved
+card save out/fat_card_sdsc.img

@@ -5268,7 +5268,8 @@ static uint16_t psbt_no_address_color(const psbt_output_t *out) {
 }
 
 // Amounts use one unit each: under 100 000 sats in SAT ("48 000 SAT"),
-// otherwise BTC with the 8 decimals grouped ("0.01 500 000 BTC"), so the
+// otherwise BTC with the 8 decimals grouped ("0.01 500 000 BTC", not from
+// 1,000 BTC on), so the
 // magnitude shows at a glance. The unit is always written next to the number.
 #define PSBT_SAT_LIMIT      100000u
 #define PSBT_AMOUNT_STR_LEN 32
@@ -5294,7 +5295,8 @@ static void psbt_format_amount(uint64_t sats, char *out) {
     o += whole;
     for (int i = 1; i <= 8; i++) {                  // 2, 3 and 3 decimals
         *o++ = d[i];
-        if (i == 2 || i == 5) *o++ = ' ';
+        // From 1,000 BTC on not grouped: with its label it would not fit the line
+        if ((i == 2 || i == 5) && whole < 5) *o++ = ' ';
     }
     strcpy(o, " BTC");
 }
@@ -8361,7 +8363,7 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
                                             // The parts joined do not give the message checksum: never used,
                                             // the scan starts again
                                             scan_notice("UR CHECKSUM FAILED");
-                                            rectan(10, 93, 150, 96, BLACK);     // Empty progress bar
+                                            rectan(10, 93, 150, 96, WHITE);     // Empty progress bar, as it starts
                                             fountain_init();
                                         }
                                     }
@@ -9670,7 +9672,8 @@ static int rec_result(int r, const rec_iter_t *it, const uint16_t *typed, const 
         text_at(1, 40, text, ST7735_WHITE);
         rec_path(text, t, account, branch ? branch : 1, found);
         text_at(1, 50, text, ST7735_CYAN);
-        text_lines(1, 66, 10, "CORRECT YOUR BACKUP:\nLOAD SHOWS THE WORDS", ST7735_YELLOW);
+        // Nothing to correct when the words typed were the right ones
+        if (it->kind != REC_TYPED) text_lines(1, 66, 10, "CORRECT YOUR BACKUP:\nLOAD SHOWS THE WORDS", ST7735_YELLOW);
         grid_labels("EXIT", NULL, "LOAD", NULL, NULL, NULL);
     } else {
         draw_title((char *)rec_title, ST7735_LIGHTGREY);

@@ -1,0 +1,43 @@
+# Requirements (SRS): SR-SIG-004, SR-SIG-012
+# REVIEW PSBT (no seed) of a 3 of 5 multisig input of 2,000 BTC (more
+# cosigners than fit, the diagram scaled down), one whose amounts are all zero
+# and one whose input has no amount at all.
+card file out/fat_review.img
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 950_large_flow
+key DOWN
+key DOWN
+shot 951_3_of_5_input
+key DOWN
+shot 952_large_details
+key BACK
+key DOWN
+key OK
+shot 953_zero_flow
+key BACK
+key DOWN
+key DOWN
+key OK
+shot 954_no_amounts_flow
+key DOWN
+key DOWN
+key DOWN
+shot 955_no_amount_input

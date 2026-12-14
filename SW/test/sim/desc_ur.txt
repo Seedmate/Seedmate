@@ -1,0 +1,23 @@
+# Requirements (SRS): SR-MS-001, SR-QR-004
+# IMPORT DESCRIPTOR > FROM QR as a UR:CRYPTO-OUTPUT: a damaged single part
+# named, the single part read (the QR of Sparrow's PDF is one), and the
+# animated one, whose first frame hands over to the UR scan.
+key OK
+include load_abandon.txt
+key OK
+include ms_config.txt
+key UP
+key OK
+key OK
+scan frames out/ur/desc_single_bad.txt 300
+key OK
+snap 990_descriptor_not_readable 3500
+scan frames out/ur/desc_single.txt 300
+wait 4000
+shot 991_descriptor_single_part
+key BACK
+scan frames out/ur/desc_parts.txt 300
+key OK
+shot 992_descriptor_animated
+key OK
+shot 993_descriptor_loaded

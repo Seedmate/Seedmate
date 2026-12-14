@@ -1,0 +1,12 @@
+# Requirements (SRS): SR-VLT-003
+# A card whose vault header and its copy are both damaged: the vault is not
+# opened and nothing is written.
+card file out/sd_card_map.img
+key OK
+include load_abandon.txt
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 1048_vault_map_damaged

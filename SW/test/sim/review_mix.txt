@@ -1,0 +1,32 @@
+# Requirements (SRS): SR-SIG-004, SR-SIG-012
+# The review of a PSBT with one input of ours and six that this config does
+# not sign: what each input page says of its keys, the diagram with shared
+# blocks, and the details with the xpub, the odd sighash and the input signed.
+card file out/fat_review.img
+key OK
+include load_abandon.txt
+key OK
+key OK
+key DOWN
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 940_mixed_flow
+key UP
+shot 941_mixed_details
+key UP
+shot 942_input_7_other_fp
+key UP
+shot 943_input_6_final
+key UP
+shot 944_input_5_path_not_checked
+key UP
+shot 945_input_4_multisig_off
+key UP
+shot 946_input_3_other_script
+key UP
+shot 947_input_2_other_account

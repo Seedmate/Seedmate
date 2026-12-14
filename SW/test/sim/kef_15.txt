@@ -1,0 +1,12 @@
+# Requirements (SRS): SR-BAK-009
+# LOAD > FROM QR with an encrypted (KEF) seed of 15 words, made with the Python
+# reference of test/kef: it is named as not supported, the key is not asked.
+key OK
+key DOWN
+key OK
+key DOWN
+key DOWN
+key OK
+scan text LQO+YVPT4DQJH4AJEZ48MK.SN2.NEPSNVRW9BLFZUF0.3B0TJ9WNZ0T4:*CBQDJ38G2VGJ
+key OK
+shot 1020_kef_15_words

@@ -1,0 +1,19 @@
+# Requirements (SRS): SR-OPS-005
+# MNEMONIC TO CARDS of a seed typed on the keyboard.
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+key OK
+key OK
+include type_abandon.txt
+shot 1062_cards_of_typed_seed
+key DOWN
+key UP
+shot 1063_back_to_first_card

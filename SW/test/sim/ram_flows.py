@@ -83,7 +83,7 @@ def run(script, dump):
     path = os.path.join(OUT, 'flow.txt')
     with open(path, 'w', newline='\n') as f:
         f.write(script + 'shot end\n' + ('ram out/ram/%s\n' % dump if dump else ''))
-    r = subprocess.run([os.path.join(HERE, 'seedmate_sim.exe'), path, OUT, '1'], cwd=HERE, capture_output=True, text=True)
+    r = subprocess.run([os.path.join(HERE, os.environ.get('SIM_EXE', 'seedmate_sim.exe')), path, OUT, '1'], cwd=HERE, capture_output=True, text=True)
     if r.returncode != 0:
         return 'SIMULATOR: ' + r.stdout[-200:]
     return subprocess.run([PY, os.path.join(HERE, 'screen_text.py'), os.path.join(OUT, 'end.png')], capture_output=True, text=True).stdout

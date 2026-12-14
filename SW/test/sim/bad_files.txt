@@ -1,0 +1,63 @@
+# Requirements (SRS): SR-SIG-002
+# SIGN > FROM SD with files that are not a usable PSBT, each refused by name:
+# base64 with a wrong character, an empty file, a text, a base64 and a binary
+# file over the limit, and a name that is not ASCII. A base64 PSBT after a byte
+# order mark and spaces is read. Then a descriptor file that is too big.
+card file out/fat_bad_files.img
+key OK
+include load_abandon.txt
+key OK
+key OK
+key DOWN
+key OK
+shot 960_bad_files
+key OK
+shot 961_base64_after_bom
+key BACK
+key DOWN
+key OK
+shot 962_bad_base64
+key OK
+key DOWN
+key OK
+shot 963_empty_file
+key OK
+key DOWN
+key OK
+shot 964_not_a_psbt
+key OK
+key DOWN
+key OK
+shot 965_base64_too_big
+key OK
+key DOWN
+key OK
+shot 966_psbt_too_big
+key OK
+key UP
+key UP
+key UP
+key UP
+key UP
+key UP
+key OK
+shot 967_name_not_ascii
+key BACK
+key BACK
+key BACK
+key UP
+key UP
+key OK
+key DOWN
+key RIGHT
+key OK
+key UP
+key OK
+key OK
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 968_descriptor_too_big

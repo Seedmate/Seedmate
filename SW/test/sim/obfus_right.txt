@@ -1,0 +1,32 @@
+# Requirements (SRS): SR-OPS-004
+# The words obfus_shift.txt gives (a circular shift to the left of 5) shifted
+# to the right by 5: the seed it started from. And a QR of 16 printable
+# characters is a text, not a Compact SeedQR: it is refused by name.
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key DOWN
+key OK
+key OK
+key OK
+key DOWN
+key RIGHT
+key UP
+key UP
+key UP
+key UP
+shot 1080_shift_right_5
+key OK
+key DOWN
+key DOWN
+key OK
+scan text HELLO SEEDMATE 1
+key OK
+snap 1081_text_not_compact 500
+scan text 167207481354144615801397133919901192186417801335
+wait 4000
+key OK
+shot 1082_seed_back
