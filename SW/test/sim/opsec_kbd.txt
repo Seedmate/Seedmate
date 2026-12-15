@@ -1,4 +1,4 @@
-# Requirements (SRS): SR-OPS-004
+# Requirements (SRS): SR-OBF-001
 # OBFUSCATION of a seed typed on the keyboard: WORDS ADD/SUB taking away 5.
 key OK
 key DOWN

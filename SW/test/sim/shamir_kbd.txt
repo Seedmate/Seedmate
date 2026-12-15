@@ -1,4 +1,4 @@
-# Requirements (SRS): SR-OPS-001
+# Requirements (SRS): SR-SSS-001
 # The Shamir split of a seed typed on the keyboard.
 key OK
 key DOWN

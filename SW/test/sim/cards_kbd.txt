@@ -1,4 +1,4 @@
-# Requirements (SRS): SR-OPS-005
+# Requirements (SRS): SR-CRD-001
 # MNEMONIC TO CARDS of a seed typed on the keyboard.
 key OK
 key DOWN

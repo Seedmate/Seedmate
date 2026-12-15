@@ -1,4 +1,4 @@
-# Requirements (SRS): SR-OPS-004
+# Requirements (SRS): SR-OBF-001, SR-SEED-003
 # The words obfus_shift.txt gives (a circular shift to the left of 5) shifted
 # to the right by 5: the seed it started from. And a QR of 16 printable
 # characters is a text, not a Compact SeedQR: it is refused by name.

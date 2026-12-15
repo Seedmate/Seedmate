@@ -1,4 +1,4 @@
-# Requirements (SRS): SR-OPS-002, SR-SEED-001
+# Requirements (SRS): SR-XOR-001, SR-XOR-002, SR-SEED-001
 # SEED WORD XOR from two slots: the encrypted 24 words of slot 6 after the 12 of
 # slot 2 are refused for their size; the same seed twice gives all zeros.
 card file out/sd_card_24.img

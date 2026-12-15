@@ -1,4 +1,4 @@
-# Requirements (SRS): SR-SEED-001, SR-OPS-001, SR-OPS-004
+# Requirements (SRS): SR-SEED-001, SR-OBF-001, SR-SSS-001
 # OBFUSCATION: the QR of HOW TO, then NOT of the seed in slot 2. The Shamir
 # split of the seed of slot 2.
 card file out/sd_card_24.img

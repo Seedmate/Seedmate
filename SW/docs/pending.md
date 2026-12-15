@@ -1,11 +1,11 @@
 # Seedmate firmware - pending work
 
 The open work list, kept up to date with every change (Claude updates it when
-a task is done, decided or added). Last update: 2026-12-14.
+a task is done, decided or added). Last update: 2026-12-15.
 
-Memory today: flash 209.7 KB of 238 KB (214,798 B, 88.1%, about 28.3 KB free;
-XC32 v6.00 `-Os` + LTO since 2026-12-09); RAM 23.4 KB of 32 KB (23,980 B; the
-stack is 8,736 B of it, no heap).
+Memory today: flash 209.6 KB of 238 KB (214,615 B, 88.1%, about 28.4 KB free;
+XC32 v6.00 `-Os` + LTO since 2026-12-09); RAM 23.4 KB of 32 KB (23,916 B; the
+stack is 8,792 B of it, no heap).
 
 ## 0. Security audit of 2026-11-09
 
@@ -39,6 +39,7 @@ UPDATE FIRMWARE, QR READER on a Compact SeedQR, BIP85 PASSWORD with index 10.
 
 | Task | Notes |
 |---|---|
+| Formal documentation for v1.0 (after the device tests) | Decided by the user on 2026-12-15: the device test battery first, then the documents, committed together as the v1.0 baseline (the SRS is kept out of git until then in case the tests change it; the HWRS is already in git, with changes not committed). Done on 2026-12-15 at the user's request: the security analysis `docs/qa/security-analysis.md` (SSA: assets, attackers, entry points, 26 risks with measures, requirements, verification and residual risk and the owner decision each rests on, components by sensitivity, development environment, residual risks for the users, updates) and the dependability analysis `docs/qa/dependability-analysis.md` (DSA: functional SFMEA of 31 failure modes, HSIA of 17 hardware failures and 7 software failures with their hardware effect, critical components), both drafts from the audits and their decisions; 43 of the 46 "Open, analyses" rows of the tailoring matrix point to them; SPAP 6.2, 6.3 and 10 updated (phase 2 done); SR-DAT-001 names the vault header copy (sector 500). To close the baseline: (1) the device tests, then the SRS corrected with what they show; (2) approve SSA 0.1 and DSA 0.1 and their recommendations (SSA REC-01 release key, REC-02 and DSA DR-REC-03 into the manual, REC-03 field report register, REC-04 sanitisation of the signing media and its record in `SIGNATURES.md`, the last 3 open analysis rows; DSA DR-REC-01 stack peak per release, DR-REC-02 display and LED in the acceptance test); (3) decide the 32 proposed deviations D7 and D8 of the matrix and its other open rows (reuse file 8, user support 11, SPAP wording 6, other 5); (4) raise the issues with the approval dates (SPAP 1.1 or 1.2, SRS 1.0, HWRS 1.1, matrix 1.0, SSA and DSA 1.0) and fix the dates of the headers; (5) state in the SPAP that D1 (third party ISVV) stays open for v1.0; (6) commit `docs/qa/` and `test/qa/` together. |
 | Heap memory use | Done on 2026-12-12 at the user's request. The binary links no `malloc`, `free`, `calloc`, `realloc` or `sbrk` and no source calls them, so the 512 B heap was never used: `heap-size` set to 0 (`configurations.xml`, makefiles regenerated) and the stack grows from 8,240 to 8,752 B (`_splim` 0x80005DB8); no flash change. `test/mem/check_memory.py` (run by `test/repro/build_twice.sh`) fails if any allocation function enters the binary, the heap is not empty or the stack is under 8,176 B. CLAUDE.md forbids the heap functions. The MPLAB harness keeps its results in the top 1 KB of the stack now (it used the heap), and the PC simulator's stack is 8,752 B too. Device test SEC-02 rev 5 (the stack size shown) |
 | Publish the user manual and the getting started page | Found on 2026-12-11: RESOURCES > USER MANUAL shows a QR of https://www.seedmate.net/lynx_um.html and the quick guide (`docs/manual/quick_guide.html`) one of www.seedmate.net/start.html ("QR on the back"); both answer 404 today. The other RESOURCES links (backup tool, dice tester, both word lists, security) work. Either publish the pages before units ship or change the addresses (the manual's is in the firmware, `main.c`) |
 | Put the seed backup template and the QR templates on GitHub | Added on 2026-12-11 at the user's request: both are already on the website; add them to the repository together with the code that generates them |

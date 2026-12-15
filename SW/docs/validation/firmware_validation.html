@@ -643,7 +643,7 @@ const TESTS = [
       'Inside MCU SERIAL NUMBER, the screen shows the unique hex MCU ID and "STACK PEAK used/size B" (white/cyan in normal operation, turning yellow only if peak usage ever exceeds 7/8 of total stack).',
       'Below that it shows green "FLASH LOCK OK" and cyan "BATTERY x.xx V".'
     ] },
-  { id: 'SET-07', sec: 'SET', rev: 2, title: 'SETTINGS and SEED SETTINGS lists',
+  { id: 'SET-07', sec: 'SET', rev: 2, req: 'SR-HF-003 SR-SET-005', title: 'SETTINGS and SEED SETTINGS lists',
     about: 'Checks circular cursor wrap-around, held-key scrolling, submenu return position, and clean menu reset after an AUTO UNLOAD timeout inside SETTINGS.',
     steps: [
       'Open SETTINGS (cursor starts on item 1, SEED SETTINGS) and press UP once, then press DOWN once, then hold DOWN continuously for two full loops.',
@@ -1182,7 +1182,7 @@ const TESTS = [
     expect: [
       'The transaction opens with "NO SEED / UNCHECKED", displays inputs and outputs in yellow (unverified), lists cosigner key fingerprints as "FP xxxxxxxx NOT CHECKED", shows no SIGN button in the grid, and pressing BACK exits cleanly to TOOLS.'
     ] },
-  { id: 'TOOL-05', sec: 'TOOL', rev: 3, title: 'Resources QR codes',
+  { id: 'TOOL-05', sec: 'TOOL', rev: 3, req: 'SR-TOOL-007', title: 'Resources QR codes',
     about: 'Checks the six built-in documentation & offline-tool URL QR codes accessible from RESOURCES on the main menu.',
     steps: [
       'From the main menu open RESOURCES, step through every entry, press OK on each to display its QR code, and scan each QR with a phone camera.'
@@ -1557,7 +1557,7 @@ const TESTS = [
       'Native SegWit (m/48\'/0\'/0\'/2\'): [73c5da0a/48h/0h/0h/2h]xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf',
       'Nested SegWit (m/48\'/0\'/0\'/1\') Ypub: Ypub6jUbbRukkGPp4DgJDD4HL2NKkSZ1UPk111mg59XtJRQZHvJ6XqvJzrntik9U4jCFQkgrBqevdKLPMdYZXU9KAGhKpMhW5XujwqiQ7Csmm4Z'
     ] },
-  { id: 'MS-02', sec: 'MS', rev: 3, title: 'ADDRESSES without a descriptor',
+  { id: 'MS-02', sec: 'MS', rev: 3, req: 'SR-MS-007', title: 'ADDRESSES without a descriptor',
     about: 'Explains why a multisig signer cannot display or verify receiving/change addresses from its own seed alone: it needs all M-of-N cosigners\' xpubs via an output descriptor first, so address/export items stay disabled in dark gray until a descriptor is imported.',
     steps: [
       'In MULTI SIG mode with no descriptor imported yet, open WALLET > ADDRESSES and press UP.',
@@ -1669,7 +1669,7 @@ const TESTS = [
       'Loading it directly from VAULT while in SINGLE SIG offers "SWITCH WALLET CONFIG" to MULTI SIG, NATIVE SEGWIT, MAINNET (m/48\'/0\'/0\'/2\'): BACK keeps SINGLE SIG, SET switches and activates the descriptor (SR-MS-002).',
       'Saving a descriptor into the Vault from QR while in SINGLE SIG stores the record without altering the active SINGLE SIG wallet configuration.'
     ] },
-  { id: 'MS-09', sec: 'MS', rev: 1, title: 'Descriptor becomes inactive',
+  { id: 'MS-09', sec: 'MS', rev: 1, req: 'SR-MS-002 SR-MS-007', title: 'Descriptor becomes inactive',
     about: 'Checks that an imported descriptor automatically deactivates when the user switches to another account number or passphrase where that descriptor\'s key does not match, and seamlessly re-activates upon switching back.',
     steps: [
       'With MSDESC.TXT loaded and active in MULTI SIG (Account 0, no passphrase), change WALLET > CONFIG > ACCOUNT to 1 and check WALLET > ADDRESSES; then change ACCOUNT back to 0 (and test similarly with ADD PASSPHRASE).'
@@ -2146,7 +2146,7 @@ const TESTS = [
       'Attempting to save without a title warns "TITLE NEEDED"; valid entries ask "SAVE TO VAULT" confirmation and appear sorted alphabetically.',
       'LOAD displays the decrypted fields cleanly, EDIT updates the encrypted record on SD, DEL asks for red confirmation before erasing the sector, and the entry count at the bottom left updates accurately after every add/delete.'
     ] },
-  { id: 'VLT-03', sec: 'VLT', rev: 2, title: 'Entry QR and seed warning',
+  { id: 'VLT-03', sec: 'VLT', rev: 2, req: 'SR-VLT-001 SR-QR-007', title: 'Entry QR and seed warning',
     about: 'Checks displaying a Vault entry as a QR code (omitting the entry title on PASSPHRASE entries so scanning into another device transfers only the raw passphrase) and warning in red if the body text happens to be a valid BIP39 mnemonic.',
     steps: [
       'In WALLET > VAULT, open a normal NOTE/LOGIN entry and press OK to view and scan its QR; open a PASSPHRASE entry and press OK to scan its QR.',
@@ -2260,7 +2260,7 @@ const TESTS = [
     expect: [
       'Every single flow aborts cleanly with zero side effects when BACK is pressed prior to the final confirmation.'
     ] },
-  { id: 'UI-06', sec: 'UI', rev: 3, title: 'Help line under the menus',
+  { id: 'UI-06', sec: 'UI', rev: 3, req: 'SR-HF-002', title: 'Help line under the menus',
     about: 'Checks the one-line contextual guide printed at the bottom left above the key grid as the cursor moves through menus, CONFIG rows, and XPUB screens, verifying clean erasure of previous strings and no overlap.',
     steps: [
       'Move the cursor through every item of: Main menu, CREATE NEW SEED WORDS (with STOPWATCH SEED enabled), OPSEC, TOOLS, SD CARD, SETTINGS, SEED SETTINGS, SEED BACKUP, and WALLET > DERIVE.',
@@ -2335,7 +2335,7 @@ const TESTS = [
     ] },
 
   // ---------------------------------------------------------------- COMP
-  { id: 'COMP-01', sec: 'COMP', rev: 1, title: 'Cove',
+  { id: 'COMP-01', sec: 'COMP', rev: 1, req: 'SR-IF-002', title: 'Cove',
     about: 'End-to-end air-gapped wallet interoperability check with Cove mobile wallet (key/descriptor import, address match, PSBT signing via QR/file).',
     steps: [
       'Load a test seed on Seedmate and import its watch-only account into Cove using each supported export method (XPUB text QR, UR crypto-account QR, and SD EXPORT DESCRIPTOR file).',
@@ -2347,7 +2347,7 @@ const TESTS = [
       'Seedmate\'s PSBT review matches Cove\'s recipient, change, and miner fee.',
       'Cove marks the returned PSBT fully signed and ready to broadcast (record in the note any format/script Cove does not support).'
     ] },
-  { id: 'COMP-02', sec: 'COMP', rev: 1, title: 'Specter Desktop',
+  { id: 'COMP-02', sec: 'COMP', rev: 1, req: 'SR-IF-002', title: 'Specter Desktop',
     about: 'End-to-end interoperability check with Specter Desktop across single-sig and multisig (watch-only import, address match, PSBT signing via SD/UR/BBQr).',
     steps: [
       'Import the test seed\'s watch-only account into Specter Desktop (XPUB text QR, UR QR, and SD descriptor file) and compare Receive/Change addresses 0..2.',
@@ -2394,7 +2394,7 @@ const TESTS = [
     expect: [
       'Addresses, review amounts/fees, and broadcast signatures match across all single-sig and multisig modes (SR-IF-004; note: Nunchuk does not parse UR crypto-account QRs — record any other format notes).'
     ] },
-  { id: 'COMP-06', sec: 'COMP', rev: 1, title: 'BlueWallet',
+  { id: 'COMP-06', sec: 'COMP', rev: 1, req: 'SR-IF-002', title: 'BlueWallet',
     about: 'End-to-end air-gapped interoperability check with BlueWallet mobile/desktop across watch-only single-sig and 2-of-3 multisig vaults.',
     steps: [
       'Import the test seed\'s account into BlueWallet as a watch-only wallet (XPUB text QR, UR QR, and SD descriptor file) and compare Receive/Change addresses 0..2.',
@@ -2532,7 +2532,7 @@ const TESTS = [
     about: 'Runs the MISRA C:2012 check of the project code (cppcheck misra addon) and requires that every finding of the rules with a real risk (essential types 10.x, pointer conversions 11.x, side effects 13.x, switch 16.x, unused return values 17.7 and a few more) in psbt.c, psbt_sign.c, descriptor.c, vault.c, kef.c and fountain.c has its reason in test/misra/reviewed.txt (reviewed one by one on 2026-12-15: no defect found); the other findings are covered by the compliance record of docs/misra.md (advisory rules disapplied, deviation records DR-01 to DR-17, approved on 2026-12-15). Rule 18.8 is checked again with gcc -Wvla, which finds the arrays sized at run time that cppcheck misses (15 found and fixed on 2026-12-15, DR-18 closed).',
     steps: ['From SW/test/misra run python run_misra.py (about a minute).', 'Compare the count per rule it prints with the table "By rule" of docs/misra.md.'],
     expect: ['It ends with "388 findings, 388 reviewed" (or the count of that day, all reviewed), no NOT REVIEWED line, and exit code 0; on 2026-12-15, 5,221 findings in all and "rule 18.8 by gcc -Wvla: 0 arrays".', 'Every rule it lists has a disposition in docs/misra.md (tool artifact, disapplied, or a deviation record), with no more findings than the table gives, unless the record is updated with them.'] },
-  { id: 'HOST-15', sec: 'HOST', rev: 1, title: 'Constant time on the device binary', need: 'MPLAB X v6.35 + XC32 v6.00 + Python',
+  { id: 'HOST-15', sec: 'HOST', rev: 1, req: 'SR-SEC-009', title: 'Constant time on the device binary', need: 'MPLAB X v6.35 + XC32 v6.00 + Python',
     about: 'Times the functions that handle secrets in the application as XC32 built it, on the MPLAB X simulator, with 16 secrets each: the curve multiplication, the inverse and product modulo n, AES-256, the GHASH multiplication, consteq() and HMAC-SHA512, each result checked against Python. Informative: the side channels of audit IND-H9 are closed (docs/security-audit.md section 16), this records what the binary does. The simulator counts instructions; a hardware latency that depends on the data would not show. Windows may ask about Azul Zulu, the Java of MPLAB X: it can be refused.',
     steps: ['Build the application. From SW/test/mplab run python run_binary.py ct (a few minutes).'],
     expect: ['Every result is right and it ends with ALL TESTS PASSED: every operation takes the same ticks for every secret (one apart at most) but the GHASH multiplication, which varies with its key H (on 2026-12-15: k.G 15,766,717 ticks, inverse 902,656, GHASH 684 to 2,002).'] },

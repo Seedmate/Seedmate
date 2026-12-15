@@ -1,4 +1,4 @@
-# Requirements (SRS): SR-OPS-002
+# Requirements (SRS): SR-XOR-001, SR-XOR-002
 # A XOR B XOR C: two seeds by QR and the abandon seed (all zeros) typed, so the
 # result is A XOR B; build_sim.bat works it out in Python.
 key OK

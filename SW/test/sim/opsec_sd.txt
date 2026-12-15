@@ -1,4 +1,4 @@
-# Requirements (SRS): SR-SEED-001, SR-OPS-001, SR-OPS-004
+# Requirements (SRS): SR-SEED-001, SR-ENT-012
 # TRIPLE MNEMONIC from the seed card: the 12 words of slot 2 are refused, the
 # encrypted 24 words of slot 6 are taken once their key is typed.
 card file out/sd_card_24.img

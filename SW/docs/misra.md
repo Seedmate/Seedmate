@@ -210,6 +210,19 @@ reviewed.
 | 13.4, 13.5 | 2 | `psbt.c` 259: `start` is assigned only when that operand is evaluated, and used only on that path. |
 | 11.5, 12.2 | 2 | `memchr()` back to `const char *`; `1u << 24`. |
 
+## Other static analysis: gcc -fanalyzer (2026-12-15)
+
+Not part of MISRA: a path sensitive analysis of the project's own files (those of
+`run_misra.py`, `settings.c` left out since it needs `xc.h`; it has its own bench) with
+gcc 16.2 `-fanalyzer -O1` and the simulator's `definitions.h`, about four minutes.
+Six warnings, none a defect:
+
+| Where | Warning | Why it is not a defect |
+|---|---|---|
+| `SPI.c` `SPI()` | Infinite loop on `SPI1STATbits.SPIRBF` | A hardware flag the analyzer sees as a plain variable; the wait has no timeout by decision (audit IND-M6) |
+| `screens.c` `draw_title()` from `sel_sd_block_screen_generic()` | Use of an uninitialized value | `title[24]` is initialized whole (the rest of an initialized array is zero); the analyzer does not follow `strcat()` |
+| `screens.c` `print_card_encoding_screen()` (4) | Stack buffer over-read of `num[4]` | `card_decks_needed` comes from a `uint8_t`, so at most 3 digits and the NUL |
+
 ## Approval
 
 Approved by the project owner on 2026-12-15: the advisory rules disapplied
