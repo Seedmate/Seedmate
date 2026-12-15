@@ -42,7 +42,7 @@ static bool frame_refused;
 void fountain_init(void) {
     // The block is lent to other functions (PSBT, vault, KEF, BBQr): nothing
     // they left may be XORed into a part
-    memset(&fountain_ram, 0, sizeof(fountain_ram));
+    (void)memset(&fountain_ram, 0, sizeof(fountain_ram));
     total_expected = 0;
     rank = 0;
     pure_count = 0;
@@ -65,9 +65,9 @@ static bool is_one_part(uint64_t m) {
 
 bool fountain_process_frame(uint32_t seq, uint32_t total, uint32_t msg_len, uint32_t checksum, const uint8_t *payload, uint32_t payload_len) {
     frame_refused = true;
-    if (seq == 0 || total == 0 || total > MAX_FOUNTAIN_PARTS) return false;
-    if (payload_len == 0 || payload_len > MAX_PAYLOAD_LEN) return false;
-    if (msg_len == 0 || msg_len > total * payload_len) return false;
+    if (seq == 0 || total == 0 || total > MAX_FOUNTAIN_PARTS) { return false; }
+    if (payload_len == 0 || payload_len > MAX_PAYLOAD_LEN) { return false; }
+    if (msg_len == 0 || msg_len > total * payload_len) { return false; }
 
     if (total_expected == 0) {
         total_expected = total;
@@ -80,21 +80,21 @@ bool fountain_process_frame(uint32_t seq, uint32_t total, uint32_t msg_len, uint
     }
     frame_refused = false;
 
-    if (fountain_is_complete()) return true;
+    if (fountain_is_complete()) { return true; }
 
     uint32_t degree = 0;
     uint32_t fragments[MAX_FOUNTAIN_PARTS];
 
     get_fountain_parts(seq, total, msg_len, checksum, &degree, fragments);
-    if (degree == 0 || degree > total) return false;
+    if (degree == 0 || degree > total) { return false; }
 
     uint64_t m = 0;
     for (uint32_t i = 0; i < degree; i++) {
-        if (fragments[i] >= total) return false;
+        if (fragments[i] >= total) { return false; }
         m ^= (uint64_t)1u << fragments[i];
     }
     uint8_t *p = fountain_ram.ur.incoming;
-    memcpy(p, payload, payload_len);
+    (void)memcpy(p, payload, payload_len);
 
     // 1. Remove every set row: what is left holds only parts of no row
     for (uint32_t i = 0; i < total; i++) {
@@ -103,25 +103,25 @@ bool fountain_process_frame(uint32_t seq, uint32_t total, uint32_t msg_len, uint
             xor_payloads(p, pure_parts[i], payload_len);
         }
     }
-    if (m == 0u) return false;              // Nothing new
+    if (m == 0u) { return false; }              // Nothing new
 
     // 2. Its lowest part gives the new row
     uint32_t j = 0;
-    while (((m >> j) & 1u) == 0u) j++;
+    while (((m >> j) & 1u) == 0u) { j++; }
     row_mask[j] = m;
-    memcpy(pure_parts[j], p, payload_len);
+    (void)memcpy(pure_parts[j], p, payload_len);
     rank++;
-    if (is_one_part(m)) pure_count++;
+    if (is_one_part(m)) { pure_count++; }
 
     // 3. Remove part j from every other row, so they stay in reduced form
     for (uint32_t k = 0; k < total; k++) {
         if (k != j && ((row_mask[k] >> j) & 1u) != 0u) {
             row_mask[k] ^= m;
             xor_payloads(pure_parts[k], p, payload_len);
-            if (is_one_part(row_mask[k])) pure_count++;
+            if (is_one_part(row_mask[k])) { pure_count++; }
         }
     }
-    memset(p, 0, MAX_PAYLOAD_LEN);
+    (void)memset(p, 0, MAX_PAYLOAD_LEN);
     return fountain_is_complete();
 }
 
@@ -134,12 +134,12 @@ static bool part_known(uint32_t index) {
 }
 
 uint8_t* fountain_get_part(uint32_t index) {
-    if (!part_known(index)) return NULL;
+    if (!part_known(index)) { return NULL; }
     return pure_parts[index];
 }
 
 uint32_t fountain_get_part_length(uint32_t index) {
-    if (!part_known(index)) return 0;
+    if (!part_known(index)) { return 0; }
     return series_payload_len;
 }
 
@@ -153,14 +153,14 @@ uint32_t fountain_get_pure_count(void) {
 
 // The rows are no longer valid (the buffer is joined or lent)
 static void rows_forget(void) {
-    memset(row_mask, 0, sizeof(row_mask));
+    (void)memset(row_mask, 0, sizeof(row_mask));
     total_expected = 0;
     rank = 0;
     pure_count = 0;
 }
 
 uint8_t* fountain_assemble_message(uint32_t msg_len) {
-    if (!fountain_is_complete() || msg_len > sizeof(pure_parts)) return NULL;
+    if (!fountain_is_complete() || msg_len > sizeof(pure_parts)) { return NULL; }
 
     // Part i lives at offset i * MAX_PAYLOAD_LEN and is moved to dst <= that
     // offset, so moving parts in order never overwrites unread data.
@@ -168,11 +168,11 @@ uint8_t* fountain_assemble_message(uint32_t msg_len) {
     uint32_t dst = 0;
     for (uint32_t i = 0; i < total_expected && dst < msg_len; i++) {
         uint32_t len = series_payload_len;
-        if (len > msg_len - dst) len = msg_len - dst;   // Drop final padding
-        memmove(base + dst, pure_parts[i], len);
+        if (len > msg_len - dst) { len = msg_len - dst; }   // Drop final padding
+        (void)memmove(base + dst, pure_parts[i], len);
         dst += len;
     }
-    if (dst != msg_len) return NULL;
+    if (dst != msg_len) { return NULL; }
 
     rows_forget();
     return base;

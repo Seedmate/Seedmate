@@ -110,7 +110,7 @@ void wordlist_get(const wordlist_t *list, uint32_t index, char *out) {
     wordlist_iter_t it;
     wordlist_seek(&it, list, index);
     while (it.index <= index && wordlist_next(&it)) { }
-    strcpy(out, it.word);
+    (void)strcpy(out, it.word);
     memzero(&it, sizeof(it));                   // It may be a word of a seed
 }
 

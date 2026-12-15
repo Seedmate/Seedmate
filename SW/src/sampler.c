@@ -17,7 +17,7 @@ static uint32_t current_total = 0;
 
 // Exact BC-UR RandomSampler initialization (Vose's Alias Method on 1/k harmonic distribution)
 static void init_fountain_distribution(uint32_t total) {
-    if (current_total == total) return;
+    if (current_total == total) { return; }
     current_total = total;
 
     ur_double_t probs[MAX_UR_TOTAL_PARTS];
@@ -93,7 +93,7 @@ void get_fountain_parts(uint32_t seq, uint32_t total, uint32_t msg_len, uint32_t
     uint32_t c = rng_next_int(0, total - 1);
     ur_double_t d = rng_next_double();
     uint32_t degree = (d < alias_probs[c]) ? (c + 1) : ((uint32_t)alias_table[c] + 1);
-    if (degree > total) degree = total;     // Never more parts than there are (audit A4)
+    if (degree > total) { degree = total; }     // Never more parts than there are (audit A4)
     *out_degree = degree;
 
     // 2. Shuffle / choose fragments using shift-left removal
@@ -105,7 +105,7 @@ void get_fountain_parts(uint32_t seq, uint32_t total, uint32_t msg_len, uint32_t
     uint32_t remaining = total;
     for (uint32_t i = 0; i < degree; i++) {
         uint32_t pick_idx = rng_next_int(0, remaining - 1);
-        if (pick_idx >= remaining) pick_idx = remaining - 1;
+        if (pick_idx >= remaining) { pick_idx = remaining - 1; }
 
         out_fragments[i] = indexes[pick_idx];
 

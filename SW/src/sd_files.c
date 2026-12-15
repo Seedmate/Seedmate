@@ -48,7 +48,7 @@ void sd_files_host_no_budget(void) {
 #endif
 
 static bool budget_take(void) {
-    if (sector_budget == 0) return false;
+    if (sector_budget == 0) { return false; }
     sector_budget--;
     return true;
 }
@@ -71,7 +71,7 @@ DSTATUS disk_status(BYTE pdrv) {
 DRESULT disk_read(BYTE pdrv, BYTE *buff, LBA_t sector, UINT count) {
     (void)pdrv;
     for (UINT i = 0; i < count; i++) {
-        if (!budget_take() || !sd_read_partial(sector + i, 0, 512, buff + 512u * i)) return RES_ERROR;
+        if (!budget_take() || !sd_read_partial(sector + i, 0, 512, buff + 512u * i)) { return RES_ERROR; }
     }
     return RES_OK;
 }
@@ -79,14 +79,14 @@ DRESULT disk_read(BYTE pdrv, BYTE *buff, LBA_t sector, UINT count) {
 DRESULT disk_write(BYTE pdrv, const BYTE *buff, LBA_t sector, UINT count) {
     (void)pdrv;
     for (UINT i = 0; i < count; i++) {
-        if (!budget_take() || !sd_write_block(sector + i, buff + 512u * i)) return RES_ERROR;
+        if (!budget_take() || !sd_write_block(sector + i, buff + 512u * i)) { return RES_ERROR; }
     }
     return RES_OK;
 }
 
 DRESULT disk_ioctl(BYTE pdrv, BYTE cmd, void *buff) {
     (void)pdrv;
-    if (cmd == CTRL_SYNC) return RES_OK;    // Every block is written before returning
+    if (cmd == CTRL_SYNC) { return RES_OK; }    // Every block is written before returning
 #ifdef SD_FILES_HOST_TEST
     if (cmd == GET_SECTOR_COUNT) { *(LBA_t *)buff = sd_host_sector_count(); return RES_OK; }
     if (cmd == GET_BLOCK_SIZE) { *(DWORD *)buff = 1; return RES_OK; }
@@ -107,7 +107,7 @@ bool sd_files_mount(void) {
         budget_reset(SD_FILES_FILE_BUDGET);
         f_mount(NULL, "", 0);
         card_ready = false;
-        if (f_mount(&fs, "", 1) == FR_OK) return true;  // Initializes the card and reads the volume now
+        if (f_mount(&fs, "", 1) == FR_OK) { return true; }  // Initializes the card and reads the volume now
     }
     return false;
 }
@@ -119,14 +119,14 @@ void sd_files_unmount(void) {
 // True if the name ends in one of the wanted extensions, in any case
 static bool has_extension(const char *name, const char *const *exts, uint32_t ext_count) {
     const char *dot = strrchr(name, '.');
-    if (dot == NULL) return false;
+    if (dot == NULL) { return false; }
     for (uint32_t i = 0; i < ext_count; i++) {
         const char *a = dot + 1, *b = exts[i];
         while (*a != '\0' && *b != '\0' && (char)(*a >= 'a' && *a <= 'z' ? *a - 32 : *a) == *b) {
             a++;
             b++;
         }
-        if (*a == '\0' && *b == '\0') return true;
+        if (*a == '\0' && *b == '\0') { return true; }
     }
     return false;
 }
@@ -135,7 +135,7 @@ static bool has_extension(const char *name, const char *const *exts, uint32_t ex
 // '?' so the list shows them as '?' and selecting the file explains the problem
 static void sanitize_name(char *s) {
     for (; *s != '\0'; s++) {
-        if ((uint8_t)*s < 0x20u || (uint8_t)*s > 0x7Eu) *s = '?';
+        if ((uint8_t)*s < 0x20u || (uint8_t)*s > 0x7Eu) { *s = '?'; }
     }
 }
 
@@ -147,14 +147,14 @@ bool sd_files_find(uint32_t n, const char *const *exts, uint32_t ext_count,
     bool found = false;
     uint32_t seen = 0;
 
-    if (f_opendir(&dir, "") != FR_OK) return false;
+    if (f_opendir(&dir, "") != FR_OK) { return false; }
     while (f_readdir(&dir, &info) == FR_OK && info.fname[0] != '\0' && ++seen <= SD_FILES_MAX_ENTRIES) {
-        if (info.fattrib & (AM_DIR | AM_HID | AM_SYS)) continue;
+        if (info.fattrib & (AM_DIR | AM_HID | AM_SYS)) { continue; }
         sanitize_name(info.fname);
-        if (!has_extension(info.fname, exts, ext_count)) continue;
-        if (n-- != 0) continue;
+        if (!has_extension(info.fname, exts, ext_count)) { continue; }
+        if (n-- != 0) { continue; }
 
-        memcpy(name, info.fname, SD_FILES_NAME_LEN);
+        (void)memcpy(name, info.fname, SD_FILES_NAME_LEN);
         *size = (uint32_t)info.fsize;
         found = true;
         break;
@@ -168,7 +168,7 @@ static int name_cmp(const char *a, const char *b) {
     while (*a != '\0' && *b != '\0') {
         uint8_t x = (*a >= 'a' && *a <= 'z') ? (uint8_t)(*a - 32) : (uint8_t)*a;
         uint8_t y = (*b >= 'a' && *b <= 'z') ? (uint8_t)(*b - 32) : (uint8_t)*b;
-        if (x != y) return (int)x - (int)y;
+        if (x != y) { return (int)x - (int)y; }
         a++;
         b++;
     }
@@ -183,16 +183,16 @@ int32_t sd_files_next_sorted(const char *after, int32_t after_entry,
     int32_t best = -1, n = 0;
     uint32_t seen = 0;
 
-    if (f_opendir(&dir, "") != FR_OK) return -1;
+    if (f_opendir(&dir, "") != FR_OK) { return -1; }
     while (f_readdir(&dir, &info) == FR_OK && info.fname[0] != '\0' && ++seen <= SD_FILES_MAX_ENTRIES) {
-        if (info.fattrib & (AM_DIR | AM_HID | AM_SYS)) continue;
+        if (info.fattrib & (AM_DIR | AM_HID | AM_SYS)) { continue; }
         sanitize_name(info.fname);
-        if (!has_extension(info.fname, exts, ext_count)) continue;
+        if (!has_extension(info.fname, exts, ext_count)) { continue; }
         int after_cmp = (after == NULL) ? 1 : name_cmp(info.fname, after);
         if ((after_cmp > 0 || (after_cmp == 0 && n > after_entry)) &&
             (best < 0 || name_cmp(info.fname, name) < 0)) {
             best = n;
-            memcpy(name, info.fname, SD_FILES_NAME_LEN);
+            (void)memcpy(name, info.fname, SD_FILES_NAME_LEN);
         }
         n++;
     }
@@ -209,7 +209,7 @@ bool sd_files_open(const char *name) {
 int32_t sd_files_read(void *dst, uint32_t len) {
     budget_reset(SD_FILES_FILE_BUDGET);
     UINT got = 0;
-    if (f_read(&file, dst, (UINT)len, &got) != FR_OK) return -1;
+    if (f_read(&file, dst, (UINT)len, &got) != FR_OK) { return -1; }
     return (int32_t)got;
 }
 
@@ -222,19 +222,19 @@ bool sd_files_free_name(const char *stem, const char *ext, char *name) {
     size_t n = strlen(stem), e = strlen(ext);
     FILINFO info;
 
-    if (n + 2 + e >= SD_FILES_NAME_LEN) return false;
+    if (n + 2 + e >= SD_FILES_NAME_LEN) { return false; }
     for (int k = 1; k <= 9; k++) {
         size_t len = n;
-        memcpy(name, stem, n);
+        (void)memcpy(name, stem, n);
         if (k > 1) {
             name[len++] = '-';
             name[len++] = (char)('0' + k);
         }
-        memcpy(&name[len], ext, e + 1);
+        (void)memcpy(&name[len], ext, e + 1);
 
         FRESULT r = f_stat(name, &info);
-        if (r == FR_NO_FILE) return true;
-        if (r != FR_OK) return false;
+        if (r == FR_NO_FILE) { return true; }
+        if (r != FR_OK) { return false; }
     }
     return false;
 }
@@ -248,7 +248,7 @@ bool sd_files_new_name(const char *src, char *name) {
     if (src != NULL) {
         const char *dot = strrchr(src, '.');
         n = (dot != NULL) ? (size_t)(dot - src) : strlen(src);
-        if (n > room) n = room;
+        if (n > room) { n = room; }
     }
     if (n > 0) {
         // The name comes from the card: a path separator, a drive colon, a
@@ -257,9 +257,9 @@ bool sd_files_new_name(const char *src, char *name) {
             char ch = src[i];
             stem[i] = ((unsigned char)ch < 0x20 || strchr("/\\:*?\"<>|", ch) != NULL) ? '_' : ch;
         }
-        memcpy(&stem[n], suffix, sizeof(suffix));
+        (void)memcpy(&stem[n], suffix, sizeof(suffix));
     } else {
-        memcpy(stem, "signed", 7);                      // A PSBT that came from a QR
+        (void)memcpy(stem, "signed", 7);                      // A PSBT that came from a QR
     }
     return sd_files_free_name(stem, ".psbt", name);
 }
@@ -273,9 +273,9 @@ sd_save_t sd_files_save(const char *name, const uint8_t *data, uint32_t len,
 
     f_close(&file);
     FRESULT r = f_open(&file, name, FA_WRITE | FA_CREATE_NEW);
-    if (r == FR_EXIST) return SD_SAVE_EXISTS;
-    if (r == FR_DENIED) return SD_SAVE_FULL;         // No free directory entry
-    if (r != FR_OK) return SD_SAVE_WRITE_ERROR;
+    if (r == FR_EXIST) { return SD_SAVE_EXISTS; }
+    if (r == FR_DENIED) { return SD_SAVE_FULL; }         // No free directory entry
+    if (r != FR_OK) { return SD_SAVE_WRITE_ERROR; }
 
     while (pos < len) {
         uint32_t chunk = (len - pos > 512u) ? 512u : len - pos;
@@ -283,14 +283,14 @@ sd_save_t sd_files_save(const char *name, const uint8_t *data, uint32_t len,
         if (r != FR_OK) { result = SD_SAVE_WRITE_ERROR; break; }
         if (done < chunk) { result = SD_SAVE_FULL; break; }
         pos += chunk;
-        if (progress != NULL) progress(false, pos, len);
+        if (progress != NULL) { progress(false, pos, len); }
     }
-    if (f_close(&file) != FR_OK && result == SD_SAVE_OK) result = SD_SAVE_WRITE_ERROR;
+    if (f_close(&file) != FR_OK && result == SD_SAVE_OK) { result = SD_SAVE_WRITE_ERROR; }
 
     // Read back what was written, from the card
     if (result == SD_SAVE_OK) {
         uint8_t back[64];
-        if (f_open(&file, name, FA_READ) != FR_OK || f_size(&file) != len) result = SD_SAVE_VERIFY_ERROR;
+        if (f_open(&file, name, FA_READ) != FR_OK || f_size(&file) != len) { result = SD_SAVE_VERIFY_ERROR; }
         for (pos = 0; result == SD_SAVE_OK && pos < len; pos += done) {
             uint32_t chunk = (len - pos > sizeof(back)) ? sizeof(back) : len - pos;
             if (f_read(&file, back, (UINT)chunk, &done) != FR_OK || done != chunk ||
@@ -298,7 +298,7 @@ sd_save_t sd_files_save(const char *name, const uint8_t *data, uint32_t len,
                 result = SD_SAVE_VERIFY_ERROR;
                 break;
             }
-            if (progress != NULL && (((pos + done) & 511u) == 0 || pos + done == len)) progress(true, pos + done, len);
+            if (progress != NULL && (((pos + done) & 511u) == 0 || pos + done == len)) { progress(true, pos + done, len); }
         }
         f_close(&file);
     }
@@ -307,7 +307,7 @@ sd_save_t sd_files_save(const char *name, const uint8_t *data, uint32_t len,
     if (result != SD_SAVE_OK) {
         budget_reset(SD_FILES_FILE_BUDGET);
         FRESULT u = f_unlink(name);
-        if (u != FR_OK && u != FR_NO_FILE) result = SD_SAVE_NOT_REMOVED;
+        if (u != FR_OK && u != FR_NO_FILE) { result = SD_SAVE_NOT_REMOVED; }
     }
     return result;
 }

@@ -137,10 +137,10 @@ const char Font2[] = {
 void rectan(unsigned char x0,unsigned char y0, unsigned char x1,unsigned char y1, unsigned int color);
 void pixel(unsigned char x,unsigned char y, unsigned int color);
 void chr(unsigned char x, unsigned char y, unsigned char fig, unsigned int seg_color);
-void Rcmd1();
-void Rcmd2red();
-void Rcmd3();
-void LCDinit2();
+void Rcmd1(void);
+void Rcmd2red(void);
+void Rcmd3(void);
+void LCDinit2(void);
 void drawtext(unsigned int x, unsigned int y, char *_text, unsigned int color, unsigned int bg, unsigned int size);
 void drawChar(unsigned int x, unsigned int y, unsigned int c, unsigned int color, unsigned int bg,  unsigned int size);
 void drawPixel(unsigned int x, unsigned int y, unsigned int color);
@@ -177,8 +177,8 @@ void rectan(unsigned char x0,unsigned char y0, unsigned char x1,unsigned char y1
 
 	    A0_LCD=1;       // data mode
 		//CS_LCD=0;
-		SPI(color >> 8);
-		SPI(color);
+		(void)SPI(color >> 8);
+		(void)SPI(color);
 		//CS_LCD=1;
   }
 }
@@ -334,12 +334,12 @@ static void lcd_run(const unsigned char *p) {
     while (*p != 0x00) {
         command(*p++);
         unsigned char n = *p++;
-        for (unsigned char i = 0; i < (n & ~LCD_WAIT); i++) send_data(*p++);
-        if (n & LCD_WAIT) delay_ms(10u * *p++);
+        for (unsigned char i = 0; i < (n & ~LCD_WAIT); i++) { send_data(*p++); }
+        if (n & LCD_WAIT) { delay_ms(10u * *p++); }
     }
 }
 
-void LCDinit1(){
+void LCDinit1(void){
     R_LCD=1;			//hardware reset
     delay_ms(10);
     R_LCD=0;
@@ -350,16 +350,18 @@ void LCDinit1(){
     lcd_run(lcd_init_1);
 }
 
-void LCDinit2(){
+void LCDinit2(void){
     lcd_run(lcd_init_2);
 }
 
 void drawFastVLine(unsigned int x, unsigned int y, unsigned int h, unsigned int color){
   unsigned int hi, lo;
-  if((x >= _width) || (y >= _height))
+  if((x >= _width) || (y >= _height)) {
     return;
-  if((y + h - 1) >= _height)
+  }
+  if((y + h - 1) >= _height) {
     h = _height - y;
+  }
   hi = color >> 8; lo = color;
   setAddrWindow(x, y, x, y + h - 1);
 
@@ -372,10 +374,12 @@ void drawFastVLine(unsigned int x, unsigned int y, unsigned int h, unsigned int 
 
 void drawFastHLine(unsigned int x, unsigned int y, unsigned int l, unsigned int color){
   unsigned int hi, lo;
-  if((x >= _width) || (y >= _height))
+  if((x >= _width) || (y >= _height)) {
     return;
-  if((x + l - 1) >= _width)
+  }
+  if((x + l - 1) >= _width) {
     l = _width - x;
+  }
   hi = color >> 8; lo = color;
   setAddrWindow(x, y, x + l -1, y);
 
@@ -397,26 +401,30 @@ void fillRect(unsigned int x, unsigned int y, unsigned int w, unsigned int h, un
 void drawChar(unsigned int x, unsigned int y, unsigned int c, unsigned int color, unsigned int bg,  unsigned int size)
     {
       int i, j;
-      if((x >= _width) || (y >= _height))
+      if((x >= _width) || (y >= _height)) {
         return;
-      if(size < 1) size = 1;
-      if((c < ' ') || (c > '~'))
+      }
+      if(size < 1) { size = 1; }
+      if((c < ' ') || (c > '~')) {
         c = '?';
+      }
       for(i=0; i<5; i++ ) {
         unsigned int line;
-        if(c < 'S')
+        if(c < 'S') {
           line = Font[(c - 32)*5 + i];
-        else
+        }
+        else {
           line = Font2[(c - 'S')*5 + i];
+        }
         // FIX: Loop up to 8 pixels to draw the bottom tail of lowercase letters (g, y, p, q, j)
         for(j=0; j<8; j++, line >>= 1) {        
           if(line & 0x01) {
-            if(size == 1) drawPixel(x+i, y+j, color);
-            else          fillRect(x+(i*size), y+(j*size), size, size, color);
+            if(size == 1) { drawPixel(x+i, y+j, color); }
+            else {          fillRect(x+(i*size), y+(j*size), size, size, color); }
           }
           else if(bg != color) {
-               if(size == 1) drawPixel(x+i, y+j, bg);
-               else          fillRect(x+i*size, y+j*size, size, size, bg);
+               if(size == 1) { drawPixel(x+i, y+j, bg); }
+               else {          fillRect(x+i*size, y+j*size, size, size, bg); }
             }
         }
       }
@@ -433,11 +441,11 @@ void drawtext(unsigned int x, unsigned int y, char *_text, unsigned int color, u
         if(wrap && ((cursor_x + size * 5) > _width)){
             cursor_x = 0;
             cursor_y = cursor_y + size * 8 + 3 ;
-          if(cursor_y > _height) cursor_y = _height;
-          if(_text[i] == 0x20) goto _skip; }
+          if(cursor_y > _height) { cursor_y = _height; }
+          if(_text[i] == 0x20) { goto _skip; } }
         drawChar(cursor_x, cursor_y, _text[i], color, bg, size);
         cursor_x = cursor_x + size * 6;
-        if(cursor_x > _width) cursor_x = _width;
+        if(cursor_x > _width) { cursor_x = _width; }
         _skip:;}
     }
  
@@ -460,8 +468,9 @@ void setAddrWindow(unsigned int x0, unsigned int y0, unsigned int x1, unsigned i
     }
 void drawPixel(unsigned int x, unsigned int y, unsigned int color)
     {
-      if((x >= _width) || (y >= _height)) 
+      if((x >= _width) || (y >= _height)) { 
         return;
+      }
       setAddrWindow(x,y,x+1,y+1);
       send_data(color >> 8);
       send_data(color & 0xFF);

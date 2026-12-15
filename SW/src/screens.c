@@ -144,7 +144,7 @@ void print_camera(int x, int y, int safe) {
 
 
 
-void print_cursor_grid(){
+void print_cursor_grid(void){
     drawFastHLine(63,105,90,WHITE);
     drawFastHLine(63,115,90,WHITE);
     drawFastHLine(63,125,90,WHITE);
@@ -158,18 +158,18 @@ void print_minus_symbol(int x,int y){
     drawFastHLine(x,y-3,7,WHITE);
 }
 
-void print_ok(){
+void print_ok(void){
     drawtext(133,107, OK_MSG, ST7735_WHITE, ST7735_WHITE, 1);
 }
 
-void grid_menu1(){
+void grid_menu1(void){
     print_cursor_grid();
     print_up_arrow(106,114, ST7735_WHITE);
     print_down_arrow(106,123, ST7735_WHITE);
     print_ok();
 }
 
-void grid_menuwr(){
+void grid_menuwr(void){
     print_cursor_grid();
     print_up_arrow(106,114, ST7735_WHITE);
     print_down_arrow(106,123, ST7735_WHITE);
@@ -179,11 +179,11 @@ void grid_menuwr(){
     drawtext(66,117, "PAG-", ST7735_WHITE, ST7735_WHITE, 1);
 }
 
-void print_back(){
+void print_back(void){
     drawtext(67,107, "BACK", ST7735_WHITE, ST7735_WHITE, 1);
 }
 
-void grid_menu2(){
+void grid_menu2(void){
     print_cursor_grid();
     print_up_arrow(106,114, ST7735_WHITE);
     print_down_arrow(106,123, ST7735_WHITE);
@@ -192,7 +192,7 @@ void grid_menu2(){
 
 }
 
-void grid_menuSD(){
+void grid_menuSD(void){
     print_cursor_grid();
     print_up_arrow(106,114, ST7735_WHITE);
     print_down_arrow(106,123, ST7735_WHITE);
@@ -205,11 +205,11 @@ void grid_menuSD(){
 void grid_page_keys(bool prev, bool next) {
     rectan(64, 116, 92, 124, ST7735_BLACK);         // Inside of the two cells, outlines kept
     rectan(124, 116, 152, 124, ST7735_BLACK);
-    if (prev) text_at(66, 117, "PAG-", ST7735_WHITE);
-    if (next) text_at(126, 117, "PAG+", ST7735_WHITE);
+    if (prev) { text_at(66, 117, "PAG-", ST7735_WHITE); }
+    if (next) { text_at(126, 117, "PAG+", ST7735_WHITE); }
 }
 
-void grid_menu2_merge(){
+void grid_menu2_merge(void){
     print_cursor_grid();
     print_up_arrow(106,114, ST7735_WHITE);
     print_down_arrow(106,123, ST7735_WHITE);
@@ -219,7 +219,7 @@ void grid_menu2_merge(){
     drawtext(67,117, "ID--", ST7735_WHITE, ST7735_WHITE, 1);
 }
 
-void grid_nbits(){
+void grid_nbits(void){
     print_cursor_grid();
     print_add_symbol(106,114);
     print_minus_symbol(106,123);
@@ -227,14 +227,14 @@ void grid_nbits(){
     print_back();
 }
 
-void grid_nbits_noback(){
+void grid_nbits_noback(void){
     print_cursor_grid();
     print_add_symbol(106,114);
     print_minus_symbol(106,123);
     print_ok();
 }
 
-void grid_nbits_LR(){
+void grid_nbits_LR(void){
     print_cursor_grid();
     print_add_symbol(106,114);
     print_minus_symbol(106,123);
@@ -244,7 +244,7 @@ void grid_nbits_LR(){
     print_rigth_arrow(136,123, ST7735_WHITE);
 }
 
-void grid_keyboard(){
+void grid_keyboard(void){
     print_cursor_grid();
     print_up_arrow(106,114, ST7735_WHITE);
     print_down_arrow(106,123, ST7735_WHITE);
@@ -254,7 +254,7 @@ void grid_keyboard(){
     drawtext(70,107, "DEL", ST7735_WHITE, ST7735_WHITE, 1);
 }
 
-void grid_keyboard_dice_hash(){
+void grid_keyboard_dice_hash(void){
     print_cursor_grid();
     print_left_arrow(76,123, ST7735_WHITE);
     print_rigth_arrow(136,123, ST7735_WHITE);
@@ -262,7 +262,7 @@ void grid_keyboard_dice_hash(){
     drawtext(70,107, "DEL", ST7735_WHITE, ST7735_WHITE, 1);
 }
 
-void grid_bip85(){
+void grid_bip85(void){
     print_cursor_grid();
     print_up_arrow(106,114, ST7735_WHITE);
     print_down_arrow(106,123, ST7735_WHITE);
@@ -298,7 +298,7 @@ void draw_mini_dice(int x, int y, int value) {
     }
 }
 
-void grid_dices(){              
+void grid_dices(void){              
     print_cursor_grid();
     
     // Row 1: Dice 1, 2, 3
@@ -322,7 +322,7 @@ void grid_dices(){
     text_at(134, 117, "=00", ST7735_WHITE);
 }
 
-void grid_coins(){              // Heads tails
+void grid_coins(void){              // Heads tails
     print_cursor_grid();
     drawtext(67,117, "HEAD", ST7735_WHITE, ST7735_WHITE, 1);
     drawtext(127,117, "TAIL", ST7735_WHITE, ST7735_WHITE, 1);
@@ -335,7 +335,7 @@ void grid_del_back_label(bool can_delete) {
     drawtext(can_delete ? 70 : 67, 107, can_delete ? "DEL" : "BACK", ST7735_WHITE, ST7735_WHITE, 1);
 }
 
-void grid_OK_only(){
+void grid_OK_only(void){
     print_cursor_grid();
     print_ok();
 }
@@ -352,12 +352,12 @@ void draw_title_pair(const char *a, uint16_t color_a, const char *b, uint16_t co
     int len_a = (int)strlen(a);
     int len_b = (int)strlen(b);
     int x = (SCREEN_WIDTH - 6 * (len_a + (len_b > 0 ? 1 + len_b : 0))) / 2;
-    if (x < 0) x = 0;
+    if (x < 0) { x = 0; }
     text_at(x, 1, (char *)a, color_a);
-    if (len_b > 0) text_at(x + 6 * (len_a + 1), 1, (char *)b, color_b);
+    if (len_b > 0) { text_at(x + 6 * (len_a + 1), 1, (char *)b, color_b); }
 }
 
-void version_display(){
+void version_display(void){
     // Bottom right of the start screen
     text_at(SCREEN_WIDTH - 1 - 6 * (int)strlen(cVersion), 119, cVersion, ST7735_CYAN);
 }
@@ -368,30 +368,30 @@ void version_display(){
 // Title of a menu, from its table (the strings of other menus are reused);
 // NULL for a menu without one
 static const char *menu_title(const char* const *options) {
-    if (options == menu_create)       return menu_main[cMAIN_create];
-    if (options == menu_opsec)        return menu_main[cMAIN_OPSEC];
-    if (options == menu_tools)        return menu_main[cMAIN_TOOLS];
-    if (options == menu_backup)       return "SEED BACKUP (SD/QR)";
-    if (options == menu_passphrase)   return "PASSPHRASE FROM";
-    if (options == menu_xor)          return menu_main[cMAIN_XOR];
-    if (options == menu_sss)          return menu_main[cMAIN_SSS];
-    if (options == menu_obfus)        return menu_main[cMAIN_OBFUS];
-    if (options == menu_erase)        return menu_main[cMAIN_ERASESD];
-    if (options == menu_resource)     return menu_main[cMAIN_QR];
-    if (options == menu_addresses)    return menu_bip84[5];
-    if (options == menu_input)        return "LOAD SEED FROM";
-    if (options == menu_size)         return "SEED SIZE";
-    if (options == menu_dice)         return "DICE MODE";
-    if (options == menu_hash)         return "DICE NUMBERING";
+    if (options == menu_create) {       return menu_main[cMAIN_create]; }
+    if (options == menu_opsec) {        return menu_main[cMAIN_OPSEC]; }
+    if (options == menu_tools) {        return menu_main[cMAIN_TOOLS]; }
+    if (options == menu_backup) {       return "SEED BACKUP (SD/QR)"; }
+    if (options == menu_passphrase) {   return "PASSPHRASE FROM"; }
+    if (options == menu_xor) {          return menu_main[cMAIN_XOR]; }
+    if (options == menu_sss) {          return menu_main[cMAIN_SSS]; }
+    if (options == menu_obfus) {        return menu_main[cMAIN_OBFUS]; }
+    if (options == menu_erase) {        return menu_main[cMAIN_ERASESD]; }
+    if (options == menu_resource) {     return menu_main[cMAIN_QR]; }
+    if (options == menu_addresses) {    return menu_bip84[5]; }
+    if (options == menu_input) {        return "LOAD SEED FROM"; }
+    if (options == menu_size) {         return "SEED SIZE"; }
+    if (options == menu_dice) {         return "DICE MODE"; }
+    if (options == menu_hash) {         return "DICE NUMBERING"; }
     return NULL;
 }
 
 // Help lines of a menu table, NULL for a menu without them
 static const char* const *menu_help(const char* const *options) {
-    if (options == menu_opsec)        return help_opsec;
-    if (options == menu_tools)        return help_tools;
-    if (options == menu_erase)        return help_erase;
-    if (options == menu_backup)       return help_backup;
+    if (options == menu_opsec) {        return help_opsec; }
+    if (options == menu_tools) {        return help_tools; }
+    if (options == menu_erase) {        return help_erase; }
+    if (options == menu_backup) {       return help_backup; }
     return NULL;
 }
 
@@ -400,8 +400,8 @@ static const char* const *menu_help(const char* const *options) {
 // without a clear; NULL leaves the line empty
 void draw_help(const char *text, unsigned int color) {
     char line[28];
-    strcpy(line, text ? text : "");
-    while (strlen(line) < 26) strcat(line, " ");
+    (void)strcpy(line, text ? text : "");
+    while (strlen(line) < 26) { (void)strcat(line, " "); }
     text_at(1, 95, line, color);
 }
 
@@ -428,7 +428,7 @@ void print_titled_menu(const char *title, const char* const *options, int n_opt,
         text_at(1, top + i * 10, (char*)options[i], color);
     }
     const char* const *help = menu_help(options);
-    if (help != NULL) draw_help(help[sel], ST7735_CYAN);
+    if (help != NULL) { draw_help(help[sel], ST7735_CYAN); }
     grid_menu2();
 }
 
@@ -440,8 +440,8 @@ void main_screen(int sel) {
         text_at(1, 13 + i * 10, (char*)menu_main[main_menu_ids[i]], color);
     }
     draw_help(help_main[sel], ST7735_CYAN);
-    if (battery_is_low()) text_at(1, 106, "LOW BATT", ST7735_YELLOW);   // Cells to replace soon
-    if(SD_ready)text_at(10, 118, "SD OK", ST7735_GREEN);
+    if (battery_is_low()) { text_at(1, 106, "LOW BATT", ST7735_YELLOW); }   // Cells to replace soon
+    if(SD_ready) {text_at(10, 118, "SD OK", ST7735_GREEN); }
     grid_menu1();
 }
 
@@ -469,7 +469,7 @@ char *fmt(char *out, const char *f, ...) {
     for (; *f != '\0'; f++) {
         if (f[0] == '%' && f[1] == 's') {
             const char *s = va_arg(ap, const char *);
-            while (*s != '\0') *o++ = *s++;
+            while (*s != '\0') { *o++ = *s++; }
             f++;
         } else if (f[0] == '%' && f[1] == 'u') {
             o += u16_to_str(va_arg(ap, uint32_t), o);
@@ -540,7 +540,7 @@ void draw_bip84_wrapped_text(const char *text, int x, int y,
         size_t remaining = text_length - offset;
         size_t copy_length = (remaining < (size_t)line_length) ? remaining : (size_t)line_length;
 
-        memcpy(line, &text[offset], copy_length);
+        (void)memcpy(line, &text[offset], copy_length);
         line[copy_length] = '\0';
         text_at(x, y + (line_index * 9), line, ST7735_WHITE);
         offset += copy_length;
@@ -557,10 +557,10 @@ void grid_labels(const char *back, const char *up, const char *ok,
 
     print_cursor_grid();
     for (int i = 0; i < 6; i++) {
-        if (labels[i] == NULL) continue;
+        if (labels[i] == NULL) { continue; }
         size_t n = strlen(labels[i]);
-        if (n > 4) n = 4;
-        memcpy(text, labels[i], n);
+        if (n > 4) { n = 4; }
+        (void)memcpy(text, labels[i], n);
         text[n] = '\0';
         // Centered in the 29 px inside the cell: n characters show 6n - 1 px
         // (the last column of a character is its spacing), as print_back()
@@ -628,10 +628,10 @@ void draw_card_bit_counter(void) {
     char counter_text[16];
     const char *target_bit_count = (size_pointer == cSIZE_24) ? "256 bits" : "128 bits";
 
-    u16_to_str_pad((unsigned int)bit_count_dice, current_bits, 3);
-    memcpy(counter_text, current_bits, 3);
+    (void)u16_to_str_pad((unsigned int)bit_count_dice, current_bits, 3);
+    (void)memcpy(counter_text, current_bits, 3);
     counter_text[3] = '/';
-    memcpy(&counter_text[4], target_bit_count, strlen(target_bit_count) + 1);
+    (void)memcpy(&counter_text[4], target_bit_count, strlen(target_bit_count) + 1);
     text_at(45, 15, counter_text, ST7735_WHITE);
 
 }
@@ -690,7 +690,7 @@ void draw_shared_entropy_building(void) {
         }
         // Pad spaces to overwrite any trailing characters
         char pad_str[24] = {0};
-        for (int p = 0; p < 20 - remaining_bits; p++) pad_str[p] = ' ';
+        for (int p = 0; p < 20 - remaining_bits; p++) { pad_str[p] = ' '; }
         text_at(cursor_x, 35, pad_str, ST7735_BLACK);
     } else if (bit_count_dice == 0) {
         // Draw a solid black row to clear TFT pixels before writing
@@ -741,18 +741,18 @@ void draw_shared_entropy_building(void) {
                 }
 
                 char dec_str[6];
-                u16_to_str_pad((unsigned int)word_val, dec_str, 4);
+                (void)u16_to_str_pad((unsigned int)word_val, dec_str, 4);
 
                 int pos = 0;
                 buf[pos++] = ' ';
                 
                 int d = 0;
-                while (dec_str[d] != '\0') buf[pos++] = dec_str[d++];
+                while (dec_str[d] != '\0') { buf[pos++] = dec_str[d++]; }
                 
                 buf[pos++] = ' ';                
                
                 int w = 0;
-                while (word_str && word_str[w] != '\0') buf[pos++] = word_str[w++];
+                while (word_str && word_str[w] != '\0') { buf[pos++] = word_str[w++]; }
                 
                 // Pad with spaces to overwrite ghost characters in shorter words.
                 // Changed from 26 to 15 to prevent TFT line-wrap overlay.
@@ -828,7 +828,7 @@ void print_child_config_screen(void) {
     text_at(10, 30, (char*)size_str, size_color);
 
     char index_str[12];
-    u16_to_str((unsigned int)bip85_index, index_str);
+    (void)u16_to_str((unsigned int)bip85_index, index_str);
     rectan(80, 30, 159, 38, BLACK); // clear index area
     text_at(100, 30, index_str, index_color);
 
@@ -853,7 +853,7 @@ void print_obfus_config_screen(void) {
     text_at(10, 30, (char*)op_str, op_color);
 
     char amt_str[12];
-    u16_to_str((unsigned int)obfus_amount, amt_str);
+    (void)u16_to_str((unsigned int)obfus_amount, amt_str);
     rectan(100, 30, 159, 38, BLACK); // clear amount area
     text_at(100, 30, amt_str, amt_color);
 
@@ -866,20 +866,20 @@ void print_dice_string_counter(int current_len, int target) {
     char current_text[4];
     char target_text[4];
     
-    u16_to_str_pad((unsigned int)current_len, current_text, 3);
-    u16_to_str_pad((unsigned int)target, target_text, 3);
+    (void)u16_to_str_pad((unsigned int)current_len, current_text, 3);
+    (void)u16_to_str_pad((unsigned int)target, target_text, 3);
     
     int pos = 0;
     
     // Insert prefix
-    memcpy(&counter_text[pos], "Dice rolls: ", 12); 
+    (void)memcpy(&counter_text[pos], "Dice rolls: ", 12); 
     pos += 12;
     
     // Insert the numbers
-    memcpy(&counter_text[pos], current_text, 3); 
+    (void)memcpy(&counter_text[pos], current_text, 3); 
     pos += 3;
     counter_text[pos++] = '/';
-    memcpy(&counter_text[pos], target_text, 3); 
+    (void)memcpy(&counter_text[pos], target_text, 3); 
     pos += 3;
     counter_text[pos] = '\0';
     
@@ -984,21 +984,26 @@ __attribute__((noinline)) void text_lines(unsigned int x, unsigned int y, unsign
     char line[28];
     while (*text != '\0') {
         unsigned int n = 0;
-        while (*text != '\0' && *text != '\n' && n < sizeof(line) - 1) line[n++] = *text++;
+        while (*text != '\0' && *text != '\n' && n < sizeof(line) - 1) { line[n++] = *text++; }
         line[n] = '\0';
         text_at(x, y, line, color);
-        if (*text == '\n') text++;
+        if (*text == '\n') { text++; }
         y += dy;
     }
 }
 
-void black_screen(){
+void black_screen(void){
     rectan(0,0,159,127,BLACK);
 }
 
-void white_screen(){
+void white_screen(void){
     rectan(0,0,159,127,WHITE);
 }
+
+// Bytes of the module grid of a QR version, what qrcode_getBufferSize() gives,
+// as a constant: the buffers on the stack get a fixed size (MISRA 18.8)
+#define QR_GRID_BYTES(v)        ((((4u * (v) + 17u) * (4u * (v) + 17u)) + 7u) / 8u)
+#define QR_FRAME_MAX_VERSION    9u      // draw_qr_frame(): the account key (8 or 9), the UR parts (8)
 
 void draw_url_qr(const char *text) {
     size_t length = strlen(text);
@@ -1039,8 +1044,8 @@ void draw_url_qr(const char *text) {
         return; 
     }
 
-    // Dynamically allocate buffer based on the required version
-    uint8_t qrcodeData[qrcode_getBufferSize(version)];
+    // Buffer of the largest version used here (3)
+    uint8_t qrcodeData[QR_GRID_BYTES(3)];
     QRCode qrcode;
 
     // Initialize the QR code with the dynamically selected version and ECC level
@@ -1084,10 +1089,11 @@ void draw_url_qr(const char *text) {
 // other without clearing the screen, which avoids flicker. The caller paints
 // the white quiet zone once. Returns false if the text does not fit.
 bool draw_qr_frame(const char *text, uint8_t version, int scale) {
-    uint8_t qrcodeData[qrcode_getBufferSize(version)];
+    uint8_t qrcodeData[QR_GRID_BYTES(QR_FRAME_MAX_VERSION)];
     QRCode qrcode;
 
-    if (qrcode_initText(&qrcode, qrcodeData, version, ECC_LOW, text) < 0) return false;
+    if (version > QR_FRAME_MAX_VERSION) { return false; }
+    if (qrcode_initText(&qrcode, qrcodeData, version, ECC_LOW, text) < 0) { return false; }
 
     int img_size = qrcode.size * scale;
     int x_offset = (SCREEN_WIDTH - img_size) / 2;
@@ -1108,8 +1114,8 @@ void draw_xpub_qr(const char *text) {
     // Version 8 has 49x49 modules. With a scale of 2, it fits the 160x128 screen.
     int local_scale = 2; 
 
-    // Dynamic buffer allocation for Version 8 (supports up to 132 bytes in ECC_LOW)
-    uint8_t qrcodeData[qrcode_getBufferSize(8)];
+    // Buffer for Version 8 (supports up to 132 bytes in ECC_LOW)
+    uint8_t qrcodeData[QR_GRID_BYTES(8)];
     QRCode qrcode;
 
     // Initialize the QR code: Version 8, ECC_LOW (Level L)
@@ -1154,11 +1160,11 @@ void show_word_list_retry_error(void) {
     grid_labels(NULL, NULL, "TRY", NULL, NULL, NULL);     // Any key tries again
 }
 
-void clear_write_word_current_display() {
+void clear_write_word_current_display(void) {
     rectan(60,10,159,18,BLACK);
 }
 
-void clear_write_word_previous_display() {
+void clear_write_word_previous_display(void) {
     rectan(45,80,159,88,BLACK);
 }
 
@@ -1207,7 +1213,7 @@ void print_keyboard(int index, bool word_found, bool *valid_letters){
 
 void update_dice_bit_count_display(int bit_count_dice_local){
     char bit_count_text[4]; // 3 digits plus null terminator
-    u16_to_str_pad((unsigned int)bit_count_dice_local, bit_count_text, 3);
+    (void)u16_to_str_pad((unsigned int)bit_count_dice_local, bit_count_text, 3);
     text_at(45,15, bit_count_text, ST7735_WHITE);
 }
 
@@ -1235,9 +1241,9 @@ static const logo_rect_t logo_right[3] = {  // Slides in from the right
 
 // rectan() clipped to the screen (the pieces start outside it)
 static void fill_clipped(int x0, int y0, int x1, int y1, uint16_t color) {
-    if (x0 < 0) x0 = 0;
-    if (x1 > SCREEN_WIDTH - 1) x1 = SCREEN_WIDTH - 1;
-    if (x0 > x1 || y0 > y1) return;
+    if (x0 < 0) { x0 = 0; }
+    if (x1 > SCREEN_WIDTH - 1) { x1 = SCREEN_WIDTH - 1; }
+    if (x0 > x1 || y0 > y1) { return; }
     rectan((unsigned char)x0, (unsigned char)y0, (unsigned char)x1, (unsigned char)y1, color);
 }
 
@@ -1248,8 +1254,8 @@ static void fill_clipped(int x0, int y0, int x1, int y1, uint16_t color) {
 static void logo_piece_move(const logo_rect_t *r, int from, int to) {
     for (int i = 0; i < 3; i++) {
         int y0 = LOGO_Y + r[i].y0, y1 = LOGO_Y + r[i].y1;
-        if (to > from) fill_clipped(from + r[i].x0, y0, to + r[i].x0 - 1, y1, ST7735_BLACK);
-        else if (to < from) fill_clipped(to + r[i].x1 + 1, y0, from + r[i].x1, y1, ST7735_BLACK);
+        if (to > from) { fill_clipped(from + r[i].x0, y0, to + r[i].x0 - 1, y1, ST7735_BLACK); }
+        else if (to < from) { fill_clipped(to + r[i].x1 + 1, y0, from + r[i].x1, y1, ST7735_BLACK); }
         fill_clipped(to + r[i].x0, y0, to + r[i].x1, y1, LOGO_ORANGE);
     }
 }
@@ -1288,7 +1294,7 @@ static void seedqr_text(const unsigned char *data, size_t size, char *text, size
     for (size_t i = 0; i < size * 8; i++) {
         group = (group << 1) | (((unsigned int)data[i / 8] >> (7 - (i % 8))) & 1u);
         if (++bits == 11) {
-            if (len + 5 > cap) break;
+            if (len + 5 > cap) { break; }
             len += u16_to_str_pad(group & 0x7FFu, &text[len], 4);
             group = 0;
             bits = 0;
@@ -1309,7 +1315,7 @@ static bool seed_qr_make(QRCode *qr, uint8_t *modules, const unsigned char *data
     }
     seedqr_text(data, size, text, sizeof(text));
     len = strlen(text);
-    if (len <= 48) return qrcode_initText(qr, modules, 2, ECC_QUARTILE, text) >= 0;
+    if (len <= 48) { return qrcode_initText(qr, modules, 2, ECC_QUARTILE, text) >= 0; }
     return len <= 101 && qrcode_initText(qr, modules, 3, ECC_MEDIUM, text) >= 0;
 }
 
@@ -1330,7 +1336,7 @@ static int draw_qr_view(QRCode *qr, int tile) {
 
     if (tile < 0) {
         int scale = SCREEN_HEIGHT / (n + 2);
-        if (scale > QR_SCALE) scale = QR_SCALE;
+        if (scale > QR_SCALE) { scale = QR_SCALE; }
         int x0 = (SCREEN_WIDTH - n * scale) / 2;
         int y0 = (SCREEN_HEIGHT - n * scale) / 2;
         for (int y = 0; y < n; y++) {
@@ -1346,8 +1352,8 @@ static int draw_qr_view(QRCode *qr, int tile) {
     int t = (n - 1 + per - 1) / per + 1;        // Modules per tile side
     int gx = (tile % per) * (t - 1);
     int gy = (tile / per) * (t - 1);
-    if (gx > n - t) gx = n - t;
-    if (gy > n - t) gy = n - t;
+    if (gx > n - t) { gx = n - t; }
+    if (gy > n - t) { gy = n - t; }
     int scale = 118 / t;
     int x0 = 14;                                // Room for the row numbers
     int y0 = 10;                                // Room for the column numbers
@@ -1365,11 +1371,11 @@ static int draw_qr_view(QRCode *qr, int tile) {
     }
     for (int k = 0; k < t; k++) {               // Numbers every 5 modules
         if ((gx + k) % 5 == 0) {
-            u16_to_str((unsigned int)(gx + k), num);
+            (void)u16_to_str((unsigned int)(gx + k), num);
             drawtext(x0 + k * scale + (scale - 6 * (int)strlen(num)) / 2, 1, num, ST7735_BLACK, ST7735_WHITE, 1);
         }
         if ((gy + k) % 5 == 0) {
-            u16_to_str((unsigned int)(gy + k), num);
+            (void)u16_to_str((unsigned int)(gy + k), num);
             drawtext(1, y0 + k * scale + (scale - 7) / 2, num, ST7735_BLACK, ST7735_WHITE, 1);
         }
     }
@@ -1379,7 +1385,7 @@ static int draw_qr_view(QRCode *qr, int tile) {
 // Seed QR on the screen (data and size as in seedqr_text()), whole or one
 // zoomed tile. Returns the tiles per side (0 if the QR could not be built).
 int draw_seed_qr_view(const unsigned char *data, size_t size, bool compact, int tile) {
-    uint8_t modules[qrcode_getBufferSize(3)];
+    uint8_t modules[QR_GRID_BYTES(3)];
     QRCode qr;
 
     white_screen();
@@ -1404,7 +1410,7 @@ int draw_seed_qr_view(const unsigned char *data, size_t size, bool compact, int 
 // 2026-12-06: no capacity table of our own). Returns the tiles per side, 0 if
 // the text does not fit.
 int draw_text_qr_view(const char *text, int tile) {
-    uint8_t modules[qrcode_getBufferSize(11)];
+    uint8_t modules[QR_GRID_BYTES(11)];
     QRCode qr;
 
     white_screen();
@@ -1442,7 +1448,7 @@ void print_word_number_top(int word_number, char *word_number_text) {
         word_number_text[len] = suffix;
         word_number_text[len + 1] = '\0';
     } else {
-        u16_to_str((unsigned int)word_number, word_number_text);
+        (void)u16_to_str((unsigned int)word_number, word_number_text);
     }
 
     rectan(40,10,59,18,BLACK);
@@ -1454,8 +1460,8 @@ void print_selkn_screen(int k, int n, int sel){
     char n_text[3];
     draw_title("SHAMIR SPLIT", ST7735_LIGHTGREY);
     text_at(10,15, "SELECT ( K , N ):", ST7735_WHITE);
-    u16_to_str((unsigned int)k, k_text);
-    u16_to_str((unsigned int)n, n_text);
+    (void)u16_to_str((unsigned int)k, k_text);
+    (void)u16_to_str((unsigned int)n, n_text);
     int color_k = (sel==0) ? ST7735_ORANGE : ST7735_WHITE;
     int color_n = (sel==1) ? ST7735_ORANGE : ST7735_WHITE;
     drawtext(60,30, k_text, color_k, ST7735_BLACK, 2);
@@ -1468,7 +1474,7 @@ void print_selk_screen(int k){
     char k_text[3];
     draw_title("SHAMIR MERGE", ST7735_LIGHTGREY);
     text_at(0,15, "N. OF SHARES NEEDED (K):", ST7735_WHITE);
-    u16_to_str((unsigned int)k, k_text);
+    (void)u16_to_str((unsigned int)k, k_text);
     drawtext(70,30, k_text, ST7735_ORANGE, ST7735_BLACK, 2);
     grid_nbits();
 
@@ -1477,7 +1483,7 @@ void print_selk_screen(int k){
 void print_sel_share_screen(int k){
     char k_text[3];
     text_at(0,15, "SHARE ID:", ST7735_WHITE);
-    u16_to_str((unsigned int)k, k_text);
+    (void)u16_to_str((unsigned int)k, k_text);
     drawtext(70,30, k_text, ST7735_ORANGE, ST7735_BLACK, 2);
     grid_nbits_noback();
 
@@ -1491,7 +1497,7 @@ void print_slots(int sel){
         // Build the label without sprintf.
         char line[16];              // Short temporary buffer
         line[0] = 'S'; line[1] = 'L'; line[2] = 'O'; line[3] = 'T';
-        u16_to_str(slot_num, &line[4]);
+        (void)u16_to_str(slot_num, &line[4]);
 
         uint color = (i == sel) ? ST7735_ORANGE : ST7735_WHITE;
         text_at(3, 20 + i * 10, line, color);
@@ -1503,7 +1509,7 @@ void print_slots(int sel){
 static void print_slot_share_id(int row) {
     char text[6] = "ID ";
     uint8_t id = sd_slot_share_id(buffer);
-    if (id == 0) return;
+    if (id == 0) { return; }
     text[3] = (char)('0' + id);
     text[4] = '\0';
     // Over what the row said before ("WRITE SUCCESS" of this share): a slot
@@ -1512,7 +1518,7 @@ static void print_slot_share_id(int row) {
     text_at(70, 20 + 10 * row, text, ST7735_CYAN);
 }
 
-void print_SD_preview(){
+void print_SD_preview(void){
 
     BYTE checksum_SD_aux =0;
     BYTE size_pointer_aux=0;
@@ -1565,14 +1571,14 @@ void sel_sd_block_screen_generic(int sel) {
         {
             char xor_lbl[] = " FOR XOR A";
             xor_lbl[9] = 'A' + xor_merge_words_available;
-            strcat(title, xor_lbl);
+            (void)strcat(title, xor_lbl);
             break;
         }
         case cMAIN_ERASESD:
-            strcat(title, " TO ERASE");
+            (void)strcat(title, " TO ERASE");
             break;
         default:
-            strcat(title, " TO READ");
+            (void)strcat(title, " TO READ");
             break;
     }
     draw_title(title, ST7735_LIGHTGREY);
@@ -1587,7 +1593,7 @@ void sel_sd_block_screen_wr(int sel) {
     draw_title("SELECT SLOT TO WRITE", ST7735_LIGHTGREY);
     // Paint 8 lines "SLOT <num>"
     print_slots(sel);
-    if (SD_page == 0) text_at(70, 20, "READ ONLY", ST7735_DARKGREY);     // Legacy slot
+    if (SD_page == 0) { text_at(70, 20, "READ ONLY", ST7735_DARKGREY); }     // Legacy slot
     print_SD_preview();
     grid_menuwr();
 }
@@ -1595,8 +1601,8 @@ void sel_sd_block_screen_wr(int sel) {
 void sel_sd_block_screen_merge(int sel,int id) {
 
     char merge_text[25];
-    memcpy(merge_text, "SELECT SLOT ID:", 15);
-    u16_to_str((unsigned int)id, &merge_text[15]);
+    (void)memcpy(merge_text, "SELECT SLOT ID:", 15);
+    (void)u16_to_str((unsigned int)id, &merge_text[15]);
     text_at(1, 10 , merge_text, ST7735_ORANGE);
     print_slots(sel);
     print_SD_preview();
@@ -1614,7 +1620,7 @@ void print_settings_screen(int sel) {
         rows[0] = seedqr_enabled ? "SEEDQR ON " : "SEEDQR OFF";
         rows[1] = sdwrite_enabled ? "UNENCRYPTED SD SAVE ON " : "UNENCRYPTED SD SAVE OFF";
         rows[2] = stopwatch_enabled ? "STOPWATCH SEED ON " : "STOPWATCH SEED OFF";
-        fmt(text_kef, "%s: %u", menu_settings_kef, (uint32_t)((unsigned int)kef_steps * cKEF_ITER_STEP));
+        (void)fmt(text_kef, "%s: %u", menu_settings_kef, (uint32_t)((unsigned int)kef_steps * cKEF_ITER_STEP));
         rows[3] = text_kef;
         draw_title((char*)menu_settings_seed, ST7735_LIGHTGREY);
     } else {
@@ -1623,7 +1629,7 @@ void print_settings_screen(int sel) {
         rows[0] = menu_settings_seed;
         rows[1] = prevtx_optional ? "SIGN WITHOUT PREV TX ON " : "SIGN WITHOUT PREV TX OFF";
         rows[2] = decoy_enabled ? "DECOY GAME ON " : "DECOY GAME OFF";
-        fmt(text_idle, "AUTO UNLOAD: %s", menu_idle[idle_option]);
+        (void)fmt(text_idle, "AUTO UNLOAD: %s", menu_idle[idle_option]);
         rows[3] = text_idle;
         rows[4] = "MCU SERIAL NUMBER";
         rows[5] = "UPDATE FIRMWARE";
@@ -1643,11 +1649,11 @@ void print_settings_screen(int sel) {
     // From x 1, 10 characters end at x 59, left of the grid line at x 63 (at x 5
     // the last one touched it: test/ui/text_fit.py, 2026-12-12)
     _Static_assert(sizeof("FW ") - 1 + sizeof(cVersion) - 1 <= 10, "cVersion reaches the button grid");
-    fmt(text, "FW %s", cVersion);
+    (void)fmt(text, "FW %s", cVersion);
     text_at(1, 107, text, ST7735_CYAN);
-    strcpy(text, "BOOT ");
-    if (memcmp(tag, "BOOT ", 5) == 0 && tag[15] == 0) strcat(text, tag + 5);
-    else strcat(text, "?");
+    (void)strcpy(text, "BOOT ");
+    if (memcmp(tag, "BOOT ", 5) == 0 && tag[15] == 0) { (void)strcat(text, tag + 5); }
+    else { (void)strcat(text, "?"); }
     text_at(1, 117, text, ST7735_CYAN);
 
     grid_menu2();
@@ -1713,7 +1719,7 @@ void print_blocked(const char *l1, const char *l2, const char *l3) {
 void print_slot_in_use(int slot, bool erase) {
     char text[20];
     black_screen();
-    fmt(text, erase ? "ERASE SLOT %u?" : "SLOT %u IS IN USE", (uint32_t)slot);
+    (void)fmt(text, erase ? "ERASE SLOT %u?" : "SLOT %u IS IN USE", (uint32_t)slot);
     text_at(1, 10, text, ST7735_RED);
     text_lines(1, 30, 10, erase ? "WHAT IT HOLDS WILL BE\nLOST: CANNOT BE UNDONE" :
                                   "THE CURRENT SEED WILL BE\nLOST IF YOU OVERWRITE IT", ST7735_WHITE);
@@ -1728,8 +1734,8 @@ static void draw_seeds_found(int y, uint32_t seeds) {
         text_at(1, y, "NO SEEDS FOUND ON IT", ST7735_WHITE);
         return;
     }
-    u16_to_str((unsigned int)seeds, text);
-    strcat(text, (seeds == 1) ? " SEED WILL BE ERASED" : " SEEDS WILL BE ERASED");
+    (void)u16_to_str((unsigned int)seeds, text);
+    (void)strcat(text, (seeds == 1) ? " SEED WILL BE ERASED" : " SEEDS WILL BE ERASED");
     text_at(1, y, text, ST7735_RED);
 }
 
@@ -1749,9 +1755,9 @@ void print_sd_wipe_warning(uint32_t mb_total, uint32_t seeds) {
     char text[24];
     black_screen();
     draw_title((char*)menu_erase[cERASE_WIPE], ST7735_LIGHTGREY);
-    strcpy(text, "CARD SIZE: ");
-    u16_to_str((unsigned int)mb_total, &text[11]);
-    strcat(text, " MB");
+    (void)strcpy(text, "CARD SIZE: ");
+    (void)u16_to_str((unsigned int)mb_total, &text[11]);
+    (void)strcat(text, " MB");
     text_at(1, 14, text, ST7735_CYAN);
     text_lines(1, 30, 10, "ERASES THE WHOLE SD CARD:\nALL SEEDS, THE VAULT AND\nTHE FILE SYSTEM (FORMAT)\nTHIS CANNOT BE UNDONE", ST7735_RED);
     draw_seeds_found(78, seeds);
@@ -1777,8 +1783,8 @@ void print_derive_info(uint32_t fingerprint) {
     text_lines(1, 22, 10, "DERIVED FROM\nFINGERPRINT", ST7735_WHITE);
     u32_to_hex8(fingerprint, fgp);
     drawtext(1, 46, fgp, ST7735_GREEN, ST7735_BLACK, 2);
-    strcpy(text, (bip85_size == cSIZE_12) ? "12 WORDS, INDEX " : "24 WORDS, INDEX ");
-    u16_to_str((unsigned int)bip85_index, &text[16]);
+    (void)strcpy(text, (bip85_size == cSIZE_12) ? "12 WORDS, INDEX " : "24 WORDS, INDEX ");
+    (void)u16_to_str((unsigned int)bip85_index, &text[16]);
     text_at(1, 72, text, ST7735_CYAN);
     grid_confirm("SHOW");
 }
@@ -1816,7 +1822,7 @@ static void draw_skip_keys(void) {
         drawFastHLine(x0, y0 + 11, 16, 0x8410);
         drawFastVLine(x0, y0, 12, 0x8410);
         drawFastVLine(x0 + 15, y0, 12, 0x8410);
-        if (pressed) rectan(x0 + 1, y0 + 1, x0 + 14, y0 + 10, ST7735_WHITE);
+        if (pressed) { rectan(x0 + 1, y0 + 1, x0 + 14, y0 + 10, ST7735_WHITE); }
     }
     drawtext(4 + 34 + 2, 103, "OK", ST7735_BLACK, ST7735_WHITE, 1);
     print_rigth_arrow(4 + 34 + 5, 120, ST7735_BLACK);
@@ -1859,28 +1865,28 @@ void print_setting_confirm(int row, bool new_on, int idle_sel) {
     rectan(0, 0, 159, 127, ST7735_BLACK);
     draw_title("SAVE SETTING?", ST7735_LIGHTGREY);
     if (row == cSETTINGS_IDLE) {
-        fmt(name, "AUTO UNLOAD: %s", menu_idle[idle_sel]);
+        (void)fmt(name, "AUTO UNLOAD: %s", menu_idle[idle_sel]);
         l[0] = new_on ? "WITH NO KEY PRESSED FOR" : "THE SEED STAYS LOADED";
         l[1] = new_on ? "THAT LONG THE SEED IS" : "UNTIL YOU UNLOAD IT";
         l[2] = new_on ? "WIPED FROM MEMORY" : "";
     } else if (row == cSETTINGS_KEF) {
-        fmt(name, "%s: %u", menu_settings_kef, (uint32_t)((unsigned int)idle_sel * cKEF_ITER_STEP));
+        (void)fmt(name, "%s: %u", menu_settings_kef, (uint32_t)((unsigned int)idle_sel * cKEF_ITER_STEP));
         l[0] = "FOR THE NEXT ENCRYPTED";
         l[1] = "QR CODES (KEF)";
     } else {
         const setting_text_t *s = &setting_texts[sizeof(setting_texts) / sizeof(setting_texts[0]) - 1];
         for (unsigned i = 0; i < sizeof(setting_texts) / sizeof(setting_texts[0]); i++) {
-            if (setting_texts[i].row == row) s = &setting_texts[i];
+            if (setting_texts[i].row == row) { s = &setting_texts[i]; }
         }
-        strcpy(name, s->name);
-        strcat(name, new_on ? ": ON" : ": OFF");
-        for (int i = 0; i < 3; i++) l[i] = new_on ? s->on[i] : s->off[i];
-        if (new_on && s->yellow_on) body = ST7735_YELLOW;
+        (void)strcpy(name, s->name);
+        (void)strcat(name, new_on ? ": ON" : ": OFF");
+        for (int i = 0; i < 3; i++) { l[i] = new_on ? s->on[i] : s->off[i]; }
+        if (new_on && s->yellow_on) { body = ST7735_YELLOW; }
     }
     text_at(5, 14, name, ST7735_CYAN);
     text_lines(1, 30, 10, "PERMANENT SETTING:\nKEPT AFTER POWER OFF AND\nAFTER FIRMWARE UPDATES", ST7735_YELLOW);
-    for (int i = 0; i < 3; i++) text_at(1, 68 + 10 * i, (char *)l[i], body);
-    if (row == cSETTINGS_DECOY && new_on) draw_skip_keys();
+    for (int i = 0; i < 3; i++) { text_at(1, 68 + 10 * i, (char *)l[i], body); }
+    if (row == cSETTINGS_DECOY && new_on) { draw_skip_keys(); }
     grid_confirm("SAVE");
 }
 
@@ -1922,8 +1928,8 @@ void print_mcu_serial_screen(void) {
     // a programmer or debugger there is none.
     bool locked = (NVMPWP & (_NVMPWP_PWP_MASK | _NVMPWP_PWPULOCK_MASK)) == BOOT_LOCK_PWP &&
                   (NVMBWP & (_NVMBWP_BWP0_MASK | _NVMBWP_BWP1_MASK | _NVMBWP_BWP2_MASK | _NVMBWP_BWPULOCK_MASK)) == BOOT_LOCK_BWP;
-    if (locked) text_at(1, 42, "FLASH LOCK OK", ST7735_GREEN);
-    else text_at(1, 42, "FLASH NOT LOCKED", ST7735_RED);
+    if (locked) { text_at(1, 42, "FLASH LOCK OK", ST7735_GREEN); }
+    else { text_at(1, 42, "FLASH NOT LOCKED", ST7735_RED); }
 
     // VDD measured against the band gap: 3.3 V while the regulator holds
     bool measured = battery_text(line);
@@ -1968,17 +1974,17 @@ void print_card_encoding_screen(void) {
         char card_str[3];
         
         char rank = card_rank_chars[card_idx % 13];
-        if (rank >= 'a' && rank <= 'z') rank -= 32; // uppercase
+        if (rank >= 'a' && rank <= 'z') { rank -= 32; } // uppercase
         
         char suit = card_suit_chars[card_idx / 13];
-        if (suit >= 'a' && suit <= 'z') suit -= 32; // uppercase
+        if (suit >= 'a' && suit <= 'z') { suit -= 32; } // uppercase
         
         card_str[0] = rank;
         card_str[1] = suit;
         card_str[2] = '\0';
         
         uint16_t color = ST7735_WHITE;
-        if ((card_idx / 13) == 1 || (card_idx / 13) == 2) color = ST7735_RED; // Diamonds/Hearts 
+        if ((card_idx / 13) == 1 || (card_idx / 13) == 2) { color = ST7735_RED; } // Diamonds/Hearts 
         
         text_at(x, y, card_str, color);
         x += 20;
@@ -1991,6 +1997,6 @@ void print_card_encoding_screen(void) {
     // BACK leaves; UP/DOWN only when there is another page
     print_cursor_grid();
     print_back();
-    if (card_view_page > 0) print_up_arrow(106, 114, ST7735_WHITE);
-    if (start_idx + cards_per_page < card_sequence_len) print_down_arrow(106, 123, ST7735_WHITE);
+    if (card_view_page > 0) { print_up_arrow(106, 114, ST7735_WHITE); }
+    if (start_idx + cards_per_page < card_sequence_len) { print_down_arrow(106, 123, ST7735_WHITE); }
 }

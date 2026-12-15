@@ -50,7 +50,7 @@ static void hmac_sha256(const uint8_t key[32], const uint8_t *msg1, uint32_t len
 
     hmac_sha256_keys(&inner, &outer, key, 32);
     sha256_update(&inner, msg1, len1);
-    if (len2 > 0) sha256_update(&inner, msg2, len2);
+    if (len2 > 0) { sha256_update(&inner, msg2, len2); }
     hmac_sha256_finish(&inner, &outer, out);
     memzero(&inner, sizeof(inner));     // They held the padded key (audit IND-H10)
     memzero(&outer, sizeof(outer));
@@ -70,16 +70,16 @@ bool psbt_sighash_segwit_v0(const psbt_t *psbt, uint32_t index, const uint8_t *s
     const uint8_t *outputs;
     uint32_t outputs_len;
 
-    if (sighash_type != PSBT_SIGHASH_ALL) return false;   // Only SIGHASH_ALL is supported
-    if (script_code == NULL || script_code_len == 0 || script_code_len > 0xFFFF) return false;
-    if (!psbt_get_input(psbt, index, &signed_in) || !psbt_tx_outputs(psbt, &outputs, &outputs_len)) return false;
+    if (sighash_type != PSBT_SIGHASH_ALL) { return false; }   // Only SIGHASH_ALL is supported
+    if (script_code == NULL || script_code_len == 0 || script_code_len > 0xFFFF) { return false; }
+    if (!psbt_get_input(psbt, index, &signed_in) || !psbt_tx_outputs(psbt, &outputs, &outputs_len)) { return false; }
 
     // hashPrevouts and hashSequence over all inputs
     SHA256_CTX ctx_seq;
     sha256_init(&ctx);
     sha256_init(&ctx_seq);
     for (uint32_t i = 0; i < psbt->input_count; i++) {
-        if (!psbt_get_input(psbt, i, &in)) return false;
+        if (!psbt_get_input(psbt, i, &in)) { return false; }
         sha256_update(&ctx, in.prev_txid, 36);            // txid + vout are contiguous
         le32_write(buf, in.sequence);
         sha256_update(&ctx_seq, buf, 4);
@@ -153,16 +153,16 @@ bool psbt_sighash_legacy(const psbt_t *psbt, uint32_t index, const uint8_t *scri
     const uint8_t *outputs;
     uint32_t outputs_len;
 
-    if (sighash_type != PSBT_SIGHASH_ALL) return false;   // Only SIGHASH_ALL is supported
-    if (script_code == NULL || script_code_len == 0 || script_code_len > 0xFFFF) return false;
-    if (index >= psbt->input_count || !psbt_tx_outputs(psbt, &outputs, &outputs_len)) return false;
+    if (sighash_type != PSBT_SIGHASH_ALL) { return false; }   // Only SIGHASH_ALL is supported
+    if (script_code == NULL || script_code_len == 0 || script_code_len > 0xFFFF) { return false; }
+    if (index >= psbt->input_count || !psbt_tx_outputs(psbt, &outputs, &outputs_len)) { return false; }
 
     sha256_init(&ctx);
     le32_write(buf, psbt->tx_version);
     sha256_update(&ctx, buf, 4);
     sha256_varint(&ctx, psbt->input_count);
     for (uint32_t i = 0; i < psbt->input_count; i++) {
-        if (!psbt_get_input(psbt, i, &in)) return false;
+        if (!psbt_get_input(psbt, i, &in)) { return false; }
         sha256_update(&ctx, in.prev_txid, 36);            // txid + vout are contiguous
         if (i == index) {
             sha256_varint(&ctx, script_code_len);
@@ -188,7 +188,7 @@ bool psbt_sighash_p2wpkh(const psbt_t *psbt, uint32_t index, const uint8_t *pkh,
                          uint64_t amount, uint32_t sighash_type, uint8_t digest[32]) {
     // scriptCode of P2WPKH: OP_DUP OP_HASH160 <pkh> OP_EQUALVERIFY OP_CHECKSIG
     uint8_t script_code[25] = {0x76, 0xA9, 0x14};
-    memcpy(&script_code[3], pkh, 20);
+    (void)memcpy(&script_code[3], pkh, 20);
     script_code[23] = 0x88;
     script_code[24] = 0xAC;
     return psbt_sighash_segwit_v0(psbt, index, script_code, sizeof(script_code), amount, sighash_type, digest);
@@ -199,7 +199,7 @@ bool psbt_p2wsh_matches(const uint8_t *script, uint32_t script_len,
     uint8_t hash[32];
     SHA256_CTX ctx;
 
-    if (psbt_script_type(script, script_len) != PSBT_SCRIPT_P2WSH || witness_script == NULL) return false;
+    if (psbt_script_type(script, script_len) != PSBT_SCRIPT_P2WSH || witness_script == NULL) { return false; }
     sha256_init(&ctx);
     sha256_update(&ctx, witness_script, witness_script_len);
     sha256_final(&ctx, hash);
@@ -211,8 +211,8 @@ bool psbt_prev_tx_matches(const psbt_input_t *in) {
     uint8_t txid[32];
     SHA256_CTX ctx;
 
-    if (in->prev_tx == NULL || in->prev_tx_len < 10) return false;
-    if (!psbt_tx_txid_body(in->prev_tx, in->prev_tx_len, &body_ofs, &body_len)) return false;
+    if (in->prev_tx == NULL || in->prev_tx_len < 10) { return false; }
+    if (!psbt_tx_txid_body(in->prev_tx, in->prev_tx_len, &body_ofs, &body_len)) { return false; }
 
     // txid = SHA256d of the legacy serialization (no SegWit marker or witnesses)
     sha256_init(&ctx);
@@ -231,13 +231,13 @@ bool psbt_prev_tx_matches(const psbt_input_t *in) {
 // DER INTEGER of a 32-byte big-endian value; returns bytes written
 static uint32_t der_integer(const uint8_t v[32], uint8_t *out) {
     uint32_t skip = 0;
-    while (skip < 31 && v[skip] == 0) skip++;
+    while (skip < 31 && v[skip] == 0) { skip++; }
     uint32_t len = 32 - skip;
     bool pad = (v[skip] & 0x80) != 0;
     out[0] = 0x02;
     out[1] = (uint8_t)(len + pad);
-    if (pad) out[2] = 0x00;
-    memcpy(&out[2 + pad], &v[skip], len);
+    if (pad) { out[2] = 0x00; }
+    (void)memcpy(&out[2 + pad], &v[skip], len);
     return 2 + pad + len;
 }
 
@@ -248,16 +248,16 @@ static void rfc6979_init(uint8_t K[32], uint8_t V[32], const uint8_t priv_key[32
     uint8_t data[32 + 1 + 32 + 32 + 32];
     uint32_t len = extra ? sizeof(data) : sizeof(data) - 32;
 
-    memset(V, 0x01, 32);
-    memset(K, 0x00, 32);
-    memcpy(&data[0], V, 32);
+    (void)memset(V, 0x01, 32);
+    (void)memset(K, 0x00, 32);
+    (void)memcpy(&data[0], V, 32);
     data[32] = 0x00;
-    memcpy(&data[33], priv_key, 32);
-    memcpy(&data[65], h1, 32);
-    if (extra) memcpy(&data[97], extra, 32);
+    (void)memcpy(&data[33], priv_key, 32);
+    (void)memcpy(&data[65], h1, 32);
+    if (extra) { (void)memcpy(&data[97], extra, 32); }
     hmac_sha256(K, data, len, NULL, 0, K);
     hmac_sha256(K, V, 32, NULL, 0, V);
-    memcpy(&data[0], V, 32);
+    (void)memcpy(&data[0], V, 32);
     data[32] = 0x01;
     hmac_sha256(K, data, len, NULL, 0, K);
     hmac_sha256(K, V, 32, NULL, 0, V);
@@ -281,12 +281,12 @@ static bool ecdsa_sign_rfc6979(const ecdsa_curve *curve, const uint8_t priv_key[
         }
         hmac_sha256(K, V, 32, NULL, 0, V);
         bn_read_be(V, &k);
-        if (bn_is_zero(&k) || !bn_is_less(&k, &curve->order)) continue;
+        if (bn_is_zero(&k) || !bn_is_less(&k, &curve->order)) { continue; }
 
         // r = (k * G).x mod n
         scalar_multiply(curve, &k, &R);
         bn_mod(&R.x, &curve->order);
-        if (bn_is_zero(&R.x)) continue;
+        if (bn_is_zero(&R.x)) { continue; }
 
         // s = k^-1 * (z + r * d) mod n
         bn_read_be(priv_key, s);
@@ -295,7 +295,7 @@ static bool ecdsa_sign_rfc6979(const ecdsa_curve *curve, const uint8_t priv_key[
         bn_add(s, z);
         bn_multiply(&k, s, &curve->order);
         bn_mod(s, &curve->order);
-        if (bn_is_zero(s)) continue;
+        if (bn_is_zero(s)) { continue; }
 
         if (bn_is_less(&curve->order_half, s)) {    // Low S (BIP146)
             bn_subtract(&curve->order, s, s);
@@ -315,7 +315,7 @@ static bool ecdsa_sign_rfc6979(const ecdsa_curve *curve, const uint8_t priv_key[
 // A compressed public key only: after a 0x04 prefix ecdsa_read_pubkey() reads
 // 65 bytes, past these 33 byte buffers (audit IND-H5)
 static int read_pub33(const ecdsa_curve *curve, const uint8_t pub[33], curve_point *p) {
-    if (pub[0] != 0x02 && pub[0] != 0x03) return 0;
+    if (pub[0] != 0x02 && pub[0] != 0x03) { return 0; }
     return ecdsa_read_pubkey(curve, pub, p);
 }
 
@@ -324,8 +324,8 @@ static bool ecdsa_verify(const ecdsa_curve *curve, const uint8_t pub_key[33],
     curve_point pub, res;
     bignum256 u1 = *z, u2 = *s;
 
-    if (!read_pub33(curve, pub_key, &pub)) return false;
-    if (bn_is_zero(r) || bn_is_zero(s) || !bn_is_less(r, &curve->order) || !bn_is_less(s, &curve->order)) return false;
+    if (!read_pub33(curve, pub_key, &pub)) { return false; }
+    if (bn_is_zero(r) || bn_is_zero(s) || !bn_is_less(r, &curve->order) || !bn_is_less(s, &curve->order)) { return false; }
 
     bn_inverse(&u2, &curve->order);         // u2 = s^-1
     bn_multiply(&u2, &u1, &curve->order);   // u1 = z / s
@@ -333,10 +333,10 @@ static bool ecdsa_verify(const ecdsa_curve *curve, const uint8_t pub_key[33],
     bignum256 rr = *r;
     bn_multiply(&u2, &rr, &curve->order);   // rr = r / s
     bn_mod(&rr, &curve->order);
-    if (bn_is_zero(&u1)) return false;      // Digest is zero mod n: never signed
+    if (bn_is_zero(&u1)) { return false; }      // Digest is zero mod n: never signed
 
     scalar_multiply(curve, &u1, &res);
-    if (point_multiply(curve, &rr, &pub, &pub) != 0) return false;
+    if (point_multiply(curve, &rr, &pub, &pub) != 0) { return false; }
     point_add(curve, &pub, &res);           // Handles points at infinity
     bn_mod(&res.x, &curve->order);
     return bn_is_equal(&res.x, r) != 0;
@@ -350,7 +350,7 @@ bool psbt_ecdsa_sign(const uint8_t priv_key[32], const uint8_t pub_key[33], cons
     bool ok = false;
 
     bn_read_be(priv_key, &s);
-    if (bn_is_zero(&s) || !bn_is_less(&s, &curve->order)) return false;
+    if (bn_is_zero(&s) || !bn_is_less(&s, &curve->order)) { return false; }
 
     // z = digest mod n, also the RFC6979 bits2octets(h1)
     bn_read_be(digest, &z);
@@ -362,10 +362,10 @@ bool psbt_ecdsa_sign(const uint8_t priv_key[32], const uint8_t pub_key[33], cons
     // the DER signature takes at most 70 bytes. Bitcoin Core retries while R
     // has its top bit set instead; the two differ only when a high R comes
     // with an S under 2^248 (one signature in 512), which embit keeps
-    memset(extra, 0, sizeof(extra));
+    (void)memset(extra, 0, sizeof(extra));
     for (uint32_t counter = 0; counter < 256 && !ok; counter++) {
         extra[0] = (uint8_t)counter;
-        if (!ecdsa_sign_rfc6979(curve, priv_key, &z, h1, counter ? extra : NULL, &r, &s)) break;
+        if (!ecdsa_sign_rfc6979(curve, priv_key, &z, h1, counter ? extra : NULL, &r, &s)) { break; }
         bn_write_be(&r, r_be);
         bn_write_be(&s, s_be);
         ok = der_integer(r_be, der) + der_integer(s_be, der) <= 68;     // 2 + r + s <= 70
@@ -373,7 +373,7 @@ bool psbt_ecdsa_sign(const uint8_t priv_key[32], const uint8_t pub_key[33], cons
 
     // Check the result with the public key before releasing it: a glitched
     // computation could otherwise produce a signature that leaks the key
-    if (ok && on_verify != NULL) on_verify();
+    if (ok && on_verify != NULL) { on_verify(); }
     ok = ok && ecdsa_verify(curve, pub_key, &r, &s, &z);
 
     if (ok) {
@@ -428,15 +428,15 @@ bool psbt_sighash_taproot(const psbt_t *psbt, uint32_t index, uint8_t hash_type,
     const uint8_t *outputs;
     uint32_t outputs_len;
 
-    if (hash_type != PSBT_SIGHASH_DEFAULT && hash_type != PSBT_SIGHASH_ALL) return false;
-    if (index >= psbt->input_count || !psbt_tx_outputs(psbt, &outputs, &outputs_len)) return false;
+    if (hash_type != PSBT_SIGHASH_DEFAULT && hash_type != PSBT_SIGHASH_ALL) { return false; }
+    if (index >= psbt->input_count || !psbt_tx_outputs(psbt, &outputs, &outputs_len)) { return false; }
 
     // One pass over the inputs per hash: every input's amount and script are signed
     for (int h = 0; h < 4; h++) {
         sha256_init(&ctx);
         for (uint32_t i = 0; i < psbt->input_count; i++) {
             if (!psbt_get_input(psbt, i, &in) || !in.has_amount || in.script == NULL ||
-                in.script_len > 0xFFFF) return false;
+                in.script_len > 0xFFFF) { return false; }
             if (h == 0) {
                 sha256_update(&ctx, in.prev_txid, 36);    // txid + vout are contiguous
             } else if (h == 1) {
@@ -485,8 +485,8 @@ static void tagged_scalar(const char *tag, const uint8_t *a, const uint8_t *b, c
     SHA256_CTX ctx;
     tagged_init(&ctx, tag);
     sha256_update(&ctx, a, 32);
-    if (b != NULL) sha256_update(&ctx, b, 32);
-    if (c != NULL) sha256_update(&ctx, c, 32);
+    if (b != NULL) { sha256_update(&ctx, b, 32); }
+    if (c != NULL) { sha256_update(&ctx, c, 32); }
     sha256_final(&ctx, h);
     bn_read_be(h, out);
     bn_mod(out, &secp256k1.order);
@@ -502,13 +502,13 @@ static bool taproot_output_point(const uint8_t pub33[33], bignum256 *t, curve_po
     curve_point p;
     SHA256_CTX ctx;
 
-    if (!read_pub33(curve, pub33, &p)) return false;
-    if (p.y.val[0] & 1) point_negate_y(curve, &p);
+    if (!read_pub33(curve, pub33, &p)) { return false; }
+    if (p.y.val[0] & 1) { point_negate_y(curve, &p); }
     tagged_init(&ctx, "TapTweak");
     sha256_update(&ctx, &pub33[1], 32);
     sha256_final(&ctx, h);
     bn_read_be(h, t);
-    if (!bn_is_less(t, &curve->order)) return false;    // Never for a real key (p < 2^-127)
+    if (!bn_is_less(t, &curve->order)) { return false; }    // Never for a real key (p < 2^-127)
     scalar_multiply(curve, t, q);
     point_add(curve, &p, q);
     return !point_is_infinity(q);
@@ -517,7 +517,7 @@ static bool taproot_output_point(const uint8_t pub33[33], bignum256 *t, curve_po
 bool psbt_taproot_output_key(const uint8_t pub33[33], uint8_t q_x[32]) {
     bignum256 t;
     curve_point q;
-    if (!taproot_output_point(pub33, &t, &q)) return false;
+    if (!taproot_output_point(pub33, &t, &q)) { return false; }
     bn_write_be(&q.x, q_x);
     return true;
 }
@@ -532,7 +532,7 @@ static bool bip340_verify_point(const curve_point *p, const uint8_t px[32], cons
 
     bn_read_be(sig, &r);
     bn_read_be(&sig[32], &s);
-    if (!bn_is_less(&r, &curve->prime) || !bn_is_less(&s, &curve->order)) return false;
+    if (!bn_is_less(&r, &curve->prime) || !bn_is_less(&s, &curve->order)) { return false; }
     tagged_scalar("BIP0340/challenge", sig, px, msg, &e);
     scalar_multiply(curve, &s, &sg);
     if (bn_is_zero(&e)) {
@@ -550,8 +550,8 @@ bool psbt_bip340_verify(const uint8_t px[32], const uint8_t msg[32], const uint8
     uint8_t pub33[33];
     curve_point p;
     pub33[0] = 0x02;                        // lift_x: the even y
-    memcpy(&pub33[1], px, 32);
-    if (!ecdsa_read_pubkey(&secp256k1, pub33, &p)) return false;
+    (void)memcpy(&pub33[1], px, 32);
+    if (!ecdsa_read_pubkey(&secp256k1, pub33, &p)) { return false; }
     return bip340_verify_point(&p, px, msg, sig);
 }
 
@@ -571,11 +571,11 @@ static bool bip340_sign_even(bignum256 *d, const uint8_t px[32], const uint8_t m
     sha256_update(&ctx, aux, 32);
     sha256_final(&ctx, t);
     bn_write_be(d, dbytes);
-    for (int i = 0; i < 32; i++) t[i] ^= dbytes[i];
+    for (int i = 0; i < 32; i++) { t[i] ^= dbytes[i]; }
     tagged_scalar("BIP0340/nonce", t, px, msg, &k);
     if (!bn_is_zero(&k)) {
         scalar_multiply(curve, &k, &r);
-        if (r.y.val[0] & 1) bn_subtract(&curve->order, &k, &k);
+        if (r.y.val[0] & 1) { bn_subtract(&curve->order, &k, &k); }
         bn_write_be(&r.x, sig);
         // s = k + e*d mod n
         tagged_scalar("BIP0340/challenge", sig, px, msg, &e);
@@ -601,7 +601,7 @@ bool psbt_bip340_sign(const uint8_t seckey[32], const uint8_t msg[32], const uin
     bool ok;
 
     bn_read_be(seckey, &d);
-    if (bn_is_zero(&d) || !bn_is_less(&d, &curve->order)) return false;
+    if (bn_is_zero(&d) || !bn_is_less(&d, &curve->order)) { return false; }
     scalar_multiply(curve, &d, &p);
     if (p.y.val[0] & 1) {
         bn_subtract(&curve->order, &d, &d);
@@ -623,11 +623,11 @@ bool psbt_taproot_sign(const uint8_t priv_key[32], const uint8_t pub_key[33], co
     bool ok = false;
 
     bn_read_be(priv_key, &d);
-    if (bn_is_zero(&d) || !bn_is_less(&d, &curve->order)) return false;
+    if (bn_is_zero(&d) || !bn_is_less(&d, &curve->order)) { return false; }
 
     // Q from the public key alone; the tweaked secret must give the same point
     if (taproot_output_point(pub_key, &t, &q)) {
-        if (pub_key[0] == 0x03) bn_subtract(&curve->order, &d, &d);     // Even-y internal key
+        if (pub_key[0] == 0x03) { bn_subtract(&curve->order, &d, &d); }     // Even-y internal key
         bn_addmod(&d, &t, &curve->order);                               // d + t
         bn_mod(&d, &curve->order);
         ok = !bn_is_zero(&d);
@@ -643,7 +643,7 @@ bool psbt_taproot_sign(const uint8_t priv_key[32], const uint8_t pub_key[33], co
     memzero(&d, sizeof(d));
 
     // Checked with the output key before it is released (see psbt_ecdsa_sign)
-    if (ok && on_verify != NULL) on_verify();
+    if (ok && on_verify != NULL) { on_verify(); }
     return ok && bip340_verify_point(&q, qx, digest, sig);
 }
 
@@ -659,11 +659,11 @@ bool psbt_public_ckd(const uint8_t chain_code[32], const uint8_t public_key[33],
     bignum256 il;
     curve_point parent, child;
 
-    if (index & 0x80000000u) return false;
-    if (!read_pub33(curve, public_key, &parent)) return false;
+    if (index & 0x80000000u) { return false; }
+    if (!read_pub33(curve, public_key, &parent)) { return false; }
 
     // I = HMAC-SHA512(chain code, key || index); child = I_L * G + parent
-    memcpy(data, public_key, 33);
+    (void)memcpy(data, public_key, 33);
     data[33] = (uint8_t)(index >> 24);
     data[34] = (uint8_t)(index >> 16);
     data[35] = (uint8_t)(index >> 8);
@@ -671,13 +671,13 @@ bool psbt_public_ckd(const uint8_t chain_code[32], const uint8_t public_key[33],
     HmacSha512(chain_code, 32, data, sizeof(data), I);
 
     bn_read_be(I, &il);
-    if (!bn_is_less(&il, &curve->order)) return false;   // Next index per BIP32 (p < 2^-127)
+    if (!bn_is_less(&il, &curve->order)) { return false; }   // Next index per BIP32 (p < 2^-127)
     scalar_multiply(curve, &il, &child);
     point_add(curve, &parent, &child);
-    if (point_is_infinity(&child)) return false;
+    if (point_is_infinity(&child)) { return false; }
 
     child_key[0] = (uint8_t)(0x02 | (child.y.val[0] & 1));
     bn_write_be(&child.x, &child_key[1]);
-    memcpy(child_chain, &I[32], 32);
+    (void)memcpy(child_chain, &I[32], 32);
     return true;
 }

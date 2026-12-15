@@ -30,7 +30,7 @@ void command(unsigned char cmd)
 {
 	A0_LCD=0;	// Command Mode
 	//CS_LCD=0;	// Select the LCD	(active low)
-	SPI(cmd);	// set up data on bus
+	(void)SPI(cmd);	// set up data on bus
 	//CS_LCD=1;	// Deselect LCD (active low)
 }
 
@@ -38,7 +38,7 @@ void send_data(unsigned char data)
 {
 	A0_LCD=1;       // data mode
 	//CS_LCD=0;       // chip selected
-	SPI(data);      // set up data on bus
+	(void)SPI(data);      // set up data on bus
 	//CS_LCD=1;       // deselect chip
 }
 

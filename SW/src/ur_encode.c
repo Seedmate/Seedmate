@@ -26,7 +26,7 @@ uint32_t ur_crc32_update(uint32_t crc, const uint8_t *data, uint32_t len) {
 
 // Byte i of the message (CBOR header + PSBT); 0 past the end (padding)
 static uint8_t msg_byte(const ur_encoder_t *e, uint32_t i) {
-    if (i < e->hdr_len) return e->hdr[i];
+    if (i < e->hdr_len) { return e->hdr[i]; }
     i -= e->hdr_len;
     return (i < e->psbt_len) ? e->psbt[i] : 0;
 }
@@ -37,9 +37,9 @@ bool ur_encoder_init(ur_encoder_t *e, const uint8_t *psbt, uint32_t psbt_len, ui
 
 bool ur_encoder_init_type(ur_encoder_t *e, const char *type, const uint8_t *psbt, uint32_t psbt_len,
                           bool wrap_bstr, uint32_t max_fragment_len) {
-    memset(e, 0, sizeof(*e));
-    if (type == NULL || strlen(type) > 18) return false;
-    if (psbt == NULL || psbt_len == 0 || psbt_len > 0xFFFF || max_fragment_len < UR_MIN_FRAGMENT) return false;
+    (void)memset(e, 0, sizeof(*e));
+    if (type == NULL || strlen(type) > 18) { return false; }
+    if (psbt == NULL || psbt_len == 0 || psbt_len > 0xFFFF || max_fragment_len < UR_MIN_FRAGMENT) { return false; }
     e->type = type;
 
     // CBOR major type 2 (byte string) header
@@ -67,10 +67,10 @@ bool ur_encoder_init_type(ur_encoder_t *e, const char *type, const uint8_t *psbt
 
     // Fewest parts whose equal size fits max_fragment_len
     uint32_t max_count = e->msg_len / UR_MIN_FRAGMENT;
-    if (max_count == 0) max_count = 1;
+    if (max_count == 0) { max_count = 1; }
     for (uint32_t count = 1; count <= max_count; count++) {
         e->fragment_len = (e->msg_len + count - 1) / count;
-        if (e->fragment_len <= max_fragment_len) break;
+        if (e->fragment_len <= max_fragment_len) { break; }
     }
     e->seq_len = (e->msg_len + e->fragment_len - 1) / e->fragment_len;
     return true;
@@ -90,7 +90,7 @@ static void emit_text(emitter_t *em, const char *s, uint32_t len) {
         em->overflow = true;
         return;
     }
-    memcpy(&em->out[em->pos], s, len);
+    (void)memcpy(&em->out[em->pos], s, len);
     em->pos += len;
 }
 
@@ -142,7 +142,7 @@ static void emit_crc(emitter_t *em) {
 }
 
 uint32_t ur_encoder_part(const ur_encoder_t *e, uint32_t seq, char *out, uint32_t out_size) {
-    if (seq == 0 || seq > e->seq_len || out_size == 0) return 0;
+    if (seq == 0 || seq > e->seq_len || out_size == 0) { return 0; }
 
     emitter_t em = { out, 0, out_size - 1, 0xFFFFFFFFu, false };   // Keep room for NUL
     emit_text(&em, "UR:", 3);
@@ -151,7 +151,7 @@ uint32_t ur_encoder_part(const ur_encoder_t *e, uint32_t seq, char *out, uint32_
 
     if (e->seq_len == 1) {
         // Single part: the message itself
-        for (uint32_t i = 0; i < e->msg_len; i++) emit_byte(&em, msg_byte(e, i));
+        for (uint32_t i = 0; i < e->msg_len; i++) { emit_byte(&em, msg_byte(e, i)); }
     } else {
         emit_number(&em, seq);
         emit_text(&em, "-", 1);
@@ -166,11 +166,11 @@ uint32_t ur_encoder_part(const ur_encoder_t *e, uint32_t seq, char *out, uint32_
         emit_cbor_head(&em, 0x00, e->checksum);
         emit_cbor_head(&em, 0x40, e->fragment_len); // Byte string
         uint32_t start = (seq - 1) * e->fragment_len;
-        for (uint32_t i = 0; i < e->fragment_len; i++) emit_byte(&em, msg_byte(e, start + i));
+        for (uint32_t i = 0; i < e->fragment_len; i++) { emit_byte(&em, msg_byte(e, start + i)); }
     }
     emit_crc(&em);
 
-    if (em.overflow) return 0;
+    if (em.overflow) { return 0; }
     out[em.pos] = '\0';
     return em.pos;
 }
@@ -206,7 +206,7 @@ static void cbor_bytes(cbor_writer_t *w, const uint8_t *data, uint32_t len) {
         w->overflow = true;
         return;
     }
-    memcpy(&w->out[w->pos], data, len);
+    (void)memcpy(&w->out[w->pos], data, len);
     w->pos += len;
 }
 
@@ -291,7 +291,7 @@ uint32_t ur_account_cbor(const ur_account_key_t *key, uint8_t *out, uint32_t out
     cbor_head(&w, CBOR_ARRAY, 1);
 
     cbor_head(&w, CBOR_TAG, TAG_OUTPUT);            // crypto-output
-    if (key->nested) cbor_head(&w, CBOR_TAG, TAG_SH);   //   sh(...): nested segwit
+    if (key->nested) { cbor_head(&w, CBOR_TAG, TAG_SH); }   //   sh(...): nested segwit
     if (key->multisig) {
         cbor_head(&w, CBOR_TAG, TAG_WSH);           //   wsh(cosigner(key))
         cbor_head(&w, CBOR_TAG, TAG_COSIGNER);
@@ -310,8 +310,8 @@ static uint32_t be32(const uint8_t *b) {
 uint32_t ur_output_cbor(const desc_wallet_t *wallet, uint8_t *out, uint32_t out_size) {
     cbor_writer_t w = { out, 0, out_size, false };
 
-    if (wallet->key_count == 0) return 0;
-    if (wallet->nested) cbor_head(&w, CBOR_TAG, TAG_SH);    // sh(wsh(...)): nested segwit
+    if (wallet->key_count == 0) { return 0; }
+    if (wallet->nested) { cbor_head(&w, CBOR_TAG, TAG_SH); }    // sh(wsh(...)): nested segwit
     cbor_head(&w, CBOR_TAG, TAG_WSH);
     cbor_head(&w, CBOR_TAG, wallet->sorted ? TAG_SORTEDMULTI : TAG_MULTI);
     cbor_head(&w, CBOR_MAP, 2);
@@ -321,7 +321,7 @@ uint32_t ur_output_cbor(const desc_wallet_t *wallet, uint8_t *out, uint32_t out_
     cbor_head(&w, CBOR_ARRAY, wallet->key_count);
     for (uint8_t i = 0; i < wallet->key_count; i++) {
         const desc_key_t *k = &wallet->keys[i];
-        if (!k->has_xpub_data || k->origin_len > DESC_ORIGIN_MAX) return 0;
+        if (!k->has_xpub_data || k->origin_len > DESC_ORIGIN_MAX) { return 0; }
         cbor_hdkey(&w, k->public_key, k->chain_code, wallet->testnet, k->origin, k->origin_len,
                    be32(k->fingerprint), be32(k->parent_fp));
     }
@@ -334,15 +334,15 @@ uint32_t ur_decode_single(const char *bw, uint8_t *out, uint32_t cap) {
     // out[n] is written after bw[2n] and bw[2n + 1] were read, so out may be bw
     for (uint32_t k = 0; ; k += 2) {
         char c1 = bw[k];
-        if (!((c1 >= 'A' && c1 <= 'Z') || (c1 >= 'a' && c1 <= 'z'))) break;
+        if (!((c1 >= 'A' && c1 <= 'Z') || (c1 >= 'a' && c1 <= 'z'))) { break; }
         int v = decode_bytewords_pair(c1, bw[k + 1]);
-        if (v < 0 || n >= cap) return 0;
+        if (v < 0 || n >= cap) { return 0; }
         out[n++] = (uint8_t)v;
     }
-    if (n <= 4) return 0;
+    if (n <= 4) { return 0; }
     n -= 4;
     uint32_t crc = ur_crc32_update(0xFFFFFFFFu, out, n) ^ 0xFFFFFFFFu;
     if (out[n] != (uint8_t)(crc >> 24) || out[n + 1] != (uint8_t)(crc >> 16) ||
-        out[n + 2] != (uint8_t)(crc >> 8) || out[n + 3] != (uint8_t)crc) return 0;
+        out[n + 2] != (uint8_t)(crc >> 8) || out[n + 3] != (uint8_t)crc) { return 0; }
     return n;
 }

@@ -13,6 +13,11 @@
 #include <string.h>
 #include "addresses.h"      // Written by run_binary.py: A_* from the application's symbols
 #include "cases.h"          // Written by run_binary.py: the PSBTs, what they must give, and the rest
+#ifdef CT_TEST
+#include "bignum.h"         // The types only, from src/crypto
+#include "ecdsa.h"
+#include "ct_cases.h"       // Written by run_binary.py ct: the secrets and what they must give
+#endif
 
 typedef struct {
     uint32_t magic, step, fingerprint, stack_peak;
@@ -20,6 +25,10 @@ typedef struct {
     uint32_t ticks[24];     // Core timer, 12 MHz
     uint32_t t0;            // Start of the current step
     uint8_t spare[64];      // What stands for main()'s share buffers (RAM_TEST)
+#ifdef CT_TEST
+    uint32_t ct[CT_OPS][CT_N];  // Core timer ticks of each operation, per secret
+    uint32_t ct_ok[CT_OPS];     // Results right, per operation
+#endif
 } results_t;
 // The results live in harness()'s own frame, the top of the stack, which no
 // later frame or stack_wipe() (it paints only below its caller) reaches; their
@@ -32,7 +41,6 @@ typedef struct {
 typedef bool (*derive_keys_t)(bool);
 typedef void (*config_apply_t)(uint32_t, bool, uint8_t, bool);
 typedef void (*review_t)(uint8_t *, uint32_t, uint32_t);
-typedef uint8_t *(*scratch_t)(uint32_t *);
 typedef void (*hmac512_t)(const uint8_t *, size_t, const uint8_t *, size_t, uint8_t *);
 typedef int (*kef_unwrap_t)(const uint8_t *, uint32_t, void *);
 typedef int (*kef_open_t)(const uint8_t *, const void *, uint8_t *, uint32_t *);
@@ -40,6 +48,18 @@ typedef int (*desc_parse_t)(const char *, uint32_t, void *);
 typedef void (*sha_t)(void *);
 typedef void (*sha_upd_t)(void *, const uint8_t *, uint32_t);
 typedef void (*sha_fin_t)(void *, uint8_t *);
+#ifdef CT_TEST
+typedef void (*bn_read_t)(const uint8_t *, bignum256 *);
+typedef void (*bn_write_t)(const bignum256 *, uint8_t *);
+typedef int (*point_mul_t)(const ecdsa_curve *, const bignum256 *, const curve_point *, curve_point *);
+typedef void (*bn_inv_t)(bignum256 *, const bignum256 *);
+typedef void (*bn_mul_t)(const bignum256 *, bignum256 *, const bignum256 *);
+typedef void (*bn_mod_t)(bignum256 *, const bignum256 *);
+typedef int (*aes_key_t)(const uint8_t *, void *);
+typedef int (*aes_enc_t)(const uint8_t *, uint8_t *, const void *);
+typedef void (*gf_mul_t)(void *, const void *);
+typedef bool (*consteq_t)(const void *, const void *, uint32_t);
+#endif
 
 void __attribute__((noinline, used)) finished(void) {
     R.magic = 0x600DF00D;
@@ -71,8 +91,10 @@ static bool same(const void *a, const void *b, uint32_t n) {
 
 // Signs a PSBT as the user would: review, every page, confirmation, sign
 static bool sign(uint32_t i) {
-    uint32_t cap;
-    uint8_t *buf = FN(scratch_t, fountain_scratch_buffer)(&cap);
+    // The part buffer of the fountain decoder, as fountain_scratch_buffer()
+    // gives it (inlined since the decoder of 2026-12-15)
+    uint32_t cap = 35u * 250u;
+    uint8_t *buf = (uint8_t *)A_fountain_ram;
     for (uint32_t k = 0; k < cap; k++) ((volatile uint8_t *)buf)[k] = 0;
     copy(buf, cases[i].psbt, cases[i].len);
     FN(config_apply_t, config_apply)(0, cases[i].multi, cases[i].script, cases[i].testnet);
@@ -118,6 +140,70 @@ void __attribute__((used)) harness(void) {
         mark2();
         FN(to_main_t, transition_to_main)();
         mark3();
+        finished();
+    }
+#endif
+#ifdef CT_TEST
+    // Each operation that handles a secret, timed alone with CT_N secrets
+    // (run_binary.py ct): the ticks it takes may not depend on the secret
+    {
+        const ecdsa_curve *curve = (const ecdsa_curve *)A_secp256k1;
+        bignum256 k, x;
+        curve_point pt;
+        uint32_t aes_ctx[64], block[4], h[4];
+        uint32_t t;
+        for (uint32_t n = 0; n < CT_N; n++) {
+            FN(bn_read_t, bn_read_be)(ct_scalar[n], &k);
+            t = _CP0_GET_COUNT();
+            FN(point_mul_t, point_multiply)(curve, &k, &curve->G, &pt);
+            R.ct[0][n] = _CP0_GET_COUNT() - t;
+            FN(bn_write_t, bn_write_be)(&pt.x, out);
+            R.ct_ok[0] += same(out, ct_point_x[n], 32);
+
+            x = k;
+            t = _CP0_GET_COUNT();
+            FN(bn_inv_t, bn_inverse)(&x, &curve->order);
+            R.ct[1][n] = _CP0_GET_COUNT() - t;
+            FN(bn_write_t, bn_write_be)(&x, out);
+            R.ct_ok[1] += same(out, ct_inverse[n], 32);
+
+            FN(bn_read_t, bn_read_be)(ct_other, &x);
+            t = _CP0_GET_COUNT();
+            FN(bn_mul_t, bn_multiply)(&k, &x, &curve->order);
+            R.ct[2][n] = _CP0_GET_COUNT() - t;
+            FN(bn_mod_t, bn_mod)(&x, &curve->order);
+            FN(bn_write_t, bn_write_be)(&x, out);
+            R.ct_ok[2] += same(out, ct_product[n], 32);
+
+            t = _CP0_GET_COUNT();
+            FN(aes_key_t, aes_encrypt_key256)(ct_key[n], aes_ctx);
+            R.ct[3][n] = _CP0_GET_COUNT() - t;
+            copy(block, ct_block, 16);
+            t = _CP0_GET_COUNT();
+            FN(aes_enc_t, aes_encrypt)((const uint8_t *)block, out, aes_ctx);
+            R.ct[4][n] = _CP0_GET_COUNT() - t;
+            R.ct_ok[3] += 1;
+            R.ct_ok[4] += same(out, ct_aes[n], 16);
+
+            copy(block, ct_block, 16);
+            copy(h, ct_h[n], 16);
+            t = _CP0_GET_COUNT();
+            FN(gf_mul_t, gf_mul)(block, h);
+            R.ct[5][n] = _CP0_GET_COUNT() - t;
+            R.ct_ok[5] += same(block, ct_ghash[n], 16);
+
+            copy(out, ct_key[0], 32);
+            if (n + 1 < CT_N) out[2 * n] ^= 0x80;       // A byte that differs, at 0, 2, 4...; the last: equal
+            t = _CP0_GET_COUNT();
+            bool eq = FN(consteq_t, consteq)(out, ct_key[0], 32);
+            R.ct[6][n] = _CP0_GET_COUNT() - t;
+            R.ct_ok[6] += eq == (n + 1 == CT_N);
+
+            t = _CP0_GET_COUNT();
+            FN(hmac512_t, HmacSha512)(ct_key[n], 32, ct_block, 16, out);
+            R.ct[7][n] = _CP0_GET_COUNT() - t;
+            R.ct_ok[7] += same(out, ct_hmac[n], 64);
+        }
         finished();
     }
 #endif

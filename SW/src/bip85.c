@@ -41,7 +41,7 @@ static void add_256_mod_n(uint8_t *out, const uint8_t *a, const uint8_t *b) {
         borrow = (diff >> 8) & 1u;
     }
     uint8_t mask = (uint8_t)(0u - ((carry | (borrow ^ 1u)) & 1u));
-    for (int i = 0; i < 32; i++) out[i] = (uint8_t)((sub[i] & mask) | (res[i] & (uint8_t)~mask));
+    for (int i = 0; i < 32; i++) { out[i] = (uint8_t)((sub[i] & mask) | (res[i] & (uint8_t)~mask)); }
     memzero(res, sizeof(res));
     memzero(sub, sizeof(sub));
 }
@@ -53,19 +53,19 @@ void bip85_entropy(const uint8_t master_k[32], const uint8_t master_c[32],
     uint8_t c[32];
     uint8_t data[37];
 
-    memcpy(k, master_k, 32);
-    memcpy(c, master_c, 32);
+    (void)memcpy(k, master_k, 32);
+    (void)memcpy(c, master_c, 32);
     for (int i = 0; i < depth; i++) {
         data[0] = 0x00;                         // Hardened: 0x00 || k || index
-        memcpy(data + 1, k, 32);
+        (void)memcpy(data + 1, k, 32);
         data[33] = (uint8_t)(path[i] >> 24);
         data[34] = (uint8_t)(path[i] >> 16);
         data[35] = (uint8_t)(path[i] >> 8);
         data[36] = (uint8_t)path[i];
         HmacSha512(c, 32, data, 37, I);
         add_256_mod_n(k, I, k);                 // k_i = (I_L + k_parent) mod n
-        memcpy(c, I + 32, 32);                  // c_i = I_R
-        if (step != NULL) step();
+        (void)memcpy(c, I + 32, 32);                  // c_i = I_R
+        if (step != NULL) { step(); }
     }
     HmacSha512((const uint8_t *)"bip-entropy-from-k", 18, k, 32, out);
 
@@ -82,7 +82,7 @@ bool bip85_password(const uint8_t master_k[32], const uint8_t master_c[32], uint
                     uint8_t len, uint32_t index, char *out, void (*step)(void)) {
     bool b85 = (format == BIP85_PWD_BASE85);
     if (b85 ? (len < BIP85_PWD85_MIN || len > BIP85_PWD85_MAX)
-            : (len < BIP85_PWD64_MIN || len > BIP85_PWD64_MAX)) return false;
+            : (len < BIP85_PWD64_MIN || len > BIP85_PWD64_MAX)) { return false; }
 
     const uint32_t path[4] = {
         BIP85_HARDENED | 83696968u, BIP85_HARDENED | (b85 ? 707785u : 707764u),
@@ -101,14 +101,14 @@ bool bip85_password(const uint8_t master_k[32], const uint8_t master_c[32], uint
                 group[j] = b85_chars[v % 85];
                 v /= 85;
             }
-            for (int j = 0; j < 5 && n < len; j++) out[n++] = group[j];
+            for (int j = 0; j < 5 && n < len; j++) { out[n++] = group[j]; }
         }
     } else {
         // Standard base64; 86 characters never reach the padding of 64 bytes
         for (int i = 0; i < 64 && n < len; i += 3) {
             uint32_t v = (uint32_t)e[i] << 16 | (uint32_t)((i + 1 < 64) ? e[i + 1] : 0) << 8 |
                          ((i + 2 < 64) ? e[i + 2] : 0);
-            for (int j = 0; j < 4 && n < len; j++) out[n++] = b64_chars[(v >> (18 - 6 * j)) & 63];
+            for (int j = 0; j < 4 && n < len; j++) { out[n++] = b64_chars[(v >> (18 - 6 * j)) & 63]; }
         }
     }
     out[n] = '\0';

@@ -1,0 +1,391 @@
+# Risky MISRA findings of the critical files, reviewed one by one (docs/misra.md)
+# FILE, RULE, code of the line and why it is not a defect, separated by tabs. Matched by code, not line number:
+# run_misra.py fails on a finding of these rules in these files that has no line here.
+descriptor.c	10.8	if ((size_t)(c->end - c->p) >= n && memcmp(c->p, s, n) == 0) {	pointer difference cast to unsigned where the end pointer is at or after the start
+descriptor.c	21.14	if ((size_t)(c->end - c->p) >= n && memcmp(c->p, s, n) == 0) {	memcmp() of n bytes checked to exist, not of null-terminated strings
+descriptor.c	21.16	if ((size_t)(c->end - c->p) >= n && memcmp(c->p, s, n) == 0) {	memcmp() of byte or char arrays of the same type
+descriptor.c	10.1	fp[i] = (uint8_t)(hi << 4 | lo);	shift or mask of an unsigned value by an amount bounded by its loop (0..31)
+descriptor.c	10.8	fp[i] = (uint8_t)(hi << 4 | lo);	pointer difference cast to unsigned where the end pointer is at or after the start
+descriptor.c	10.4	if (k->origin_len < DESC_ORIGIN_MAX) k->origin[k->origin_len] = v;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (k->origin_len < 255) k->origin_len++;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (n == 0 || n > 120) return false;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.8	uint32_t carry = (uint32_t)(strchr(desc_b58_alphabet, s[i]) - desc_b58_alphabet);	pointer difference cast to unsigned where the end pointer is at or after the start
+descriptor.c	10.4	if (carry != 0) return false;       // Longer than an extended key	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.8	if (!b58check_decode_xkey(start, (uint32_t)(c->p - start), raw)) return DESC_ERR_KEY;	pointer difference cast to unsigned where the end pointer is at or after the start
+descriptor.c	10.4	if (raw[45] != 0x02 && raw[45] != 0x03) return DESC_ERR_KEY;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (c0 & 1) c ^= 0xF5DEE51989ull;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (c0 & 2) c ^= 0xA9FDCA3312ull;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (c0 & 4) c ^= 0x1BAB10E32Dull;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (c0 & 8) c ^= 0x3706B1677Aull;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (c0 & 16) c ^= 0x644D626FFDull;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.8	uint32_t p = (uint32_t)(pos - input_charset);	pointer difference cast to unsigned where the end pointer is at or after the start
+descriptor.c	10.4	if (cls_count > 0) c = desc_polymod(c, cls);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.1	for (int j = 0; j < 8; j++) out[j] = checksum_charset[(c >> (5 * (7 - j))) & 31];	shift or mask of an unsigned value by an amount bounded by its loop (0..31)
+descriptor.c	10.4	for (int j = 0; j < 8; j++) out[j] = checksum_charset[(c >> (5 * (7 - j))) & 31];	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.7	for (int j = 0; j < 8; j++) out[j] = checksum_charset[(c >> (5 * (7 - j))) & 31];	small values (lengths <= 70, shift amounts <= 56) in a wider type
+descriptor.c	11.5	const char *hash = memchr(s, '#', len);	memchr() of a char string, back to const char *
+descriptor.c	10.8	uint32_t body = (uint32_t)(hash - s);	pointer difference cast to unsigned where the end pointer is at or after the start
+descriptor.c	10.4	if (len - body - 1 != 8 || !desc_checksum(s, body, expected) || memcmp(expected, hash + 1, 8) != 0) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	21.16	if (len - body - 1 != 8 || !desc_checksum(s, body, expected) || memcmp(expected, hash + 1, 8) != 0) {	memcmp() of byte or char arrays of the same type
+descriptor.c	10.4	if (w->key_count == DESC_MAX_KEYS) return DESC_ERR_TOO_MANY;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (xpub_kind != 0 && xpub_kind != (w->nested ? 1 : 2)) return DESC_ERR_KEY_TYPE;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (m == 0 || m > w->key_count) return DESC_ERR_THRESHOLD;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.8	if ((size_t)(c->end - c->p) < n) return false;	pointer difference cast to unsigned where the end pointer is at or after the start
+descriptor.c	10.1	if (xpub_kind != 0) kinds |= (uint8_t)(1u << (xpub_kind - 1));	shift or mask of an unsigned value by an amount bounded by its loop (0..31)
+descriptor.c	10.4	if (xpub_kind != 0) kinds |= (uint8_t)(1u << (xpub_kind - 1));	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (!have_policy || w->key_count == 0) return DESC_ERR_FORMAT;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (m == 0 || m > n || n != w->key_count) return DESC_ERR_THRESHOLD;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	13.3	uint8_t ib = *c->p++;	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	10.4	uint8_t ai = ib & 31;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (ai < 24) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	uint32_t n = (ai == 24) ? 1 : (ai == 25) ? 2 : (ai == 26) ? 4 : 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.6	uint32_t n = (ai == 24) ? 1 : (ai == 25) ? 2 : (ai == 26) ? 4 : 0;	small values (constants, indexes <= 7) in a wider type
+descriptor.c	10.4	if (n == 0 || (uint32_t)(c->end - c->p) < n) return false;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.8	if (n == 0 || (uint32_t)(c->end - c->p) < n) return false;	pointer difference cast to unsigned where the end pointer is at or after the start
+descriptor.c	13.3	while (n-- > 0) v = v << 8 | *c->p++;	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	10.4	return cbor_expect(c, CBOR_TAG, &t) && (t == tag || t == tag + TAG_V2);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	while (pending > 0) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (major == CBOR_BYTES || major == CBOR_TEXT) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.8	if ((uint32_t)(c->end - c->p) < arg) return false;	pointer difference cast to unsigned where the end pointer is at or after the start
+descriptor.c	10.4	} else if (major == CBOR_ARRAY || major == CBOR_MAP || major == CBOR_TAG) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.8	uint32_t rem = (uint32_t)(c->end - c->p);	pointer difference cast to unsigned where the end pointer is at or after the start
+descriptor.c	10.4	if (major == CBOR_MAP && arg > rem / 2u) return false;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	uint32_t more = (major == CBOR_MAP) ? 2 * arg : (major == CBOR_ARRAY) ? arg : 1;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.8	if (!cbor_expect(c, CBOR_BYTES, &n) || n != len || (uint32_t)(c->end - c->p) < n) return false;	pointer difference cast to unsigned where the end pointer is at or after the start
+descriptor.c	10.4	if (key == 1) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (!cbor_expect(c, CBOR_ARRAY, &count) || (count & 1)) return false;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	for (uint32_t i = 0; i < count / 2; i++) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (!desc_cbor_head(c, &major, &hardened) || major != CBOR_SIMPLE) return false;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (hardened != CBOR_FALSE) v |= HARDENED;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	} else if (key == 2) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (!desc_cbor_head(c, &major, &v) || major != CBOR_SIMPLE) return DESC_ERR_FORMAT;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (v != CBOR_FALSE) return DESC_ERR_KEY;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (k->public_key[0] != 0x02 && k->public_key[0] != 0x03) return DESC_ERR_KEY;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (key == 1 || key == 2) {     // Coin type BTC only; network 0 mainnet, 1 testnet	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (v > ((key == 2) ? 1u : 0u)) return DESC_ERR_KEY;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (key == 2) k->testnet = (v == 1);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (have_parent && k->origin_len >= 1 && k->origin_len <= DESC_ORIGIN_MAX) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	k->child = k->origin[k->origin_len - 1];	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (tag == TAG_OUTPUT || tag == TAG_OUTPUT + TAG_V2) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (tag == TAG_SH) {                    // sh(wsh(...)): P2SH-P2WSH	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (tag != TAG_WSH) return DESC_ERR_SCRIPT;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (!cbor_expect(&c, CBOR_TAG, &tag) || (tag != TAG_MULTI && tag != TAG_SORTEDMULTI)) return DESC_ERR_SCRIPT;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	w->sorted = (tag == TAG_SORTEDMULTI);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (w->key_count != 0) return DESC_ERR_FORMAT;     // A second key array: never two	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (count > DESC_MAX_KEYS) return DESC_ERR_TOO_MANY;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (out->keys[i].origin_len > DESC_ORIGIN_MAX) r = DESC_ERR_ORIGIN;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	for (uint8_t j = i + 1; j < out->key_count; j++) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (len >= 3 && (uint8_t)p[0] == 0xEF && (uint8_t)p[1] == 0xBB && (uint8_t)p[2] == 0xBF) p += 3;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.8	r = coldcard ? parse_coldcard(p, (uint32_t)(end - p), out)	pointer difference cast to unsigned where the end pointer is at or after the start
+descriptor.c	10.8	: parse_descriptor(a, (uint32_t)(b - a), out);	pointer difference cast to unsigned where the end pointer is at or after the start
+descriptor.c	10.4	if (n == 0 || n > DESC_MAX_KEYS || m == 0 || m > n) return 0;      // Library bound (audit IND-M9)	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	int j = i - 1;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.6	int j = i - 1;	small values (constants, indexes <= 7) in a wider type
+descriptor.c	10.4	out[len++] = (uint8_t)(0x50 + m);       // OP_m	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	13.3	out[len++] = (uint8_t)(0x50 + m);       // OP_m	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	13.3	out[len++] = 33;	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	10.4	len += 33;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	out[len++] = (uint8_t)(0x50 + n);       // OP_n	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	13.3	out[len++] = (uint8_t)(0x50 + n);       // OP_n	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	13.3	out[len++] = 0xAE;                      // OP_CHECKMULTISIG	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	13.3	while (*s) *p++ = *s++;	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	13.3	d[k++] = (char)('0' + v % 10u);	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	10.4	} while (v != 0);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	13.3	while (k > 0) *p++ = d[--k];	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	10.4	if (cap < DESC_FORMAT_CAP || w->key_count == 0 || w->key_count > DESC_MAX_KEYS) return 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (!k->has_xpub_data || k->origin_len > DESC_ORIGIN_MAX) return 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	13.3	*p++ = ',';	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	10.4	if (k->origin_len > 0 || (k->fingerprint[0] | k->fingerprint[1] | k->fingerprint[2] | k->fingerprint[3])) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	13.3	*p++ = '[';	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	13.3	*p++ = hex[k->fingerprint[b] >> 4];	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	10.4	*p++ = hex[k->fingerprint[b] & 15];	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	13.3	*p++ = hex[k->fingerprint[b] & 15];	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	13.3	*p++ = '/';	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	13.3	if (k->origin[j] & HARDENED) *p++ = 'h';	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	13.3	*p++ = ']';	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	10.4	if (len < 2) return 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.3	p += len - 1;	pointer or length advanced by a length checked against what is left
+descriptor.c	10.4	p += len - 1;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.8	uint32_t n = (uint32_t)(p - out);	pointer difference cast to unsigned where the end pointer is at or after the start
+descriptor.c	10.4	if (!desc_checksum(out, n, &out[n + 1])) return 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	n += 9;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	13.3	*p++ = 2;                               // Format 2: with the xpub data of each key	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	13.3	*p++ = w->threshold;	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	13.3	*p++ = w->key_count;	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	13.3	*p++ = (uint8_t)((w->sorted ? 1u : 0u) | (w->has_checksum ? 2u : 0u) | (w->nested ? 4u : 0u) |	| ++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	10.4	for (int i = 0; i < w->key_count; i++) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	13.3	*p++ = k->origin_len;	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	10.1	for (int b = 3; b >= 0; b--) *p++ = (uint8_t)(k->origin[j] >> (8 * b));	shift or mask of an unsigned value by an amount bounded by its loop (0..31)
+descriptor.c	13.3	for (int b = 3; b >= 0; b--) *p++ = (uint8_t)(k->origin[j] >> (8 * b));	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	13.3	*p++ = k->has_xpub_data ? 1 : 0;	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	13.3	*p++ = k->depth;	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	10.1	for (int b = 3; b >= 0; b--) *p++ = (uint8_t)(k->child >> (8 * b));	shift or mask of an unsigned value by an amount bounded by its loop (0..31)
+descriptor.c	13.3	for (int b = 3; b >= 0; b--) *p++ = (uint8_t)(k->child >> (8 * b));	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	10.8	return (uint32_t)(p - out);	pointer difference cast to unsigned where the end pointer is at or after the start
+descriptor.c	10.4	if (len < DESC_PACK_HEADER || (in[0] != 1 && in[0] != 2) || in[2] == 0 || in[2] > DESC_MAX_KEYS ||	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	in[1] == 0 || in[1] > in[2] || (in[3] & ~15u) != 0 ||	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	len != ((in[0] == 1) ? DESC_PACK_HEADER + DESC_PACK_KEY_V1 * in[2] : DESC_PACK_LEN(in[2]))) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	bool fmt2 = in[0] == 2;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	out->sorted = (in[3] & 1u) != 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	out->has_checksum = (in[3] & 2u) != 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	out->nested = (in[3] & 4u) != 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	out->testnet = (in[3] & 8u) != 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	for (int i = 0; i < out->key_count; i++) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	13.3	k->origin_len = *p++;	++ in an index or a pointer copy, no other side effect in the expression
+descriptor.c	10.4	if (p[0] > 1) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	k->has_xpub_data = p[0] != 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+descriptor.c	10.4	if (k->origin_len > DESC_ORIGIN_MAX || (k->public_key[0] != 0x02 && k->public_key[0] != 0x03)) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+fountain.c	10.4	if (seq == 0 || total == 0 || total > MAX_FOUNTAIN_PARTS) return false;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+fountain.c	10.4	if (payload_len == 0 || payload_len > MAX_PAYLOAD_LEN) return false;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+fountain.c	10.4	if (msg_len == 0 || msg_len > total * payload_len) return false;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+fountain.c	10.4	if (total_expected == 0) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+fountain.c	10.4	if (degree == 0 || degree > total) return false;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+fountain.c	10.4	return (total_expected > 0 && pure_count == total_expected);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	if (len == 0 || len > sizeof(num)) return 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	while (zeros < len && data[zeros] == 0) zeros++;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	13.3	text[n++] = b43_chars[rest];	++ in an index or a pointer copy, no other side effect in the expression
+kef.c	10.4	while (start < len && num[start] == 0) start++;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	13.3	for (uint32_t i = 0; i < zeros; i++) text[n++] = '0';	++ in an index or a pointer copy, no other side effect in the expression
+kef.c	10.4	for (uint32_t i = 0; i < n / 2; i++) {      // Written backwards	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	text[i] = text[n - 1 - i];	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	text[n - 1 - i] = c;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	if (len == 0) return 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.8	uint32_t carry = (uint32_t)(p - b43_chars);	pointer difference cast to unsigned where the end pointer is at or after the start
+kef.c	10.4	while (carry != 0) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	13.3	data[n++] = (uint8_t)carry;	++ in an index or a pointer copy, no other side effect in the expression
+kef.c	13.3	for (uint32_t i = 0; i < zeros; i++) data[n++] = 0;	++ in an index or a pointer copy, no other side effect in the expression
+kef.c	10.4	for (uint32_t i = 0; i < n / 2; i++) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	data[i] = data[n - 1 - i];	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	data[n - 1 - i] = c;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	if (len < 1) return KEF_ERR_FORMAT;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	if (id_len > KEF_ID_MAX || len < id_len + 5u) return KEF_ERR_FORMAT;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	env->version = data[1 + id_len];	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	if (env->version != KEF_V_GCM && env->version != KEF_V_CTR) return KEF_ERR_VERSION;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	uint32_t stored = ((uint32_t)data[2 + id_len] << 16) | ((uint32_t)data[3 + id_len] << 8) | data[4 + id_len];	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	env->payload = &data[5 + id_len];	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	uint32_t extra = KEF_IV_LEN + ((env->version == KEF_V_GCM) ? KEF_TAG_LEN : KEF_AUTH_LEN);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.6	uint32_t extra = KEF_IV_LEN + ((env->version == KEF_V_GCM) ? KEF_TAG_LEN : KEF_AUTH_LEN);	small values (constants, indexes <= 7) in a wider type
+kef.c	10.4	for (uint32_t i = 0; i < KEF_KEY_SIZE; i++) key[i] ^= u[i];	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	if (progress != NULL && (n % KEF_PROGRESS_EVERY) == 0 && !progress(n, iterations)) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	if (id_len > KEF_ID_MAX || (plain_len != 16 && plain_len != 32)) return KEF_ERR_SIZE;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	uint32_t total = 1u + id_len + 4u + KEF_IV_LEN + plain_len + KEF_TAG_LEN;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	if (iterations % KEF_ITER_MIN == 0) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	12.2	if (stored <= KEF_ITER_MIN || stored >= (1u << 24)) return KEF_ERR_ITERATIONS;	constant shift of 1u by 24, inside 32 bits
+kef.c	13.3	out[p++] = (uint8_t)id_len;	++ in an index or a pointer copy, no other side effect in the expression
+kef.c	13.3	out[p++] = KEF_V_GCM;	++ in an index or a pointer copy, no other side effect in the expression
+kef.c	13.3	out[p++] = (uint8_t)(stored >> 16);	++ in an index or a pointer copy, no other side effect in the expression
+kef.c	13.3	out[p++] = (uint8_t)(stored >> 8);	++ in an index or a pointer copy, no other side effect in the expression
+kef.c	13.3	out[p++] = (uint8_t)stored;	++ in an index or a pointer copy, no other side effect in the expression
+kef.c	10.4	p += KEF_IV_LEN;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	17.7	gcm_end(&ctx);	gcm_end() and the memory and hash functions return nothing that can fail
+kef.c	10.4	if ((i % 16u) == 0) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	if (env->version == KEF_V_GCM) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	if (env->payload_len <= KEF_IV_LEN + KEF_TAG_LEN) return KEF_ERR_SIZE;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	n = env->payload_len - KEF_IV_LEN - KEF_TAG_LEN;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	if (n > KEF_PLAIN_MAX) return KEF_ERR_SIZE;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	} else if (env->version == KEF_V_CTR) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	if (env->payload_len <= KEF_IV_LEN + KEF_AUTH_LEN) return KEF_ERR_SIZE;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	uint32_t total = env->payload_len - KEF_IV_LEN;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+kef.c	10.4	n = total - KEF_AUTH_LEN;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	return b ? b[0] : 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (b < 0xFD) return b;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (b == 0xFD) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	v = p ? ((uint32_t)p[0] | ((uint32_t)p[1] << 8)) : 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (v < 0xFD) r->err = true;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (b == 0xFE) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (v <= 0xFFFF) r->err = true;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (r->err || klen == 0) return false;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (type == PSBT_GLOBAL_XPUB) return key_len == 1 + XPUB_SERIALIZED_LEN;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	known = type == PSBT_GLOBAL_UNSIGNED_TX || type == PSBT_GLOBAL_VERSION;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (type == PSBT_IN_TAP_KEY_SIG) return key_len == 1 && (val_len == 64 || val_len == 65);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (type == PSBT_IN_TAP_SCRIPT_SIG) return key_len == 1 + 32 + 32 && (val_len == 64 || val_len == 65);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (type == PSBT_IN_TAP_BIP32_DERIVATION) return key_len == 1 + 32;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (type == PSBT_IN_TAP_INTERNAL_KEY || type == PSBT_IN_TAP_MERKLE_ROOT) return key_len == 1 && val_len == 32;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (type == PSBT_IN_SIGHASH_TYPE) return key_len == 1 && val_len == 4;     // BIP174 (audit IND-M9)	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	pubkey = type == PSBT_IN_PARTIAL_SIG || type == PSBT_IN_BIP32_DERIVATION;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	known = type <= PSBT_IN_FINAL_WITNESS;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (type == PSBT_OUT_TAP_BIP32_DERIVATION) return key_len == 1 + 32;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (type == PSBT_OUT_TAP_INTERNAL_KEY) return key_len == 1 && val_len == 32;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	pubkey = type == PSBT_OUT_BIP32_DERIVATION;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	known = type <= PSBT_OUT_BIP32_DERIVATION;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (pubkey) return key_len == 34 || key_len == 66;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	return !known || key_len == 1;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	17.7	map_next(&prev, &t, &k, &d, &v);	map_next() of entries the loop above already read: it cannot fail
+psbt.c	10.4	uint32_t pub_len = key_len - 1;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	bool key_ok = global ? (pub_len == XPUB_SERIALIZED_LEN) : (pub_len == 33 || pub_len == 65);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	return key_ok && val_len >= 4 && (val_len % 4) == 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (key_len != 1 + 32) return 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (v.err || *leaves > (val_len - v.pos) / 32) return 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	uint32_t start = v.pos + 32 * *leaves;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	return (val_len - start >= 4 && (val_len - start) % 4 == 0) ? start : 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	} else if (tap_type == 0 || type != tap_type ||	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	13.5	} else if (tap_type == 0 || type != tap_type ||	start is assigned only when evaluated and used only on that path
+psbt.c	10.4	(start = tap_keypath_start(key_len, val, val_len, &leaves)) == 0) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	13.4	(start = tap_keypath_start(key_len, val, val_len, &leaves)) == 0) {	start is assigned only when evaluated and used only on that path
+psbt.c	10.4	kp->key_len = key_len - 1;  // 32: x-only Taproot key	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.3	val += start;	pointer or length advanced by a length checked against what is left
+psbt.c	10.4	kp->path_len = (val_len - 4) / 4;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (r.err || r.pos >= r.end || psbt->buf[r.pos] == 0x00) return PSBT_ERR_FORMAT;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (rd_varint(&r) != 0) return PSBT_ERR_FORMAT;  // scriptSig must be empty	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (r.pos != r.end || psbt->output_count == 0) return PSBT_ERR_FORMAT;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (len >= 6 && data[4] == 0x00 && data[5] == 0x01) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (data == NULL || len < 5) return PSBT_ERR_MAGIC;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if ((data[0] >> 5) == 2) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	uint8_t ai = data[0] & 0x1F;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (ai < 24) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	} else if (ai == 24) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	} else if (ai == 25) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	} else if (ai == 26) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.3	data += hdr;	pointer or length advanced by a length checked against what is left
+psbt.c	10.4	if (len < 5 || memcmp(data, "psbt\xff", 5) != 0) return PSBT_ERR_MAGIC;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	21.14	if (len < 5 || memcmp(data, "psbt\xff", 5) != 0) return PSBT_ERR_MAGIC;	memcmp() of n bytes checked to exist, not of null-terminated strings
+psbt.c	21.16	if (len < 5 || memcmp(data, "psbt\xff", 5) != 0) return PSBT_ERR_MAGIC;	memcmp() of byte or char arrays of the same type
+psbt.c	10.4	if (key_len != 1) continue;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (type == PSBT_GLOBAL_UNSIGNED_TX) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.8	psbt_status_t st = parse_unsigned_tx(psbt, (uint32_t)(val - data), val_len);	pointer difference cast to unsigned where the end pointer is at or after the start
+psbt.c	10.4	} else if (type == PSBT_GLOBAL_VERSION) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (val_len != 4) return PSBT_ERR_FORMAT;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (type == PSBT_IN_PARTIAL_SIG) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	} else if (type == PSBT_IN_BIP32_DERIVATION) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	} else if (type == PSBT_IN_TAP_BIP32_DERIVATION) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (tap_keypath_start(key_len, val, val_len, &leaves) != 0) in->keypath_count++;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	} else if (key_len != 1) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	} else if (type == PSBT_IN_WITNESS_UTXO) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	} else if (type == PSBT_IN_NON_WITNESS_UTXO) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	} else if (type == PSBT_IN_SIGHASH_TYPE && val_len == 4) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	} else if (type == PSBT_IN_REDEEM_SCRIPT) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	} else if (type == PSBT_IN_WITNESS_SCRIPT) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	} else if (type == PSBT_IN_FINAL_SCRIPTSIG || type == PSBT_IN_FINAL_WITNESS) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	} else if (type == PSBT_IN_TAP_KEY_SIG) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	} else if (type == PSBT_IN_TAP_INTERNAL_KEY) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	} else if (type == PSBT_IN_TAP_MERKLE_ROOT) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (type == PSBT_OUT_BIP32_DERIVATION) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	} else if (type == PSBT_OUT_TAP_BIP32_DERIVATION) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (tap_keypath_start(key_len, val, val_len, &leaves) != 0) out->keypath_count++;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	} else if (type == PSBT_OUT_REDEEM_SCRIPT) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	} else if (type == PSBT_OUT_WITNESS_SCRIPT) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	} else if (type == PSBT_OUT_TAP_INTERNAL_KEY) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	const uint8_t *p = kp->path + 4 * i;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	tmp[n++] = (char)('0' + v % 10);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	13.3	tmp[n++] = (char)('0' + v % 10);	++ in an index or a pointer copy, no other side effect in the expression
+psbt.c	10.4	} while (v != 0);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	13.3	while (n > 0) out[pos++] = tmp[--n];	++ in an index or a pointer copy, no other side effect in the expression
+psbt.c	13.3	out[pos++] = 'm';	++ in an index or a pointer copy, no other side effect in the expression
+psbt.c	10.4	if (pos + 12 + 4 > PSBT_PATH_STR_LEN) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	pos += 3;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	13.3	out[pos++] = '/';	++ in an index or a pointer copy, no other side effect in the expression
+psbt.c	13.3	if (e & PSBT_HARDENED) out[pos++] = '\'';	++ in an index or a pointer copy, no other side effect in the expression
+psbt.c	10.1	out[i] = hex[(fingerprint >> (28 - 4 * i)) & 0x0F];	shift or mask of an unsigned value by an amount bounded by its loop (0..31)
+psbt.c	10.4	out[i] = hex[(fingerprint >> (28 - 4 * i)) & 0x0F];	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (s == NULL || len < 3 || s[0] < 0x51 || s[0] > 0x60) return false;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	uint8_t keys = s[len - 2] - 0x50;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	uint8_t req = s[0] - 0x50;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (s[len - 2] < 0x51 || s[len - 2] > 0x60 || s[len - 1] != 0xAE) return false;  // OP_CHECKMULTISIG	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	const uint8_t *k = &s[1 + 34 * i];	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (k[0] != 0x21 || (k[1] != 0x02 && k[1] != 0x03)) return false;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (memcmp(&script[2 + 34 * i], pubkey, 33) == 0) return true;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (type == PSBT_IN_PARTIAL_SIG && key_len == pubkey_len + 1 &&	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (b->quad < 2) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	b->bits += 6;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (b->bits >= 8) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	b->bits -= 8;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	13.3	out[(*out_len)++] = (uint8_t)(b->acc >> b->bits);	++ in an index or a pointer copy, no other side effect in the expression
+psbt.c	10.4	b->quad = (b->quad + 1) & 3;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	return !b->err && b->quad == 0 && (b->acc & ((1u << b->bits) - 1u)) == 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	bool segwit = len >= 6 && tx[4] == 0x00 && tx[5] == 0x01;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (psbt->buf != buf || index >= psbt->input_count || key_data_len + 1 >= 0xFD || value_len >= 0xFD) return 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (psbt_input_field_count(psbt, index) >= PSBT_MAP_MAX_ENTRIES) return 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	uint32_t at = r.pos - 1;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	uint32_t add = 1 + 1 + key_data_len + 1 + value_len;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	buf[at++] = (uint8_t)(key_data_len + 1);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	13.3	buf[at++] = (uint8_t)(key_data_len + 1);	++ in an index or a pointer copy, no other side effect in the expression
+psbt.c	13.3	buf[at++] = type;	++ in an index or a pointer copy, no other side effect in the expression
+psbt.c	10.4	if (key_data_len > 0) memcpy(&buf[at], key_data, key_data_len);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	13.3	buf[at++] = (uint8_t)value_len;	++ in an index or a pointer copy, no other side effect in the expression
+psbt.c	10.4	if (s == NULL || len == 0) return PSBT_SCRIPT_UNKNOWN;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (len == 25 && s[0] == 0x76 && s[1] == 0xA9 && s[2] == 0x14 && s[23] == 0x88 && s[24] == 0xAC) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (len == 23 && s[0] == 0xA9 && s[1] == 0x14 && s[22] == 0x87) return PSBT_SCRIPT_P2SH;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (len == 22 && s[0] == 0x00 && s[1] == 0x14) return PSBT_SCRIPT_P2WPKH;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (len == 34 && s[0] == 0x00 && s[1] == 0x20) return PSBT_SCRIPT_P2WSH;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (len == 34 && s[0] == 0x51 && s[1] == 0x20) return PSBT_SCRIPT_P2TR;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (s[0] == 0x6A) return PSBT_SCRIPT_OP_RETURN;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (out_size < PSBT_ADDRESS_MAX_LEN) return false;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	int witness_version = (script[0] == 0x00) ? 0 : 1;   // OP_0 or OP_1	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	10.4	if (d != 0 || started || i <= 8) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt.c	13.3	digits[n++] = (char)('0' + d);	++ in an index or a pointer copy, no other side effect in the expression
+psbt.c	13.3	for (int i = 0; i < n - 8; i++) out[k++] = digits[i];	++ in an index or a pointer copy, no other side effect in the expression
+psbt.c	13.3	out[k++] = '.';	++ in an index or a pointer copy, no other side effect in the expression
+psbt.c	13.3	for (int i = n - 8; i < n; i++) out[k++] = digits[i];	++ in an index or a pointer copy, no other side effect in the expression
+psbt.c	10.4	out[2 * i + 1] = hex[b & 0x0F];	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.4	if (len2 > 0) sha256_update(&inner, msg2, len2);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.4	if (sighash_type != PSBT_SIGHASH_ALL) return false;   // Only SIGHASH_ALL is supported	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.4	if (script_code == NULL || script_code_len == 0 || script_code_len > 0xFFFF) return false;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.4	if (script_code_len < 0xFD) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.4	if (n < 0xFD) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.4	} else if (n <= 0xFFFF) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	9.3	uint8_t script_code[25] = {0x76, 0xA9, 0x14};	array or struct initialised in part on purpose: the rest is zero
+psbt_sign.c	10.4	if (in->prev_tx == NULL || in->prev_tx_len < 10) return false;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.4	sha256_update(&ctx, &in->prev_tx[in->prev_tx_len - 4], 4);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.4	while (skip < 31 && v[skip] == 0) skip++;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.4	uint32_t len = 32 - skip;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.4	bool pad = (v[skip] & 0x80) != 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.4	out[1] = (uint8_t)(len + pad);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.4	memcpy(&out[2 + pad], &v[skip], len);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.4	return 2 + pad + len;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.7	return 2 + pad + len;	small values (lengths <= 70, shift amounts <= 56) in a wider type
+psbt_sign.c	10.4	uint32_t len = extra ? sizeof(data) : sizeof(data) - 32;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	17.7	scalar_multiply(curve, &k, &R);	scalar_multiply(): its only failures (k = 0, k >= n) are excluded by the check just before it
+psbt_sign.c	10.4	if (pub[0] != 0x02 && pub[0] != 0x03) return 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	9.3	bignum256 u1 = *z, u2 = *s;	array or struct initialised in part on purpose: the rest is zero
+psbt_sign.c	9.3	bignum256 rr = *r;	array or struct initialised in part on purpose: the rest is zero
+psbt_sign.c	17.7	scalar_multiply(curve, &u1, &res);	scalar_multiply(): its only failures (k = 0, k >= n) are excluded by the check just before it
+psbt_sign.c	10.4	for (uint32_t counter = 0; counter < 256 && !ok; counter++) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.4	ok = der_integer(r_be, der) + der_integer(s_be, der) <= 68;     // 2 + r + s <= 70	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.4	len += der_integer(s_be, &sig[2 + len]);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.4	sig[2 + len] = sighash_type;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.4	*sig_len = 3 + len;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.4	if (len < 0xFD) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.4	if (hash_type != PSBT_SIGHASH_DEFAULT && hash_type != PSBT_SIGHASH_ALL) return false;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.4	in.script_len > 0xFFFF) return false;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.4	if (p.y.val[0] & 1) point_negate_y(curve, &p);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	17.7	scalar_multiply(curve, t, q);	scalar_multiply(): its only failures (k = 0, k >= n) are excluded by the check just before it
+psbt_sign.c	17.7	scalar_multiply(curve, &s, &sg);	scalar_multiply(): its only failures (k = 0, k >= n) are excluded by the check just before it
+psbt_sign.c	10.4	return !point_is_infinity(&sg) && (sg.y.val[0] & 1) == 0 && bn_is_equal(&sg.x, &r);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	17.7	scalar_multiply(curve, &k, &r);	scalar_multiply(): its only failures (k = 0, k >= n) are excluded by the check just before it
+psbt_sign.c	10.4	if (r.y.val[0] & 1) bn_subtract(&curve->order, &k, &k);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	17.7	scalar_multiply(curve, &d, &p);	scalar_multiply(): its only failures (k = 0, k >= n) are excluded by the check just before it
+psbt_sign.c	10.4	if (p.y.val[0] & 1) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.4	if (pub_key[0] == 0x03) bn_subtract(&curve->order, &d, &d);     // Even-y internal key	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	10.4	if (q.y.val[0] & 1) {                                           // Even-y output key	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+psbt_sign.c	17.7	scalar_multiply(curve, &il, &child);	scalar_multiply(): its only failures (k = 0, k >= n) are excluded by the check just before it
+psbt_sign.c	10.4	child_key[0] = (uint8_t)(0x02 | (child.y.val[0] & 1));	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+vault.c	10.1	for (int i = 0; i < 4; i++) sector[HDR_CRC + i] = (uint8_t)(crc >> (24 - 8 * i));	shift or mask of an unsigned value by an amount bounded by its loop (0..31)
+vault.c	10.4	for (int i = 0; i < 4; i++) sector[HDR_CRC + i] = (uint8_t)(crc >> (24 - 8 * i));	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+vault.c	10.1	if (sector[HDR_CRC + i] != (uint8_t)(crc >> (24 - 8 * i))) return false;	shift or mask of an unsigned value by an amount bounded by its loop (0..31)
+vault.c	10.4	if (sector[HDR_CRC + i] != (uint8_t)(crc >> (24 - 8 * i))) return false;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+vault.c	10.1	for (int i = 0; i < 4; i++) sector[4 + i] = (uint8_t)(sector_no >> (24 - 8 * i));	shift or mask of an unsigned value by an amount bounded by its loop (0..31)
+vault.c	10.1	for (int i = 0; i < 8; i++) ctr[i] = (uint8_t)(counter >> (56 - 8 * i));	shift or mask of an unsigned value by an amount bounded by its loop (0..31)
+vault.c	10.7	for (int i = 0; i < 8; i++) ctr[i] = (uint8_t)(counter >> (56 - 8 * i));	small values (lengths <= 70, shift amounts <= 56) in a wider type
+vault.c	17.7	gcm_end(&ctx);	gcm_end() and the memory and hash functions return nothing that can fail
+vault.c	10.4	if (sector[0] != 'V' || sector[1] != 'R' || sector[2] != FORMAT_VERSION) return false;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+vault.c	10.1	if (sector[4 + i] != (uint8_t)(sector_no >> (24 - 8 * i))) return false;	shift or mask of an unsigned value by an amount bounded by its loop (0..31)
+vault.c	10.1	if (used) bitmap[n >> 3] |= (uint8_t)(1u << (n & 7));	shift or mask of an unsigned value by an amount bounded by its loop (0..31)
+vault.c	10.4	if (used) bitmap[n >> 3] |= (uint8_t)(1u << (n & 7));	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+vault.c	10.1	else bitmap[n >> 3] &= (uint8_t)~(1u << (n & 7));	shift or mask of an unsigned value by an amount bounded by its loop (0..31)
+vault.c	10.4	else bitmap[n >> 3] &= (uint8_t)~(1u << (n & 7));	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+vault.c	10.1	return record_sector_ok(sector_no) && (bitmap[n >> 3] & (1u << (n & 7))) != 0;	shift or mask of an unsigned value by an amount bounded by its loop (0..31)
+vault.c	10.4	return record_sector_ok(sector_no) && (bitmap[n >> 3] & (1u << (n & 7))) != 0;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+vault.c	10.1	for (int i = 0; i < 4; i++) s[HDR_CRC + i] = (uint8_t)(crc >> (24 - 8 * i));	shift or mask of an unsigned value by an amount bounded by its loop (0..31)
+vault.c	10.4	for (int i = 0; i < 4; i++) s[HDR_CRC + i] = (uint8_t)(crc >> (24 - 8 * i));	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+vault.c	10.4	uint16_t body_len = (uint16_t)((pt[VAULT_PT_BODY_LEN] << 8) | pt[VAULT_PT_BODY_LEN + 1]);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+vault.c	10.4	if (pt[VAULT_PT_TYPE] == 0 || title_len > VAULT_TITLE_MAX || body_len > VAULT_BODY_MAX) return VAULT_ERR_ENTRY;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+vault.c	10.4	if (pt[VAULT_PT_TITLE + i] < 0x20 || pt[VAULT_PT_TITLE + i] > 0x7E) return VAULT_ERR_ENTRY;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+vault.c	10.4	if (ca == 0) break;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+vault.c	10.4	return (a->sector < b->sector) ? -1 : (a->sector > b->sector);	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+vault.c	10.4	} else if ((s[3] >> 4) == 1) {          // First part of one of our entries	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+vault.c	10.4	while (j > 0 && entry_cmp(&list[j - 1], &e) > 0) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+vault.c	10.4	list[j] = list[j - 1];	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+vault.c	10.4	if (parts == 0 || parts > VAULT_MAX_PARTS) return VAULT_ERR_FULL;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+vault.c	13.3	if (!vault_bitmap_test(&s[VAULT_HDR_BITMAP], sector_no)) sectors[found++] = sector_no;	++ in an index or a pointer copy, no other side effect in the expression
+vault.c	10.4	*first_counter = session.counter + 1;	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them
+vault.c	10.4	if (!session.open || !record_sector_ok(sector_no) || counter == 0 || counter > session.counter) {	unsigned value with a non-negative literal, or small bounded types (<= 255) promoted to int: no sign change; subtractions guarded by the check before them

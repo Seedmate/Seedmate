@@ -140,7 +140,7 @@ static bool idle_expired(void);
     // Bootloader Shared Memory Flags
     // ============================================================================
     #define UPDATE_FLAG_ADDR ((volatile uint32_t *)0x80007FF8)    // Above the RAM of the linker scripts (audit IND-H4)
-    #define MAGIC_WORD_UPDATE 0x55AA1234
+    #define MAGIC_WORD_UPDATE 0x55AA1234U
 
     
 
@@ -396,11 +396,11 @@ static void single_script_hash(const uint8_t pub[33], bool nested, uint8_t out[2
 // of OP_0 <sha256(ws)>
 static bool ms_script_matches(const uint8_t *script, uint32_t script_len,
                               const uint8_t *ws, uint32_t ws_len, bool nested) {
-    if (!nested) return psbt_p2wsh_matches(script, script_len, ws, ws_len);
+    if (!nested) { return psbt_p2wsh_matches(script, script_len, ws, ws_len); }
     uint8_t redeem[34];
     uint8_t hash[20];
     SHA256_CTX ctx;
-    if (script_len != 23 || script[0] != 0xA9 || script[1] != 0x14 || script[22] != 0x87) return false;
+    if (script_len != 23 || script[0] != 0xA9 || script[1] != 0x14 || script[22] != 0x87) { return false; }
     redeem[0] = 0x00;
     redeem[1] = 0x20;
     sha256_init(&ctx);
@@ -414,7 +414,7 @@ static void single_script_hash(const uint8_t pub[33], bool nested, uint8_t out[2
     uint8_t redeem[22];
     hash160_of(pub, 33, &redeem[2]);
     if (!nested) {
-        memcpy(out, &redeem[2], 20);
+        (void)memcpy(out, &redeem[2], 20);
         return;
     }
     redeem[0] = 0x00;
@@ -617,8 +617,8 @@ static bool pbkdf2_progress_bar(uint32_t done, uint32_t total) {
     uint32_t fill = (140u * done) / total;
 
     SYS_Tasks();
-    if (done >= total) led_done(); else led_busy();
-    if (fill < drawn) drawn = 0;        // A new run started
+    if (done >= total) { led_done(); } else { led_busy(); }
+    if (fill < drawn) { drawn = 0; }        // A new run started
     if (fill >= drawn + 7) {            // Repaint in 7 px steps, as before
         rectan(10 + drawn, 93, 10 + fill, 96, ST7735_GREEN);
         drawn = fill;
@@ -642,7 +642,7 @@ static void get_mnemonic_string(char *out_str) {
     
     int pos = 0;
     out_str[0] = '\0';
-    if (c_buf == NULL) return;
+    if (c_buf == NULL) { return; }
     
 
     unsigned int group = 0;
@@ -674,7 +674,7 @@ static void get_mnemonic_string(char *out_str) {
             bit_index = 0;
             
             // Break early to ignore trailing bits in the checksum byte
-            if (words_extracted == target_words) break;
+            if (words_extracted == target_words) { break; }
         }
     }
 }
@@ -699,7 +699,7 @@ static void bip85_derive_entropy(const uint8_t *master_k, const uint8_t *master_
     uint8_t entropy[64];
 
     bip85_entropy(master_k, master_c, path, 5, entropy, key_progress_step);
-    memcpy(out, entropy, (bip85_size == cSIZE_12) ? 16 : 32);
+    (void)memcpy(out, entropy, (bip85_size == cSIZE_12) ? 16 : 32);
     memzero(entropy, sizeof(entropy));
 }
 
@@ -720,7 +720,7 @@ static uint32_t process_bip85_derivation(void) {
     (void)hdnode_from_seed(seed, 64, "secp256k1", &root);
     memzero(seed, sizeof(seed));
 
-    memset(data_array_256b, 0, 36);
+    (void)memset(data_array_256b, 0, 36);
     bip85_derive_entropy(root.private_key, root.chain_code, data_array_256b);
     size_pointer = bip85_size;
 
@@ -979,27 +979,27 @@ static uint8_t keys_down(void) {
 // A press of one key (keys_down() bit) still there after the 30 ms debounce;
 // it feeds the key press pool, as every press does
 static bool key_tap(uint8_t bit) {
-    if (!(keys_down() & bit)) return false;
+    if (!(keys_down() & bit)) { return false; }
     delay_ms(30);
-    if (!(keys_down() & bit)) return false;
+    if (!(keys_down() & bit)) { return false; }
     update_entropy_coefficients();
     return true;
 }
 
 // Waits until that key is released, then the debounce
 static void key_release(uint8_t bit) {
-    while (keys_down() & bit) SYS_Tasks();
+    while (keys_down() & bit) { SYS_Tasks(); }
     delay_ms(30);
 }
 
 // BACK closed a screen: wait until it is released, so it does not reach the
 // state machine or the next screen as a new press
 static void wait_back_released(void) {
-    while (BT1 == 0) SYS_Tasks();
+    while (BT1 == 0) { SYS_Tasks(); }
 }
 
 static bool idle_expired(void) {
-    if (idle_option == 0) return false;
+    if (idle_option == 0) { return false; }
     if (estado == MAIN || estado == INIT || keys_down() != 0) {    // Nothing loaded there, or a key held
         idle_touch();
         return false;
@@ -1013,7 +1013,7 @@ static bool idle_expired(void) {
 
 static void app_tasks(void) {
     stack_check();                  // Every wait for a key
-    if (idle_jump_set && !idle_hold && idle_expired()) longjmp(idle_jump, 1);
+    if (idle_jump_set && !idle_hold && idle_expired()) { longjmp(idle_jump, 1); }
 }
 
 // ============================================================================
@@ -1033,7 +1033,7 @@ static void battery_init(void) {
     // The generated clock setup disables the ADC (PMD1 ADCMD): enable it.
     // Its registers start at their reset values once it is enabled.
     SYSKEY = 0x00000000;
-    SYSKEY = 0xAA996655;
+    SYSKEY = 0xAA996655U;
     SYSKEY = 0x556699AA;
     PMD1CLR = _PMD1_ADCMD_MASK;
     SYSKEY = 0x33333333;
@@ -1073,13 +1073,13 @@ static uint16_t battery_measure(void) {
     battery_mark = _CP0_GET_COUNT();
     // VDD = VBG * 4095 / code
     battery_last_mv = (sum == 0) ? 0 : (uint16_t)((BATTERY_VBG_MV * 4095u * 4u) / sum);
-    if (battery_last_mv != 0 && battery_last_mv < BATTERY_LOW_MV) battery_low_seen = true;
+    if (battery_last_mv != 0 && battery_last_mv < BATTERY_LOW_MV) { battery_low_seen = true; }
     return battery_last_mv;
 }
 
 // VDD in mV, measured again when the last value is over 100 ms old
 static uint16_t battery_mv(void) {
-    if (battery_last_mv == 0 || (uint32_t)(_CP0_GET_COUNT() - battery_mark) > 1200000u) return battery_measure();
+    if (battery_last_mv == 0 || (uint32_t)(_CP0_GET_COUNT() - battery_mark) > 1200000u) { return battery_measure(); }
     return battery_last_mv;
 }
 
@@ -1097,7 +1097,7 @@ bool battery_is_low(void) {
 // Too low to write the SD card safely: the reason, before anything is written
 static bool battery_blocked(void) {
     battery_write_refused = false;  // A new write starts
-    if (!battery_under(battery_measure(), BATTERY_STOP_MV)) return false;
+    if (!battery_under(battery_measure(), BATTERY_STOP_MV)) { return false; }
     print_blocked("BATTERY TOO LOW", "REPLACE THE CELLS", "NOTHING WAS WRITTEN");
     return true;
 }
@@ -1126,15 +1126,15 @@ static const char *sd_row_error(const char *other) {
 bool battery_text(char *line) {
     uint16_t mv = battery_measure();
     if (mv == 0) {
-        strcpy(line, "BATTERY NOT MEASURED");
+        (void)strcpy(line, "BATTERY NOT MEASURED");
         return false;
     }
-    strcpy(line, "BATTERY ");
+    (void)strcpy(line, "BATTERY ");
     size_t n = 8 + u16_to_str(mv / 1000u, &line[8]);
     line[n++] = '.';
     line[n++] = (char)('0' + (mv / 100u) % 10u);
     line[n++] = (char)('0' + (mv / 10u) % 10u);
-    strcpy(&line[n], " V");
+    (void)strcpy(&line[n], " V");
     return true;
 }
 
@@ -1159,7 +1159,7 @@ typedef enum
 static int compact_seedqr_len(const uint8_t *b, int len) {
     int n = (len >= 16 && len <= 20) ? 16 : (len >= 32 && len <= 36) ? 32 : 0;
     for (int i = n; i < len; i++) {
-        if (b[i] != '\r' && b[i] != '\n' && b[i] != 0) return 0;
+        if (b[i] != '\r' && b[i] != '\n' && b[i] != 0) { return 0; }
     }
     return n;
 }
@@ -1168,7 +1168,7 @@ static int compact_seedqr_len(const uint8_t *b, int len) {
 // with odds of 1 in 7.7 million for 16 bytes, 1 in 10^13 for 32; audit A5)
 static bool compact_is_text(const uint8_t *b, int n) {
     for (int i = 0; i < n; i++) {
-        if (b[i] < 0x20 || b[i] > 0x7E) return false;
+        if (b[i] < 0x20 || b[i] > 0x7E) { return false; }
     }
     return true;
 }
@@ -1227,13 +1227,13 @@ static bool qr_load_seed(uint8_t *buffer, int length) {
     if (is_numeric && (length == 48 || length == 96)) {
         int words = length / 4;
         size_pointer = (words == 12) ? cSIZE_12 : cSIZE_24;
-        for (int i = 0; i < 36; i++) data_array_256b[i] = 0;
+        for (int i = 0; i < 36; i++) { data_array_256b[i] = 0; }
         
         int last_val = 0; 
         
         for (int w = 0; w < words; w++) {
             int val = (buffer[w*4]-'0')*1000 + (buffer[w*4+1]-'0')*100 + (buffer[w*4+2]-'0')*10 + (buffer[w*4+3]-'0');
-            if (val > 2047) return false;
+            if (val > 2047) { return false; }
             
             write_11bit_value(data_array_256b, w+1, val);
             
@@ -1249,7 +1249,7 @@ static bool qr_load_seed(uint8_t *buffer, int length) {
     // 3. Check pure text sequence (Space/Newline separated)
     int word_count = 0;
     int last_val = 0; 
-    for (int i = 0; i < 36; i++) data_array_256b[i] = 0;
+    for (int i = 0; i < 36; i++) { data_array_256b[i] = 0; }
     
     char tmp_word[16];
     int char_idx = 0;
@@ -1258,9 +1258,9 @@ static bool qr_load_seed(uint8_t *buffer, int length) {
             if (char_idx > 0) {
                 tmp_word[char_idx] = '\0';
                 int idx = find_word_index(tmp_word);
-                if (idx == -1) return false; // Not in BIP39 dictionary
+                if (idx == -1) { return false; } // Not in BIP39 dictionary
                 word_count++;
-                if (word_count > 24) return false;
+                if (word_count > 24) { return false; }
                 
                 write_11bit_value(data_array_256b, word_count, idx);
                 last_val = idx; 
@@ -1271,7 +1271,7 @@ static bool qr_load_seed(uint8_t *buffer, int length) {
             if (char_idx < 15) {
                 char c = buffer[i];
                 // FIX: Convert uppercase letters to lowercase to match the UI dictionary
-                if (c >= 'A' && c <= 'Z') c = (char)(c + ('a' - 'A'));     // Was a subtraction: 'A' became '!' (audit IND-L1)
+                if (c >= 'A' && c <= 'Z') { c = (char)(c + ('a' - 'A')); }     // Was a subtraction: 'A' became '!' (audit IND-L1)
                 tmp_word[char_idx++] = c;
             } else {
                 return false; // Word is suspiciously long
@@ -1293,7 +1293,7 @@ static bool qr_load_seed(uint8_t *buffer, int length) {
 // there (the words read before a bad word or a wrong checksum; audit IND-L1)
 bool validate_and_load_qr(uint8_t *buffer, int length) {
     bool ok = qr_load_seed(buffer, length);
-    if (!ok) memzero(data_array_256b, sizeof(data_array_256b));
+    if (!ok) { memzero(data_array_256b, sizeof(data_array_256b)); }
     return ok;
 }
 
@@ -1301,7 +1301,7 @@ bool validate_and_load_qr(uint8_t *buffer, int length) {
 void spi_send(uint8_t data) {
     // --- V2: Hardware SPI3 ---
     SPI3BUF = data;                  // 1. Write output buffer
-    while (!SPI3STATbits.SPIRBF);    // 2. Wait TX ends
+    while (!SPI3STATbits.SPIRBF) {; }    // 2. Wait TX ends
     (void)SPI3BUF;                   // 3. Fake read to avoid overflow of the RX buffer
 
 }
@@ -1331,7 +1331,7 @@ static void draw_single_text_char(const char* text, int len, int target_idx, int
     if (pos_y >= scroll_y && pos_y < scroll_y + EDITOR_TEXT_HEIGHT) {
         int draw_y = EDITOR_TEXT_TOP + (pos_y - scroll_y);
         char c = (target_idx < len) ? text[target_idx] : ' ';
-        if (c == '\n') c = ' '; // Newlines are rendered as blank spaces visually
+        if (c == '\n') { c = ' '; } // Newlines are rendered as blank spaces visually
         
         char s[2] = {c, '\0'};
         
@@ -1433,7 +1433,7 @@ static int get_closest_text_idx(const char* text, int len, int target_x, int tar
 
 // --- Helper: Character of key 'idx' (0..26) in a layer; 0 for an empty slot ---
 static char kbd_key_char(int idx, int layer) {
-    if (idx == KBD_SPACE) return ' ';
+    if (idx == KBD_SPACE) { return ' '; }
     const char* charset = (layer == LAYER_ABC) ? kbd_abc :
                           (layer == LAYER_ABC_UPPER) ? kbd_ABC :
                           (layer == LAYER_NUM) ? kbd_num : kbd_sym;
@@ -1452,7 +1452,7 @@ static int kbd_key_col(int idx) {
 }
 static int kbd_row_cols(int row) { return (row == KBD_ROWS - 1) ? KBD_COLS + 3 : KBD_COLS + 1; }
 static int kbd_key_at(int row, int col) {
-    if (col > KBD_COLS) return (row == KBD_ROWS - 1) ? ((col == KBD_COLS + 1) ? KBD_QR : KBD_DIE) : KBD_CANCEL + row;
+    if (col > KBD_COLS) { return (row == KBD_ROWS - 1) ? ((col == KBD_COLS + 1) ? KBD_QR : KBD_DIE) : KBD_CANCEL + row; }
     return (col == KBD_COLS) ? KBD_CANCEL + row : row * KBD_COLS + col;
 }
 // Control key of the upper row (30 aA, 31 up, 32 #@) under a keyboard column
@@ -1528,7 +1528,7 @@ static void draw_keyboard_key(int idx, int active_layer, bool is_selected, bool 
         drawFastHLine(dx, dy + 8, 9, color);
         drawFastVLine(dx, dy, 9, color);
         drawFastVLine(dx + 8, dy, 9, color);
-        for (int k = 2; k <= 6; k += 2) rectan(dx + k, dy + k, dx + k, dy + k, color);
+        for (int k = 2; k <= 6; k += 2) { rectan(dx + k, dy + k, dx + k, dy + k, color); }
     } else if (idx == KBD_RETURN) {
         int sx = KBD_SIDE_LEFT + 4;
         int sy = KBD_TOP + 2 * KBD_CELL_H + 2;
@@ -1588,7 +1588,7 @@ static void draw_editor_title_full(char* title, int len, int t_cursor, bool is_e
         
         pos_x += 6;
         // Prevent text from overwriting the right side
-        if (pos_x > right - 5) break;
+        if (pos_x > right - 5) { break; }
     }
     
     // Clear remaining pixels up to the right side
@@ -1620,8 +1620,8 @@ static void draw_editor_counter(int len, int max_chars) {
     num[n++] = '/';
     n += u16_to_str((unsigned int)max_chars, &num[n]);
     char field[8] = "       ";
-    if (n > 7) n = 7;
-    memcpy(&field[7 - n], num, n);
+    if (n > 7) { n = 7; }
+    (void)memcpy(&field[7 - n], num, n);
     text_at(117, 2, field, (len >= max_chars) ? ST7735_YELLOW : ST7735_WHITE);
 }
 
@@ -1643,7 +1643,7 @@ static bool editor_review_passphrase(const char* text, int len) {
         text_at(5 + (i % 25) * 6, 14 + (i / 25) * 10, s, ST7735_WHITE);
     }
     char num[12];
-    u16_to_str((unsigned int)len, num);
+    (void)u16_to_str((unsigned int)len, num);
     text_at(2, 107, num, ST7735_CYAN);
     text_at(2, 117, "CHARS", ST7735_CYAN);
     grid_labels("EDIT", NULL, "SAVE", NULL, NULL, NULL);
@@ -1672,9 +1672,9 @@ static void editor_no_room(int need, int room) {
     char text[26];
     black_screen();
     draw_title("NOT INSERTED", ST7735_RED);
-    fmt(text, "THE PASSWORD HAS %u", (uint32_t)need);
+    (void)fmt(text, "THE PASSWORD HAS %u", (uint32_t)need);
     text_at(5, 25, text, ST7735_WHITE);
-    fmt(text, "CHARS, ONLY %u LEFT", (uint32_t)room);
+    (void)fmt(text, "CHARS, ONLY %u LEFT", (uint32_t)room);
     text_at(5, 35, text, ST7735_RED);
     grid_OK_only();
     while (wait_any_key() != OK_BT) { }
@@ -1709,7 +1709,7 @@ bool full_text_editor(char* title, int max_title_len, char* buffer, int max_len,
     bool del_held = false;
     uint32_t del_t = 0, del_wait = 0;
 
-    while(BT_OK == 0 || BT1 == 0) SYS_Tasks();
+    while(BT_OK == 0 || BT1 == 0) { SYS_Tasks(); }
 
     black_screen();
 
@@ -1792,7 +1792,7 @@ bool full_text_editor(char* title, int max_title_len, char* buffer, int max_len,
                     if (editing_title) {
                         // Title insertion (Do not allow newlines in title)
                         if (char_to_insert != '\n' && title_len < max_title_len - 1) {
-                            memmove(&title[title_cursor + 1], &title[title_cursor], title_len - title_cursor + 1);
+                            (void)memmove(&title[title_cursor + 1], &title[title_cursor], title_len - title_cursor + 1);
                             title[title_cursor] = char_to_insert;
                             title_len++;
                             title_cursor++;
@@ -1801,7 +1801,7 @@ bool full_text_editor(char* title, int max_title_len, char* buffer, int max_len,
                     } else {
                         // Body insertion
                         if (text_len < max_len - 1) {
-                            memmove(&buffer[text_cursor + 1], &buffer[text_cursor], text_len - text_cursor + 1);
+                            (void)memmove(&buffer[text_cursor + 1], &buffer[text_cursor], text_len - text_cursor + 1);
                             buffer[text_cursor] = char_to_insert;
                             text_len++;
                             text_cursor++;
@@ -1839,9 +1839,9 @@ bool full_text_editor(char* title, int max_title_len, char* buffer, int max_len,
                     LED = 0;
                     if (cursor_idx == KBD_QR) {
                         // Copied straight behind the cursor: the field has 'room' free bytes
-                        memmove(&field[*cur + room], &field[*cur], *len - *cur + 1);
+                        (void)memmove(&field[*cur + room], &field[*cur], *len - *cur + 1);
                         n = editor_qr_read(&field[*cur], room, allow_newlines && !editing_title);
-                        memmove(&field[*cur + n], &field[*cur + room], *len - *cur + 1);
+                        (void)memmove(&field[*cur + n], &field[*cur + room], *len - *cur + 1);
                         src = NULL;
                     } else {
                         n = eff_generate(add);
@@ -1851,8 +1851,8 @@ bool full_text_editor(char* title, int max_title_len, char* buffer, int max_len,
                         }
                     }
                     if (src != NULL && n > 0) {
-                        memmove(&field[*cur + n], &field[*cur], *len - *cur + 1);
-                        memcpy(&field[*cur], src, (size_t)n);
+                        (void)memmove(&field[*cur + n], &field[*cur], *len - *cur + 1);
+                        (void)memcpy(&field[*cur], src, (size_t)n);
                     }
                     memzero(add, sizeof(add));
                     *len += n;
@@ -1861,29 +1861,29 @@ bool full_text_editor(char* title, int max_title_len, char* buffer, int max_len,
                     full_redraw = true;
                 }
                 else if (cursor_idx == 30) { // Toggle aA
-                    if (active_layer == LAYER_ABC) active_layer = LAYER_ABC_UPPER;
-                    else if (active_layer == LAYER_ABC_UPPER) active_layer = LAYER_ABC;
-                    else active_layer = LAYER_ABC;
+                    if (active_layer == LAYER_ABC) { active_layer = LAYER_ABC_UPPER; }
+                    else if (active_layer == LAYER_ABC_UPPER) { active_layer = LAYER_ABC; }
+                    else { active_layer = LAYER_ABC; }
                     full_redraw = true;
                 }
                 else if (cursor_idx == 32) { // Toggle #@
-                    if (active_layer == LAYER_NUM) active_layer = LAYER_SYM;
-                    else if (active_layer == LAYER_SYM) active_layer = LAYER_NUM;
-                    else active_layer = LAYER_NUM;
+                    if (active_layer == LAYER_NUM) { active_layer = LAYER_SYM; }
+                    else if (active_layer == LAYER_SYM) { active_layer = LAYER_NUM; }
+                    else { active_layer = LAYER_NUM; }
                     full_redraw = true;
                 }
                 else if (cursor_idx == 33) { // LEFT (Text Navigation)
                     if (editing_title) {
-                        if (title_cursor > 0) title_cursor--;
+                        if (title_cursor > 0) { title_cursor--; }
                     } else {
-                        if (text_cursor > 0) text_cursor--;
+                        if (text_cursor > 0) { text_cursor--; }
                     }
                 }
                 else if (cursor_idx == 35) { // RIGHT (Text Navigation)
                     if (editing_title) {
-                        if (title_cursor < title_len) title_cursor++;
+                        if (title_cursor < title_len) { title_cursor++; }
                     } else {
-                        if (text_cursor < text_len) text_cursor++;
+                        if (text_cursor < text_len) { text_cursor++; }
                     }
                 }
                 else if (cursor_idx == 31) { // UP (Text Navigation)
@@ -1935,14 +1935,14 @@ bool full_text_editor(char* title, int max_title_len, char* buffer, int max_len,
                 del_t = _CP0_GET_COUNT();
                 if (editing_title) {
                     if (title_cursor > 0) {
-                        memmove(&title[title_cursor - 1], &title[title_cursor], title_len - title_cursor + 1);
+                        (void)memmove(&title[title_cursor - 1], &title[title_cursor], title_len - title_cursor + 1);
                         title_len--;
                         title_cursor--;
                         title_changed = true;
                     }
                 } else {
                     if (text_cursor > 0) {
-                        memmove(&buffer[text_cursor - 1], &buffer[text_cursor], text_len - text_cursor + 1);
+                        (void)memmove(&buffer[text_cursor - 1], &buffer[text_cursor], text_len - text_cursor + 1);
                         text_len--;
                         text_cursor--;
                         text_changed = true;
@@ -1964,12 +1964,12 @@ bool full_text_editor(char* title, int max_title_len, char* buffer, int max_len,
                     int row = kbd_key_row(cursor_idx);
                     cursor_idx = kbd_key_at(row, (kbd_key_col(cursor_idx) + 1) % kbd_row_cols(row));
                 }
-                else if (cursor_idx == 30) cursor_idx = 31;
-                else if (cursor_idx == 31) cursor_idx = 32;
-                else if (cursor_idx == 32) cursor_idx = 30;
-                else if (cursor_idx == 33) cursor_idx = 34;
-                else if (cursor_idx == 34) cursor_idx = 35;
-                else if (cursor_idx == 35) cursor_idx = 33;
+                else if (cursor_idx == 30) { cursor_idx = 31; }
+                else if (cursor_idx == 31) { cursor_idx = 32; }
+                else if (cursor_idx == 32) { cursor_idx = 30; }
+                else if (cursor_idx == 33) { cursor_idx = 34; }
+                else if (cursor_idx == 34) { cursor_idx = 35; }
+                else if (cursor_idx == 35) { cursor_idx = 33; }
 
                 key_release(KEY_BIT_RIGHT);
             }
@@ -1982,12 +1982,12 @@ bool full_text_editor(char* title, int max_title_len, char* buffer, int max_len,
                     int cols = kbd_row_cols(row);
                     cursor_idx = kbd_key_at(row, (kbd_key_col(cursor_idx) + cols - 1) % cols);
                 }
-                else if (cursor_idx == 30) cursor_idx = 32;
-                else if (cursor_idx == 31) cursor_idx = 30;
-                else if (cursor_idx == 32) cursor_idx = 31;
-                else if (cursor_idx == 33) cursor_idx = 35;
-                else if (cursor_idx == 34) cursor_idx = 33;
-                else if (cursor_idx == 35) cursor_idx = 34;
+                else if (cursor_idx == 30) { cursor_idx = 32; }
+                else if (cursor_idx == 31) { cursor_idx = 30; }
+                else if (cursor_idx == 32) { cursor_idx = 31; }
+                else if (cursor_idx == 33) { cursor_idx = 35; }
+                else if (cursor_idx == 34) { cursor_idx = 33; }
+                else if (cursor_idx == 35) { cursor_idx = 34; }
 
                 key_release(KEY_BIT_LEFT);
             }
@@ -2000,10 +2000,10 @@ bool full_text_editor(char* title, int max_title_len, char* buffer, int max_len,
                     int col = kbd_key_col(cursor_idx);
                     cursor_idx = (row < KBD_ROWS - 1) ? kbd_key_at(row + 1, col) : kbd_control_below(col);
                 }
-                else if (cursor_idx >= 30 && cursor_idx <= 32) cursor_idx += 3;
-                else if (cursor_idx == 33) cursor_idx = kbd_key_at(0, 0);
-                else if (cursor_idx == 34) cursor_idx = kbd_key_at(0, 2);
-                else if (cursor_idx == 35) cursor_idx = kbd_key_at(0, 3);
+                else if (cursor_idx >= 30 && cursor_idx <= 32) { cursor_idx += 3; }
+                else if (cursor_idx == 33) { cursor_idx = kbd_key_at(0, 0); }
+                else if (cursor_idx == 34) { cursor_idx = kbd_key_at(0, 2); }
+                else if (cursor_idx == 35) { cursor_idx = kbd_key_at(0, 3); }
 
                 key_release(KEY_BIT_DOWN);
             }
@@ -2016,10 +2016,10 @@ bool full_text_editor(char* title, int max_title_len, char* buffer, int max_len,
                     int col = kbd_key_col(cursor_idx);
                     cursor_idx = (row > 0) ? kbd_key_at(row - 1, col) : kbd_control_below(col) + 3;
                 }
-                else if (cursor_idx == 30) cursor_idx = kbd_key_at(KBD_ROWS - 1, 0);
-                else if (cursor_idx == 31) cursor_idx = kbd_key_at(KBD_ROWS - 1, 2);
-                else if (cursor_idx == 32) cursor_idx = kbd_key_at(KBD_ROWS - 1, 3);
-                else if (cursor_idx >= 33 && cursor_idx <= 35) cursor_idx -= 3;
+                else if (cursor_idx == 30) { cursor_idx = kbd_key_at(KBD_ROWS - 1, 0); }
+                else if (cursor_idx == 31) { cursor_idx = kbd_key_at(KBD_ROWS - 1, 2); }
+                else if (cursor_idx == 32) { cursor_idx = kbd_key_at(KBD_ROWS - 1, 3); }
+                else if (cursor_idx >= 33 && cursor_idx <= 35) { cursor_idx -= 3; }
 
                 key_release(KEY_BIT_UP);
             }
@@ -2040,14 +2040,14 @@ bool b58enc(char *b58, size_t *b58sz, const void *data, size_t binsz) {
     size_t size = 0;
 
     // 1. Count leading null bytes (zeros)
-    while (zcount < binsz && !bin[zcount]) ++zcount;
+    while (zcount < binsz && !bin[zcount]) { ++zcount; }
 
     // 2. The digits, at most (132 * 138 / 100 + 1) for the 128 + 4 bytes
     // base58_encode_check() passes; a fixed array, not one sized by the input
     // (MISRA C:2012 rule 18.8: the stack it takes is known)
     uint8_t buf[(128 + 4) * 138 / 100 + 1];
     size = (binsz - zcount) * 138 / 100 + 1;
-    if (size > sizeof(buf)) return false;
+    if (size > sizeof(buf)) { return false; }
     memzero(buf, sizeof(buf));
 
     // 3. Process the binary array and convert it
@@ -2063,7 +2063,7 @@ bool b58enc(char *b58, size_t *b58sz, const void *data, size_t binsz) {
     }
 
     // 4. Find the first useful digit (non-null)
-    for (j = 0; j < size && !buf[j]; ++j);
+    for (j = 0; j < size && !buf[j]; ++j) {; }
 
     // 5. Check if the output buffer size is sufficient
     if (*b58sz <= zcount + size - j) {
@@ -2072,10 +2072,10 @@ bool b58enc(char *b58, size_t *b58sz, const void *data, size_t binsz) {
     }
 
     // 6. Write '1's (representing leading zeros in Base58)
-    if (zcount) memset(b58, '1', zcount);
+    if (zcount) { (void)memset(b58, '1', zcount); }
     
     // 7. Write the remaining encoded characters
-    for (i = zcount; j < size; ++i, ++j) b58[i] = desc_b58_alphabet[buf[j]];
+    for (i = zcount; j < size; ++i, ++j) { b58[i] = desc_b58_alphabet[buf[j]]; }
     b58[i] = '\0';
     *b58sz = i + 1;
 
@@ -2090,7 +2090,7 @@ size_t base58_encode_check(const uint8_t *data, size_t datalen, char *str, size_
     // Buffer for original data + 4 bytes of checksum
     uint8_t buf[128 + 4]; 
     memzero(buf, sizeof(buf));
-    memcpy(buf, data, datalen);
+    (void)memcpy(buf, data, datalen);
 
     // Double SHA-256 hash to get the checksum
     uint8_t hash1[32];
@@ -2106,7 +2106,7 @@ size_t base58_encode_check(const uint8_t *data, size_t datalen, char *str, size_
     sha256_final(&ctx, hash2);
 
     // Copy the first 4 bytes of the second hash to the end of the payload (checksum)
-    memcpy(buf + datalen, hash2, 4);
+    (void)memcpy(buf + datalen, hash2, 4);
 
     size_t res = strsize;
     bool success = b58enc(str, &res, buf, datalen + 4);
@@ -2166,11 +2166,11 @@ static void hdnode_serialize_public(const HDNode *node, uint32_t fingerprint, ui
     payload[12] = node->child_num & 0xFF;
 
     // 5. Chain code (32 bytes)
-    memcpy(payload + 13, node->chain_code, 32);
+    (void)memcpy(payload + 13, node->chain_code, 32);
 
     // 6. Compressed public key (33 bytes) 
     // The Ledger library already stores this with the 0x02 or 0x03 prefix in node->public_key
-    memcpy(payload + 45, node->public_key, 33);
+    (void)memcpy(payload + 45, node->public_key, 33);
 
     // 7. Encode the 78 bytes using Base58Check
     base58_encode_check(payload, 78, str, strsize);
@@ -2187,7 +2187,7 @@ static uint8_t key_steps_total;
 
 static void key_progress_phase(const char *label, uint8_t total_steps) {
     char text[24];
-    strcpy(text, label);
+    (void)strcpy(text, label);
     rectan(0, 80, 159, 98, BLACK);
     text_at(10, 82, text, ST7735_CYAN);
     rectan(9, 92, 151, 97, WHITE);
@@ -2196,9 +2196,9 @@ static void key_progress_phase(const char *label, uint8_t total_steps) {
 }
 
 static void key_progress_step(void) {
-    if (key_steps_total == 0) return;
+    if (key_steps_total == 0) { return; }
     key_steps_done++;
-    if (key_steps_done >= key_steps_total) led_done(); else led_busy();
+    if (key_steps_done >= key_steps_total) { led_done(); } else { led_busy(); }
     rectan(10, 93, 10 + (140u * key_steps_done) / key_steps_total, 96, ST7735_GREEN);
 }
 
@@ -2240,7 +2240,7 @@ static bool derive_root_pbkdf2(HDNode *root, bool cancellable) {
     uint8_t seed[64];
 
     get_mnemonic_string(mnemonic_str);
-    strcat(bip39_salt, bip84_passphrase);
+    (void)strcat(bip39_salt, bip84_passphrase);
 
     key_progress_phase("1/2 SEED (PBKDF2)", 0);
     bool ok = PBKDF2_HMAC_SHA512(mnemonic_str, bip39_salt, 2048, seed, 64,
@@ -2259,10 +2259,10 @@ static bool derive_root_pbkdf2(HDNode *root, bool cancellable) {
 static void derive_multisig_from_coin(void) {
     ms_coin_script = ms_script_index();
     ms_account_node = ms_coin_node;
-    hdnode_private_ckd(&ms_account_node, bip84_account_index | 0x80000000);
+    hdnode_private_ckd(&ms_account_node, bip84_account_index | 0x80000000U);
     ms_account_parent_fingerprint = hdnode_fingerprint(&ms_account_node);
     key_progress_step();
-    hdnode_private_ckd(&ms_account_node, ms_coin_script | 0x80000000);
+    hdnode_private_ckd(&ms_account_node, ms_coin_script | 0x80000000U);
     hdnode_fill_public_key(&ms_account_node);
     key_progress_step();
 
@@ -2275,8 +2275,8 @@ static void derive_multisig_from_coin(void) {
 
 static void derive_multisig_account(const HDNode *root) {
     ms_coin_node = *root;
-    hdnode_private_ckd(&ms_coin_node, 48 | 0x80000000);
-    hdnode_private_ckd(&ms_coin_node, coin_type() | 0x80000000);
+    hdnode_private_ckd(&ms_coin_node, 48 | 0x80000000U);
+    hdnode_private_ckd(&ms_coin_node, coin_type() | 0x80000000U);
     derive_multisig_from_coin();
 }
 
@@ -2285,7 +2285,7 @@ static void derive_multisig_account(const HDNode *root) {
 // branches. One public key.
 static void derive_bip84_account(void) {
     bip84_account_node = bip84_coin_node;
-    hdnode_private_ckd(&bip84_account_node, bip84_account_index | 0x80000000);
+    hdnode_private_ckd(&bip84_account_node, bip84_account_index | 0x80000000U);
     hdnode_fill_public_key(&bip84_account_node);
     key_progress_step();
 
@@ -2309,8 +2309,8 @@ static void derive_single_coin(const HDNode *root) {
     bip84_coin_purpose = single_purpose();
     bip84_coin_testnet = bip84_testnet;
     bip84_coin_node = *root;
-    hdnode_private_ckd(&bip84_coin_node, bip84_coin_purpose | 0x80000000);
-    hdnode_private_ckd(&bip84_coin_node, coin_type() | 0x80000000);
+    hdnode_private_ckd(&bip84_coin_node, bip84_coin_purpose | 0x80000000U);
+    hdnode_private_ckd(&bip84_coin_node, coin_type() | 0x80000000U);
     bip84_account_parent_fingerprint = hdnode_fingerprint(&bip84_coin_node);
 }
 
@@ -2334,7 +2334,7 @@ static void bip84_seed_tag_now(uint8_t tag[8]) {
     sha256_update(&ctx, &size, 1);
     sha256_update(&ctx, (const BYTE *)bip84_passphrase, strlen(bip84_passphrase));
     sha256_final(&ctx, hash);
-    memcpy(tag, hash, 8);
+    (void)memcpy(tag, hash, 8);
     memzero(hash, sizeof(hash));
     memzero(&ctx, sizeof(ctx));
 }
@@ -2342,7 +2342,7 @@ static void bip84_seed_tag_now(uint8_t tag[8]) {
 // Derives the BIP84 keys (and the BIP48 ones in multisig mode) of the seed
 // on screen. With 'cancellable', BACK stops the PBKDF2 and false is returned.
 static bool bip84_derive_keys(bool cancellable) {
-    if (bip84_account_cached) return true;
+    if (bip84_account_cached) { return true; }
 
     HDNode root;
     if (!derive_root_with_progress(&root, cancellable)) {
@@ -2365,7 +2365,7 @@ static bool bip84_derive_keys(bool cancellable) {
     derive_bip84_account();
 
     // A new passphrase while in multisig mode: refresh that account too
-    if (bip84_multisig_mode) derive_multisig_account(&root);
+    if (bip84_multisig_mode) { derive_multisig_account(&root); }
 
     // The vault key comes from the same root (four HMAC steps, no curve math)
     vault_derive_key(root.private_key, root.chain_code, vault_key);
@@ -2391,7 +2391,7 @@ static bool load_wallet_keys(void) {
     bip84_seed_tag_now(tag);
     bool same_seed = bip84_account_cached && memcmp(tag, bip84_seed_tag, sizeof(tag)) == 0;
     memzero(tag, sizeof(tag));
-    if (same_seed) return true;
+    if (same_seed) { return true; }
 
     // Keys of another seed (or none yet): derive again, the old root goes now
     bip84_account_cached = false;
@@ -2418,13 +2418,13 @@ static void fast_itoa(uint32_t val, char* buf);    // Defined with the PSBT view
 static bool precompute_multisig_account(bool cancellable) {
     char text[24];
 
-    if (ms_account_cached) return true;
+    if (ms_account_cached) { return true; }
     black_screen();
     draw_title("LOADING MULTISIG", ST7735_LIGHTGREY);
     text_at(5, 25, "DERIVING THE KEY", ST7735_CYAN);
-    fmt(text, "%s%u%s", bip84_testnet ? "m/48'/1'/" : "m/48'/0'/", (uint32_t)bip84_account_index, single_nested() ? "'/1'" : "'/2'");
+    (void)fmt(text, "%s%u%s", bip84_testnet ? "m/48'/1'/" : "m/48'/0'/", (uint32_t)bip84_account_index, single_nested() ? "'/1'" : "'/2'");
     text_at(5, 35, text, ST7735_CYAN);
-    if (cancellable) grid_back_only();
+    if (cancellable) { grid_back_only(); }
 
     HDNode root;
     bool ok = derive_root_with_progress(&root, cancellable);
@@ -2444,20 +2444,20 @@ static bool precompute_multisig_account(bool cancellable) {
 static void account_key_text(bool zpub, char *out) {
     const char *hex = hex_lower;
     out[0] = '[';
-    for (int i = 0; i < 8; i++) out[1 + i] = hex[(bip84_master_fingerprint >> (28 - 4 * i)) & 0x0F];
+    for (int i = 0; i < 8; i++) { out[1 + i] = hex[(bip84_master_fingerprint >> (28 - 4 * i)) & 0x0F]; }
     out[9] = '\0';
-    strcat(out, "/");
+    (void)strcat(out, "/");
     strcat_num(out, bip84_multisig_mode ? 48 : single_purpose());
-    strcat(out, bip84_testnet ? "h/1h/" : "h/0h/");
+    (void)strcat(out, bip84_testnet ? "h/1h/" : "h/0h/");
     strcat_num(out, bip84_account_index);
-    strcat(out, bip84_multisig_mode ? (single_nested() ? "h/1h]" : "h/2h]") : "h]");
+    (void)strcat(out, bip84_multisig_mode ? (single_nested() ? "h/1h]" : "h/2h]") : "h]");
     if (bip84_multisig_mode) {
         // Ypub (P2SH-P2WSH) or Zpub (P2WSH), as Coldcard writes them
         hdnode_serialize_public(&ms_account_node, ms_account_parent_fingerprint,
                                 key_version(zpub ? (single_nested() ? KEY_YPUB_MS : KEY_ZPUB_MS) : KEY_XPUB),
                                 &out[strlen(out)], 115);
     } else {
-        strcat(out, zpub ? bip84_cached_zpub : bip84_cached_xpub);
+        (void)strcat(out, zpub ? bip84_cached_zpub : bip84_cached_xpub);
     }
 }
 
@@ -2473,7 +2473,7 @@ static void single_purpose_refresh(void) {
     black_screen();
     draw_title("LOADING WALLET", ST7735_LIGHTGREY);
     text_at(5, 25, "DERIVING THE KEYS", ST7735_CYAN);
-    fmt(text, "m/%u%s%u'", (uint32_t)(single_purpose()), bip84_testnet ? "'/1'/" : "'/0'/", (uint32_t)bip84_account_index);
+    (void)fmt(text, "m/%u%s%u'", (uint32_t)(single_purpose()), bip84_testnet ? "'/1'/" : "'/0'/", (uint32_t)bip84_account_index);
     text_at(5, 35, text, ST7735_CYAN);
 
     HDNode root;
@@ -2488,7 +2488,7 @@ static void single_purpose_refresh(void) {
 
 // The multisig account follows the script type too: from the cached m/48'/0'
 static void ms_script_refresh(void) {
-    if (!ms_account_cached || ms_coin_script == ms_script_index()) return;
+    if (!ms_account_cached || ms_coin_script == ms_script_index()) { return; }
     black_screen();
     draw_title("LOADING MULTISIG", ST7735_LIGHTGREY);
     key_progress_phase("PUBLIC KEYS", 2);
@@ -2503,11 +2503,11 @@ static void set_account_index(uint32_t index) {
     bip84_account_index = index;
     bip84_address_index = 0;
     black_screen();
-    fmt(text, "ACCOUNT %u", (uint32_t)index);
+    (void)fmt(text, "ACCOUNT %u", (uint32_t)index);
     draw_title(text, ST7735_LIGHTGREY);
     key_progress_phase("PUBLIC KEYS", ms_account_cached ? 3 : 1);
     derive_bip84_account();
-    if (ms_account_cached) derive_multisig_from_coin();
+    if (ms_account_cached) { derive_multisig_from_coin(); }
 }
 
 // Shows the account public key as a static ur:crypto-account QR code
@@ -2528,10 +2528,10 @@ static void show_account_qr(void) {
     ur_encoder_t ur;
     const HDNode *node = bip84_multisig_mode ? &ms_account_node : &bip84_account_node;
 
-    path[0] = (bip84_multisig_mode ? 48 : single_purpose()) | 0x80000000;
-    path[1] = coin_type() | 0x80000000;
-    path[2] = bip84_account_index | 0x80000000;
-    path[3] = ms_script_index() | 0x80000000;
+    path[0] = (bip84_multisig_mode ? 48 : single_purpose()) | 0x80000000U;
+    path[1] = coin_type() | 0x80000000U;
+    path[2] = bip84_account_index | 0x80000000U;
+    path[3] = ms_script_index() | 0x80000000U;
     key.master_fingerprint = bip84_master_fingerprint;
     key.parent_fingerprint = bip84_multisig_mode ? ms_account_parent_fingerprint : bip84_account_parent_fingerprint;
     key.public_key = node->public_key;
@@ -2578,23 +2578,23 @@ static void account_file_text(char *out, char *stem) {
     static const char *const kind[4] = {"pkh", "sh-wpkh", "wpkh", "tr"};
     char key[140];
     account_key_text(bip84_extended_key_page != 0, key);
-    memcpy(stem, &key[1], 8);                   // The fingerprint
+    (void)memcpy(stem, &key[1], 8);                   // The fingerprint
     stem[8] = '\0';
-    strcat(stem, bip84_multisig_mode ? (single_nested() ? "-ms-sh-wsh" : "-ms-wsh") : "-");
-    if (!bip84_multisig_mode) strcat(stem, kind[bip84_script]);
-    strcat(stem, "-acc");
+    (void)strcat(stem, bip84_multisig_mode ? (single_nested() ? "-ms-sh-wsh" : "-ms-wsh") : "-");
+    if (!bip84_multisig_mode) { (void)strcat(stem, kind[bip84_script]); }
+    (void)strcat(stem, "-acc");
     strcat_num(stem, bip84_account_index);
-    if (bip84_testnet) strcat(stem, "-test");
+    if (bip84_testnet) { (void)strcat(stem, "-test"); }
     if (bip84_multisig_mode) {
-        strcpy(out, key);
+        (void)strcpy(out, key);
     } else {
-        fmt(out, "%s%s%s", single_nested() ? "sh(wpkh(" : single_taproot() ? "tr(" : single_legacy() ? "pkh(" : "wpkh(", key, single_nested() ? "/<0;1>/*))" : "/<0;1>/*)");
+        (void)fmt(out, "%s%s%s", single_nested() ? "sh(wpkh(" : single_taproot() ? "tr(" : single_legacy() ? "pkh(" : "wpkh(", key, single_nested() ? "/<0;1>/*))" : "/<0;1>/*)");
         size_t n = strlen(out);
         out[n] = '#';
         out[n + 9] = '\0';
-        if (!desc_checksum(out, (uint32_t)n, &out[n + 1])) out[n] = '\0';     // Never: plain ASCII
+        if (!desc_checksum(out, (uint32_t)n, &out[n + 1])) { out[n] = '\0'; }     // Never: plain ASCII
     }
-    strcat(out, "\n");
+    (void)strcat(out, "\n");
 }
 
 static void save_account_file(void) {
@@ -2617,8 +2617,8 @@ static bool get_current_bip84_result(uint32_t chain, uint32_t address_index, Bit
     // 2. FILL RESULT FROM CACHE
     u32_to_hex8(bip84_master_fingerprint, result->fingerprint);
 
-    strcpy(result->xpub, bip84_cached_xpub);
-    strcpy(result->zpub, bip84_cached_zpub);
+    (void)strcpy(result->xpub, bip84_cached_xpub);
+    (void)strcpy(result->zpub, bip84_cached_zpub);
 
     // --- NEW CODE: Start directly from the precomputed branch cache ---
     HDNode node = (chain == 0) ? bip84_receive_node_cache : bip84_change_node_cache;
@@ -2673,7 +2673,7 @@ static const char *shown_address(uint32_t chain, uint32_t index)
             if (!get_current_bip84_result(chain, index, &result) || strlen(result.address) >= sizeof(shown_addr)) {
                 return NULL;
             }
-            strcpy(shown_addr, result.address);
+            (void)strcpy(shown_addr, result.address);
         }
         shown_addr_chain = chain;
         shown_addr_index = index;
@@ -2750,7 +2750,7 @@ static void draw_child_words(void) {
             char num[12];
             int x = (word / 12) * 70;
             int y = 1 + (word % 12) * 8;
-            u16_to_str((unsigned int)(word + 1), num);
+            (void)u16_to_str((unsigned int)(word + 1), num);
             text_at(x, y, num, ST7735_WHITE);
             text_at(x + 15, y, (char *)get_word((int)group),
                      (word == target - 1) ? ST7735_GREEN : ST7735_WHITE);
@@ -2772,15 +2772,15 @@ static void print_bip84_menu(void)
     const uint8_t *ids = bip84_options;
     const char *options[cBIP84_n_opt];
     char key_entry[10];                 // "XPUB/ZPUB", "TPUB/VPUB", "XPUB"...
-    strcpy(key_entry, key_name(false));
+    (void)strcpy(key_entry, key_name(false));
     if (bip84_script == SCRIPT_NATIVE || bip84_script == SCRIPT_NESTED) {
-        strcat(key_entry, "/");
-        strcat(key_entry, key_name(true));
+        (void)strcat(key_entry, "/");
+        (void)strcat(key_entry, key_name(true));
     }
     for (int i = 0; i < bip84_option_count(); i++) {
         options[i] = menu_bip84[i];
-        if (has_passphrase && ids[i] == cBIP84_PASSPHRASE) options[i] = "CHANGE PASSPHRASE";
-        if (ids[i] == cBIP84_XPUB) options[i] = key_entry;     // The extended key formats of the script type
+        if (has_passphrase && ids[i] == cBIP84_PASSPHRASE) { options[i] = "CHANGE PASSPHRASE"; }
+        if (ids[i] == cBIP84_XPUB) { options[i] = key_entry; }     // The extended key formats of the script type
     }
     print_titled_menu(bip84_testnet ? "" : has_passphrase ? "WALLET (PASSPHRASE)" : "WALLET",
                       options, bip84_option_count(), bip84_menu_pointer);
@@ -2792,12 +2792,12 @@ static void print_bip84_menu(void)
     // Multisig with its descriptor loaded: its policy ("MULTI 2/3, NATIVE SEGWIT")
     char kind[28];
     if (bip84_multisig_mode && ms_wallet_active()) {
-        fmt(kind, "MULTI %u/%u, ", (uint32_t)ms_wallet.threshold, (uint32_t)ms_wallet.key_count);
+        (void)fmt(kind, "MULTI %u/%u, ", (uint32_t)ms_wallet.threshold, (uint32_t)ms_wallet.key_count);
     } else {
-        strcpy(kind, bip84_multisig_mode ? "MULTI SIG, " : "SINGLE SIG, ");
+        (void)strcpy(kind, bip84_multisig_mode ? "MULTI SIG, " : "SINGLE SIG, ");
     }
-    strcat(kind, script_name[bip84_script]);
-    while (strlen(kind) < 26) strcat(kind, " ");     // Spaces clear a longer text: no clear, no flicker
+    (void)strcat(kind, script_name[bip84_script]);
+    while (strlen(kind) < 26) { (void)strcat(kind, " "); }     // Spaces clear a longer text: no clear, no flicker
     text_at(1, 94, kind, ST7735_CYAN);
     // --- ADDED: Display master fingerprint at the bottom left ---
     // Convert the 32-bit fingerprint into an 8-character hex string
@@ -2806,7 +2806,7 @@ static void print_bip84_menu(void)
     char fgp_str[16];
     u32_to_hex8(bip84_master_fingerprint, fgp_str);
     text_at(5, 107, fgp_str, ST7735_CYAN);
-    fmt(fgp_str, "ACC: %u", (uint32_t)bip84_account_index);
+    (void)fmt(fgp_str, "ACC: %u", (uint32_t)bip84_account_index);
     text_at(5, 117, fgp_str, ST7735_CYAN);
 
     estado = SHOW_SEED_MENU;
@@ -2820,7 +2820,7 @@ static int sign_menu_count(void) {
 
 static void print_sign_menu(void)
 {
-    if (sign_menu_pointer >= sign_menu_count()) sign_menu_pointer = 0;
+    if (sign_menu_pointer >= sign_menu_count()) { sign_menu_pointer = 0; }
     print_titled_menu(sign_menu_descriptor ? "IMPORT DESCRIPTOR FROM" :
                       psbt_inspect_only ? "REVIEW PSBT FROM" : "SIGN PSBT FROM",
                       sign_menu_descriptor ? menu_import : menu_sign, sign_menu_count(), sign_menu_pointer);
@@ -2845,10 +2845,10 @@ static void print_address_menu(void)
         char line[28];
         if (!gray) {
             fast_itoa(ms_wallet.threshold, line);
-            strcat(line, " OF ");
+            (void)strcat(line, " OF ");
             strcat_num(line, ms_wallet.key_count);
-            strcat(line, ", ");
-            strcat(line, script_name[bip84_script]);
+            (void)strcat(line, ", ");
+            (void)strcat(line, script_name[bip84_script]);
             text_at(1, 94, line, ST7735_CYAN);
         } else {
             text_at(1, 94, "NO DESCRIPTOR LOADED", ST7735_YELLOW);
@@ -2885,7 +2885,7 @@ static void print_bip84_info_screen(void)
         led_done();
         text_at(1, 15, "INDEX:", ST7735_WHITE);
         
-        u16_to_str((unsigned int)bip84_address_index, index_text);
+        (void)u16_to_str((unsigned int)bip84_address_index, index_text);
         text_at(45, 15, index_text, ST7735_CYAN);
         text_at(100, 15, "ACC", ST7735_WHITE);
         fast_itoa(bip84_account_index, index_text);
@@ -2900,10 +2900,10 @@ static void print_bip84_info_screen(void)
             // The wallet these addresses are of: policy and cosigners, ours in green
             char line[28];
             fast_itoa(ms_wallet.threshold, line);
-            strcat(line, " OF ");
+            (void)strcat(line, " OF ");
             strcat_num(line, ms_wallet.key_count);
-            strcat(line, ", ");
-            strcat(line, script_name[bip84_script]);
+            (void)strcat(line, ", ");
+            (void)strcat(line, script_name[bip84_script]);
             text_at(1, 62, line, ST7735_CYAN);
             for (int i = 0; i < ms_wallet.key_count; i++) {
                 uint32_t fp = desc_key_fingerprint(&ms_wallet.keys[i]);
@@ -2921,7 +2921,7 @@ static void print_bip84_info_screen(void)
         // Origin + key from the cached account (no derivation here)
         account_key_text(bip84_extended_key_page != 0, ms_key);
         char key_title[16];                 // "XPUB", "MULTISIG ZPUB", "VPUB"...
-        fmt(key_title, "%s%s", bip84_multisig_mode ? "MULTISIG " : "", key_name(bip84_extended_key_page != 0));
+        (void)fmt(key_title, "%s%s", bip84_multisig_mode ? "MULTISIG " : "", key_name(bip84_extended_key_page != 0));
         draw_net_title(key_title, bip84_testnet);
         draw_bip84_wrapped_text(ms_key, 1, 18, 25, 7);
         draw_help(bip84_multisig_mode ? "FOR THE MULTISIG SETUP" : "WATCH ONLY, CANNOT SPEND", ST7735_CYAN);
@@ -3052,7 +3052,7 @@ void print_checksum_screen(void) {
     unsigned int correct_group = (b_val << c_len) | c_val;
     const char* correct_word = get_word(correct_group);
     char correct_dec_str[6];
-    u16_to_str_pad(correct_group, correct_dec_str, 4);
+    (void)u16_to_str_pad(correct_group, correct_dec_str, 4);
 
     int y_cursor = 5;
 
@@ -3068,7 +3068,7 @@ void print_checksum_screen(void) {
         }
         unsigned int user_group = (b_val << c_len) | r_val;
         char user_dec_str[6];
-        u16_to_str_pad(user_group, user_dec_str, 4);
+        (void)u16_to_str_pad(user_group, user_dec_str, 4);
         
         uint16_t r_color = (r_val == c_val) ? ST7735_GREEN : ST7735_RED;
 
@@ -3154,7 +3154,7 @@ void print_triple_checksum(int word_target) {
     unsigned int correct_group = (b_val << c_len) | c_val;
     const char* correct_word = get_word(correct_group);
     char correct_dec_str[6];
-    u16_to_str_pad(correct_group, correct_dec_str, 4);
+    (void)u16_to_str_pad(correct_group, correct_dec_str, 4);
 
     int y_cursor = 25;
     text_at(1, y_cursor, b_str, ST7735_ORANGE);
@@ -3425,7 +3425,7 @@ static void get_valid_next_letters(const char *prefix, bool *valid_letters) {
 
     if (prefix_len == 0) {
         for (int i = 0; i < 26; i++) {
-            if (i != ('x' - 'a')) valid_letters[i] = true;
+            if (i != ('x' - 'a')) { valid_letters[i] = true; }
         }
         return;
     }
@@ -3451,18 +3451,18 @@ static const char *search_unique_prefix(const char *prefix, char *result, size_t
     char match[WORDLIST_WORD_MAX + 1];
     wordlist_iter_t it;
 
-    if (result == NULL || result_size == 0) return NULL;
+    if (result == NULL || result_size == 0) { return NULL; }
     result[0] = '\0';
-    if (prefix == NULL) return NULL;
+    if (prefix == NULL) { return NULL; }
 
     prefix_len = strlen(prefix);
-    if (prefix_len == 0) return NULL;
+    if (prefix_len == 0) { return NULL; }
 
     wordlist_seek_prefix(&it, &bip39_list, prefix, prefix_len);
     while (wordlist_next(&it)) {
         int cmp = strncmp(it.word, prefix, prefix_len);
         if (cmp == 0) {
-            strcpy(match, it.word);
+            (void)strcpy(match, it.word);
             if (it.word[prefix_len] == '\0') {    // Exact match, stop searching
                 match_count = 1;
                 break;
@@ -3539,14 +3539,14 @@ void redraw_show_seed_with_offset(void) {
 
 void refresh_triple_view(void) {
     if (triple_view_state == 0) {
-        for(int i=0; i<36; i++) data_array_256b[i] = triple_backup_256b[i];
+        for(int i=0; i<36; i++) { data_array_256b[i] = triple_backup_256b[i]; }
         size_pointer = cSIZE_24;
     } else if (triple_view_state == 1) {
-        for(int i=0; i<36; i++) data_array_256b[i] = 0;
-        for(int i=0; i<16; i++) data_array_256b[i] = triple_backup_256b[i];
+        for(int i=0; i<36; i++) { data_array_256b[i] = 0; }
+        for(int i=0; i<16; i++) { data_array_256b[i] = triple_backup_256b[i]; }
         size_pointer = cSIZE_12;
     } else if (triple_view_state == 2) {
-        for(int i=0; i<36; i++) data_array_256b[i] = 0;
+        for(int i=0; i<36; i++) { data_array_256b[i] = 0; }
         for(int b=0; b<128; b++) {
             int bit = read_entropy_bit(triple_backup_256b, 132 + b);
             set_bit(data_array_256b, b, bit);
@@ -3668,7 +3668,7 @@ void extract_11bit_groups(BYTE *data, size_t size) {
         if (bit_index == 11) {
 
             char word_index_text[12]; // 3 digits plus null terminator
-            u16_to_str((unsigned int)word_index, word_index_text);
+            (void)u16_to_str((unsigned int)word_index, word_index_text);
             text_at(x_index,y_index, word_index_text, ST7735_WHITE);
             const char *word = get_word(group);
             
@@ -3699,21 +3699,21 @@ void extract_11bit_groups(BYTE *data, size_t size) {
     print_left_arrow(0,123, ST7735_WHITE);
     if ((main_pointer==cMAIN_SSS) & (sss_pointer==cSPLIT)){
         char shareid_text[4];
-        u16_to_str((unsigned int)selected_share_id, shareid_text);
+        (void)u16_to_str((unsigned int)selected_share_id, shareid_text);
         text_at(145,30, "ID", ST7735_CYAN);
         drawtext(146,40, shareid_text, ST7735_CYAN, ST7735_BLACK, 2);
-        if (selected_share_id>1)print_up_arrow(76,123, ST7735_WHITE);
-        if (selected_share_id<cN_MAX)print_down_arrow(84,123,ST7735_WHITE);
+        if (selected_share_id>1) {print_up_arrow(76,123, ST7735_WHITE); }
+        if (selected_share_id<cN_MAX) {print_down_arrow(84,123,ST7735_WHITE); }
     }
     if (main_pointer == cMAIN_create && seed_pointer == cSEED_triple) {
-         if (triple_view_state > 0) print_up_arrow(76,123, ST7735_WHITE);
-         if (triple_view_state < 2) print_down_arrow(84,123, ST7735_WHITE);
+         if (triple_view_state > 0) { print_up_arrow(76,123, ST7735_WHITE); }
+         if (triple_view_state < 2) { print_down_arrow(84,123, ST7735_WHITE); }
     }
 }
 
 
 void print_previous_confirmed_word(int current_word_number, char *word_number_text) {
-    if (capturing_xor_word) return; // Do not draw previous word on XOR capture
+    if (capturing_xor_word) { return; } // Do not draw previous word on XOR capture
     
     const char *previous_word;
 
@@ -3728,7 +3728,7 @@ void print_previous_confirmed_word(int current_word_number, char *word_number_te
         return;
     }
 
-    u16_to_str((unsigned int)(current_word_number - 1), word_number_text);
+    (void)u16_to_str((unsigned int)(current_word_number - 1), word_number_text);
     text_at(45,80, word_number_text, ST7735_GREEN);
     text_at(60,80, (char *)previous_word, ST7735_GREEN);
 }
@@ -3874,7 +3874,7 @@ void sd_send_cmd(uint8_t cmd, uint32_t arg, uint8_t crc) {
 uint8_t spi_recv(void) {
     // --- V2: Hardware SPI3 ---
     SPI3BUF = 0xFF;                  // Send a dummy byte to generate the clock pulses (SCK)
-    while (!SPI3STATbits.SPIRBF);    // Wait until the receive buffer is full
+    while (!SPI3STATbits.SPIRBF) {; }    // Wait until the receive buffer is full
     return SPI3BUF;                  // Read and return the incoming data from the SD card
 
 }
@@ -3885,7 +3885,7 @@ uint8_t sd_get_response(void) {
 
     while (timeout > 0) {
         r = spi_recv();
-        if (r != 0xFF) return r; // Response received
+        if (r != 0xFF) { return r; } // Response received
         timeout--;
     }
     return 0xFF; // Timeout
@@ -3902,7 +3902,7 @@ bool sd_init(void) {
         SPI3BRG = 0x0004;     // SLOW speed for initialization (sd_init)
     // 74+ clocks with CS held high
     SD_CS = 1;
-    for (int i = 0; i < 10; i++) spi_send(0xFF); // 80 clocks
+    for (int i = 0; i < 10; i++) { spi_send(0xFF); } // 80 clocks
 
     // ---- CMD0: GO_IDLE_STATE ----
     SD_CS = 0;
@@ -3953,7 +3953,7 @@ bool sd_init(void) {
         r1 = sd_get_response();
         SD_CS = 1; spi_send(0xFF);
 
-        if (r1 == 0x00) break; // Ready: leaves idle state
+        if (r1 == 0x00) { break; } // Ready: leaves idle state
     } while (--tries);
 
     if (r1 != 0x00) {
@@ -4004,7 +4004,7 @@ uint8_t sd_get_r1(void) {
     uint32_t timeout = 20000; // Wide margin for bit banging
     while (timeout--) {
         r = spi_recv();
-        if (r != 0xFF) return r; // Response received
+        if (r != 0xFF) { return r; } // Response received
     }
     return 0xFF; // Timeout
 }
@@ -4027,7 +4027,7 @@ bool sd_write_block(uint32_t sector, const uint8_t *buffer) {
     spi_send(0xFE);
 
     // Write 512 bytes
-    for (int i = 0; i < 512; i++) spi_send(buffer[i]);
+    for (int i = 0; i < 512; i++) { spi_send(buffer[i]); }
 
     // CRC bytes (0xFFFF is acceptable when CRC is not computed)
     spi_send(0xFF);
@@ -4062,7 +4062,7 @@ bool sd_read_block(uint32_t sector, uint8_t *buffer) {
 // is clocked out and dropped, so no 512-byte buffer is needed. dst == NULL
 // discards the data too.
 bool sd_read_partial(uint32_t sector, uint32_t offset, uint32_t count, uint8_t *dst) {
-    if (offset > 512 || count > 512 - offset) return false;
+    if (offset > 512 || count > 512 - offset) { return false; }
     uint32_t arg = sd_is_sdhc ? sector : (sector * 512);
 
     SD_CS = 0;
@@ -4075,18 +4075,18 @@ bool sd_read_partial(uint32_t sector, uint32_t offset, uint32_t count, uint8_t *
     uint8_t token;
     do {
         token = spi_recv();
-        if (token == 0xFE) break;
+        if (token == 0xFE) { break; }
     } while (--wait);
 
     if (token != 0xFE) { SD_CS = 1; spi_send(0xFF); return false; }
 
     for (uint32_t i = 0; i < 512; i++) {
         uint8_t b = spi_recv();
-        if (dst != NULL && i >= offset && i - offset < count) dst[i - offset] = b;
+        if (dst != NULL && i >= offset && i - offset < count) { dst[i - offset] = b; }
     }
 
     // Read CRC (two bytes, safe to ignore here)
-    spi_recv(); spi_recv();
+    (void)spi_recv(); (void)spi_recv();
 
     SD_CS = 1;
     spi_send(0xFF);
@@ -4181,7 +4181,7 @@ static int sd_seed_decode(const BYTE sector[512], BYTE entropy[32]) {
         entropy[i] = sector[i] ^ key;
         sum += sector[i];
     }
-    if (sum == sector[cSD_CHECKSUM_ADDR] && sector[cSD_SIZE_ADDR] <= cSIZE_24) return sector[cSD_SIZE_ADDR];
+    if (sum == sector[cSD_CHECKSUM_ADDR] && sector[cSD_SIZE_ADDR] <= cSIZE_24) { return sector[cSD_SIZE_ADDR]; }
     memzero(entropy, 32);
     return -1;
 }
@@ -4194,19 +4194,19 @@ static int load_and_verify_sd_slot(int absolute_slot) {
         if (sd_sector_is_kef(buffer)) {
             uint32_t len = (uint32_t)buffer[13] << 8 | buffer[14];
             char *text = kef_text();
-            memcpy(text, &buffer[SD_KEF_TEXT_AT], len);
+            (void)memcpy(text, &buffer[SD_KEF_TEXT_AT], len);
             text[len] = '\0';
             memzero(buffer, sizeof(buffer));
             kef_load_t r = kef_load_from_qr(text, (int)len);
             memzero(text, len + 1);
-            if (r == KEF_LOAD_OK) return 0;
+            if (r == KEF_LOAD_OK) { return 0; }
             return (r == KEF_LOAD_CANCELLED) ? 3 : 2;
         }
         int size = sd_seed_decode(buffer, data_array_256b);
         bool ok = size >= 0;
-        if (ok) size_pointer = size;
+        if (ok) { size_pointer = size; }
         memzero(buffer, sizeof(buffer));    // The slot read: only data_array_256b keeps the seed (audit IND-H11)
-        if (ok) return 0; // Success
+        if (ok) { return 0; } // Success
         memzero(data_array_256b, sizeof(data_array_256b));
         return 2; // Checksum Error
     }
@@ -4244,7 +4244,7 @@ static void eval_poly_block(uint8_t *y_out,
     for (size_t k = degree; k-- > 0; ) {
         gf256_mul(T, Y, X);       // T = Y * X
         bitslice(Ck, c_in[k], blk_len); // Ck = c_k
-        for (int i = 0; i < 8; ++i) Y[i] = T[i];
+        for (int i = 0; i < 8; ++i) { Y[i] = T[i]; }
         gf256_add(Y, Ck);         // Y ^= Ck
     }
 
@@ -4265,10 +4265,10 @@ bool sss_split_polyN(const uint8_t *c0,
                      const uint8_t *x_vals, size_t x_count,
                      uint8_t *shares[])
 {
-    if (degree > POLY_DEGREE_MAX) return false;
-    if (x_count == 0) return false;
+    if (degree > POLY_DEGREE_MAX) { return false; }
+    if (x_count == 0) { return false; }
     for (size_t j = 0; j < x_count; ++j) {
-        if (x_vals[j] == 0) return false;           // f(0) is the secret itself (audit IND-M10)
+        if (x_vals[j] == 0) { return false; }           // f(0) is the secret itself (audit IND-M10)
     }
 
     size_t off = 0;
@@ -4282,7 +4282,7 @@ bool sss_split_polyN(const uint8_t *c0,
 
     while (off < len) {
         size_t blk = len - off;
-        if (blk > BS_LANES) blk = BS_LANES;
+        if (blk > BS_LANES) { blk = BS_LANES; }
 
         for (size_t j = 0; j < x_count; ++j) {
             uint8_t x = x_vals[j];
@@ -4310,12 +4310,12 @@ bool sss_split_kofm(const uint8_t *secret,
                     size_t m,
                     uint8_t *shares[])
 {
-    if (k == 0 || k > m) return false;     // k > m could never be merged (audit IND-H8)
+    if (k == 0 || k > m) { return false; }     // k > m could never be merged (audit IND-H8)
     size_t degree = (k > 0) ? (k - 1) : 0;
 
-    if (degree > POLY_DEGREE_MAX) return false;
-    if (m == 0) return false;
-    if (m > 255) return false; // x are uint8
+    if (degree > POLY_DEGREE_MAX) { return false; }
+    if (m == 0) { return false; }
+    if (m > 255) { return false; } // x are uint8
 
     uint8_t x_vals[255];
     for (size_t j = 0; j < m; ++j) {
@@ -4332,13 +4332,13 @@ bool sss_split_kofm(const uint8_t *secret,
 // K over N gave shares that could never be merged)
 static void sss_kn_step(int *k, int *n, bool on_n, bool up) {
     if (!on_n) {
-        if (up && *k < cK_MAX) (*k)++;
-        else if (!up && *k > 2) (*k)--;
-        if (*n < *k) *n = *k;
+        if (up && *k < cK_MAX) { (*k)++; }
+        else if (!up && *k > 2) { (*k)--; }
+        if (*n < *k) { *n = *k; }
     } else {
-        if (up && *n < cN_MAX) (*n)++;
-        else if (!up && *n > 3) (*n)--;
-        if (*k > *n) *k = *n;
+        if (up && *n < cN_MAX) { (*n)++; }
+        else if (!up && *n > 3) { (*n)--; }
+        if (*k > *n) { *k = *n; }
     }
 }
 
@@ -4359,7 +4359,7 @@ static void tmr1_init(void)
 
 
 /* ===== Entropy extraction: LSB ADC + timer jitter ===== */
-void dice_xy_pointer_line_adjust(){
+void dice_xy_pointer_line_adjust(void){
     if ((seed_pointer==cSEED_timer) ||  (main_pointer ==cMAIN_SSS)){
          if (dice_x_pointer > cEND_OF_LINE-54){
             dice_x_pointer = 0;
@@ -4380,7 +4380,7 @@ void dice_xy_pointer_line_adjust(){
 static bool entropy_check_ok(const char *dice_string, uint32_t len);
 static void entropy_discard(void);
 
-bool check_dice_count_end(){
+bool check_dice_count_end(void){
     int target_bits = (size_pointer == cSIZE_12) ? 128 : 256;
     if (bit_count_dice >= target_bits){
         if (main_pointer != cMAIN_SSS){
@@ -4409,7 +4409,7 @@ bool check_dice_count_end(){
 // Shared Entropy Rendering Helper
 // ============================================================================
 void refresh_entropy_screen(void) {
-    if (check_dice_count_end()) return;
+    if (check_dice_count_end()) { return; }
     draw_shared_entropy_building();
     update_dice_bit_count_display(bit_count_dice);
 }
@@ -4431,9 +4431,9 @@ void transition_to_sd_block(int sd_ptr) {
 static __attribute__((noinline)) bool edit_bip39_passphrase(void) {
     char title[25] = "BIP39 PASSPHRASE:";
     char draft[sizeof(bip84_passphrase)];
-    memcpy(draft, bip84_passphrase, sizeof(draft));
+    (void)memcpy(draft, bip84_passphrase, sizeof(draft));
     bool saved = full_text_editor(title, sizeof(title), draft, sizeof(draft), PASSPHRASE_MODE);
-    if (saved) memcpy(bip84_passphrase, draft, sizeof(draft));
+    if (saved) { (void)memcpy(bip84_passphrase, draft, sizeof(draft)); }
     memzero(draft, sizeof(draft));
     return saved;
 }
@@ -4561,12 +4561,12 @@ static void print_input_menu(int sel_ptr) {
         return;
     }
     int n = multi_input_count();
-    fmt(text, "%s%u OF %u FROM", (main_pointer == cMAIN_XOR) ? "SEED " : "SHARE ", (uint32_t)(n + 1), (uint32_t)multi_input_total());
+    (void)fmt(text, "%s%u OF %u FROM", (main_pointer == cMAIN_XOR) ? "SEED " : "SHARE ", (uint32_t)(n + 1), (uint32_t)multi_input_total());
     print_titled_menu(text, menu_input, cSELINPUT_n_opt, sel_ptr);
     for (int i = 0; i < n && i < 6; i++) {
         fast_itoa((uint32_t)i + 1, text);
-        strcat(text, " ");
-        strcat(text, menu_input[multi_sources[i]]);
+        (void)strcat(text, " ");
+        (void)strcat(text, menu_input[multi_sources[i]]);
         text_at(5, 48 + i * 9, text, ST7735_GREEN);
     }
 }
@@ -4588,21 +4588,21 @@ void transition_to_input(int sel_ptr) {
 // XOR of the seeds, byte by byte: the last input (in data) with the ones kept
 // before it; the inputs not used are all zero (host bench in test/opsec/)
 static void xor_combine(BYTE *data, const BYTE *a, const BYTE *b, const BYTE *c, int len) {
-    for (int i = 0; i < len; i++) data[i] ^= a[i] ^ b[i] ^ c[i];
+    for (int i = 0; i < len; i++) { data[i] ^= a[i] ^ b[i] ^ c[i]; }
 }
 
 static int multi_input_store(int source, uint8_t **shares_input, uint8_t *share_indices,
                              uint8_t *sss_result, size_t len) {
     int n = multi_input_count();
-    if (n > 0 && size_pointer != multi_input_size) return MULTI_WRONG_SIZE;
-    if (n == 0) multi_input_size = size_pointer;
-    if (n < (int)sizeof(multi_sources)) multi_sources[n] = (uint8_t)source;
+    if (n > 0 && size_pointer != multi_input_size) { return MULTI_WRONG_SIZE; }
+    if (n == 0) { multi_input_size = size_pointer; }
+    if (n < (int)sizeof(multi_sources)) { multi_sources[n] = (uint8_t)source; }
 
     if (main_pointer == cMAIN_XOR) {
         if (xor_merge_words_available <= xor_pointer) {
             BYTE *slot = (xor_merge_words_available == 0) ? xor_merge_word1 :
                          (xor_merge_words_available == 1) ? xor_merge_word2 : xor_merge_word3;
-            memcpy(slot, data_array_256b, 32);
+            (void)memcpy(slot, data_array_256b, 32);
             xor_merge_words_available++;
             return MULTI_MORE;
         }
@@ -4610,15 +4610,15 @@ static int multi_input_store(int source, uint8_t **shares_input, uint8_t *share_
         return MULTI_DONE;
     }
 
-    memcpy(shares_input[shares_loaded], data_array_256b, 32);
+    (void)memcpy(shares_input[shares_loaded], data_array_256b, 32);
     share_indices[shares_loaded] = selected_share_id;
     shares_loaded++;
     if (shares_loaded < SSS_K) {
-        if (selected_share_id < cN_MAX) selected_share_id++;    // Suggest the next ID
+        if (selected_share_id < cN_MAX) { selected_share_id++; }    // Suggest the next ID
         return MULTI_MORE;
     }
-    if (!shamir_interpolate(sss_result, 0, share_indices, shares_input, (uint8_t)SSS_K, len)) return MULTI_SHAMIR_ERROR;
-    memcpy(data_array_256b, sss_result, 32);
+    if (!shamir_interpolate(sss_result, 0, share_indices, shares_input, (uint8_t)SSS_K, len)) { return MULTI_SHAMIR_ERROR; }
+    (void)memcpy(data_array_256b, sss_result, 32);
     return MULTI_DONE;
 }
 
@@ -4628,7 +4628,7 @@ static void multi_input_wipe(uint8_t **shares_input, uint8_t *sss_result, size_t
     memzero(xor_merge_word2, sizeof(xor_merge_word2));
     memzero(xor_merge_word3, sizeof(xor_merge_word3));
     xor_merge_words_available = 0;
-    for (int i = 0; i < cN_MAX; i++) memzero(shares_input[i], len);
+    for (int i = 0; i < cN_MAX; i++) { memzero(shares_input[i], len); }
     memzero(sss_result, len);
     shares_loaded = 0;
 }
@@ -4669,7 +4669,7 @@ static void triple_search(BYTE data_array_256b[36]) {
         BYTE second_half_entropy[16] = {0};
         for (int b = 0; b < 128; b++) {
             int bit = read_entropy_bit(data_array_256b, 132 + b);
-            if (bit) second_half_entropy[b / 8] |= (1 << (7 - (b % 8)));
+            if (bit) { second_half_entropy[b / 8] |= (1 << (7 - (b % 8))); }
         }
         
         BYTE hash12_second[SHA256_BLOCK_SIZE];
@@ -4688,7 +4688,7 @@ static void triple_search(BYTE data_array_256b[36]) {
             }
         }
 
-        if (match) break;
+        if (match) { break; }
 
         // Increment the 256-bit entropy starting backwards
         int pos = 255;
@@ -4728,7 +4728,7 @@ static void dice_history_clear(void) {
 static void entropy_key(const char *bits, size_t len) {
     bool dice = (seed_pointer == cSEED_dice);
     if (dice) {
-        if (len == 2) dice_two_bits[dice_rolls >> 3] |= (uint8_t)(1u << (dice_rolls & 7u));
+        if (len == 2) { dice_two_bits[dice_rolls >> 3] |= (uint8_t)(1u << (dice_rolls & 7u)); }
         dice_rolls++;
     }
     append_entropy_bits(bits, len);
@@ -4736,7 +4736,7 @@ static void entropy_key(const char *bits, size_t len) {
     if (estado != ROLL_DICE1) {
         dice_history_clear();
     } else if (dice) {
-        if (dice_rolls == 1) draw_dice_back_hint(true);
+        if (dice_rolls == 1) { draw_dice_back_hint(true); }
     } else if (bit_count_dice == 1) {
         grid_del_back_label(true);
     }
@@ -4753,7 +4753,7 @@ static void dice_delete_roll(void) {
     }
     last_input_len = 0;
     refresh_entropy_screen();
-    if (dice_rolls == 0) draw_dice_back_hint(false);
+    if (dice_rolls == 0) { draw_dice_back_hint(false); }
 }
 
 // BACK on the dice screen, from the press to the release. Released early it is the
@@ -4766,7 +4766,7 @@ static void dice_back_key(void) {
 
     while (BT1 == 0) {
         SYS_Tasks();
-        if ((uint32_t)(_CP0_GET_COUNT() - start) < wait * (CPU_CLOCK_FREQUENCY / 2000u)) continue;
+        if ((uint32_t)(_CP0_GET_COUNT() - start) < wait * (CPU_CLOCK_FREQUENCY / 2000u)) { continue; }
         start = _CP0_GET_COUNT();
         wait = DICE_DELETE_NEXT_MS;
         held = true;
@@ -4775,11 +4775,11 @@ static void dice_back_key(void) {
             transition_to_size();
             break;
         }
-        if (dice_rolls > 0) dice_delete_roll();
+        if (dice_rolls > 0) { dice_delete_roll(); }
     }
     wait_back_released();
     delay_ms(30);
-    if (!held) entropy_key("01", 2);
+    if (!held) { entropy_key("01", 2); }
 }
 
 // --- Entropy check of CREATE: coins, dice and cards entered by hand that a
@@ -4799,14 +4799,14 @@ static bool entropy_warning(const char *why, const char *l1, const char *l2) {
     text_lines(5, 62, 10, "UNLIKELY BY CHANCE:\nREDO, OR USE IT ANYWAY", ST7735_WHITE);
     grid_labels("REDO", NULL, "USE", NULL, NULL, NULL);
     while ((bt = wait_any_key()) != OK_BT && bt != BACK_BT) { }
-    while (BT1 == 0 || BT_OK == 0) SYS_Tasks();
+    while (BT1 == 0 || BT_OK == 0) { SYS_Tasks(); }
     return bt == OK_BT;
 }
 
 // Bits pos..pos+len-1 of the entropy as a number
 static int entropy_value(int pos, int len) {
     int v = 0;
-    while (len-- > 0) v = (v << 1) | read_entropy_bit(data_array_256b, pos++);
+    while (len-- > 0) { v = (v << 1) | read_entropy_bit(data_array_256b, pos++); }
     return v;
 }
 
@@ -4814,7 +4814,7 @@ static int entropy_value(int pos, int len) {
 // above limit100 / 100 (coins: k 2, dice: 6, suits: 4)
 static bool chi_square_over(const uint16_t *c, int k, uint32_t n, int32_t limit100) {
     uint32_t s = 0;
-    for (int i = 0; i < k; i++) s += (uint32_t)c[i] * c[i];
+    for (int i = 0; i < k; i++) { s += (uint32_t)c[i] * c[i]; }
     return 100 * ((int32_t)(k * s) - (int32_t)(n * n)) > limit100 * (int32_t)n;
 }
 
@@ -4827,7 +4827,7 @@ static void count_line(char *s, const char *labels, const uint16_t *c) {
         s[n + 1] = ':';
         s[n + 2] = '\0';
         strcat_num(s, *c);
-        strcat(s, " ");
+        (void)strcat(s, " ");
     }
 }
 
@@ -4838,14 +4838,14 @@ static bool entropy_check_ok(const char *dice_string, uint32_t len) {
     const char *why = NULL;
     uint16_t c[52], suit[4] = {0, 0, 0, 0};    // Per face, side or card
     uint32_t n = 0;
-    memset(c, 0, sizeof(c));
+    (void)memset(c, 0, sizeof(c));
 
     if (dice_string != NULL || seed_pointer == cSEED_dice) {
         // Raw dice: a roll gave 1 bit ("0" 4, "1" 5) or 2 ("00" 6, "01" 1, "10" 2, "11" 3)
         static const uint8_t face[6] = {3, 4, 5, 0, 1, 2};
         int pos = 0;
         if (dice_string != NULL) {
-            for (n = 0; n < len; n++) c[dice_string[n] - '1']++;
+            for (n = 0; n < len; n++) { c[dice_string[n] - '1']++; }
         } else {
             for (n = 0; n < dice_rolls; n++) {
                 int two = (dice_two_bits[n >> 3] >> (n & 7u)) & 1;
@@ -4872,7 +4872,7 @@ static bool entropy_check_ok(const char *dice_string, uint32_t len) {
         if (chi_square_over(c, 2, n, 1083) || 100 * r * r > 1083 * ((int32_t)n - 1)) {
             why = "COINS DO NOT LOOK FAIR";
             count_line(l1, "HT", c);
-            fmt(l2, "RUNS %u, EXPECTED %u", (uint32_t)runs, (uint32_t)((n + 1) / 2));
+            (void)fmt(l2, "RUNS %u, EXPECTED %u", (uint32_t)runs, (uint32_t)((n + 1) / 2));
         }
     } else if (seed_pointer == cSEED_cards) {
         // A card too often (limit for that many cards), or the suits off balance
@@ -4883,15 +4883,15 @@ static bool entropy_check_ok(const char *dice_string, uint32_t len) {
             int card = entropy_value(card_history_start_bits[i], bits) + ((bits == 5) ? 0 : (bits == 4) ? 32 : 48);
             c[card]++;
             suit[card / 13]++;
-            if (c[card] > c[top]) top = card;
+            if (c[card] > c[top]) { top = card; }
         }
         if (c[top] >= 6 + (n >= 30) + (n >= 44) + (n >= 60) || chi_square_over(suit, 4, n, 1627)) {
             why = "CARDS NOT SHUFFLED WELL";
-            strcpy(l1, "MOST SEEN ??, ");
+            (void)strcpy(l1, "MOST SEEN ??, ");
             l1[10] = card_rank_chars[top % 13];
             l1[11] = card_suit_chars[top / 13];
             strcat_num(l1, c[top]);
-            strcat(l1, " TIMES");
+            (void)strcat(l1, " TIMES");
             count_line(l2, "CDHS", suit);
         }
     }
@@ -4926,8 +4926,8 @@ static int create_pos(int id) {
 
 static void draw_create_menu(void) {
     const char *options[cSEED_n_opt];
-    if (seed_pointer == cSEED_timer && !stopwatch_enabled) seed_pointer = cSEED_coin;
-    for (int i = 0; i < create_menu_count(); i++) options[i] = menu_create[create_id(i)];
+    if (seed_pointer == cSEED_timer && !stopwatch_enabled) { seed_pointer = cSEED_coin; }
+    for (int i = 0; i < create_menu_count(); i++) { options[i] = menu_create[create_id(i)]; }
     print_titled_menu(menu_main[cMAIN_create], options, create_menu_count(), create_pos(seed_pointer));
     // STOPWATCH: its help is a warning, so yellow
     draw_help(help_create[seed_pointer], (seed_pointer == cSEED_timer) ? ST7735_YELLOW : ST7735_CYAN);
@@ -4935,8 +4935,8 @@ static void draw_create_menu(void) {
 
 // The XOR menu: SEED WORD XOR in OPSEC, or MIX ENTROPY in CREATE
 static void print_xor_menu(void) {
-    if (xor_from_create) print_titled_menu("MIX ENTROPY - XOR", menu_mix, cXOR_n_opt, xor_pointer);
-    else print_generic_menu(menu_xor, cXOR_n_opt, xor_pointer);
+    if (xor_from_create) { print_titled_menu("MIX ENTROPY - XOR", menu_mix, cXOR_n_opt, xor_pointer); }
+    else { print_generic_menu(menu_xor, cXOR_n_opt, xor_pointer); }
 }
 
 // Helper to transition to the CREATE_SEED screen
@@ -5012,8 +5012,8 @@ unsigned int read_bits(uint8_t *array, int offset, int len) {
 
 // --- HELPER: GET CARD VALUE ---
 static int get_card(int offset, int len) {
-    if (len == 5) return read_bits(data_array_256b, offset, 5);
-    if (len == 4) return 32 + read_bits(data_array_256b, offset, 4);
+    if (len == 5) { return read_bits(data_array_256b, offset, 5); }
+    if (len == 4) { return 32 + read_bits(data_array_256b, offset, 4); }
     return 48 + read_bits(data_array_256b, offset, 2);
 }
 
@@ -5022,7 +5022,7 @@ void calculate_card_encoding(void) {
     int total_bits = (size_pointer == cSIZE_12) ? 128 : 256;
     
     // Initialize the root state
-    memset(&current_beams[0], 0, sizeof(BeamState));
+    (void)memset(&current_beams[0], 0, sizeof(BeamState));
     int num_current_beams = 1;
     
     bool all_paths_done = false;
@@ -5093,7 +5093,7 @@ void calculate_card_encoding(void) {
             }
         }
         
-        if (all_paths_done) break;
+        if (all_paths_done) { break; }
         
         // Prepare current_beams for the next depth level
         num_current_beams = max_inserted;
@@ -5139,7 +5139,7 @@ uint32_t sd_get_sector_count(void) {
     uint8_t token;
     do {
         token = spi_recv();
-        if (token == 0xFE) break;
+        if (token == 0xFE) { break; }
     } while (--wait);
 
     if (token != 0xFE) { 
@@ -5154,8 +5154,8 @@ uint32_t sd_get_sector_count(void) {
     }
     
     // Discard CRC
-    spi_recv(); 
-    spi_recv(); 
+    (void)spi_recv(); 
+    (void)spi_recv(); 
     
     SD_CS = 1; 
     spi_send(0xFF);
@@ -5189,7 +5189,7 @@ uint32_t sd_get_sector_count(void) {
 static inline void trigger_gm861_scanner(void) {
     const uint8_t trigger_cmd[] = {0x7E, 0x00, 0x08, 0x01, 0x00, 0x02, 0x01, 0xAB, 0xCD};
     for (int i = 0; i < sizeof(trigger_cmd); i++) {
-        while (U2STAbits.UTXBF);
+        while (U2STAbits.UTXBF) {; }
         U2TXREG = trigger_cmd[i];
     }
 }
@@ -5227,7 +5227,7 @@ static void strcat_num(char *s, uint32_t val) {
 static bool read_cbor_uint(const uint8_t *buf, uint32_t len, uint32_t *idx, uint32_t *out) {
     uint8_t major;
     desc_cbor_t c = { buf + *idx, buf + len };
-    if (*idx >= len || !desc_cbor_head(&c, &major, out) || major != 0) return false;
+    if (*idx >= len || !desc_cbor_head(&c, &major, out) || major != 0) { return false; }
     *idx = (uint32_t)(c.p - buf);
     return true;
 }
@@ -5250,14 +5250,14 @@ static bool psbt_view_address(const uint8_t *script, uint32_t len, char *out) {
     psbt_script_type_t type = psbt_script_type(script, len);
     uint8_t payload[21];
 
-    if (psbt_segwit_address(script, len, net_hrp(psbt_view_testnet), out, PSBT_ADDRESS_MAX_LEN)) return true;
+    if (psbt_segwit_address(script, len, net_hrp(psbt_view_testnet), out, PSBT_ADDRESS_MAX_LEN)) { return true; }
 
     if (type == PSBT_SCRIPT_P2PKH || type == PSBT_SCRIPT_P2SH) {
         payload[0] = (type == PSBT_SCRIPT_P2PKH) ? NET_P2PKH(psbt_view_testnet) : NET_P2SH(psbt_view_testnet);
-        memcpy(&payload[1], (type == PSBT_SCRIPT_P2PKH) ? &script[3] : &script[2], 20);
-        if (base58_encode_check(payload, sizeof(payload), out, PSBT_ADDRESS_MAX_LEN) > 0) return true;
+        (void)memcpy(&payload[1], (type == PSBT_SCRIPT_P2PKH) ? &script[3] : &script[2], 20);
+        if (base58_encode_check(payload, sizeof(payload), out, PSBT_ADDRESS_MAX_LEN) > 0) { return true; }
     }
-    strcpy(out, (type == PSBT_SCRIPT_OP_RETURN) ? "OP_RETURN DATA" : "NON-STANDARD SCRIPT");
+    (void)strcpy(out, (type == PSBT_SCRIPT_OP_RETURN) ? "OP_RETURN DATA" : "NON-STANDARD SCRIPT");
     return false;
 }
 
@@ -5282,23 +5282,23 @@ static void psbt_format_amount(uint64_t sats, char *out) {
         fast_itoa((uint32_t)sats, digits);
         size_t n = strlen(digits);
         for (size_t i = 0; i < n; i++) {
-            if (i > 0 && (n - i) % 3 == 0) *o++ = ' ';
+            if (i > 0 && (n - i) % 3 == 0) { *o++ = ' '; }
             *o++ = digits[i];
         }
-        strcpy(o, " SAT");
+        (void)strcpy(o, " SAT");
         return;
     }
     psbt_format_btc(sats, digits);                  // "B.BBBBBBBB"
     const char *d = strchr(digits, '.');
     size_t whole = (size_t)(d - digits) + 1;        // Integer part and the dot
-    memcpy(o, digits, whole);
+    (void)memcpy(o, digits, whole);
     o += whole;
     for (int i = 1; i <= 8; i++) {                  // 2, 3 and 3 decimals
         *o++ = d[i];
         // From 1,000 BTC on not grouped: with its label it would not fit the line
-        if ((i == 2 || i == 5) && whole < 5) *o++ = ' ';
+        if ((i == 2 || i == 5) && whole < 5) { *o++ = ' '; }
     }
-    strcpy(o, " BTC");
+    (void)strcpy(o, " BTC");
 }
 
 // Short form for the flow diagram, at most 12 characters: BTC without the
@@ -5312,22 +5312,22 @@ static void psbt_format_amount_short(uint64_t sats, char *out) {
     psbt_format_btc(sats, btc);
     size_t dot = (size_t)(strchr(btc, '.') - btc);
     size_t n = strlen(btc);
-    while (n > dot + 3 && btc[n - 1] == '0') n--;
+    while (n > dot + 3 && btc[n - 1] == '0') { n--; }
     if (n > 8) {
         n = (dot >= 7) ? dot : 7;
         *out++ = '~';
     }
-    memcpy(out, btc, n);
-    strcpy(&out[n], " BTC");
+    (void)memcpy(out, btc, n);
+    (void)strcpy(&out[n], " BTC");
 }
 
 static void psbt_view_amount_line(int y, const char *label, bool known, uint64_t sats, uint16_t color) {
     char line[PSBT_AMOUNT_STR_LEN + 12];
-    strcpy(line, label);
+    (void)strcpy(line, label);
     if (known) {
         psbt_format_amount(sats, &line[strlen(line)]);
     } else {
-        strcat(line, "UNKNOWN");
+        (void)strcat(line, "UNKNOWN");
     }
     text_at(5, y, line, color);
 }
@@ -5362,7 +5362,7 @@ static bool psbt_fp_is_mine(uint32_t fingerprint) {
 // (returned in *account)
 static bool psbt_bip84_path(const psbt_keypath_t *kp, uint32_t *account) {
     *account = 0;
-    if (kp->path == NULL || kp->path_len != 5) return false;
+    if (kp->path == NULL || kp->path_len != 5) { return false; }
     *account = psbt_path_element(kp, 2) & ~PSBT_HARDENED;
     uint32_t purpose = psbt_path_element(kp, 0) & ~PSBT_HARDENED;
     return (psbt_path_element(kp, 0) & PSBT_HARDENED) && (purpose == 84 || purpose == 49 || purpose == 86 || purpose == 44) &&
@@ -5376,7 +5376,7 @@ static bool psbt_bip84_path(const psbt_keypath_t *kp, uint32_t *account) {
 // with chain 0 or 1
 static bool psbt_multisig_path(const psbt_keypath_t *kp, uint32_t *account) {
     *account = 0;
-    if (kp->path == NULL || kp->path_len != 6) return false;
+    if (kp->path == NULL || kp->path_len != 6) { return false; }
     *account = psbt_path_element(kp, 2) & ~PSBT_HARDENED;
     return
            psbt_path_element(kp, 0) == (48 | PSBT_HARDENED) &&
@@ -5429,7 +5429,7 @@ static bool psbt_bip84_key_matches(const psbt_keypath_t *kp, const uint8_t *scri
     if (kp->key_len != (taproot ? 32u : 33u) || (taproot && kp->leaf_count != 0) ||
         psbt_script_type(script, script_len) !=
             (nested ? PSBT_SCRIPT_P2SH : taproot ? PSBT_SCRIPT_P2TR : legacy ? PSBT_SCRIPT_P2PKH :
-             PSBT_SCRIPT_P2WPKH)) return false;
+             PSBT_SCRIPT_P2WPKH)) { return false; }
 
     HDNode node = (psbt_path_element(kp, 3) == 0) ? bip84_receive_node_cache : bip84_change_node_cache;
     bool match = hdnode_private_ckd(&node, psbt_path_element(kp, 4)) != 0;
@@ -5514,7 +5514,7 @@ static bool ms_script_address(const desc_wallet_t *w, const uint8_t *ws, uint32_
         uint8_t redeem[34], payload[21];
         redeem[0] = 0x00;
         redeem[1] = 0x20;
-        memcpy(&redeem[2], prog, 32);
+        (void)memcpy(&redeem[2], prog, 32);
         payload[0] = NET_P2SH(w->testnet);
         hash160_of(redeem, sizeof(redeem), &payload[1]);
         return base58_encode_check(payload, sizeof(payload), addr, cap) > 0;
@@ -5528,7 +5528,7 @@ static bool ms_wallet_address(const desc_wallet_t *w, uint32_t change, uint32_t 
     uint8_t ws[3 + 34 * DESC_MAX_KEYS];
     uint8_t prog[32];
     uint32_t len = ms_wallet_script(w, change, index, ws);
-    if (len == 0) return false;
+    if (len == 0) { return false; }
     return ms_script_address(w, ws, len, prog, addr, cap);
 }
 
@@ -5555,21 +5555,21 @@ static psbt_owner_t psbt_check_owner(const psbt_t *psbt, bool is_input, uint32_t
             *shown = kp;
             any = true;
         }
-        if (!psbt_fp_is_mine(kp.fingerprint)) continue;
+        if (!psbt_fp_is_mine(kp.fingerprint)) { continue; }
 
         *shown = kp;
         if (psbt_is_bip84_path(&kp)) {
-            if (!psbt_bip84_key_matches(&kp, script, script_len)) return PSBT_OWNER_MISMATCH;
+            if (!psbt_bip84_key_matches(&kp, script, script_len)) { return PSBT_OWNER_MISMATCH; }
             // Our single sig key is not change of a multisig wallet: the coins
             // would leave the shared wallet for this seed alone (audit S3)
             return (!is_input && bip84_multisig_mode) ? PSBT_OWNER_OTHER_MODE : PSBT_OWNER_VERIFIED;
         }
         if (psbt_is_multisig_path(&kp)) {
-            if (!ms_account_cached) return PSBT_OWNER_FP_ONLY;  // Multisig mode not active
+            if (!ms_account_cached) { return PSBT_OWNER_FP_ONLY; }  // Multisig mode not active
             if (ms_wallet_active()) {
                 // With the wallet descriptor every cosigner key is checked
-                if (!ms_wallet_matches(&kp, script, script_len)) return PSBT_OWNER_NOT_IN_WALLET;
-                if (!is_input) return bip84_multisig_mode ? PSBT_OWNER_VERIFIED_MULTI : PSBT_OWNER_OTHER_MODE;
+                if (!ms_wallet_matches(&kp, script, script_len)) { return PSBT_OWNER_NOT_IN_WALLET; }
+                if (!is_input) { return bip84_multisig_mode ? PSBT_OWNER_VERIFIED_MULTI : PSBT_OWNER_OTHER_MODE; }
             } else if (!is_input) {
                 return PSBT_OWNER_MULTISIG_CHANGE;              // Needs the wallet descriptor
             }
@@ -5601,9 +5601,9 @@ static bool psbt_shown_keypath(const psbt_t *psbt, bool is_input, uint32_t index
     for (uint32_t n = 0;
          is_input ? psbt_input_keypath(psbt, index, n, &kp) : psbt_output_keypath(psbt, index, n, &kp);
          n++) {
-        if (!any || psbt_fp_is_mine(kp.fingerprint)) *shown = kp;
+        if (!any || psbt_fp_is_mine(kp.fingerprint)) { *shown = kp; }
         any = true;
-        if (psbt_fp_is_mine(kp.fingerprint)) break;
+        if (psbt_fp_is_mine(kp.fingerprint)) { break; }
     }
     return any;
 }
@@ -5615,12 +5615,12 @@ static psbt_owner_t psbt_owner_of(const psbt_t *psbt, bool is_input, uint32_t in
     }
     if (is_input) {
         psbt_input_t in;
-        if (!psbt_get_input(psbt, index, &in)) return PSBT_OWNER_MISMATCH;
+        if (!psbt_get_input(psbt, index, &in)) { return PSBT_OWNER_MISMATCH; }
         return psbt_check_owner(psbt, true, index, in.script, in.script_len,
                                 in.witness_script, in.witness_script_len, kp);
     }
     psbt_output_t out;
-    if (!psbt_get_output(psbt, index, &out)) return PSBT_OWNER_MISMATCH;
+    if (!psbt_get_output(psbt, index, &out)) { return PSBT_OWNER_MISMATCH; }
     return psbt_check_owner(psbt, false, index, out.script, out.script_len,
                             out.witness_script, out.witness_script_len, kp);
 }
@@ -5646,47 +5646,47 @@ static const char *psbt_other_mode_text(void) {
 static uint16_t psbt_owner_text(psbt_owner_t owner, const psbt_keypath_t *kp, bool is_output, char *text) {
     switch (owner) {
         case PSBT_OWNER_NO_INFO:
-            strcpy(text, is_output ? "EXTERNAL ADDRESS" : "NO KEY INFO");
+            (void)strcpy(text, is_output ? "EXTERNAL ADDRESS" : "NO KEY INFO");
             return ST7735_WHITE;
         case PSBT_OWNER_OTHER:
-            strcpy(text, psbt_inspect_only ? "FP " : "OTHER FP ");
+            (void)strcpy(text, psbt_inspect_only ? "FP " : "OTHER FP ");
             psbt_format_fingerprint(kp->fingerprint, &text[psbt_inspect_only ? 3 : 9]);
-            if (psbt_inspect_only) strcat(text, " NOT CHECKED");
+            if (psbt_inspect_only) { (void)strcat(text, " NOT CHECKED"); }
             return ST7735_YELLOW;
         case PSBT_OWNER_FP_ONLY: {
             uint32_t account;
             bool single = psbt_bip84_path(kp, &account);
             bool multi = !single && psbt_multisig_path(kp, &account);
             if ((single || multi) && psbt_other_single_script(kp)) {
-                strcpy(text, "MY FP, OTHER SCRIPT TYPE");
+                (void)strcpy(text, "MY FP, OTHER SCRIPT TYPE");
             } else if ((single || multi) && account != bip84_account_index) {
-                strcpy(text, "MY FP, OTHER ACCOUNT");
+                (void)strcpy(text, "MY FP, OTHER ACCOUNT");
             } else if (multi && !ms_account_cached) {
-                strcpy(text, "MY FP, MULTISIG MODE OFF");
+                (void)strcpy(text, "MY FP, MULTISIG MODE OFF");
             } else {
-                strcpy(text, "MY FP, PATH NOT CHECKED");
+                (void)strcpy(text, "MY FP, PATH NOT CHECKED");
             }
             return ST7735_YELLOW;
         }
         case PSBT_OWNER_VERIFIED:
         case PSBT_OWNER_VERIFIED_MULTI:
             if (!is_output) {
-                strcpy(text, owner == PSBT_OWNER_VERIFIED ? "MINE (VERIFIED)" : "MINE, MULTISIG (VERIFIED)");
+                (void)strcpy(text, owner == PSBT_OWNER_VERIFIED ? "MINE (VERIFIED)" : "MINE, MULTISIG (VERIFIED)");
             } else {
-                strcpy(text, psbt_is_change_path(owner, kp) ? "BACK TO YOU, VERIFIED" : "YOUR ADDRESS, VERIFIED");
+                (void)strcpy(text, psbt_is_change_path(owner, kp) ? "BACK TO YOU, VERIFIED" : "YOUR ADDRESS, VERIFIED");
             }
             return ST7735_GREEN;
         case PSBT_OWNER_MULTISIG_CHANGE:
-            strcpy(text, "MULTISIG, NOT VERIFIED");
+            (void)strcpy(text, "MULTISIG, NOT VERIFIED");
             return ST7735_YELLOW;
         case PSBT_OWNER_NOT_IN_WALLET:
-            strcpy(text, "NOT IN LOADED WALLET");
+            (void)strcpy(text, "NOT IN LOADED WALLET");
             return is_output ? ST7735_YELLOW : ST7735_RED;
         case PSBT_OWNER_OTHER_MODE:
-            strcpy(text, psbt_other_mode_text());
+            (void)strcpy(text, psbt_other_mode_text());
             return ST7735_YELLOW;
         default:
-            strcpy(text, "KEY MISMATCH! NOT YOURS");
+            (void)strcpy(text, "KEY MISMATCH! NOT YOURS");
             return ST7735_RED;
     }
 }
@@ -5696,7 +5696,7 @@ static void psbt_view_owner(int y, psbt_owner_t owner, const psbt_keypath_t *kp,
 
     uint16_t color = psbt_owner_text(owner, kp, is_output, text);
     text_at(5, y, text, color);
-    if (owner == PSBT_OWNER_NO_INFO) return;
+    if (owner == PSBT_OWNER_NO_INFO) { return; }
     psbt_format_path(kp, text);
     draw_bip84_wrapped_text(text, 5, y + 10, PSBT_VIEW_LINE_CHARS, 2);
 }
@@ -5713,11 +5713,11 @@ static void psbt_view_multisig(int y, const psbt_t *psbt, bool is_input, uint32_
     const uint8_t *script = witness_script;
     uint32_t script_len = witness_len;
     if (!psbt_multisig_info(witness_script, witness_len, &m, &n)) {
-        if (!psbt_multisig_info(redeem_script, redeem_len, &m, &n)) return;
+        if (!psbt_multisig_info(redeem_script, redeem_len, &m, &n)) { return; }
         script = redeem_script;
         script_len = redeem_len;
     }
-    fmt(line, "MULTISIG %u-OF-%u", (uint32_t)m, (uint32_t)n);
+    (void)fmt(line, "MULTISIG %u-OF-%u", (uint32_t)m, (uint32_t)n);
     text_at(5, y, line, ST7735_CYAN);
 
     // Only the derivations whose key is in the script: a fingerprint of a key
@@ -5733,11 +5733,11 @@ static void psbt_view_multisig(int y, const psbt_t *psbt, bool is_input, uint32_
             for (uint32_t i = 0; kp.key_len == 33 && i + 34 <= script_len && !in_script; i++) {
                 in_script = script[i] == 33 && memcmp(&script[i + 1], kp.key, 33) == 0;
             }
-            if (!in_script) continue;
+            if (!in_script) { continue; }
             if (pass == 1) {
                 if (k == 3 && count > 4) {
                     fast_itoa(count - 3, num);
-                    fmt(line, "+%s MORE", num);
+                    (void)fmt(line, "+%s MORE", num);
                     text_at(1, y + 20, line, ST7735_WHITE);
                     return;
                 }
@@ -5745,7 +5745,7 @@ static void psbt_view_multisig(int y, const psbt_t *psbt, bool is_input, uint32_
                 text_at(1 + (k % 3) * 54, y + 10 + (k / 3) * 10, line,
                          psbt_fp_is_mine(kp.fingerprint) ? ST7735_GREEN : ST7735_WHITE);
             }
-            if (++k == 4 && pass == 1) return;
+            if (++k == 4 && pass == 1) { return; }
         }
         count = k;
     }
@@ -5759,7 +5759,7 @@ static void psbt_count_label(const char *kind, uint32_t index, uint32_t count, c
 static const char *const psbt_kind_title[3] = {"SEND ", "CHANGE ", "TO YOU "};
 
 static uint32_t psbt_output_kind(psbt_owner_t owner, const psbt_keypath_t *kp) {
-    if (!psbt_owner_verified(owner)) return 0;
+    if (!psbt_owner_verified(owner)) { return 0; }
     return psbt_is_change_path(owner, kp) ? 1 : 2;
 }
 
@@ -5768,7 +5768,7 @@ static uint32_t psbt_output_kind(psbt_owner_t owner, const psbt_keypath_t *kp) {
 static uint32_t psbt_next_destination(const psbt_t *psbt, uint32_t from) {
     psbt_keypath_t kp;
     for (uint32_t o = from; o < psbt->output_count; o++) {
-        if (!psbt_owner_verified(psbt_owner_of(psbt, false, o, &kp))) return o;
+        if (!psbt_owner_verified(psbt_owner_of(psbt, false, o, &kp))) { return o; }
     }
     return psbt->output_count;
 }
@@ -5787,7 +5787,7 @@ static uint32_t psbt_estimate_vsize(const psbt_t *psbt) {
     bool segwit = false;
 
     for (uint32_t i = 0; i < psbt->input_count; i++) {
-        if (!psbt_get_input(psbt, i, &in)) return 0;
+        if (!psbt_get_input(psbt, i, &in)) { return 0; }
         base += 41;                                 // Outpoint, empty scriptSig, sequence
         psbt_script_type_t type = psbt_script_type(in.script, in.script_len);
         bool wsh = type == PSBT_SCRIPT_P2WSH;
@@ -5810,7 +5810,7 @@ static uint32_t psbt_estimate_vsize(const psbt_t *psbt) {
         }
     }
     for (uint32_t o = 0; o < psbt->output_count; o++) {
-        if (!psbt_get_output(psbt, o, &out)) return 0;
+        if (!psbt_get_output(psbt, o, &out)) { return 0; }
         base += 8 + psbt_varint_size(out.script_len) + out.script_len;
     }
     return (base * 4 + witness + (segwit ? 2 : 0) + 3) / 4;
@@ -5819,9 +5819,9 @@ static uint32_t psbt_estimate_vsize(const psbt_t *psbt) {
 // "~9.6 SAT/VB" for the fee, or false when it cannot be estimated
 static bool psbt_fee_rate_text(const psbt_t *psbt, uint64_t fee, char *out) {
     uint32_t vsize = psbt_estimate_vsize(psbt);
-    if (vsize == 0 || fee > 400000000u) return false;
+    if (vsize == 0 || fee > 400000000u) { return false; }
     uint32_t rate10 = ((uint32_t)fee * 10u + vsize / 2) / vsize;
-    fmt(out, "~%u.%u SAT/VB", (uint32_t)(rate10 / 10), (uint32_t)(rate10 % 10));
+    (void)fmt(out, "~%u.%u SAT/VB", (uint32_t)(rate10 / 10), (uint32_t)(rate10 % 10));
     return true;
 }
 
@@ -5849,19 +5849,19 @@ typedef struct {
 static uint32_t flow_scale(const flow_block_t *b, uint32_t n, uint32_t *w) {
     uint64_t total = 0;
     uint32_t shift = 0, sum = 0;
-    for (uint32_t i = 0; i < n; i++) total += b[i].sats;
+    for (uint32_t i = 0; i < n; i++) { total += b[i].sats; }
     while (total >= (1u << 24)) {
         total >>= 1;
         shift++;
     }
     for (uint32_t i = 0; i < n; i++) {
         uint64_t v = b[i].sats;
-        for (uint32_t k = 0; k < shift; k++) v >>= 1;
+        for (uint32_t k = 0; k < shift; k++) { v >>= 1; }
         w[i] = (uint32_t)v;
         sum += w[i];
     }
     if (sum == 0) {
-        for (uint32_t i = 0; i < n; i++) w[i] = 1;
+        for (uint32_t i = 0; i < n; i++) { w[i] = 1; }
         sum = n;
     }
     return sum;
@@ -5874,9 +5874,9 @@ static void flow_stack(const uint32_t *w, uint32_t sum, uint32_t n, int gap, uin
     uint32_t big = 0;
     for (uint32_t i = 0; i < n; i++) {
         h[i] = (int)((w[i] * (uint32_t)avail) / sum);
-        if (h[i] < 3) h[i] = 3;
+        if (h[i] < 3) { h[i] = 3; }
         used += h[i];
-        if (h[i] > h[big]) big = i;
+        if (h[i] > h[big]) { big = i; }
     }
     h[big] += avail - used;                         // Rounding goes to the biggest block
     int y = FLOW_Y0;
@@ -5902,7 +5902,7 @@ static void flow_band(int xa, int ta, int ba, int xb, int tb, int bb) {
     for (int x = xa; x < xb; x++) {
         int t = ta + (tb - ta) * (x - xa) / (xb - xa);
         int b = ba + (bb - ba) * (x - xa) / (xb - xa);
-        if (b > t) rectan(x, t, x, b - 1, FLOW_BAND);
+        if (b > t) { rectan(x, t, x, b - 1, FLOW_BAND); }
     }
 }
 
@@ -5916,8 +5916,8 @@ static void flow_side(const flow_block_t *b, uint32_t n, bool left, uint8_t *top
     flow_stack(w, sum, n, left ? 2 : 3, top, bot);
     flow_slices(w, sum, n, mtop, mbot);
     for (uint32_t i = 0; i < n; i++) {
-        if (left) flow_band(x + 6, top[i], bot[i], FLOW_MID_X, mtop[i], mbot[i]);
-        else flow_band(FLOW_MID_X + 4, mtop[i], mbot[i], x, top[i], bot[i]);
+        if (left) { flow_band(x + 6, top[i], bot[i], FLOW_MID_X, mtop[i], mbot[i]); }
+        else { flow_band(FLOW_MID_X + 4, mtop[i], mbot[i], x, top[i], bot[i]); }
         rectan(x, top[i], x + 5, bot[i] - 1, b[i].color);
     }
 }
@@ -5925,10 +5925,10 @@ static void flow_side(const flow_block_t *b, uint32_t n, bool left, uint8_t *top
 // Color of an input block: verified ours green, someone else's white, ours
 // but not checked or another wallet yellow, a mismatch red
 static uint16_t flow_input_color(psbt_owner_t owner) {
-    if (!psbt_checked.valid) return ST7735_YELLOW;          // REVIEW PSBT: no seed
-    if (psbt_owner_verified(owner)) return ST7735_GREEN;
-    if (owner == PSBT_OWNER_OTHER || owner == PSBT_OWNER_NO_INFO) return ST7735_WHITE;
-    if (owner == PSBT_OWNER_MISMATCH) return ST7735_RED;
+    if (!psbt_checked.valid) { return ST7735_YELLOW; }          // REVIEW PSBT: no seed
+    if (psbt_owner_verified(owner)) { return ST7735_GREEN; }
+    if (owner == PSBT_OWNER_OTHER || owner == PSBT_OWNER_NO_INFO) { return ST7735_WHITE; }
+    if (owner == PSBT_OWNER_MISMATCH) { return ST7735_RED; }
     return ST7735_YELLOW;
 }
 
@@ -5959,11 +5959,11 @@ static void psbt_view_flow(const psbt_t *psbt) {
             ins[k].color = ST7735_YELLOW;           // A shared block of mixed inputs
         }
         flow_block_t *b = &ins[k];
-        if (psbt_get_input(psbt, i, &in) && in.has_amount) b->sats += in.amount;
-        else amounts_known = false;
+        if (psbt_get_input(psbt, i, &in) && in.has_amount) { b->sats += in.amount; }
+        else { amounts_known = false; }
     }
     if (!amounts_known) {                           // Equal shares: the sizes would be wrong
-        for (uint32_t i = 0; i < n_in; i++) ins[i].sats = 1;
+        for (uint32_t i = 0; i < n_in; i++) { ins[i].sats = 1; }
     }
 
     // Outputs: past the 3rd they share one block when there are more than 4,
@@ -5978,48 +5978,48 @@ static void psbt_view_flow(const psbt_t *psbt) {
             if (o < single) {
                 psbt_owner_t owner = psbt_owner_of(psbt, false, o, &kp);
                 if (!psbt_checked.valid) {
-                    strcpy(label[k], "OUT ");
+                    (void)strcpy(label[k], "OUT ");
                     fast_itoa(o + 1, &label[k][4]);
                 } else if (psbt_owner_verified(owner)) {
-                    strcpy(label[k], psbt_is_change_path(owner, &kp) ? "CHANGE" : "TO YOU");
+                    (void)strcpy(label[k], psbt_is_change_path(owner, &kp) ? "CHANGE" : "TO YOU");
                     outs[k].color = ST7735_GREEN;
                 } else {
-                    strcpy(label[k], (owner == PSBT_OWNER_MULTISIG_CHANGE ||
+                    (void)strcpy(label[k], (owner == PSBT_OWNER_MULTISIG_CHANGE ||
                                       (owner == PSBT_OWNER_OTHER_MODE && !bip84_multisig_mode)) ? "MULTISIG" :
                                      (owner == PSBT_OWNER_OTHER_MODE) ? "SINGLE" : "SEND");
-                    if (owner != PSBT_OWNER_OTHER && owner != PSBT_OWNER_NO_INFO) outs[k].color = ST7735_YELLOW;
+                    if (owner != PSBT_OWNER_OTHER && owner != PSBT_OWNER_NO_INFO) { outs[k].color = ST7735_YELLOW; }
                 }
             } else {
-                strcpy(label[k], "+");
+                (void)strcpy(label[k], "+");
                 fast_itoa(psbt->output_count - single, &label[k][1]);
-                strcat(label[k], " MORE");
+                (void)strcat(label[k], " MORE");
             }
         }
-        if (psbt_get_output(psbt, o, &out)) outs[k].sats += out.amount;
+        if (psbt_get_output(psbt, o, &out)) { outs[k].sats += out.amount; }
     }
-    for (uint32_t k = 0; k < n_out; k++) psbt_format_amount_short(outs[k].sats, amount[k]);
+    for (uint32_t k = 0; k < n_out; k++) { psbt_format_amount_short(outs[k].sats, amount[k]); }
     uint64_t fee;
     if (psbt_get_fee(psbt, &fee)) {
         outs[n_out].sats = fee;
         outs[n_out].color = ST7735_YELLOW;
-        strcpy(label[n_out], (psbt_checked.valid && psbt_checked.high_fee) ? "HIGH FEE" : "FEE");
+        (void)strcpy(label[n_out], (psbt_checked.valid && psbt_checked.high_fee) ? "HIGH FEE" : "FEE");
         psbt_format_amount_short(fee, amount[n_out]);
         n_out++;
     }
 
-    if (n_in > 0) flow_side(ins, n_in, true, top, bot);
+    if (n_in > 0) { flow_side(ins, n_in, true, top, bot); }
     if (n_out > 0) {
         flow_side(outs, n_out, false, top, bot);
         // Labels next to their blocks, two lines each, kept between title and grid
         int need = (int)n_out * 18 - 1;
         int prev = FLOW_Y0 + FLOW_H / 2 - need / 2;
-        if (prev > 104 - need) prev = 104 - need;
-        if (prev < 13) prev = 13;
+        if (prev > 104 - need) { prev = 104 - need; }
+        if (prev < 13) { prev = 13; }
         prev--;
         for (uint32_t k = 0; k < n_out; k++) {
             int y = (top[k] + bot[k]) / 2 - 9;
-            if (y < prev + 1) y = prev + 1;
-            if (y > 104 - 17 - (int)(n_out - 1 - k) * 18) y = 104 - 17 - (int)(n_out - 1 - k) * 18;
+            if (y < prev + 1) { y = prev + 1; }
+            if (y > 104 - 17 - (int)(n_out - 1 - k) * 18) { y = 104 - 17 - (int)(n_out - 1 - k) * 18; }
             text_at(FLOW_TEXT_X, y, label[k], outs[k].color);
             text_at(FLOW_TEXT_X, y + 9, amount[k], outs[k].color);
             prev = y + 17;
@@ -6033,12 +6033,12 @@ static void psbt_view_flow(const psbt_t *psbt) {
         return;
     }
     fast_itoa(psbt->input_count, text);
-    strcat(text, (psbt->input_count == 1) ? " INPUT" : " INPUTS");
+    (void)strcat(text, (psbt->input_count == 1) ? " INPUT" : " INPUTS");
     text_at(1, 106, text, ST7735_WHITE);
     if (psbt_checked.mine_inputs == psbt->input_count) {
         text_at(1, 117, "ALL MINE", ST7735_GREEN);
     } else {
-        fmt(text, "MINE %u/%u", (uint32_t)psbt_checked.mine_inputs, (uint32_t)psbt->input_count);
+        (void)fmt(text, "MINE %u/%u", (uint32_t)psbt_checked.mine_inputs, (uint32_t)psbt->input_count);
         text_at(1, 117, text, ST7735_YELLOW);
     }
 }
@@ -6054,9 +6054,9 @@ static void psbt_view_details(const psbt_t *psbt) {
     psbt_keypath_t kp;
 
     for (uint32_t i = 0; i < psbt->input_count; i++) {
-        if (!psbt_get_input(psbt, i, &in)) continue;
-        if (in.finalized || in.partial_sig_count > 0 || in.tap_key_sig) signed_inputs++;
-        if (psbt_odd_sighash(&in)) odd_sighash++;
+        if (!psbt_get_input(psbt, i, &in)) { continue; }
+        if (in.finalized || in.partial_sig_count > 0 || in.tap_key_sig) { signed_inputs++; }
+        if (psbt_odd_sighash(&in)) { odd_sighash++; }
         for (uint32_t n = 0; psbt_input_keypath(psbt, i, n, &kp); n++) {
             if (psbt_fp_is_mine(kp.fingerprint)) {
                 my_inputs++;
@@ -6067,7 +6067,7 @@ static void psbt_view_details(const psbt_t *psbt) {
 
     draw_title("DETAILS", ST7735_LIGHTGREY);
 
-    fmt(line, "INPUTS: %u  OUTPUTS: %u", (uint32_t)psbt->input_count, (uint32_t)psbt->output_count);
+    (void)fmt(line, "INPUTS: %u  OUTPUTS: %u", (uint32_t)psbt->input_count, (uint32_t)psbt->output_count);
     text_at(5, 15, line, ST7735_WHITE);
 
     psbt_view_amount_line(25, "IN:  ", totals_ok, sum_in, ST7735_WHITE);
@@ -6078,11 +6078,11 @@ static void psbt_view_details(const psbt_t *psbt) {
     if (psbt_inspect_only) {
         text_at(5, 55, "NO SEED: KEYS NOT CHECKED", ST7735_YELLOW);
     } else {
-        strcpy(line, "MY FP ");
+        (void)strcpy(line, "MY FP ");
         psbt_format_fingerprint(bip84_master_fingerprint, &line[6]);
-        strcat(line, " IN ");
+        (void)strcat(line, " IN ");
         strcat_num(line, my_inputs);
-        strcat(line, "/");
+        (void)strcat(line, "/");
         strcat_num(line, psbt->input_count);
         text_at(5, 55, line, (my_inputs == psbt->input_count) ? ST7735_GREEN :
                               (my_inputs > 0) ? ST7735_YELLOW : ST7735_RED);
@@ -6090,23 +6090,23 @@ static void psbt_view_details(const psbt_t *psbt) {
 
     // Locktime: block height or UNIX time, and replace-by-fee signaling
     if (psbt->locktime == 0) {
-        strcpy(line, "LOCK: NONE");
+        (void)strcpy(line, "LOCK: NONE");
     } else {
-        fmt(line, "%s%u", (psbt->locktime < PSBT_LOCKTIME_THRESHOLD) ? "LOCK: BLK " : "LOCK: T ", (uint32_t)psbt->locktime);
+        (void)fmt(line, "%s%u", (psbt->locktime < PSBT_LOCKTIME_THRESHOLD) ? "LOCK: BLK " : "LOCK: T ", (uint32_t)psbt->locktime);
     }
-    if (psbt_signals_rbf(psbt)) strcat(line, " RBF");
+    if (psbt_signals_rbf(psbt)) { (void)strcat(line, " RBF"); }
     text_at(5, 65, line, ST7735_WHITE);
 
     // Global xpubs (multisig coordinators include all of them)
     uint32_t xpubs = 0;
     bool my_xpub = false;
     while (psbt_global_xpub(psbt, xpubs, &kp)) {
-        if (psbt_fp_is_mine(kp.fingerprint)) my_xpub = true;
+        if (psbt_fp_is_mine(kp.fingerprint)) { my_xpub = true; }
         xpubs++;
     }
     if (xpubs > 0) {
-        fmt(line, "XPUBS: %u", (uint32_t)xpubs);
-        if (!psbt_inspect_only) strcat(line, my_xpub ? " (MINE IN)" : " (NOT MINE)");
+        (void)fmt(line, "XPUBS: %u", (uint32_t)xpubs);
+        if (!psbt_inspect_only) { (void)strcat(line, my_xpub ? " (MINE IN)" : " (NOT MINE)"); }
         text_at(5, 75, line, (my_xpub || psbt_inspect_only) ? ST7735_WHITE : ST7735_YELLOW);
     }
 
@@ -6114,7 +6114,7 @@ static void psbt_view_details(const psbt_t *psbt) {
         text_at(5, 85, "WARNING: SIGHASH NOT ALL", ST7735_RED);
     }
     if (signed_inputs > 0) {
-        fmt(line, "ALREADY SIGNED: %u", (uint32_t)signed_inputs);
+        (void)fmt(line, "ALREADY SIGNED: %u", (uint32_t)signed_inputs);
         text_at(5, 95, line, ST7735_CYAN);
     }
 }
@@ -6137,9 +6137,9 @@ static void psbt_view_input(const psbt_t *psbt, uint32_t index) {
 
     // Shortened outpoint: first and last 8 txid chars, then ":vout"
     psbt_format_txid(in.prev_txid, text);
-    memcpy(line, text, 8);
-    memcpy(&line[8], "...", 3);
-    memcpy(&line[11], &text[56], 8);
+    (void)memcpy(line, text, 8);
+    (void)memcpy(&line[8], "...", 3);
+    (void)memcpy(&line[11], &text[56], 8);
     line[19] = ':';
     fast_itoa(in.prev_vout, &line[20]);
     text_at(5, 15, line, ST7735_CYAN);
@@ -6157,15 +6157,15 @@ static void psbt_view_input(const psbt_t *psbt, uint32_t index) {
 
     // Signing state and sighash, e.g. "SIGS:1 SIGHASH:ALL" (fits one line)
     if (in.finalized) {
-        strcpy(line, "FINAL");
+        (void)strcpy(line, "FINAL");
     } else {
         uint32_t sigs = in.partial_sig_count + (in.tap_key_sig ? 1 : 0);
-        strcpy(line, "SIGS:");
+        (void)strcpy(line, "SIGS:");
         fast_itoa(sigs > 99 ? 99 : sigs, &line[5]);
     }
     bool odd_sighash = psbt_odd_sighash(&in);
-    strcat(line, " SIGHASH:");
-    strcat(line, in.has_sighash ? psbt_sighash_name(in.sighash) : "ALL");
+    (void)strcat(line, " SIGHASH:");
+    (void)strcat(line, in.has_sighash ? psbt_sighash_name(in.sighash) : "ALL");
     text_at(5, 72, line, odd_sighash ? ST7735_RED : ST7735_WHITE);
 
     psbt_view_multisig(83, psbt, true, index, in.witness_script, in.witness_script_len,
@@ -6195,8 +6195,8 @@ static void psbt_view_output(const psbt_t *psbt, uint32_t index) {
         uint32_t kind = psbt_output_kind(owner, &kp), pos = 0, count = 0;
         for (uint32_t o = 0; o < psbt->output_count; o++) {
             psbt_shown_keypath(psbt, false, o, &other);
-            if (psbt_output_kind((psbt_owner_t)psbt_checked.out[o], &other) != kind) continue;
-            if (o < index) pos++;
+            if (psbt_output_kind((psbt_owner_t)psbt_checked.out[o], &other) != kind) { continue; }
+            if (o < index) { pos++; }
             count++;
         }
         psbt_count_label(psbt_kind_title[kind], pos, count, line);
@@ -6233,7 +6233,7 @@ static void psbt_view_output(const psbt_t *psbt, uint32_t index) {
     } else {
         psbt_format_path(&kp, text);                // Cyan, on two lines if long
         if (strlen(text) > PSBT_VIEW_LINE_CHARS - 1) {
-            memcpy(line, text, PSBT_VIEW_LINE_CHARS - 1);
+            (void)memcpy(line, text, PSBT_VIEW_LINE_CHARS - 1);
             line[PSBT_VIEW_LINE_CHARS - 1] = '\0';
             text_at(5, y, line, ST7735_CYAN);
             text_at(5, y + 9, &text[PSBT_VIEW_LINE_CHARS - 1], ST7735_CYAN);
@@ -6262,7 +6262,7 @@ static bool psbt_viewer(const psbt_t *psbt) {
             psbt_view_flow(psbt);
         } else if (page <= outs) {
             psbt_view_output(psbt, page - 1);
-            if (page - 1 == next_dest) next_dest = psbt_next_destination(psbt, page);
+            if (page - 1 == next_dest) { next_dest = psbt_next_destination(psbt, page); }
         } else if (page <= outs + ins) {
             psbt_view_input(psbt, page - 1 - outs);
         } else {
@@ -6271,14 +6271,14 @@ static bool psbt_viewer(const psbt_t *psbt) {
         if (page > 0) {
             // Left of the grid: 10 characters; a PSBT of 100 pages or more (up to about
             // 200 outputs fit 8,750 bytes) drops the word (test/ui/text_fit.py)
-            fmt(text, page_count >= 100 ? "%u/%u" : "PAGE %u/%u", (uint32_t)(page + 1), (uint32_t)page_count);
+            (void)fmt(text, page_count >= 100 ? "%u/%u" : "PAGE %u/%u", (uint32_t)(page + 1), (uint32_t)page_count);
             text_at(1, 117, text, ST7735_CYAN);
         }
         grid_pager((can_sign && next_dest >= outs) ? "SIGN" : "NEXT");
 
         int key = psbt_wait_key();
         if (key == BACK_BT || (key == OK_BT && can_sign && next_dest >= outs)) {
-            while (BT1 == 0 || BT_OK == 0) SYS_Tasks();     // Do not let the key reach the next screen
+            while (BT1 == 0 || BT_OK == 0) { SYS_Tasks(); }     // Do not let the key reach the next screen
             return key == OK_BT;
         }
         if (key == OK_BT) {
@@ -6299,13 +6299,13 @@ static bool show_psbt_details(const uint8_t *data, uint32_t len) {
 
     if (status != PSBT_OK) {
         char reason[24];
-        strcpy(reason, psbt_status_name(status));   // drawtext() takes a non-const string
+        (void)strcpy(reason, psbt_status_name(status));   // drawtext() takes a non-const string
         black_screen();
         draw_title("PSBT PARSE ERROR", ST7735_RED);
         text_at(5, 20, reason, ST7735_WHITE);
         grid_back_only();
         wait_back_released();   // Release the key that opened us
-        while (BT1 == 1) app_tasks();
+        while (BT1 == 1) { app_tasks(); }
         return false;
     }
     return psbt_viewer(&psbt);
@@ -6327,16 +6327,16 @@ static bool sd_marker_valid(const uint8_t *b);
 static int psbt_wait_key(void) {
     led_done();                     // Waiting for the user: nothing running
     const uint8_t keys = KEY_BIT_OK | KEY_BIT_BACK | KEY_BIT_UP | KEY_BIT_DOWN;
-    while (keys_down() & keys) SYS_Tasks();
+    while (keys_down() & keys) { SYS_Tasks(); }
     delay_ms(30);
     uint8_t down;
     do {
-        while (!(keys_down() & keys)) app_tasks();
+        while (!(keys_down() & keys)) { app_tasks(); }
         delay_ms(30);
         down = keys_down() & keys;
     } while (!down);
-    if (down & KEY_BIT_BACK) return BACK_BT;
-    if (down & KEY_BIT_OK) return OK_BT;
+    if (down & KEY_BIT_BACK) { return BACK_BT; }
+    if (down & KEY_BIT_OK) { return OK_BT; }
     return (down & KEY_BIT_UP) ? UP_BT : DOWN_BT;
 }
 
@@ -6357,26 +6357,26 @@ static uint32_t psbt_sd_load(const char *name, uint32_t file_size, uint8_t *buf,
     int32_t got;
 
     if (!sd_files_open(name)) {
-        strcpy(err, "CANNOT OPEN FILE");
+        (void)strcpy(err, "CANNOT OPEN FILE");
         return 0;
     }
     got = sd_files_read(chunk, sizeof(chunk));
     if (got <= 0) {
-        strcpy(err, (got < 0) ? "SD READ ERROR" : "EMPTY FILE");
+        (void)strcpy(err, (got < 0) ? "SD READ ERROR" : "EMPTY FILE");
         return 0;
     }
 
     // Binary: the file is the PSBT itself
     if (got >= 5 && memcmp(chunk, "psbt\xff", 5) == 0) {
         if (file_size > buf_size) {
-            strcpy(err, "PSBT TOO BIG");
+            (void)strcpy(err, "PSBT TOO BIG");
             return 0;
         }
-        memcpy(buf, chunk, (uint32_t)got);
+        (void)memcpy(buf, chunk, (uint32_t)got);
         len = (uint32_t)got;
-        while ((got = sd_files_read(&buf[len], buf_size - len)) > 0) len += (uint32_t)got;
+        while ((got = sd_files_read(&buf[len], buf_size - len)) > 0) { len += (uint32_t)got; }
         if (got < 0) {
-            strcpy(err, "SD READ ERROR");
+            (void)strcpy(err, "SD READ ERROR");
             return 0;
         }
         return len;
@@ -6384,10 +6384,10 @@ static uint32_t psbt_sd_load(const char *name, uint32_t file_size, uint8_t *buf,
 
     // Base64 text, possibly after a UTF-8 BOM and whitespace
     uint32_t start = 0;
-    if (got >= 3 && (uint8_t)chunk[0] == 0xEF && (uint8_t)chunk[1] == 0xBB && (uint8_t)chunk[2] == 0xBF) start = 3;
-    while (start < (uint32_t)got && (chunk[start] == ' ' || chunk[start] == '\r' || chunk[start] == '\n')) start++;
+    if (got >= 3 && (uint8_t)chunk[0] == 0xEF && (uint8_t)chunk[1] == 0xBB && (uint8_t)chunk[2] == 0xBF) { start = 3; }
+    while (start < (uint32_t)got && (chunk[start] == ' ' || chunk[start] == '\r' || chunk[start] == '\n')) { start++; }
     if ((uint32_t)got - start < 7 || memcmp(&chunk[start], "cHNidP8", 7) != 0) {
-        strcpy(err, "NOT A PSBT FILE");
+        (void)strcpy(err, "NOT A PSBT FILE");
         return 0;
     }
 
@@ -6398,11 +6398,11 @@ static uint32_t psbt_sd_load(const char *name, uint32_t file_size, uint8_t *buf,
         ok = psbt_base64_feed(&b64, chunk, (uint32_t)got, buf, buf_size, &len);
     }
     if (got < 0) {
-        strcpy(err, "SD READ ERROR");
+        (void)strcpy(err, "SD READ ERROR");
         return 0;
     }
     if (!ok || !psbt_base64_finish(&b64)) {
-        strcpy(err, (len >= buf_size) ? "PSBT TOO BIG" : "BAD BASE64 TEXT");
+        (void)strcpy(err, (len >= buf_size) ? "PSBT TOO BIG" : "BAD BASE64 TEXT");
         return 0;
     }
     return len;
@@ -6414,19 +6414,19 @@ static bool sd_pick_row(uint32_t index, uint32_t entry, uint32_t first, bool sel
                         const char *const *exts, uint32_t ext_count, char *name, uint32_t *size) {
     char line[32];
     char num[12];
-    if (!sd_files_find(entry, exts, ext_count, name, size)) return false;
+    if (!sd_files_find(entry, exts, ext_count, name, size)) { return false; }
     fast_itoa(*size, num);
     size_t room = 25 - 1 - strlen(num) - 1;         // Name, space, size, "B" in 25 characters
     size_t n = strlen(name);
     if (n > room) {                                 // Cut, with ".." to show it
-        memcpy(line, name, room - 2);
-        memcpy(&line[room - 2], "..", 3);
+        (void)memcpy(line, name, room - 2);
+        (void)memcpy(&line[room - 2], "..", 3);
     } else {
-        strcpy(line, name);
+        (void)strcpy(line, name);
     }
-    strcat(line, " ");
-    strcat(line, num);
-    strcat(line, "B");
+    (void)strcat(line, " ");
+    (void)strcat(line, num);
+    (void)strcat(line, "B");
     text_at(5, 14 + (int)(index - first) * 10, line, selected ? ST7735_ORANGE : ST7735_WHITE);
     return true;
 }
@@ -6458,20 +6458,20 @@ static bool sd_pick_file(const char *title, const char *none_title, const char *
     int32_t prev_entry = -1;
     while (1) {
         int32_t entry = sd_files_next_sorted(prev[0] ? prev : NULL, prev_entry, exts, ext_count, name);
-        if (entry < 0) break;
+        if (entry < 0) { break; }
         if (count == sizeof(order)) { more = true; break; }
-        memcpy(prev, name, SD_FILES_NAME_LEN);
+        (void)memcpy(prev, name, SD_FILES_NAME_LEN);
         prev_entry = entry;
         if (entry >= (int32_t)sizeof(order)) { more = true; continue; }
         order[count++] = (uint8_t)entry;
     }
     if (count == 0) {
-        strcpy(line, none_title);
-        strcpy(text, none_detail);
+        (void)strcpy(line, none_title);
+        (void)strcpy(text, none_detail);
         psbt_sd_message(line, text);
         return false;
     }
-    if (*sel >= count) *sel = 0;
+    if (*sel >= count) { *sel = 0; }
 
     // Title and grid once; then only what changes (no flicker): a new page
     // redraws the list, a move inside the page only the two rows involved
@@ -6480,7 +6480,7 @@ static bool sd_pick_file(const char *title, const char *none_title, const char *
     while (1) {
         if (shown_first == 0xFFFFFFFFu) {
             black_screen();
-            strcpy(text, title);
+            (void)strcpy(text, title);
             draw_title(text, ST7735_LIGHTGREY);
             grid_menu2();
             if (more) {                     // Left of the grid, as the raw dice note
@@ -6503,7 +6503,7 @@ static bool sd_pick_file(const char *title, const char *none_title, const char *
         shown_sel = *sel;
 
         int key = ok ? wait_any_key() : NONE;       // All six keys; UP / DOWN repeat while held
-        if (key == BACK_BT) return false;
+        if (key == BACK_BT) { return false; }
         if (key == UP_BT) {
             *sel = (*sel == 0) ? count - 1 : *sel - 1;
         } else if (key == DOWN_BT) {
@@ -6514,7 +6514,7 @@ static bool sd_pick_file(const char *title, const char *none_title, const char *
                 *sel -= PSBT_SD_LIST_ROWS;
             } else if (key == RIGHT_BT && first + PSBT_SD_LIST_ROWS < count) {
                 *sel += PSBT_SD_LIST_ROWS;
-                if (*sel >= count) *sel = count - 1;
+                if (*sel >= count) { *sel = count - 1; }
             }
         } else if (ok && sd_files_find(order[*sel], exts, ext_count, name, size)) {
             if (strchr(name, '?') != NULL) {
@@ -6553,7 +6553,7 @@ static void load_psbt_from_sd(void) {
         if (len == 0) {
             psbt_sd_message("LOAD ERROR", err);
         } else {
-            strcpy(psbt_source_name, name);
+            (void)strcpy(psbt_source_name, name);
             psbt_review_and_sign(buf, len, buf_size);
         }
     }
@@ -6580,10 +6580,10 @@ static bool desc_review(const desc_wallet_t *w, int mine, const char *ok_label) 
     rectan(0, 15, 159, 127, ST7735_BLACK);
 
     fast_itoa(w->threshold, line);
-    strcat(line, " OF ");
+    (void)strcat(line, " OF ");
     strcat_num(line, w->key_count);
-    strcat(line, w->sorted ? " SORTEDMULTI" : " MULTI");
-    if (w->nested) strcat(line, " SH");
+    (void)strcat(line, w->sorted ? " SORTEDMULTI" : " MULTI");
+    if (w->nested) { (void)strcat(line, " SH"); }
     text_at(5, 17, line, ST7735_WHITE);
     text_at(5, 27, w->has_checksum ? "CHECKSUM OK" : "NO CHECKSUM",
              w->has_checksum ? ST7735_GREEN : ST7735_YELLOW);
@@ -6633,8 +6633,8 @@ static __attribute__((noinline)) void export_descriptor_to_sd(void) {
         return;
     }
     // The checksum, as wallets show it
-    fmt(stem, "multisig-%uof%u-%s", (uint32_t)ms_wallet.threshold, (uint32_t)ms_wallet.key_count, &text[n - 8]);
-    if (ms_wallet.testnet) strcat(stem, "-test");
+    (void)fmt(stem, "multisig-%uof%u-%s", (uint32_t)ms_wallet.threshold, (uint32_t)ms_wallet.key_count, &text[n - 8]);
+    if (ms_wallet.testnet) { (void)strcat(stem, "-test"); }
     text[n++] = '\n';
     sd_save_file((const uint8_t *)text, n, stem, "DESCRIPTOR", "EXPORT DESCRIPTOR");
     memzero(text, DESC_FORMAT_CAP);
@@ -6664,7 +6664,7 @@ static __attribute__((noinline)) void import_descriptor_from_sd(void) {
         psbt_sd_message("LOAD ERROR", "CANNOT OPEN FILE");
         return;
     }
-    while ((got = sd_files_read(&buf[len], buf_size - len)) > 0) len += (uint32_t)got;
+    while ((got = sd_files_read(&buf[len], buf_size - len)) > 0) { len += (uint32_t)got; }
     if (got < 0) {
         psbt_sd_message("LOAD ERROR", "SD READ ERROR");
         return;
@@ -6672,7 +6672,7 @@ static __attribute__((noinline)) void import_descriptor_from_sd(void) {
 
     desc_result_t r = desc_parse(buf, len, &w);
     if (r != DESC_OK) {
-        strcpy(text, desc_error_text(r));
+        (void)strcpy(text, desc_error_text(r));
         psbt_sd_message("DESCRIPTOR REFUSED", text);
         return;
     }
@@ -6683,7 +6683,7 @@ static __attribute__((noinline)) void import_descriptor_from_sd(void) {
 // Offers to switch the wallet config to the one a descriptor needs (multisig,
 // the same account unless given): true switched, false BACK
 static bool descriptor_switch(uint32_t account, uint8_t script, bool testnet) {
-    if (!config_switch_ask("THIS DESCRIPTOR IS FOR", account, true, script, testnet)) return false;
+    if (!config_switch_ask("THIS DESCRIPTOR IS FOR", account, true, script, testnet)) { return false; }
     config_apply(account, true, script, testnet);
     return true;
 }
@@ -6706,9 +6706,9 @@ static bool descriptor_check(const desc_wallet_t *w, const char *ok_label, bool 
     uint32_t its_account = bip84_account_index;
     for (int i = 0; i < w->key_count; i++) {
         const desc_key_t *k = &w->keys[i];
-        if (desc_key_fingerprint(k) != bip84_master_fingerprint) continue;
+        if (desc_key_fingerprint(k) != bip84_master_fingerprint) { continue; }
         ours = true;
-        if (k->origin_len == 4 && k->origin[0] == (48 | 0x80000000u)) its_account = k->origin[2] & 0x7FFFFFFFu;
+        if (k->origin_len == 4 && k->origin[0] == (48 | 0x80000000u)) { its_account = k->origin[2] & 0x7FFFFFFFu; }
     }
     if (!ours || its_account > BIP84_ACCOUNT_MAX) {     // The account: up to 10 digits (audit IND-H5)
         psbt_sd_message("DESCRIPTOR REFUSED", ours ? ACCOUNT_OVER_TEXT : "MY KEY IS NOT IN IT");
@@ -6720,7 +6720,7 @@ static bool descriptor_check(const desc_wallet_t *w, const char *ok_label, bool 
         // The network and the script type of the descriptor must be the ones chosen in CONFIG
         if (w->testnet != bip84_testnet || w->nested != single_nested()) {
             if (can_switch && !ms_wallet_loaded) {
-                if (descriptor_switch(its_account, w->nested ? SCRIPT_NESTED : SCRIPT_NATIVE, w->testnet)) continue;
+                if (descriptor_switch(its_account, w->nested ? SCRIPT_NESTED : SCRIPT_NATIVE, w->testnet)) { continue; }
                 return false;
             }
             if (w->testnet != bip84_testnet) {
@@ -6741,7 +6741,7 @@ static bool descriptor_check(const desc_wallet_t *w, const char *ok_label, bool 
                 mine_fp = i;
             }
         }
-        if (mine >= 0) return desc_review(w, mine, ok_label);
+        if (mine >= 0) { return desc_review(w, mine, ok_label); }
 
         const desc_key_t *k = (mine_fp >= 0) ? &w->keys[mine_fp] : NULL;
         if (k != NULL && k->origin_len == 4 && k->origin[0] == (48 | 0x80000000u) &&
@@ -6750,16 +6750,16 @@ static bool descriptor_check(const desc_wallet_t *w, const char *ok_label, bool 
             // The account comes from the descriptor: up to 10 digits (audit IND-H5)
             uint32_t account = k->origin[2] & 0x7FFFFFFFu;
             if (account > BIP84_ACCOUNT_MAX) {
-                strcpy(text, ACCOUNT_OVER_TEXT);
+                (void)strcpy(text, ACCOUNT_OVER_TEXT);
             } else if (can_switch) {
-                if (descriptor_switch(account, bip84_script, bip84_testnet)) continue;
+                if (descriptor_switch(account, bip84_script, bip84_testnet)) { continue; }
                 return false;
             } else {
-                fmt(text, "SWITCH TO ACCOUNT %u", (uint32_t)account);
+                (void)fmt(text, "SWITCH TO ACCOUNT %u", (uint32_t)account);
             }
         } else {
             // Our fingerprint with another key: usually another passphrase
-            strcpy(text, (k != NULL) ? "MY KEY DOES NOT MATCH" : "MY KEY IS NOT IN IT");
+            (void)strcpy(text, (k != NULL) ? "MY KEY DOES NOT MATCH" : "MY KEY IS NOT IN IT");
         }
         psbt_sd_message("DESCRIPTOR REFUSED", text);
         return false;
@@ -6772,7 +6772,7 @@ static void descriptor_check_and_load(const desc_wallet_t *w) {
         ms_wallet = *w;
         ms_wallet_loaded = true;
         ms_wallet_loads++;
-        memcpy(ms_wallet_seed_tag, bip84_seed_tag, sizeof(ms_wallet_seed_tag));
+        (void)memcpy(ms_wallet_seed_tag, bip84_seed_tag, sizeof(ms_wallet_seed_tag));
         ms_wallet_account = bip84_account_index;
         black_screen();
         draw_title("DESCRIPTOR LOADED", ST7735_GREEN);
@@ -6781,7 +6781,7 @@ static void descriptor_check_and_load(const desc_wallet_t *w) {
         grid_OK_back();
         psbt_wait_key();
     }
-    while (BT1 == 0 || BT_OK == 0) SYS_Tasks();
+    while (BT1 == 0 || BT_OK == 0) { SYS_Tasks(); }
 }
 
 // ============================================================================
@@ -6818,17 +6818,17 @@ static void show_ur_animated_qr(const char *type, const uint8_t *psbt, uint32_t 
 
         // Part counter in the left margin
         fast_itoa(seq, label);
-        strcat(label, "/");
+        (void)strcat(label, "/");
         strcat_num(label, ur.seq_len);
         rectan(0, 56, 29, 66, WHITE);
         drawtext(1, 58, label, ST7735_BLACK, ST7735_WHITE, 1);
 
         for (uint32_t t = 0; t < UR_FRAME_DELAY_MS / 10; t++) {
-            if (BT1 == 0) break;
+            if (BT1 == 0) { break; }
             delay_ms(10);
             app_tasks();
         }
-        if (BT1 == 0) break;
+        if (BT1 == 0) { break; }
         seq = (seq % ur.seq_len) + 1;
     }
     wait_back_released();   // Do not let BACK reach the menu state machine
@@ -6876,7 +6876,7 @@ typedef struct {
 // Coin type 'coin' (0' mainnet, 1' testnet/signet) in a BIP44-style path:
 // m/44', 49', 84', 86' or 48' then the coin type
 static bool psbt_keypath_has_coin(const psbt_keypath_t *kp, uint32_t coin) {
-    if (kp->path_len < 2) return false;     // No element read past the path (audit IND-H5)
+    if (kp->path_len < 2) { return false; }     // No element read past the path (audit IND-H5)
     uint32_t purpose = psbt_path_element(kp, 0);
     return psbt_path_element(kp, 1) == (coin | PSBT_HARDENED) &&
            (purpose == (44 | PSBT_HARDENED) || purpose == (49 | PSBT_HARDENED) || purpose == (84 | PSBT_HARDENED) ||
@@ -6888,16 +6888,16 @@ static bool psbt_has_coin(const psbt_t *psbt, uint32_t coin) {
     psbt_keypath_t kp;
     for (uint32_t i = 0; i < psbt->input_count; i++) {
         for (uint32_t n = 0; psbt_input_keypath(psbt, i, n, &kp); n++) {
-            if (psbt_keypath_has_coin(&kp, coin)) return true;
+            if (psbt_keypath_has_coin(&kp, coin)) { return true; }
         }
     }
     for (uint32_t o = 0; o < psbt->output_count; o++) {
         for (uint32_t n = 0; psbt_output_keypath(psbt, o, n, &kp); n++) {
-            if (psbt_keypath_has_coin(&kp, coin)) return true;
+            if (psbt_keypath_has_coin(&kp, coin)) { return true; }
         }
     }
     for (uint32_t n = 0; psbt_global_xpub(psbt, n, &kp); n++) {
-        if (psbt_keypath_has_coin(&kp, coin)) return true;
+        if (psbt_keypath_has_coin(&kp, coin)) { return true; }
     }
     return false;
 }
@@ -6911,7 +6911,7 @@ static bool psbt_is_testnet(const psbt_t *psbt) {
 // done right now and the same green bar as the key derivation
 static void psbt_progress_begin(const char *title) {
     char text[24];
-    strcpy(text, title);
+    (void)strcpy(text, title);
     black_screen();
     draw_title(text, ST7735_LIGHTGREY);
     rectan(9, 120, 151, 125, WHITE);
@@ -6924,9 +6924,9 @@ static void psbt_progress_begin(const char *title) {
 static void progress_line(int y, const char *s) {
     char text[PSBT_VIEW_LINE_CHARS];
     size_t n = (s != NULL) ? strlen(s) : 0;
-    if (n > sizeof(text) - 1) n = sizeof(text) - 1;
-    memset(text, ' ', sizeof(text) - 1);
-    if (n > 0) memcpy(text, s, n);
+    if (n > sizeof(text) - 1) { n = sizeof(text) - 1; }
+    (void)memset(text, ' ', sizeof(text) - 1);
+    if (n > 0) { (void)memcpy(text, s, n); }
     text[sizeof(text) - 1] = '\0';
     text_at(5, y, text, ST7735_CYAN);
 }
@@ -6938,24 +6938,24 @@ static void psbt_progress_step(const char *what, const char *detail, const char 
     char text[PSBT_PATH_STR_LEN];
 
     progress_line(25, what);
-    for (const char *c = (detail != NULL) ? detail : ""; *c; c++) h = (h ^ (uint8_t)*c) * 16777619u;
+    for (const char *c = (detail != NULL) ? detail : ""; *c; c++) { h = (h ^ (uint8_t)*c) * 16777619u; }
     if (done == 0 || h != detail_hash) {    // First step of a flow, or a new path
         detail_hash = h;
         rectan(0, 35, 159, 56, BLACK);
         if (detail != NULL) {
-            strcpy(text, detail);
+            (void)strcpy(text, detail);
             draw_bip84_wrapped_text(text, 5, 37, PSBT_VIEW_LINE_CHARS, 2);
         }
     }
     progress_line(62, step);
-    if (done >= total) led_done(); else led_busy();
+    if (done >= total) { led_done(); } else { led_busy(); }
     uint32_t fill = (total > 0) ? (140u * done) / total : 0;
-    if (fill > 0) rectan(10, 121, 10 + fill, 124, ST7735_GREEN);
+    if (fill > 0) { rectan(10, 121, 10 + fill, 124, ST7735_GREEN); }
 }
 
 // "INPUT 2 OF 3" style label
 static void psbt_count_label(const char *kind, uint32_t index, uint32_t count, char *out) {
-    fmt(out, "%s%u OF %u", kind, (uint32_t)(index + 1), (uint32_t)count);
+    (void)fmt(out, "%s%u OF %u", kind, (uint32_t)(index + 1), (uint32_t)count);
 }
 
 // Decides whether the PSBT may be signed and gathers what the user confirms
@@ -6964,7 +6964,7 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
     psbt_output_t out;
     psbt_keypath_t kp;
 
-    memset(plan, 0, sizeof(*plan));
+    (void)memset(plan, 0, sizeof(*plan));
     psbt_checked.valid = false;
     if (!bip84_account_cached) {
         plan->refuse = "SEED NOT LOADED";
@@ -6986,7 +6986,7 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
         plan->refuse = "FEE UNKNOWN";
         psbt_input_t in;
         for (uint32_t i = 0; i < psbt->input_count; i++) {
-            if (psbt_get_input(psbt, i, &in) && in.utxo_conflict) plan->refuse = "PREV TX MISMATCH";
+            if (psbt_get_input(psbt, i, &in) && in.utxo_conflict) { plan->refuse = "PREV TX MISMATCH"; }
         }
         return;
     }
@@ -6998,7 +6998,7 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
     uint32_t max_index = 0;                     // Highest address index among our inputs
 
     for (uint32_t i = 0; i < psbt->input_count; i++) {
-        memset(&kp, 0, sizeof(kp));             // An input without derivation leaves it empty
+        (void)memset(&kp, 0, sizeof(kp));             // An input without derivation leaves it empty
         psbt_count_label("INPUT ", i, psbt->input_count, label);
         psbt_progress_step(label, NULL, "PREV TX, AMOUNT, KEYS", i, checks);
         if (!psbt_get_input(psbt, i, &in)) {
@@ -7014,11 +7014,11 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
         // Verified only when the amount was read from that previous tx: with an
         // output index past its outputs, the amount comes from WITNESS_UTXO (audit R1)
         bool amount_verified = in.has_amount && !in.amount_from_witness;
-        if (!amount_verified) plan->amounts_unverified = true;      // Cleared below for taproot
+        if (!amount_verified) { plan->amounts_unverified = true; }      // Cleared below for taproot
 
         psbt_owner_t owner = psbt_check_owner(psbt, true, i, in.script, in.script_len,
                                               in.witness_script, in.witness_script_len, &kp);
-        if (i < PSBT_OWNER_CACHE) psbt_checked.in[i] = (uint8_t)owner;
+        if (i < PSBT_OWNER_CACHE) { psbt_checked.in[i] = (uint8_t)owner; }
         if (owner == PSBT_OWNER_MISMATCH) {
             plan->refuse = "INPUT KEY MISMATCH";
             return;
@@ -7033,7 +7033,7 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
         bool mine = owner == PSBT_OWNER_VERIFIED || owner == PSBT_OWNER_VERIFIED_MULTI;
         if (mine) {
             uint32_t index = psbt_path_element(&kp, multi_path ? 5 : 4);
-            if (index > max_index) max_index = index;
+            if (index > max_index) { max_index = index; }
         }
         psbt_script_type_t type = psbt_script_type(in.script, in.script_len);
         if (!mine && ((owner == PSBT_OWNER_FP_ONLY && !single_path && !multi_path) ||
@@ -7103,9 +7103,9 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
                 plan->refuse = ACCOUNT_OVER_TEXT;
             } else {
                 char num[12];
-                strcpy(plan->refuse_text, "SWITCH TO ACCOUNT ");
+                (void)strcpy(plan->refuse_text, "SWITCH TO ACCOUNT ");
                 fast_itoa(plan->other_account_index, num);
-                strcat(plan->refuse_text, num);
+                (void)strcat(plan->refuse_text, num);
                 plan->refuse = plan->refuse_text;
             }
         } else {
@@ -7115,7 +7115,7 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
     }
     // A taproot signature commits to the amount and script of every input
     // (BIP341): a wrong amount makes it invalid, so no previous tx is needed
-    if (single_taproot()) plan->amounts_unverified = false;
+    if (single_taproot()) { plan->amounts_unverified = false; }
 
     for (uint32_t o = 0; o < psbt->output_count; o++) {
         psbt_count_label("OUTPUT ", o, psbt->output_count, label);
@@ -7127,29 +7127,29 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
         }
         psbt_owner_t owner = psbt_check_owner(psbt, false, o, out.script, out.script_len,
                                               out.witness_script, out.witness_script_len, &kp);
-        if (o < PSBT_OWNER_CACHE) psbt_checked.out[o] = (uint8_t)owner;
+        if (o < PSBT_OWNER_CACHE) { psbt_checked.out[o] = (uint8_t)owner; }
         if (owner == PSBT_OWNER_MISMATCH) {
             plan->refuse = "CHANGE KEY MISMATCH";
             return;
         }
         if (owner == PSBT_OWNER_VERIFIED) {
             plan->change += out.amount;
-            if (psbt_path_element(&kp, 4) > max_index + PSBT_CHANGE_LOOKAHEAD) plan->high_change_index = true;
+            if (psbt_path_element(&kp, 4) > max_index + PSBT_CHANGE_LOOKAHEAD) { plan->high_change_index = true; }
         } else if (owner == PSBT_OWNER_VERIFIED_MULTI) {
             plan->change += out.amount;             // Every cosigner key checked
-            if (psbt_path_element(&kp, 5) > max_index + PSBT_CHANGE_LOOKAHEAD) plan->high_change_index = true;
+            if (psbt_path_element(&kp, 5) > max_index + PSBT_CHANGE_LOOKAHEAD) { plan->high_change_index = true; }
         } else if (owner == PSBT_OWNER_MULTISIG_CHANGE) {
             plan->send += out.amount;
             plan->change_unverified = bip84_multisig_mode;  // In single sig it is not our change (S3)
         } else {
-            if (owner == PSBT_OWNER_OTHER_MODE) plan->other_mode_out = true;
+            if (owner == PSBT_OWNER_OTHER_MODE) { plan->other_mode_out = true; }
             plan->send += out.amount;
         }
         psbt_script_type_t out_type = psbt_script_type(out.script, out.script_len);
         if (out.amount > 0 && out_type == PSBT_SCRIPT_OP_RETURN) {
             plan->burns = true;
         }
-        if (out_type == PSBT_SCRIPT_UNKNOWN) plan->nonstandard = true;
+        if (out_type == PSBT_SCRIPT_UNKNOWN) { plan->nonstandard = true; }
 
     }
     // Any other input needs its previous tx (audit IND-H7): a segwit v0 signature
@@ -7187,8 +7187,8 @@ static bool psbt_confirm_signing(const psbt_t *psbt, const psbt_sign_plan_t *pla
     int y = 14;
 
     for (uint32_t o = 0; o < psbt->output_count; o++) {
-        if (psbt_owner_verified(psbt_owner_of(psbt, false, o, &kp))) continue;
-        if (dests == 0) first = o;
+        if (psbt_owner_verified(psbt_owner_of(psbt, false, o, &kp))) { continue; }
+        if (dests == 0) { first = o; }
         dests++;
     }
 
@@ -7200,9 +7200,9 @@ static bool psbt_confirm_signing(const psbt_t *psbt, const psbt_sign_plan_t *pla
         y += 9;
     } else if (dests == 1 && psbt_get_output(psbt, first, &out)) {
         // One destination: the amount and the whole address, as on its page
-        strcpy(line, "SEND ");
+        (void)strcpy(line, "SEND ");
         psbt_format_amount(out.amount, &line[5]);
-        strcat(line, " TO");
+        (void)strcat(line, " TO");
         text_at(5, y, line, ST7735_WHITE);
         y += 9;
         bool is_addr = psbt_view_address(out.script, out.script_len, addr);
@@ -7211,7 +7211,7 @@ static bool psbt_confirm_signing(const psbt_t *psbt, const psbt_sign_plan_t *pla
             for (size_t i = 0; i < n; i += 20) {
                 size_t k = 0;
                 for (size_t j = i; j < n && j < i + 20; j++) {
-                    if (j > i && (j - i) % 4 == 0) line[k++] = ' ';
+                    if (j > i && (j - i) % 4 == 0) { line[k++] = ' '; }
                     line[k++] = addr[j];
                 }
                 line[k] = '\0';
@@ -7227,13 +7227,13 @@ static bool psbt_confirm_signing(const psbt_t *psbt, const psbt_sign_plan_t *pla
         }
     } else {
         // Several: one amount per line (their addresses were on their pages)
-        fmt(line, "SEND TO %u ADDRESSES:", (uint32_t)dests);
+        (void)fmt(line, "SEND TO %u ADDRESSES:", (uint32_t)dests);
         text_at(5, y, line, ST7735_WHITE);
         y += 9;
         uint32_t listed = 0, room = (dests <= 3) ? dests : 2;
         for (uint32_t o = 0; o < psbt->output_count; o++) {
-            if (psbt_owner_verified(psbt_owner_of(psbt, false, o, &kp))) continue;
-            if (!psbt_get_output(psbt, o, &out)) continue;
+            if (psbt_owner_verified(psbt_owner_of(psbt, false, o, &kp))) { continue; }
+            if (!psbt_get_output(psbt, o, &out)) { continue; }
             if (listed < room) {
                 psbt_format_amount(out.amount, line);
                 text_at(11, y, line, ST7735_WHITE);
@@ -7244,7 +7244,7 @@ static bool psbt_confirm_signing(const psbt_t *psbt, const psbt_sign_plan_t *pla
             listed++;
         }
         if (dests > room) {
-            fmt(line, "+%u MORE ", (uint32_t)(dests - room));
+            (void)fmt(line, "+%u MORE ", (uint32_t)(dests - room));
             psbt_format_amount(rest, &line[strlen(line)]);
             text_at(5, y, line, ST7735_WHITE);
             y += 9;
@@ -7253,24 +7253,24 @@ static bool psbt_confirm_signing(const psbt_t *psbt, const psbt_sign_plan_t *pla
     y += 2;
 
     // Fee, and its rate on the same line when it fits
-    strcpy(line, "FEE ");
+    (void)strcpy(line, "FEE ");
     psbt_format_amount(plan->fee, &line[4]);
     bool has_rate = psbt_fee_rate_text(psbt, plan->fee, rate);
     if (has_rate && !plan->high_fee && strlen(line) + 1 + strlen(rate) <= PSBT_VIEW_LINE_CHARS - 1) {
-        strcat(line, " ");
-        strcat(line, rate);
+        (void)strcat(line, " ");
+        (void)strcat(line, rate);
         has_rate = false;
     }
     text_at(5, y, line, ST7735_YELLOW);
     y += 9;
     if (has_rate || plan->high_fee) {           // The warning shares the line of the rate
-        strcpy(line, has_rate ? rate : "");
-        if (plan->high_fee) strcat(line, has_rate ? " HIGH FEE" : "HIGH FEE");
+        (void)strcpy(line, has_rate ? rate : "");
+        if (plan->high_fee) { (void)strcat(line, has_rate ? " HIGH FEE" : "HIGH FEE"); }
         text_at(5, y, line, ST7735_YELLOW);
         y += 9;
     }
 
-    fmt(line, "SIGN %u OF %u INPUTS", (uint32_t)plan->signable, (uint32_t)psbt->input_count);
+    (void)fmt(line, "SIGN %u OF %u INPUTS", (uint32_t)plan->signable, (uint32_t)psbt->input_count);
     text_at(5, y, line, ST7735_GREEN);
     y += 9;
 
@@ -7279,17 +7279,17 @@ static bool psbt_confirm_signing(const psbt_t *psbt, const psbt_sign_plan_t *pla
     // with a long address and several warnings the last ones went under the grid)
     const char *warn[6];
     int nw = 0;
-    if (plan->amounts_unverified) warn[nw++] = "AMOUNTS NOT VERIFIED";
-    if (plan->change_unverified) warn[nw++] = "CHANGE NOT VERIFIED";
-    if (plan->high_change_index) warn[nw++] = "HIGH CHANGE INDEX";
-    if (plan->burns) warn[nw++] = "BURNS BTC";
-    if (plan->nonstandard) warn[nw++] = "NON-STANDARD OUTPUT";
-    if (plan->other_mode_out) warn[nw++] = psbt_other_mode_text();
+    if (plan->amounts_unverified) { warn[nw++] = "AMOUNTS NOT VERIFIED"; }
+    if (plan->change_unverified) { warn[nw++] = "CHANGE NOT VERIFIED"; }
+    if (plan->high_change_index) { warn[nw++] = "HIGH CHANGE INDEX"; }
+    if (plan->burns) { warn[nw++] = "BURNS BTC"; }
+    if (plan->nonstandard) { warn[nw++] = "NON-STANDARD OUTPUT"; }
+    if (plan->other_mode_out) { warn[nw++] = psbt_other_mode_text(); }
     bool warn_page = nw > 0 && y + 9 * (nw - 1) > CONFIRM_LAST_Y;
     if (warn_page) {
         line[0] = '\0';
         strcat_num(line, (uint32_t)nw);
-        strcat(line, " WARNINGS: NEXT PAGE");
+        (void)strcat(line, " WARNINGS: NEXT PAGE");
         text_at(5, y, line, ST7735_YELLOW);
         y += 9;
     } else {
@@ -7304,7 +7304,7 @@ static bool psbt_confirm_signing(const psbt_t *psbt, const psbt_sign_plan_t *pla
         y += 9;
     }
     if (plan->already_signed > 0 && y <= CONFIRM_LAST_Y) {
-        fmt(line, "ALREADY SIGNED: %u", (uint32_t)plan->already_signed);
+        (void)fmt(line, "ALREADY SIGNED: %u", (uint32_t)plan->already_signed);
         text_at(5, y, line, ST7735_CYAN);
         y += 9;
     }
@@ -7313,7 +7313,7 @@ static bool psbt_confirm_signing(const psbt_t *psbt, const psbt_sign_plan_t *pla
         y += 9;
     }
     if (!plan->change_unverified && bip84_multisig_mode && ms_wallet_active() && y <= CONFIRM_LAST_Y) {
-        fmt(line, "WALLET %u-OF-%u CHECKED", (uint32_t)ms_wallet.threshold, (uint32_t)ms_wallet.key_count);
+        (void)fmt(line, "WALLET %u-OF-%u CHECKED", (uint32_t)ms_wallet.threshold, (uint32_t)ms_wallet.key_count);
         text_at(5, y, line, ST7735_CYAN);
     }
     grid_confirm(warn_page ? "NEXT" : "SIGN");
@@ -7322,11 +7322,11 @@ static bool psbt_confirm_signing(const psbt_t *psbt, const psbt_sign_plan_t *pla
     do {
         key = psbt_wait_key();
     } while (key != OK_BT && key != BACK_BT);
-    if (key != OK_BT || !warn_page) return key == OK_BT;
+    if (key != OK_BT || !warn_page) { return key == OK_BT; }
 
     black_screen();
     draw_net_title("WARNINGS", bip84_testnet);
-    for (int i = 0; i < nw; i++) text_at(5, 22 + 10 * i, warn[i], ST7735_YELLOW);
+    for (int i = 0; i < nw; i++) { text_at(5, 22 + 10 * i, warn[i], ST7735_YELLOW); }
     grid_confirm("SIGN");
     do {
         key = psbt_wait_key();
@@ -7370,16 +7370,16 @@ static uint32_t psbt_sign_inputs(uint8_t *buf, uint32_t len, uint32_t capacity, 
     *why = "PSBT READ ERROR";
     for (uint32_t i = 0; ; i++) {
         // Every inserted signature moves the maps that follow: parse again
-        if (psbt_parse(buf, len, &psbt) != PSBT_OK) return 0;
-        if (i >= psbt.input_count) break;
-        if (!psbt_get_input(&psbt, i, &in)) return 0;
-        if (in.finalized) continue;
+        if (psbt_parse(buf, len, &psbt) != PSBT_OK) { return 0; }
+        if (i >= psbt.input_count) { break; }
+        if (!psbt_get_input(&psbt, i, &in)) { return 0; }
+        if (in.finalized) { continue; }
         psbt_owner_t owner = psbt_check_owner(&psbt, true, i, in.script, in.script_len,
                                               in.witness_script, in.witness_script_len, &kp);
         bool multi = owner == PSBT_OWNER_VERIFIED_MULTI;
-        if (multi != bip84_multisig_mode || (owner != PSBT_OWNER_VERIFIED && !multi)) continue;
+        if (multi != bip84_multisig_mode || (owner != PSBT_OWNER_VERIFIED && !multi)) { continue; }
         bool taproot = kp.key_len == 32;
-        if (psbt_input_has_sig_from(&psbt, i, kp.key, kp.key_len) || (taproot && in.tap_key_sig)) continue;
+        if (psbt_input_has_sig_from(&psbt, i, kp.key, kp.key_len) || (taproot && in.tap_key_sig)) { continue; }
 
         psbt_count_label("INPUT ", i, psbt.input_count, label);
         psbt_format_path(&kp, path);
@@ -7397,7 +7397,7 @@ static uint32_t psbt_sign_inputs(uint8_t *buf, uint32_t len, uint32_t capacity, 
         *why = "KEY DERIVATION ERROR";
         if (ok) {
             hdnode_fill_public_key(&node);
-            memcpy(pubkey, node.public_key, 33);
+            (void)memcpy(pubkey, node.public_key, 33);
             ok = memcmp(taproot ? &pubkey[1] : pubkey, kp.key, kp.key_len) == 0;
             *why = "DERIVED KEY MISMATCH";
         }
@@ -7441,7 +7441,7 @@ static uint32_t psbt_sign_inputs(uint8_t *buf, uint32_t len, uint32_t capacity, 
             }
         }
         memzero(&node, sizeof(node));   // Holds the private key
-        if (!ok) return 0;
+        if (!ok) { return 0; }
 
         psbt_progress_step(label, path, "ADDING TO PSBT", step++, total);
         len = taproot ? psbt_add_tap_key_sig(buf, capacity, &psbt, i, sig, sig_len) :
@@ -7503,7 +7503,7 @@ static void sd_save_file(const uint8_t *data, uint32_t len, const char *stem, co
     black_screen();
     draw_title(title, ST7735_LIGHTGREY);
     text_at(5, 25, "READING SD CARD...", ST7735_CYAN);
-    if (!sd_file_card_open()) return;
+    if (!sd_file_card_open()) { return; }
     if (!(stem ? sd_files_free_name(stem, ".txt", name) : sd_files_new_name(psbt_source_name, name))) {
         sd_files_unmount();
         psbt_sd_message("SD CARD ERROR", "NO FREE FILE NAME");
@@ -7516,7 +7516,7 @@ static void sd_save_file(const uint8_t *data, uint32_t len, const char *stem, co
     text_at(5, 16, "NEW FILE:", ST7735_WHITE);
     draw_bip84_wrapped_text(name, 5, 28, 25, 3);
     fast_itoa(len, num);
-    fmt(text, "%s BYTES, %s", num, what);
+    (void)fmt(text, "%s BYTES, %s", num, what);
     text_at(5, 62, text, ST7735_WHITE);
     text_at(5, 80, "WRITE IT TO THE CARD?", ST7735_WHITE);
     grid_confirm("SAVE");
@@ -7527,7 +7527,7 @@ static void sd_save_file(const uint8_t *data, uint32_t len, const char *stem, co
     // The card may have been changed while the question was on screen: the
     // same checks again on the card now in the slot (a name taken there is
     // refused by the save itself, "THE NAME IS TAKEN")
-    if (!sd_file_card_open()) return;
+    if (!sd_file_card_open()) { return; }
 
     psbt_progress_begin("SAVE TO SD CARD");
     progress_line(25, name);
@@ -7570,9 +7570,9 @@ static int export_choice(const char *title, uint16_t color, int sel) {
             text_at(1, 13 + i * 10, (char *)options[i], (i == sel) ? ST7735_ORANGE : ST7735_WHITE);
         }
         int key = psbt_wait_key();
-        if (key == BACK_BT) return -1;
-        if (key == UP_BT || key == DOWN_BT) sel ^= 1;
-        else return sel;
+        if (key == BACK_BT) { return -1; }
+        if (key == UP_BT || key == DOWN_BT) { sel ^= 1; }
+        else { return sel; }
     }
 }
 
@@ -7581,10 +7581,10 @@ static void psbt_export_menu(const uint8_t *psbt, uint32_t len, uint32_t signed_
     char title[24];
     int sel = 0;
 
-    fmt(title, "SIGNED %u%s", (uint32_t)signed_count, signed_count == 1 ? " INPUT" : " INPUTS");
+    (void)fmt(title, "SIGNED %u%s", (uint32_t)signed_count, signed_count == 1 ? " INPUT" : " INPUTS");
     while ((sel = export_choice(title, ST7735_GREEN, sel)) >= 0) {
-        if (sel == 0) show_ur_animated_qr(NULL, psbt, len);
-        else psbt_save_to_sd(psbt, len);
+        if (sel == 0) { show_ur_animated_qr(NULL, psbt, len); }
+        else { psbt_save_to_sd(psbt, len); }
     }
 }
 
@@ -7602,8 +7602,8 @@ static void export_descriptor(void) {
         uint32_t size;
         uint8_t *cbor = fountain_scratch_buffer(&size);
         uint32_t n = ur_output_cbor(&ms_wallet, cbor, size);
-        if (n == 0) psbt_sd_message("CANNOT EXPORT", "IMPORT IT AGAIN FROM SD");
-        else show_ur_animated_qr("CRYPTO-OUTPUT", cbor, n);
+        if (n == 0) { psbt_sd_message("CANNOT EXPORT", "IMPORT IT AGAIN FROM SD"); }
+        else { show_ur_animated_qr("CRYPTO-OUTPUT", cbor, n); }
         memzero(cbor, n);
     }
 }
@@ -7625,8 +7625,8 @@ static void psbt_review_and_sign(uint8_t *buf, uint32_t len, uint32_t capacity) 
     // Drop the CBOR wrapper of QR input so the PSBT can be edited in place
     if (psbt.buf != buf) {
         len = psbt.len;
-        memmove(buf, psbt.buf, len);
-        if (psbt_parse(buf, len, &psbt) != PSBT_OK) return;
+        (void)memmove(buf, psbt.buf, len);
+        if (psbt_parse(buf, len, &psbt) != PSBT_OK) { return; }
     }
 
     // Every input and output is checked first, so the review shows the results
@@ -7650,24 +7650,24 @@ static void psbt_review_and_sign(uint8_t *buf, uint32_t len, uint32_t capacity) 
             testnet == bip84_testnet) {
             break;                              // Nothing to switch: the refusal stands
         }
-        if (!config_switch_ask("THIS PSBT IS FOR", account, multi, script, testnet)) return;
+        if (!config_switch_ask("THIS PSBT IS FOR", account, multi, script, testnet)) { return; }
         config_apply(account, multi, script, testnet);
         psbt_progress_begin("CHECKING PSBT");
         psbt_plan_signing(&psbt, &plan);
     }
     if (plan.refuse != NULL) {
-        strcpy(text, plan.refuse);
+        (void)strcpy(text, plan.refuse);
         psbt_sd_message("CANNOT SIGN", text);
         return;
     }
-    if (!psbt_viewer(&psbt)) return;                        // BACK: nothing signed
-    if (!psbt_confirm_signing(&psbt, &plan)) return;
+    if (!psbt_viewer(&psbt)) { return; }                        // BACK: nothing signed
+    if (!psbt_confirm_signing(&psbt, &plan)) { return; }
 
     const char *why;
     psbt_progress_begin("SIGNING TRANSACTION");
     len = psbt_sign_inputs(buf, len, capacity, plan.signable, &signed_count, &why);
     if (len == 0) {
-        strcpy(text, why);
+        (void)strcpy(text, why);
         psbt_sd_message("SIGNING FAILED", text);
         return;
     }
@@ -7701,7 +7701,7 @@ static void psbt_review_and_sign(uint8_t *buf, uint32_t len, uint32_t capacity) 
 
 static void gm861_send(const uint8_t *cmd, uint32_t len) {
     for (uint32_t i = 0; i < len; i++) {
-        while (U2STAbits.UTXBF);
+        while (U2STAbits.UTXBF) {; }
         U2TXREG = cmd[i];
     }
 }
@@ -7709,7 +7709,7 @@ static void gm861_send(const uint8_t *cmd, uint32_t len) {
 // Drops anything pending, then waits until the line has been quiet a moment
 static void gm861_flush(void) {
     uint32_t quiet = _CP0_GET_COUNT();
-    if (U2STAbits.OERR) U2STAbits.OERR = 0;
+    if (U2STAbits.OERR) { U2STAbits.OERR = 0; }
     while ((uint32_t)(_CP0_GET_COUNT() - quiet) < SCAN_FRAME_GAP_MS * CORE_TICKS_PER_MS) {
         if (U2STAbits.URXDA) {
             (void)U2RXREG;
@@ -7730,7 +7730,7 @@ static bool gm861_receive(uint8_t *reply, uint32_t len) {
     uint32_t start = _CP0_GET_COUNT();
     uint32_t n = 0;
     while (n < len) {
-        if (U2STAbits.OERR) U2STAbits.OERR = 0;
+        if (U2STAbits.OERR) { U2STAbits.OERR = 0; }
         if (U2STAbits.URXDA) {
             reply[n++] = (uint8_t)U2RXREG;
         } else if ((uint32_t)(_CP0_GET_COUNT() - start) >= GM861_REPLY_MS * CORE_TICKS_PER_MS) {
@@ -7746,8 +7746,8 @@ static bool gm861_read_zone(uint16_t addr, uint8_t *value) {
     uint8_t reply[7];
     gm861_flush();
     gm861_send(cmd, sizeof(cmd));
-    if (!gm861_receive(reply, sizeof(reply))) return false;
-    if (reply[0] != 0x02 || reply[1] != 0x00 || reply[2] != 0x00 || reply[3] != 0x01) return false;
+    if (!gm861_receive(reply, sizeof(reply))) { return false; }
+    if (reply[0] != 0x02 || reply[1] != 0x00 || reply[2] != 0x00 || reply[3] != 0x01) { return false; }
     *value = reply[4];
     return true;
 }
@@ -7803,9 +7803,9 @@ static void gm861_lock_setting_codes(void) {
 // A code read while RAW OUTPUT is not confirmed whose bytes may have been
 // changed by the scanner: any byte over 0x7F (text codes have none)
 static bool qr_bytes_unsafe(const uint8_t *b, int len) {
-    if (gm861_raw_ok) return false;
+    if (gm861_raw_ok) { return false; }
     for (int i = 0; i < len; i++) {
-        if (b[i] > 0x7F) return true;
+        if (b[i] > 0x7F) { return true; }
     }
     return false;
 }
@@ -7875,7 +7875,7 @@ static void dump_page(const uint8_t *cur, const uint8_t *bad, uint32_t page, uin
         }
     }
     strcpy(text, dump_prev_ok ? "CHANGED: " : "FIRST DUMP");
-    if (dump_prev_ok) strcat_num(text, changed);
+    if (dump_prev_ok) { strcat_num(text, changed); }
     text_at(1, 95, text, ST7735_CYAN);
     grid_labels("BACK", NULL, "READ", page > 0 ? "PAG-" : NULL, NULL,
                 page + 1u < (DUMP_ROWS + 7u) / 8u ? "PAG+" : NULL);
@@ -7890,14 +7890,14 @@ static void gm861_dump_run(void) {
         changed = 0;
         for (uint32_t i = 0; dump_prev_ok && i < DUMP_N; i++) {
             bool no = (bad[i / 8u] >> (i % 8u)) & 1u;
-            if (no != (bool)((dump_prev_bad[i / 8u] >> (i % 8u)) & 1u) || (!no && cur[i] != dump_prev[i])) changed++;
+            if (no != (bool)((dump_prev_bad[i / 8u] >> (i % 8u)) & 1u) || (!no && cur[i] != dump_prev[i])) { changed++; }
         }
         dump_page(cur, bad, page, changed);
         int bt = wait_any_key();
-        while (BT1 == 0 || BT_OK == 0 || BT2 == 0 || BT6 == 0) SYS_Tasks();
-        if (bt == BACK_BT) break;
-        if (bt == LEFT_BT && page > 0) page--;
-        if (bt == RIGHT_BT && page + 1u < (DUMP_ROWS + 7u) / 8u) page++;
+        while (BT1 == 0 || BT_OK == 0 || BT2 == 0 || BT6 == 0) { SYS_Tasks(); }
+        if (bt == BACK_BT) { break; }
+        if (bt == LEFT_BT && page > 0) { page--; }
+        if (bt == RIGHT_BT && page + 1u < (DUMP_ROWS + 7u) / 8u) { page++; }
         if (bt == OK_BT) {                      // The current dump becomes the one compared with
             memcpy(dump_prev, cur, DUMP_N);
             memcpy(dump_prev_bad, bad, sizeof(dump_prev_bad));
@@ -7939,10 +7939,10 @@ typedef struct {
 static bool gm861_override(gm861_backup_t *r, uint16_t addr, uint8_t mask, uint8_t value) {
     r->addr = addr;
     r->changed = false;
-    if (!gm861_read_zone(addr, &r->orig)) return false;
+    if (!gm861_read_zone(addr, &r->orig)) { return false; }
     uint8_t v = (uint8_t)((r->orig & ~mask) | (value & mask));
-    if (v == r->orig) return true;
-    if (!gm861_write_zone(addr, v)) return false;
+    if (v == r->orig) { return true; }
+    if (!gm861_write_zone(addr, v)) { return false; }
     r->changed = true;
     return true;
 }
@@ -7950,7 +7950,7 @@ static bool gm861_override(gm861_backup_t *r, uint16_t addr, uint8_t mask, uint8
 // Puts the original value back (three attempts); true if nothing is left changed
 static bool gm861_restore(gm861_backup_t *r) {
     for (int attempt = 0; attempt < 3 && r->changed; attempt++) {
-        if (gm861_write_zone(r->addr, r->orig)) r->changed = false;
+        if (gm861_write_zone(r->addr, r->orig)) { r->changed = false; }
     }
     return !r->changed;
 }
@@ -7992,7 +7992,7 @@ static void scan_rx_callback(uintptr_t context) {
     // The driver takes one byte per request and has already cleared the
     // interrupt flag: drain whatever else is waiting in the hardware FIFO,
     // or the last bytes of a frame (its CR) could stay there until more come
-    while (U2STAbits.URXDA) scan_rx_store((uint8_t)U2RXREG);
+    while (U2STAbits.URXDA) { scan_rx_store((uint8_t)U2RXREG); }
     UART2_Read(&scan_rx_byte, 1);
 }
 
@@ -8015,7 +8015,7 @@ static void scan_rx_stop(void) {
 }
 
 static bool scan_rx_get(uint8_t *b) {
-    if (scan_rx_tail == scan_rx_head) return false;
+    if (scan_rx_tail == scan_rx_head) { return false; }
     *b = scan_rx_ring[scan_rx_tail];
     scan_rx_tail = (uint16_t)((scan_rx_tail + 1u) & (SCAN_RX_RING_SIZE - 1u));
     return true;
@@ -8031,11 +8031,11 @@ static int scan_find_target(const char *code, int len, const char *target) {
         int j = 0;
         while (j < tl) {
             char c = code[i + j];
-            if (c >= 'a' && c <= 'z') c -= ('a' - 'A');
-            if (c != target[j]) break;
+            if (c >= 'a' && c <= 'z') { c -= ('a' - 'A'); }
+            if (c != target[j]) { break; }
             j++;
         }
-        if (j == tl) return i;
+        if (j == tl) { return i; }
     }
     return -1;
 }
@@ -8048,9 +8048,9 @@ static bool scan_has_target(const char *code, int len, const char *target) {
 static void scan_notice(const char *text) {
     char line[PSBT_VIEW_LINE_CHARS];
     size_t n = strlen(text);
-    if (n > sizeof(line) - 1) n = sizeof(line) - 1;
-    memset(line, ' ', sizeof(line) - 1);
-    memcpy(line, text, n);
+    if (n > sizeof(line) - 1) { n = sizeof(line) - 1; }
+    (void)memset(line, ' ', sizeof(line) - 1);
+    (void)memcpy(line, text, n);
     line[sizeof(line) - 1] = '\0';
     text_at(5, 30, line, ST7735_YELLOW);
 }
@@ -8074,10 +8074,10 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
 
     *msg = NULL;
     *msg_len = 0;
-    strcpy(not_this, "NOT A ");                 // "NOT A UR:CRYPTO-PSBT QR"
-    strncat(not_this, target, (size_t)(target_len - 1 < 22 ? target_len - 1 : 22));
-    strcat(not_this, " QR");
-    strcpy(title_text, title);
+    (void)strcpy(not_this, "NOT A ");                 // "NOT A UR:CRYPTO-PSBT QR"
+    (void)strncat(not_this, target, (size_t)(target_len - 1 < 22 ? target_len - 1 : 22));
+    (void)strcat(not_this, " QR");
+    (void)strcpy(title_text, title);
     black_screen();
     draw_title(title_text, ST7735_LIGHTGREY);
     grid_back_only();
@@ -8097,8 +8097,8 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
     char burst_buffer[MAX_UR_PAYLOAD_LEN * 2 + 50];
 
     // Clear OERR flag and flush buffer ONLY once at startup
-    if (U2STAbits.OERR) U2STAbits.OERR = 0;
-    while (U2STAbits.URXDA) (void)U2RXREG;
+    if (U2STAbits.OERR) { U2STAbits.OERR = 0; }
+    while (U2STAbits.URXDA) { (void)U2RXREG; }
 
     // Scanner settings for this scan only (its RAM, restored on exit):
     //  - 0x0060 CR after each code, so a frame ends as soon as it is complete
@@ -8109,7 +8109,7 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
     // The mode is changed last: if anything fails the scanner stays in
     // command triggered mode and the scan uses triggers instead.
     gm861_backup_t gm861_regs[4];               // Restored in this order: mode first
-    memset(gm861_regs, 0, sizeof(gm861_regs));
+    (void)memset(gm861_regs, 0, sizeof(gm861_regs));
     gm861_lock_setting_codes();                 // Continuous mode reads whatever is shown
     bool continuous =
         gm861_override(&gm861_regs[1], GM861_ZONE_OUTPUT, GM861_TAIL_TYPE_MASK | GM861_TAIL_ENABLE, GM861_TAIL_ENABLE) &&
@@ -8161,7 +8161,7 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
                 if (have_byte) {
                     last_byte = _CP0_GET_COUNT();
                     if (rx == '\r' || rx == '\n') {
-                        if (burst_idx > 0 || too_long) break;
+                        if (burst_idx > 0 || too_long) { break; }
                     } else if (burst_idx < (int)sizeof(burst_buffer) - 1) {
                         burst_buffer[burst_idx++] = (char)rx;
                     } else {
@@ -8178,16 +8178,16 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
             // Trigger mode: the ACK may come right before the code
             if (burst_idx >= 7 && memcmp(burst_buffer, scan_ack, sizeof(scan_ack)) == 0) {
                 burst_idx -= 7;
-                memmove(burst_buffer, &burst_buffer[7], (size_t)burst_idx + 1);
+                (void)memmove(burst_buffer, &burst_buffer[7], (size_t)burst_idx + 1);
             }
             // A code was read, so this is not idle time. The ACK alone does not
             // count: one comes for every trigger, with nothing in front of the
             // scanner, and AUTO UNLOAD never fired here (found by the monkey)
-            if (burst_idx > 0) idle_touch();
+            if (burst_idx > 0) { idle_touch(); }
 
             // A code longer than the buffer is from too dense a QR (BBQr:
             // Sparrow low and medium fit; UR: low)
-            if (too_long) scan_notice("LOWER THE QR DENSITY");
+            if (too_long) { scan_notice("LOWER THE QR DENSITY"); }
 
             // BBQr: each part goes to its place
             bool is_bbqr = !too_long && bbqr_is_part(burst_buffer, (uint32_t)burst_idx);
@@ -8206,7 +8206,7 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
                     }
                     if (bbqr_total() > 0) {
                         uint32_t fill = (140u * bbqr_received()) / bbqr_total();
-                        if (fill > 0) rectan(10, 93, 10 + fill, 96, ST7735_GREEN);
+                        if (fill > 0) { rectan(10, 93, 10 + fill, 96, ST7735_GREEN); }
                     }
                 }
             } else if (!too_long && !ur_ok && burst_idx > 15) {
@@ -8226,7 +8226,7 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
                     bool match = true;
                     for (int j = 0; j < target_len; j++) {
                         char cu = burst_buffer[i + j];
-                        if (cu >= 'a' && cu <= 'z') cu -= ('a' - 'A'); 
+                        if (cu >= 'a' && cu <= 'z') { cu -= ('a' - 'A'); } 
                         if (cu != target[j]) { match = false; break; }
                     }
                     if (match) { header_start = &burst_buffer[i]; break; }
@@ -8250,7 +8250,7 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
                         uint32_t cap;
                         uint8_t *single_buf = fountain_scratch_buffer(&cap);    // Its size before the call that reads it
                         single_len = ur_decode_single(payload_start, single_buf, cap);
-                        if (single_len == 0) scan_notice("UR CODE NOT READABLE");
+                        if (single_len == 0) { scan_notice("UR CODE NOT READABLE"); }
                     }
 
                     if (payload_clean != NULL) {
@@ -8308,8 +8308,8 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
                                 uint32_t frag_len = 0;
                                 if (head_ok && (decoded_bytes[cursor] & 0xE0) == 0x40) {
                                     uint8_t v = decoded_bytes[cursor++] & 0x1F;
-                                    if (v < 24) frag_len = v;
-                                    else if (v == 24 && cursor < decoded_len) frag_len = decoded_bytes[cursor++];
+                                    if (v < 24) { frag_len = v; }
+                                    else if (v == 24 && cursor < decoded_len) { frag_len = decoded_bytes[cursor++]; }
                                     else if (v == 25 && cursor + 1 < decoded_len) {
                                         frag_len = ((uint32_t)decoded_bytes[cursor] << 8) | decoded_bytes[cursor + 1];
                                         cursor += 2;
@@ -8326,14 +8326,14 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
                                     uint8_t *fragment_data = &decoded_bytes[cursor];
                                     
                                     bool complete = fountain_process_frame(cbor_seq, cbor_total, cbor_msg_len, cbor_checksum, fragment_data, frag_len);
-                                    if (fountain_frame_refused()) scan_notice("UR OF ANOTHER MESSAGE");
+                                    if (fountain_frame_refused()) { scan_notice("UR OF ANOTHER MESSAGE"); }
                                     
                                     // Progress = independent frames kept / total fragments
                                     if (cbor_total > 0) {
                                         uint32_t pure = fountain_get_rank();
-                                        if (pure > cbor_total) pure = cbor_total;
+                                        if (pure > cbor_total) { pure = cbor_total; }
                                         uint32_t fill = (140u * pure) / cbor_total;
-                                        if (fill > 0) rectan(10, 93, 10 + fill, 96, ST7735_GREEN);
+                                        if (fill > 0) { rectan(10, 93, 10 + fill, 96, ST7735_GREEN); }
                                     }
 
                                     if (complete) {
@@ -8351,7 +8351,7 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
                                             }
                                             crc = ur_crc32_update(crc, part_data, part_len);
                                             bytes_checked += part_len;
-                                            if (bytes_checked >= cbor_msg_len) break;
+                                            if (bytes_checked >= cbor_msg_len) { break; }
                                         }
                                         crc ^= 0xFFFFFFFFU;
 
@@ -8400,7 +8400,7 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
             }
         }
         
-        if (psbt_recovered || single_len > 0 || bbqr_done) break;
+        if (psbt_recovered || single_len > 0 || bbqr_done) { break; }
     }
 
     // Back to polled reception, then give the GM861 its original settings
@@ -8409,7 +8409,7 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
     scan_rx_stop();
     bool gm861_restored = true;
     for (uint32_t i = 0; i < sizeof(gm861_regs) / sizeof(gm861_regs[0]); i++) {
-        if (!gm861_restore(&gm861_regs[i])) gm861_restored = false;
+        if (!gm861_restore(&gm861_regs[i])) { gm861_restored = false; }
     }
     if (!gm861_restored) {
         black_screen();
@@ -8454,7 +8454,7 @@ void scan_ur_animated_qr(void) {
     uint8_t *msg;
     uint32_t len;
 
-    if (!scan_ur_message("UR:CRYPTO-PSBT/", "SCANNING PSBT", &msg, &len)) return;
+    if (!scan_ur_message("UR:CRYPTO-PSBT/", "SCANNING PSBT", &msg, &len)) { return; }
     if (msg == NULL) {
         (void)show_psbt_details(NULL, 0);   // Shows the error
     } else {
@@ -8542,7 +8542,7 @@ static __attribute__((noinline)) void import_descriptor_from_qr(void) {
     desc_wallet_t w;
     bool is_text;
 
-    if (!scan_descriptor_qr(&msg, &len, &is_text)) return;
+    if (!scan_descriptor_qr(&msg, &len, &is_text)) { return; }
     if (msg == NULL) {
         psbt_sd_message("QR ERROR", "PARTS DO NOT JOIN");
         return;
@@ -8550,7 +8550,7 @@ static __attribute__((noinline)) void import_descriptor_from_qr(void) {
     descriptor_checking_screen();
     desc_result_t r = is_text ? desc_parse((const char *)msg, len, &w) : desc_parse_cbor(msg, len, &w);
     if (r != DESC_OK) {
-        strcpy(text, desc_error_text(r));
+        (void)strcpy(text, desc_error_text(r));
         psbt_sd_message("DESCRIPTOR REFUSED", text);
         return;
     }
@@ -8598,8 +8598,8 @@ static int qr_read_raw(uint8_t *out, uint32_t cap, bool keep_tail) {
     uint8_t b;
 
     gm861_lock_setting_codes();
-    if (U2STAbits.OERR) U2STAbits.OERR = 0;
-    while (U2STAbits.URXDA) (void)U2RXREG;
+    if (U2STAbits.OERR) { U2STAbits.OERR = 0; }
+    while (U2STAbits.URXDA) { (void)U2RXREG; }
     scan_rx_start();
     trigger_gm861_scanner();
     uint32_t start = _CP0_GET_COUNT();
@@ -8607,26 +8607,26 @@ static int qr_read_raw(uint8_t *out, uint32_t cap, bool keep_tail) {
     while (true) {
         uint32_t now = _CP0_GET_COUNT();
         if (scan_rx_get(&b)) {
-            if (n < cap - 1) out[n++] = b;
-            else too_long = true;
+            if (n < cap - 1) { out[n++] = b; }
+            else { too_long = true; }
             last = now;
             if (!ack_checked && n == sizeof(scan_ack)) {
                 ack_checked = true;
-                if (memcmp(out, scan_ack, sizeof(scan_ack)) == 0) n = 0;    // Only the ACK so far
+                if (memcmp(out, scan_ack, sizeof(scan_ack)) == 0) { n = 0; }    // Only the ACK so far
             }
             continue;
         }
         if (n == 0 && !too_long) {
-            if ((uint32_t)(now - start) > 5000u * CORE_TICKS_PER_MS) break;     // No code
-            if (BT1 == 0) break;                                            // BACK while waiting
+            if ((uint32_t)(now - start) > 5000u * CORE_TICKS_PER_MS) { break; }     // No code
+            if (BT1 == 0) { break; }                                            // BACK while waiting
         } else if ((uint32_t)(now - last) > 50u * CORE_TICKS_PER_MS) {
             break;                                                          // End of the code
         }
     }
     scan_rx_stop();
-    while (!keep_tail && n > 0 && (out[n - 1] == '\r' || out[n - 1] == '\n')) n--;     // Tail of the scanner, if any
+    while (!keep_tail && n > 0 && (out[n - 1] == '\r' || out[n - 1] == '\n')) { n--; }     // Tail of the scanner, if any
     out[n] = 0;
-    if (too_long || scan_rx_overflow) return -1;
+    if (too_long || scan_rx_overflow) { return -1; }
     return (int)n;
 }
 
@@ -8663,7 +8663,7 @@ static bool ms_scan_same(const ms_branch_t *br, uint32_t index, const char *addr
     uint8_t chain[32], ws[3 + 34 * DESC_MAX_KEYS], h[32];
     char text[40];
     for (uint8_t k = 0; k < ms_wallet.key_count; k++) {
-        if (!psbt_public_ckd(br[k].chain, br[k].pub, index, chain, keys[k])) return false;
+        if (!psbt_public_ckd(br[k].chain, br[k].pub, index, chain, keys[k])) { return false; }
     }
     uint32_t len = desc_witness_script((const uint8_t (*)[33])keys, ms_wallet.key_count, ms_wallet.threshold,
                                        ms_wallet.sorted, ws);
@@ -8689,7 +8689,7 @@ static void search_scanned_address(uint32_t from) {
     ms_branch_t *br = NULL;
     uint32_t n = ms_wallet.key_count;
 
-    if (!base58) (void)segwit_addr_decode(&ver, prog, &prog_len, net_hrp(bip84_testnet), addr);    // Checked by the scan
+    if (!base58) { (void)segwit_addr_decode(&ver, prog, &prog_len, net_hrp(bip84_testnet), addr); }    // Checked by the scan
     scan_next_index = 0;
     rectan(0, 45, 159, 100, ST7735_BLACK);
     rectan(GRID_X, 105, GRID_X + 90, 125, ST7735_BLACK);
@@ -8721,7 +8721,7 @@ static void search_scanned_address(uint32_t from) {
                 cancelled = true;
                 break;
             }
-            fmt(line, "%s%u   ", chain ? "CHANGE " : "RECEIVE ", (uint32_t)i);
+            (void)fmt(line, "%s%u   ", chain ? "CHANGE " : "RECEIVE ", (uint32_t)i);
             text_at(10, 72, line, ST7735_CYAN);
             bool same;
             if (multi) {
@@ -8748,20 +8748,20 @@ static void search_scanned_address(uint32_t from) {
         text_at(5, 50, "CHECK CANCELLED", ST7735_YELLOW);
     } else if (found_chain >= 0) {
         text_at(5, 50, "ADDRESS IS YOURS", ST7735_GREEN);
-        fmt(line, "%s%u", found_chain ? "CHANGE " : "RECEIVE ", (uint32_t)found_index);
+        (void)fmt(line, "%s%u", found_chain ? "CHANGE " : "RECEIVE ", (uint32_t)found_index);
         text_at(5, 60, line, ST7735_GREEN);
         // m/84'/0'/0'/1/5, multisig m/48'/0'/0'/2'/1/5
-        fmt(line, "m/%u%s%u", (uint32_t)(multi ? 48 : single_purpose()), bip84_testnet ? "'/1'/" : "'/0'/", (uint32_t)bip84_account_index);
-        if (multi) strcat(line, single_nested() ? "'/1" : "'/2");
-        strcat(line, found_chain ? "'/1/" : "'/0/");
+        (void)fmt(line, "m/%u%s%u", (uint32_t)(multi ? 48 : single_purpose()), bip84_testnet ? "'/1'/" : "'/0'/", (uint32_t)bip84_account_index);
+        if (multi) { (void)strcat(line, single_nested() ? "'/1" : "'/2"); }
+        (void)strcat(line, found_chain ? "'/1/" : "'/0/");
         strcat_num(line, found_index);
         text_at(5, 70, line, ST7735_CYAN);
     } else {
         // "NOT IN INDEX 20-39"
-        fmt(line, "NOT IN INDEX %u-%u", (uint32_t)from, (uint32_t)(from + ADDRESS_CHECK_COUNT - 1));
+        (void)fmt(line, "NOT IN INDEX %u-%u", (uint32_t)from, (uint32_t)(from + ADDRESS_CHECK_COUNT - 1));
         text_at(5, 50, line, ST7735_YELLOW);
         text_at(5, 60, "RECEIVE / CHANGE OF", ST7735_WHITE);
-        fmt(line, "ACCOUNT %u", (uint32_t)bip84_account_index);
+        (void)fmt(line, "ACCOUNT %u", (uint32_t)bip84_account_index);
         text_at(5, 70, line, ST7735_WHITE);
         scan_next_index = from + ADDRESS_CHECK_COUNT;
         more = "+20";
@@ -8784,7 +8784,7 @@ static void check_scanned_address(void) {
     int len = got;
     int k = 0;
     for (int i = 0; i < len; i++) {             // An address: printable characters only
-        if (text[i] > 0x20 && text[i] < 0x7F) text[k++] = text[i];
+        if (text[i] > 0x20 && text[i] < 0x7F) { text[k++] = text[i]; }
     }
     text[k] = '\0';
     len = k;
@@ -8793,9 +8793,9 @@ static void check_scanned_address(void) {
 
     // A payment URI carries the address between "bitcoin:" and "?"
     char *addr = text;
-    if (len > 8 && (strncmp(text, "bitcoin:", 8) == 0 || strncmp(text, "BITCOIN:", 8) == 0)) addr += 8;
+    if (len > 8 && (strncmp(text, "bitcoin:", 8) == 0 || strncmp(text, "BITCOIN:", 8) == 0)) { addr += 8; }
     char *q = strchr(addr, '?');
-    if (q != NULL) *q = '\0';
+    if (q != NULL) { *q = '\0'; }
 
     if (len == 0) {
         text_at(5, 20, (got < 0) ? "QR TOO LONG OR DATA LOST" : "NO QR DETECTED", ST7735_RED);
@@ -8807,7 +8807,7 @@ static void check_scanned_address(void) {
     // "NOT A 1... ADDRESS", "NOT A TB1P... ADDRESS"...: the prefix of the script
     // type (its own buffer: addr points into text)
     char why[28];
-    fmt(why, "NOT A %s ADDRESS", script_prefix[bip84_testnet][bip84_script]);
+    (void)fmt(why, "NOT A %s ADDRESS", script_prefix[bip84_testnet][bip84_script]);
     bool wrong_type;
     if (base58) {
         // 3... and 1... (2... and m/n... on testnet) are compared as text with each address of ours
@@ -8831,7 +8831,7 @@ static void check_scanned_address(void) {
         return;
     }
     shown_addr_valid = false;                   // Not an address of ours: never shown from the cache
-    strcpy(shown_addr, addr);                   // At most 62 characters (checked above)
+    (void)strcpy(shown_addr, addr);                   // At most 62 characters (checked above)
     search_scanned_address(0);
 }
 
@@ -8937,7 +8937,7 @@ static void idle_setting_run(void) {
 // 49 s for 100,000 iterations (2026-12-09, XC32 v6.00 -Os + LTO; 44 s with
 // v5.10 -O1)
 static void kef_time_text(uint32_t iterations, char *out) {
-    fmt(out, "PROCESS TIME: %u SEC", (uint32_t)((iterations / 1000u * 49u + 50u) / 100u));
+    (void)fmt(out, "PROCESS TIME: %u SEC", (uint32_t)((iterations / 1000u * 49u + 50u) / 100u));
 }
 
 // KEF ITERATIONS (SETTINGS): count of the encrypted QR export, 10,000 to
@@ -8958,7 +8958,7 @@ static void kef_setting_run(void) {
             full = false;
         }
         fast_itoa(iterations, text);
-        strcat(text, "  ");                     // Covers a longer number drawn before
+        (void)strcat(text, "  ");                     // Covers a longer number drawn before
         drawtext(5, 28, text, ST7735_ORANGE, ST7735_BLACK, 2);
         kef_time_text(iterations, text);
         progress_line(52, text);
@@ -9004,14 +9004,14 @@ static bool qr_from_kef = false;    // That text is an encrypted seed: BACK retu
 // envelope in out; a QR of digits is a SeedQR. The sizes are checked here, so
 // the key is not asked for something that could not be loaded.
 static kef_status_t kef_parse_text(const char *text, int len, uint8_t *out, uint32_t cap, kef_envelope_t *env) {
-    while (len > 0 && (text[len - 1] == '\r' || text[len - 1] == '\n' || text[len - 1] == ' ' || text[len - 1] == 0)) len--;
+    while (len > 0 && (text[len - 1] == '\r' || text[len - 1] == '\n' || text[len - 1] == ' ' || text[len - 1] == 0)) { len--; }
     bool digits = true;
-    for (int i = 0; i < len && digits; i++) digits = text[i] >= '0' && text[i] <= '9';
-    if (len == 0 || digits) return KEF_ERR_FORMAT;
+    for (int i = 0; i < len && digits; i++) { digits = text[i] >= '0' && text[i] <= '9'; }
+    if (len == 0 || digits) { return KEF_ERR_FORMAT; }
     uint32_t n = kef_base43_decode(text, (uint32_t)len, out, cap);
-    if (n == 0) return KEF_ERR_FORMAT;
+    if (n == 0) { return KEF_ERR_FORMAT; }
     kef_status_t r = kef_unwrap(out, n, env);
-    if (r != KEF_OK) return r;
+    if (r != KEF_OK) { return r; }
     uint32_t words = env->payload_len - KEF_IV_LEN - KEF_TAG_LEN;
     return (words == 16 || words == 24 || words == 20 || words == 28 || words == 32) ? KEF_OK : KEF_ERR_FORMAT;
 }
@@ -9084,9 +9084,9 @@ static bool text_looks_like_seed(const char *s, size_t len) {
     bool ok = true;
 
     for (size_t i = 0; i < len; i++) {
-        if (s[i] < '0' || s[i] > '9') all_digits = false;
+        if (s[i] < '0' || s[i] > '9') { all_digits = false; }
     }
-    if (all_digits) return len == 48 || len == 96;
+    if (all_digits) { return len == 48 || len == 96; }
     for (size_t i = 0; i <= len && ok; i++) {
         char c = (i < len) ? s[i] : ' ';
         if (c == ' ' || c == '\n' || c == '\r' || c == '\t') {
@@ -9187,7 +9187,7 @@ static int poll_main_key(void) {
             update_entropy_coefficients();      // Fresh coefficient bytes on each press
             delay_ms(30);
             LED = 0;
-            if (!(keys_down() & bit)) return NONE;
+            if (!(keys_down() & bit)) { return NONE; }
             keys_armed &= (uint8_t)~bit;
             return key_ids[i];
         }
@@ -9216,14 +9216,14 @@ static int wait_any_key(void) {
     }
     repeating = false;
     led_done();                     // Waiting for the user: nothing running
-    while (keys_down()) SYS_Tasks();
+    while (keys_down()) { SYS_Tasks(); }
     delay_ms(30);
     while (1) {
         app_tasks();
         uint8_t down = keys_down();
-        if (down == 0) continue;
+        if (down == 0) { continue; }
         int i = 0;
-        while (!(down & (1u << i))) i++;        // The first in key_ids[] order, as before
+        while (!(down & (1u << i))) { i++; }        // The first in key_ids[] order, as before
         int bt = key_ids[i];
         delay_ms(30);
         update_entropy_coefficients();
@@ -9274,13 +9274,13 @@ static uint8_t config_script_max(bool multi) {
 // Derivation path of the account, "m/84'/0'/0'"
 static void config_path(char *out, uint8_t script, bool multi, uint32_t account, bool testnet) {
     static const char *const purpose[4] = {"m/44'", "m/49'", "m/84'", "m/86'"};
-    fmt(out, "%s%s%u%s", multi ? "m/48'" : purpose[script], testnet ? "/1'/" : "/0'/", (uint32_t)account, multi ? ((script == SCRIPT_NESTED) ? "'/1'" : "'/2'") : "'");
+    (void)fmt(out, "%s%s%u%s", multi ? "m/48'" : purpose[script], testnet ? "/1'/" : "/0'/", (uint32_t)account, multi ? ((script == SCRIPT_NESTED) ? "'/1'" : "'/2'") : "'");
 }
 
 // Spaces up to the 26 characters of a line (text holds 28)
 static void config_pad(char *text) {
     size_t n = strlen(text);
-    while (n < 26) text[n++] = ' ';
+    while (n < 26) { text[n++] = ' '; }
     text[n] = '\0';
 }
 
@@ -9295,11 +9295,11 @@ static void config_draw(bool full, uint8_t row, uint32_t account, bool multi, ui
     text_at(1, 38, "SCRIPT:", locked ? 0x8410 : ST7735_WHITE);
     text_at(1, 50, "NETWORK:", locked ? 0x8410 : ST7735_WHITE);
     fast_itoa(account, text);
-    strcat(text, "  ");
+    (void)strcat(text, "  ");
     text_at(50, 14, text, (row == 0) ? ST7735_ORANGE : ST7735_WHITE);
     text_at(50, 26, multi ? "MULTI SIG " : "SINGLE SIG", (row == 1) ? ST7735_ORANGE : ST7735_WHITE);
-    strcpy(text, script_name[script]);
-    while (strlen(text) < 13) strcat(text, " ");
+    (void)strcpy(text, script_name[script]);
+    while (strlen(text) < 13) { (void)strcat(text, " "); }
     text_at(50, 38, text, locked ? 0x8410 : (row == 2) ? ST7735_ORANGE : ST7735_WHITE);
     text_at(50, 50, testnet ? "TESTNET" : "MAINNET", locked ? 0x8410 : (row == 3) ? ST7735_ORANGE : ST7735_WHITE);
 
@@ -9308,12 +9308,12 @@ static void config_draw(bool full, uint8_t row, uint32_t account, bool multi, ui
     config_path(text, script, multi, account, testnet);
     config_pad(text);
     text_at(1, 64, text, ST7735_CYAN);
-    strcpy(text, script_prefix[testnet][script]);
-    if (script == SCRIPT_NATIVE) strcat(text, " RECOMMENDED");
+    (void)strcpy(text, script_prefix[testnet][script]);
+    if (script == SCRIPT_NATIVE) { (void)strcat(text, " RECOMMENDED"); }
     config_pad(text);
     text_at(1, 74, text, ST7735_CYAN);
     // The descriptor lock, or what TESTNET covers (yellow: test coins only)
-    strcpy(text, locked ? "SET BY THE DESCRIPTOR" : testnet ? "TESTNET AND SIGNET" : "");
+    (void)strcpy(text, locked ? "SET BY THE DESCRIPTOR" : testnet ? "TESTNET AND SIGNET" : "");
     config_pad(text);
     text_at(1, 86, text, locked ? ST7735_CYAN : ST7735_YELLOW);
     // Help of the row; MODE only while it shows MULTI SIG
@@ -9323,19 +9323,19 @@ static void config_draw(bool full, uint8_t row, uint32_t account, bool multi, ui
 
     const char *left = NULL, *right = NULL;
     if (row == 0) {
-        if (account > 0) left = "-";
-        if (account < BIP84_ACCOUNT_MAX) right = "+";
+        if (account > 0) { left = "-"; }
+        if (account < BIP84_ACCOUNT_MAX) { right = "+"; }
     } else if (row == 1) {
-        if (multi) left = "SING";
-        else right = "MULT";
+        if (multi) { left = "SING"; }
+        else { right = "MULT"; }
     } else if (row == 3) {
         if (!locked) {
-            if (testnet) left = "MAIN";
-            else right = "TEST";
+            if (testnet) { left = "MAIN"; }
+            else { right = "TEST"; }
         }
     } else if (!locked) {
-        if (script > config_script_min(multi)) left = script_key[script - 1];
-        if (script < config_script_max(multi)) right = script_key[script + 1];
+        if (script > config_script_min(multi)) { left = script_key[script - 1]; }
+        if (script < config_script_max(multi)) { right = script_key[script + 1]; }
     }
     grid_rows_keys(left, right, "SAVE");
 }
@@ -9343,21 +9343,21 @@ static void config_draw(bool full, uint8_t row, uint32_t account, bool multi, ui
 // LEFT / RIGHT on a row. Returns false when the value cannot move that way.
 static bool config_step(uint8_t row, bool right, uint32_t *account, bool *multi, uint8_t *script, bool *testnet) {
     if (row == 3) {
-        if ((*multi && ms_wallet_loaded) || *testnet == right) return false;
+        if ((*multi && ms_wallet_loaded) || *testnet == right) { return false; }
         *testnet = right;
         return true;
     }
     if (row == 0) {
-        if (right ? (*account >= BIP84_ACCOUNT_MAX) : (*account == 0)) return false;
+        if (right ? (*account >= BIP84_ACCOUNT_MAX) : (*account == 0)) { return false; }
         *account = right ? *account + 1 : *account - 1;
     } else if (row == 1) {
-        if (*multi == right) return false;
+        if (*multi == right) { return false; }
         *multi = right;
-        if (*script < config_script_min(*multi)) *script = config_script_min(*multi);
-        if (*script > config_script_max(*multi)) *script = config_script_max(*multi);
+        if (*script < config_script_min(*multi)) { *script = config_script_min(*multi); }
+        if (*script > config_script_max(*multi)) { *script = config_script_max(*multi); }
     } else {
-        if (*multi && ms_wallet_loaded) return false;
-        if (right ? (*script >= config_script_max(*multi)) : (*script <= config_script_min(*multi))) return false;
+        if (*multi && ms_wallet_loaded) { return false; }
+        if (right ? (*script >= config_script_max(*multi)) : (*script <= config_script_min(*multi))) { return false; }
         *script = right ? *script + 1 : *script - 1;
     }
     return true;
@@ -9378,7 +9378,7 @@ static void config_run(void) {
             return;
         }
         if (bt == OK_BT) {
-            while (BT_OK == 0) SYS_Tasks();
+            while (BT_OK == 0) { SYS_Tasks(); }
             break;
         }
         if (bt == UP_BT || bt == DOWN_BT) {
@@ -9389,7 +9389,7 @@ static void config_run(void) {
                 bool first = true;          // The account repeats while held, like the numbers elsewhere
                 while (lr_repeat(right, first)) {
                     first = false;
-                    if (!config_step(row, right, &account, &multi, &script, &testnet)) break;
+                    if (!config_step(row, right, &account, &multi, &script, &testnet)) { break; }
                     config_draw(false, row, account, multi, script, testnet);
                 }
             }
@@ -9403,13 +9403,13 @@ static void config_run(void) {
 // asked for), deriving what it needs with progress, always to the end.
 static void config_apply(uint32_t account, bool multi, uint8_t script, bool testnet) {
     // The account first, so a multisig account is derived for the new index
-    if (account != bip84_account_index) set_account_index(account);
+    if (account != bip84_account_index) { set_account_index(account); }
     if (script != bip84_script || testnet != bip84_testnet) {
         // Another script type or coin type: the single sig account derives
         // again from the kept root; the multisig one of another network when
         // it is next needed (below if in multisig mode)
-        if (script != bip84_script) bip84_extended_key_page = 0;    // Taproot has no zpub page
-        if (testnet != bip84_testnet) ms_account_cached = false;
+        if (script != bip84_script) { bip84_extended_key_page = 0; }    // Taproot has no zpub page
+        if (testnet != bip84_testnet) { ms_account_cached = false; }
         bip84_script = script;
         bip84_testnet = testnet;
         bip84_address_index = 0;
@@ -9446,16 +9446,16 @@ static bool config_switch_ask(const char *subject, uint32_t account, bool multi,
     text_at(50, 46, text, ST7735_WHITE);
     text_at(1, 56, "NETWORK:", ST7735_WHITE);
     text_at(50, 56, testnet ? "TESTNET" : "MAINNET", testnet ? ST7735_YELLOW : ST7735_WHITE);
-    strcpy(text, "NOW ");
+    (void)strcpy(text, "NOW ");
     config_path(&text[4], bip84_script, bip84_multisig_mode, bip84_account_index, bip84_testnet);
     text_at(1, 70, text, ST7735_CYAN);
-    strcpy(text, "NEW ");
+    (void)strcpy(text, "NEW ");
     config_path(&text[4], script, multi, account, testnet);
     text_at(1, 80, text, ST7735_CYAN);
     grid_confirm("SET");
     int bt;
-    do bt = psbt_wait_key(); while (bt != OK_BT && bt != BACK_BT);
-    while (BT1 == 0 || BT_OK == 0) SYS_Tasks();     // The key does not reach what follows
+    do { bt = psbt_wait_key(); } while (bt != OK_BT && bt != BACK_BT);
+    while (BT1 == 0 || BT_OK == 0) { SYS_Tasks(); }     // The key does not reach what follows
     return bt == OK_BT;
 }
 
@@ -9488,7 +9488,7 @@ static bool rec_progress(uint32_t done, uint32_t total) {
 // OK or BACK, the others ignored
 static int rec_ok_back(void) {
     int bt;
-    do bt = wait_any_key(); while (bt != OK_BT && bt != BACK_BT);
+    do { bt = wait_any_key(); } while (bt != OK_BT && bt != BACK_BT);
     wait_keys_released();
     return bt;
 }
@@ -9496,8 +9496,8 @@ static int rec_ok_back(void) {
 // The account path plus the branch and index: "m/84'/0'/0'/0/5", or "/0/0-19" when not known
 static void rec_path(char *out, const rec_target_t *t, uint32_t account, uint8_t branch, uint32_t index) {
     config_path(out, t->type, false, account, t->testnet);
-    if (branch == 0) strcat(out, "/0/0-19");
-    else fmt(&out[strlen(out)], "/%u/%u", (uint32_t)(branch - 1), index);
+    if (branch == 0) { (void)strcat(out, "/0/0-19"); }
+    else { (void)fmt(&out[strlen(out)], "/%u/%u", (uint32_t)(branch - 1), index); }
 }
 
 // TOOLS > SEED RECOVERY: what it does, then the size of the seed
@@ -9525,15 +9525,15 @@ static void rec_config_draw(bool full, const char *addr, const rec_target_t *t, 
         draw_title((char *)rec_title, ST7735_LIGHTGREY);
         draw_bip84_wrapped_text(addr, 1, 14, PSBT_VIEW_LINE_CHARS, 3);
         text_at(1, 44, (char *)script_name[t->type], ST7735_CYAN);
-        if (t->testnet) text_at(90, 44, "TESTNET", ST7735_YELLOW);
+        if (t->testnet) { text_at(90, 44, "TESTNET", ST7735_YELLOW); }
         text_lines(1, 56, 12, "ACCOUNT:\nADDRESS:", ST7735_WHITE);
     }
     text_at(1, 80, "INDEX:", branch ? ST7735_WHITE : 0x8410);
-    fmt(text, "%u  ", account);
+    (void)fmt(text, "%u  ", account);
     text_at(56, 56, text, (row == 0) ? ST7735_ORANGE : ST7735_WHITE);
     text_at(56, 68, (char *)rec_branch[branch], (row == 1) ? ST7735_ORANGE : ST7735_WHITE);
-    if (branch) fmt(text, "%u    ", index);
-    else strcpy(text, "0-19    ");
+    if (branch) { (void)fmt(text, "%u    ", index); }
+    else { (void)strcpy(text, "0-19    "); }
     text_at(56, 80, text, !branch ? 0x8410 : (row == 2) ? ST7735_ORANGE : ST7735_WHITE);
     rec_path(text, t, account, branch, index);
     config_pad(text);
@@ -9541,24 +9541,24 @@ static void rec_config_draw(bool full, const char *addr, const rec_target_t *t, 
 
     const char *left = NULL, *right = NULL;
     if (row == 1) {
-        if (branch > 0) left = rec_branch_key[branch - 1];
-        if (branch < 2) right = rec_branch_key[branch + 1];
+        if (branch > 0) { left = rec_branch_key[branch - 1]; }
+        if (branch < 2) { right = rec_branch_key[branch + 1]; }
     } else {
         uint32_t v = row ? index : account;
-        if (v > 0) left = "-";
-        if (v < (row ? REC_INDEX_MAX : BIP84_ACCOUNT_MAX)) right = "+";
+        if (v > 0) { left = "-"; }
+        if (v < (row ? REC_INDEX_MAX : BIP84_ACCOUNT_MAX)) { right = "+"; }
     }
     grid_rows_keys(left, right, "NEXT");
 }
 
 static bool rec_config_step(uint8_t row, bool right, uint32_t *account, uint8_t *branch, uint32_t *index) {
     if (row == 1) {
-        if (right ? *branch >= 2 : *branch == 0) return false;
+        if (right ? *branch >= 2 : *branch == 0) { return false; }
         *branch = (uint8_t)(right ? *branch + 1 : *branch - 1);
         return true;
     }
     uint32_t *v = row ? index : account;
-    if (right ? *v >= (row ? REC_INDEX_MAX : BIP84_ACCOUNT_MAX) : *v == 0) return false;
+    if (right ? *v >= (row ? REC_INDEX_MAX : BIP84_ACCOUNT_MAX) : *v == 0) { return false; }
     *v = right ? *v + 1 : *v - 1;
     return true;
 }
@@ -9582,7 +9582,7 @@ static bool rec_config(const char *addr, const rec_target_t *t, uint32_t *accoun
                 bool first = true;          // The numbers repeat while held
                 while (lr_repeat(right, first)) {
                     first = false;
-                    if (!rec_config_step(row, right, account, branch, index)) break;
+                    if (!rec_config_step(row, right, account, branch, index)) { break; }
                     rec_config_draw(false, addr, t, row, *account, *branch, *index);
                 }
             }
@@ -9599,9 +9599,9 @@ static bool rec_confirm(uint8_t n, uint8_t branch) {
     black_screen();
     draw_title((char *)rec_title, ST7735_LIGHTGREY);
     text_lines(1, 16, 10, "TRIES THE WORDS AS TYPED,\nEVERY SWAP OF TWO WORDS\nAND EVERY WORD CHANGED\nFOR ANOTHER ONE", ST7735_WHITE);
-    fmt(text, "ABOUT %u CHECKS", checks);
+    (void)fmt(text, "ABOUT %u CHECKS", checks);
     text_at(1, 62, text, ST7735_WHITE);
-    fmt(text, "UP TO ~%u MIN", (checks * per + 59999u) / 60000u);
+    (void)fmt(text, "UP TO ~%u MIN", (checks * per + 59999u) / 60000u);
     text_at(1, 72, text, ST7735_CYAN);
     text_at(1, 84, "BACK STOPS IT ANY TIME", ST7735_WHITE);
     grid_confirm("FIND");
@@ -9627,18 +9627,18 @@ static int rec_search(rec_iter_t *it, const uint16_t *typed, uint16_t *cand, uin
             shown = it->kind;
             key_progress_phase(phase_name[shown], 0);
         }
-        if (it->kind == REC_TYPED) strcpy(text, "ALL WORDS");
-        else if (it->kind == REC_SWAP) fmt(text, "WORDS %u AND %u", (uint32_t)(it->pos1 + 1), (uint32_t)(it->pos2 + 1));
-        else fmt(text, "WORD %u OF %u", (uint32_t)(it->pos1 + 1), (uint32_t)it->n);
+        if (it->kind == REC_TYPED) { (void)strcpy(text, "ALL WORDS"); }
+        else if (it->kind == REC_SWAP) { (void)fmt(text, "WORDS %u AND %u", (uint32_t)(it->pos1 + 1), (uint32_t)(it->pos2 + 1)); }
+        else { (void)fmt(text, "WORD %u OF %u", (uint32_t)(it->pos1 + 1), (uint32_t)it->n); }
         config_pad(text);
         text_at(1, 20, text, ST7735_WHITE);
-        fmt(text, "CHECK %u", ++*checks);
+        (void)fmt(text, "CHECK %u", ++*checks);
         text_at(1, 32, text, ST7735_WHITE);
         text[0] = '\0';
         if (*checks > 1) {                      // ms covers the checks done; 1 candidate in 16 (12 words) or 256 has its checksum
             uint32_t div = (it->n == 12) ? 16u : 256u;
             uint32_t rem = (it->total - it->done + div - 1u) / div + 1u;    // Expected checks left, this one included
-            fmt(text, "TIME LEFT ~%u MIN", ((ms / (*checks - 1u)) * rem + 59999u) / 60000u);
+            (void)fmt(text, "TIME LEFT ~%u MIN", ((ms / (*checks - 1u)) * rem + 59999u) / 60000u);
         }
         config_pad(text);
         text_at(1, 44, text, ST7735_CYAN);
@@ -9659,27 +9659,27 @@ static int rec_result(int r, const rec_iter_t *it, const uint16_t *typed, const 
     if (r == 1) {
         draw_title("SEED FOUND", ST7735_GREEN);
         if (it->kind == REC_TYPED) {
-            strcpy(text, "THE WORDS WERE RIGHT");
+            (void)strcpy(text, "THE WORDS WERE RIGHT");
         } else if (it->kind == REC_SWAP) {
-            fmt(text, "WORDS %u AND %u SWAPPED", (uint32_t)(it->pos1 + 1), (uint32_t)(it->pos2 + 1));
+            (void)fmt(text, "WORDS %u AND %u SWAPPED", (uint32_t)(it->pos1 + 1), (uint32_t)(it->pos2 + 1));
         } else {
-            fmt(text, "WORD %u IS %s", (uint32_t)(it->pos1 + 1), get_word(cand[it->pos1]));
+            (void)fmt(text, "WORD %u IS %s", (uint32_t)(it->pos1 + 1), get_word(cand[it->pos1]));
             text_at(1, 26, "NOT ", ST7735_WHITE);
             text_at(25, 26, (char *)get_word(typed[it->pos1]), ST7735_WHITE);
         }
         text_at(1, 16, text, ST7735_GREEN);
-        fmt(text, "ADDRESS: %s%u", (branch == 2) ? "CHANGE " : "RECEIVE ", found);
+        (void)fmt(text, "ADDRESS: %s%u", (branch == 2) ? "CHANGE " : "RECEIVE ", found);
         text_at(1, 40, text, ST7735_WHITE);
         rec_path(text, t, account, branch ? branch : 1, found);
         text_at(1, 50, text, ST7735_CYAN);
         // Nothing to correct when the words typed were the right ones
-        if (it->kind != REC_TYPED) text_lines(1, 66, 10, "CORRECT YOUR BACKUP:\nLOAD SHOWS THE WORDS", ST7735_YELLOW);
+        if (it->kind != REC_TYPED) { text_lines(1, 66, 10, "CORRECT YOUR BACKUP:\nLOAD SHOWS THE WORDS", ST7735_YELLOW); }
         grid_labels("EXIT", NULL, "LOAD", NULL, NULL, NULL);
     } else {
         draw_title((char *)rec_title, ST7735_LIGHTGREY);
         if (r < 0) {
             text_at(1, 16, "SEARCH STOPPED", ST7735_YELLOW);
-            fmt(text, "AFTER %u CHECKS", checks);
+            (void)fmt(text, "AFTER %u CHECKS", checks);
             text_at(1, 28, text, ST7735_WHITE);
         } else {
             text_at(1, 16, "NOT FOUND", ST7735_YELLOW);
@@ -9704,8 +9704,8 @@ static void recovery_run(void) {
     uint8_t branch = 0, step = 0;
     bool load = false;
 
-    memset(&t, 0, sizeof(t));
-    memset(ent, 0, sizeof(ent));
+    (void)memset(&t, 0, sizeof(t));
+    (void)memset(ent, 0, sizeof(ent));
 
     recovery_unpack(data_array_256b, n, typed);
     memzero(data_array_256b, sizeof(data_array_256b));
@@ -9719,7 +9719,7 @@ static void recovery_run(void) {
             grid_labels("BACK", NULL, "NO", NULL, NULL, "YES");
             bt = wait_any_key();
             wait_keys_released();               // Before TOOLS or the editor sees the same press
-            if (bt == BACK_BT) break;
+            if (bt == BACK_BT) { break; }
             if (bt == OK_BT) {
                 memzero(bip84_passphrase, sizeof(bip84_passphrase));
                 step = 1;
@@ -9745,7 +9745,7 @@ static void recovery_run(void) {
                                (err == REC_ERR_TYPE) ? "TYPE NOT SUPPORTED" : "NOT A BITCOIN ADDRESS", ST7735_RED);
                 grid_confirm("SCAN");
             }
-            if (step == 1) step = 0;            // BACK
+            if (step == 1) { step = 0; }            // BACK
         } else if (step == 2) {
             step = rec_config(addr, &t, &account, &branch, &index) ? 3 : 1;
         } else if (!rec_confirm(n, branch)) {
@@ -9754,13 +9754,13 @@ static void recovery_run(void) {
             recovery_iter_init(&it, n);
             int r = rec_search(&it, typed, cand, ent, &t, account, branch, index, &found, &checks);
             r = rec_result(r, &it, typed, cand, &t, account, branch, found, checks);
-            if (r < 0) break;
+            if (r < 0) { break; }
             load = (r == 1);
             step = load ? 4 : 2;
         }
     }
     if (load) {                                 // The seed found, with its passphrase and wallet config
-        memcpy(data_array_256b, ent, (n == 12) ? 16 : 32);
+        (void)memcpy(data_array_256b, ent, (n == 12) ? 16 : 32);
         bip84_script = t.type;
         bip84_testnet = t.testnet;
         bip84_account_index = account;
@@ -9789,7 +9789,7 @@ static uint8_t timer_digit(void) {
     uint16_t t = TMR1;
     for (int k = 0; k < 4; k++) {
         uint8_t d = (uint8_t)((t >> (4 * k)) & 0x0F);
-        if (d < 10) return d;
+        if (d < 10) { return d; }
     }
     return (uint8_t)(t % 10);
 }
@@ -9804,9 +9804,9 @@ static void eff_word_text(int i, bool upper, char *out) {
         n++;
     }
     memzero(w, sizeof(w));
-    if (eff_numbers) out[n++] = (char)('0' + eff_digit[i]);
+    if (eff_numbers) { out[n++] = (char)('0' + eff_digit[i]); }
     out[n] = '\0';
-    if (!upper && eff_capital && out[0] >= 'a' && out[0] <= 'z') out[0] = (char)(out[0] - 32);
+    if (!upper && eff_capital && out[0] >= 'a' && out[0] <= 'z') { out[0] = (char)(out[0] - 32); }
 }
 
 // The words completed, wrapped at word boundaries from y, each followed by
@@ -9843,11 +9843,11 @@ static void print_eff_config(bool full) {
         text_at(1, 64, "4 DICE PER WORD", ST7735_CYAN);
     }
     // LEFT and RIGHT say what they do on this row; the separator keys name the one they load
-    if (eff_cursor == 0) grid_rows_keys("-", "+", "OK");
-    else if (eff_cursor == 3) grid_rows_keys(eff_sep_key[(eff_sep + 2u) % 3u], eff_sep_key[(eff_sep + 1u) % 3u], "OK");
-    else grid_rows_keys("NO", "YES", "OK");
+    if (eff_cursor == 0) { grid_rows_keys("-", "+", "OK"); }
+    else if (eff_cursor == 3) { grid_rows_keys(eff_sep_key[(eff_sep + 2u) % 3u], eff_sep_key[(eff_sep + 1u) % 3u], "OK"); }
+    else { grid_rows_keys("NO", "YES", "OK"); }
     fast_itoa(eff_words, num);
-    strcat(num, " ");                       // Covers the second digit of 10..12
+    (void)strcat(num, " ");                       // Covers the second digit of 10..12
     text_at(122, 14, num, (eff_cursor == 0) ? ST7735_ORANGE : ST7735_WHITE);
     text_at(122, 26, eff_numbers ? "YES" : "NO ", (eff_cursor == 1) ? ST7735_ORANGE : ST7735_WHITE);
     text_at(122, 38, eff_capital ? "YES" : "NO ", (eff_cursor == 2) ? ST7735_ORANGE : ST7735_WHITE);
@@ -9857,7 +9857,7 @@ static void print_eff_config(bool full) {
     // Entropy of the result, rounded down: log2(1296) = 10.34 bits per word,
     // plus log2(10) = 3.32 per digit. Padded to cover the previous value.
     char text[26];
-    fmt(text, "ENTROPY: %u BITS ", (uint32_t)((uint32_t)eff_words * (eff_numbers ? 1366u : 1034u) / 100u));
+    (void)fmt(text, "ENTROPY: %u BITS ", (uint32_t)((uint32_t)eff_words * (eff_numbers ? 1366u : 1034u) / 100u));
     text_at(1, 76, text, ST7735_CYAN);
 }
 
@@ -9875,15 +9875,15 @@ static void print_eff_roll(uint8_t parts) {
     }
     if (parts & (EFF_DRAW_FULL | EFF_DRAW_WORDS)) {
         rectan(0, 12, 159, 72, ST7735_BLACK);
-        fmt(text, "WORD %u OF %u, ROLL 4 DICE", (uint32_t)(eff_done + 1u), (uint32_t)eff_words);
+        (void)fmt(text, "WORD %u OF %u, ROLL 4 DICE", (uint32_t)(eff_done + 1u), (uint32_t)eff_words);
         text_at(1, 12, text, ST7735_CYAN);
         eff_draw_words(24, false);         // Lower case, exactly as in the result
     }
 
-    strcpy(text, "DICE:");
+    (void)strcpy(text, "DICE:");
     for (int k = 0; k < 4; k++) {
         char d[3] = {' ', (k < eff_ndice) ? (char)('0' + eff_dice[k]) : '_', '\0'};
-        strcat(text, d);
+        (void)strcat(text, d);
     }
     text_at(5, 76, text, ST7735_WHITE);
     for (int i = 0; i < 6; i++) {
@@ -9897,7 +9897,7 @@ static void print_eff_result(void) {
     char text[18];
     black_screen();
     draw_title((char *)menu_tools[cTOOLS_EFF], ST7735_LIGHTGREY);
-    fmt(text, "SEPARATOR: %s", eff_sep_name[eff_sep]);
+    (void)fmt(text, "SEPARATOR: %s", eff_sep_name[eff_sep]);
     text_at(1, 12, text, ST7735_CYAN);
     eff_draw_words(26, false);
 
@@ -9913,8 +9913,8 @@ static void eff_build_result(char *out) {
     out[0] = '\0';
     for (int i = 0; i < eff_done; i++) {
         eff_word_text(i, false, w);
-        if (i > 0) strcat(out, sep);
-        strcat(out, w);
+        if (i > 0) { (void)strcat(out, sep); }
+        (void)strcat(out, w);
     }
     memzero(w, sizeof(w));
 }
@@ -10054,9 +10054,9 @@ static void print_passphrase_menu(void) {
 
 // The code read can be a passphrase: printable ASCII on one line, and it fits
 static bool reader_passphrase_ok(void) {
-    if (reader_len <= 0 || reader_len >= (int)sizeof(bip84_passphrase)) return false;
+    if (reader_len <= 0 || reader_len >= (int)sizeof(bip84_passphrase)) { return false; }
     for (int i = 0; i < reader_len; i++) {
-        if (reader_data[i] < 0x20 || reader_data[i] > 0x7E) return false;
+        if (reader_data[i] < 0x20 || reader_data[i] > 0x7E) { return false; }
     }
     return true;
 }
@@ -10071,8 +10071,8 @@ static int reader_insert_chars(void) {
     int n = 0;
     for (int i = 0; i < reader_len; i++) {
         uint8_t c = reader_data[i];
-        if (c == '\r' && reader_newlines) continue;
-        if ((c < 0x20 || c > 0x7E) && !(c == '\n' && reader_newlines)) return -1;
+        if (c == '\r' && reader_newlines) { continue; }
+        if ((c < 0x20 || c > 0x7E) && !(c == '\n' && reader_newlines)) { return -1; }
         n++;
     }
     return n;
@@ -10083,7 +10083,7 @@ static int reader_insert_chars(void) {
 
 static char reader_char(int i) {
     const char *hex = hex_upper;
-    if (reader_hex) return hex[(reader_data[i / 2] >> ((i & 1) ? 0 : 4)) & 0x0F];
+    if (reader_hex) { return hex[(reader_data[i / 2] >> ((i & 1) ? 0 : 4)) & 0x0F]; }
     return (reader_data[i] == '\t') ? ' ' : (char)reader_data[i];
 }
 
@@ -10104,10 +10104,10 @@ static int reader_lines(bool draw) {
             }
             line++;
             rl = 0;
-            if (i == total) break;
-            if (c == '\n') continue;
+            if (i == total) { break; }
+            if (c == '\n') { continue; }
         }
-        if (c != '\r') row[rl++] = c;
+        if (c != '\r') { row[rl++] = c; }
     }
     return line;
 }
@@ -10119,7 +10119,7 @@ static void reader_draw_pages(const char *ok_label) {
     int pages = (reader_lines(true) + READER_ROWS - 1) / READER_ROWS;
 
     if (pages > 1) {
-        fmt(text, "PAGE %u/%u", (uint32_t)((uint32_t)(reader_page + 1)), (uint32_t)pages);
+        (void)fmt(text, "PAGE %u/%u", (uint32_t)((uint32_t)(reader_page + 1)), (uint32_t)pages);
         text_at(1, 112, text, ST7735_CYAN);
         grid_pager(ok_label);
     } else {
@@ -10156,7 +10156,7 @@ static void print_reader_screen(void) {
     if (reader_insert) {                        // Shown in full, OK inserts it
         int n = reader_insert_chars();
         bool ok = !reader_hex && n > 0 && n <= reader_room;
-        fmt(text, "%s%u%s", ok ? "TEXT, " : "NOT INSERTED, ", (uint32_t)reader_len, reader_hex ? " BYTES" : " CHARS");
+        (void)fmt(text, "%s%u%s", ok ? "TEXT, " : "NOT INSERTED, ", (uint32_t)reader_len, reader_hex ? " BYTES" : " CHARS");
         text_at(1, 12, text, ok ? ST7735_CYAN : ST7735_RED);
         if (!ok) {
             if (reader_hex || n < 0) {
@@ -10165,7 +10165,7 @@ static void print_reader_screen(void) {
                 text_at(5, 40, reader_newlines ? "(A-Z, 0-9, SYMBOLS)" : "LINE (A-Z, 0-9, SYMBOLS)",
                          ST7735_RED);
             } else {
-                fmt(text, "ONLY %u CHARS LEFT", (uint32_t)reader_room);
+                (void)fmt(text, "ONLY %u CHARS LEFT", (uint32_t)reader_room);
                 text_at(5, 30, "DOES NOT FIT IN THE TEXT", ST7735_RED);
                 text_at(5, 40, text, ST7735_RED);
             }
@@ -10178,11 +10178,11 @@ static void print_reader_screen(void) {
 
     if (reader_passphrase) {                    // Shown in full, OK uses it
         bool ok = reader_passphrase_ok();
-        fmt(text, "%s%u%s", ok ? "PASSPHRASE, " : "NOT USABLE, ", (uint32_t)reader_len, reader_hex ? " BYTES" : " CHARS");
+        (void)fmt(text, "%s%u%s", ok ? "PASSPHRASE, " : "NOT USABLE, ", (uint32_t)reader_len, reader_hex ? " BYTES" : " CHARS");
         text_at(1, 12, text, ok ? ST7735_CYAN : ST7735_RED);
         if (!ok) {
             if (reader_len >= (int)sizeof(bip84_passphrase)) {
-                fmt(text, "TOO LONG, MAX %u", (uint32_t)((uint32_t)(sizeof(bip84_passphrase) - 1)));
+                (void)fmt(text, "TOO LONG, MAX %u", (uint32_t)((uint32_t)(sizeof(bip84_passphrase) - 1)));
                 text_at(5, 30, text, ST7735_RED);
             } else {
                 text_lines(5, 30, 10, "NOT PLAIN TEXT ON ONE\nLINE (A-Z, 0-9, SYMBOLS)", ST7735_RED);
@@ -10227,10 +10227,10 @@ static void print_reader_screen(void) {
     } else {
         kind = "TEXT, ";
     }
-    strcpy(text, kind);
+    (void)strcpy(text, kind);
     if (kind[strlen(kind) - 1] == ' ') {            // Plain text or binary: add the size
         strcat_num(text, (uint32_t)reader_len);
-        strcat(text, reader_hex ? " BYTES" : " CHARS");
+        (void)strcat(text, reader_hex ? " BYTES" : " CHARS");
     }
     text_at(1, 12, text, color);
     reader_draw_pages("SCAN");
@@ -10241,7 +10241,7 @@ static int reader_pages(void) {
 }
 
 static void reader_wipe(void) {
-    if (reader_data != NULL) memzero(reader_data, reader_cap);
+    if (reader_data != NULL) { memzero(reader_data, reader_cap); }
     reader_len = 0;
 }
 
@@ -10255,7 +10255,7 @@ static void reader_scan(void) {
     reader_hex = false;
     for (int i = 0; i < reader_len; i++) {
         uint8_t c = reader_data[i];
-        if ((c < 0x20 && c != '\n' && c != '\r' && c != '\t') || c >= 0x7F) reader_hex = true;
+        if ((c < 0x20 && c != '\n' && c != '\r' && c != '\t') || c >= 0x7F) { reader_hex = true; }
     }
     reader_page = 0;
     print_reader_screen();
@@ -10285,7 +10285,7 @@ static int editor_qr_read(char *out, int room, bool newlines) {
             int chars = reader_insert_chars();
             if (reader_page >= 0 && !reader_hex && chars > 0 && chars <= room) {
                 for (int i = 0; i < reader_len; i++) {
-                    if (reader_data[i] != '\r' || !newlines) out[n++] = (char)reader_data[i];
+                    if (reader_data[i] != '\r' || !newlines) { out[n++] = (char)reader_data[i]; }
                 }
                 break;
             }
@@ -10356,13 +10356,13 @@ static const char *const vault_new_options[] = {"NOTE", "LOGIN", "PASSPHRASE", "
 #define VAULT_NEW_N         6
 
 static void wait_keys_released(void) {
-    while (keys_down()) SYS_Tasks();
+    while (keys_down()) { SYS_Tasks(); }
     delay_ms(30);
 }
 
 // "VAULT 73C5DA0A": the master fingerprint of the seed and passphrase in use
 static void vault_title_text(char *out) {
-    strcpy(out, "VAULT ");
+    (void)strcpy(out, "VAULT ");
     u32_to_hex8(bip84_master_fingerprint, out + 6);
 }
 
@@ -10370,8 +10370,8 @@ static void vault_title_text(char *out) {
 static void vault_message(const char *title, uint16_t color, const char *l1, const char *l2) {
     black_screen();
     draw_title((char *)title, color);
-    if (l1 != NULL) text_at(5, 30, (char *)l1, ST7735_WHITE);
-    if (l2 != NULL) text_at(5, 42, (char *)l2, ST7735_WHITE);
+    if (l1 != NULL) { text_at(5, 30, (char *)l1, ST7735_WHITE); }
+    if (l2 != NULL) { text_at(5, 42, (char *)l2, ST7735_WHITE); }
     grid_OK_only();
     while (wait_any_key() != OK_BT) { }
 }
@@ -10398,10 +10398,10 @@ static void vault_error(vault_status_t r) {
 // Progress while the entries are read: count above the bar
 static void vault_progress(uint16_t done, uint16_t total) {
     char text[26];
-    fmt(text, "ENTRY %u OF %u", (uint32_t)(done + 1u), (uint32_t)total);
+    (void)fmt(text, "ENTRY %u OF %u", (uint32_t)(done + 1u), (uint32_t)total);
     progress_line(80, text);
-    if (done + 1u >= total) led_done(); else led_busy();
-    if (done == 0) rectan(9, 92, 151, 97, WHITE);
+    if (done + 1u >= total) { led_done(); } else { led_busy(); }
+    if (done == 0) { rectan(9, 92, 151, 97, WHITE); }
     rectan(10, 93, 10 + (140u * (done + 1u)) / total, 96, ST7735_GREEN);
 }
 
@@ -10415,17 +10415,17 @@ static vault_status_t vault_create(void) {
     grid_labels("BACK", NULL, "MAKE", NULL, NULL, NULL);
     while (1) {
         int bt = wait_any_key();
-        if (bt == BACK_BT) return VAULT_CANCELLED;
-        if (bt == OK_BT) break;
+        if (bt == BACK_BT) { return VAULT_CANCELLED; }
+        if (bt == OK_BT) { break; }
     }
 
     // The card may have been changed while the question was on screen: it
     // must still be initialized and its header sector blank (audit IND-H14)
     SD_ready = sd_init() || sd_init();
-    if (!SD_ready || !vault_io_read(cSD_MARKER_SECTOR, buffer)) return VAULT_ERR_READ;
-    if (!vault_io_marker_valid(buffer)) return VAULT_ERR_NO_MARKER;
-    if (!vault_io_read(VAULT_HEADER_SECTOR, buffer)) return VAULT_ERR_READ;
-    for (int i = 0; i < 512; i++) if (buffer[i] != 0) return VAULT_ERR_CHANGED;
+    if (!SD_ready || !vault_io_read(cSD_MARKER_SECTOR, buffer)) { return VAULT_ERR_READ; }
+    if (!vault_io_marker_valid(buffer)) { return VAULT_ERR_NO_MARKER; }
+    if (!vault_io_read(VAULT_HEADER_SECTOR, buffer)) { return VAULT_ERR_READ; }
+    for (int i = 0; i < 512; i++) { if (buffer[i] != 0) { return VAULT_ERR_CHANGED; } }
 
     uint8_t id[VAULT_ID_LEN];
     uint64_t counter;
@@ -10454,21 +10454,21 @@ static vault_status_t vault_load(void) {
     // the seed card): start it again, so its type (SDSC / SDHC addressing) is
     // the one in use. Once more if the first start fails.
     SD_ready = sd_init() || sd_init();
-    if (!SD_ready || !vault_io_read(cSD_MARKER_SECTOR, buffer)) return VAULT_ERR_READ;
-    if (!vault_io_marker_valid(buffer)) return VAULT_ERR_NO_MARKER;
+    if (!SD_ready || !vault_io_read(cSD_MARKER_SECTOR, buffer)) { return VAULT_ERR_READ; }
+    if (!vault_io_marker_valid(buffer)) { return VAULT_ERR_NO_MARKER; }
     r = vault_open(buffer, vault_bitmap);
-    for (int i = 0; i < 512; i++) if (buffer[i] != 0) blank = false;
+    for (int i = 0; i < 512; i++) { if (buffer[i] != 0) { blank = false; } }
     if (r == VAULT_ERR_DAMAGED && blank) {
         r = vault_create();
-        if (r != VAULT_OK) return r;
+        if (r != VAULT_OK) { return r; }
         black_screen();
         draw_title(title, ST7735_LIGHTGREY);
         r = vault_open(buffer, vault_bitmap);
     }
-    if (r != VAULT_OK) return r;
+    if (r != VAULT_OK) { return r; }
 
     uint16_t total = vault_bitmap_count(vault_bitmap);
-    if (total > 0) text_at(5, 70, "READING THE ENTRIES", ST7735_CYAN);
+    if (total > 0) { text_at(5, 70, "READING THE ENTRIES", ST7735_CYAN); }
     r = vault_scan(buffer, vault_key, vault_bitmap, vault_list, VAULT_MAX_ENTRIES,
                    &vault_count, &vault_others, vault_progress);
     return (r == VAULT_ERR_FULL) ? VAULT_OK : r;   // Over 255: the first 255 are listed, NEW says full
@@ -10488,30 +10488,30 @@ static void vault_draw_list(int sel, bool full) {
         vault_title_text(text);
         draw_title(text, ST7735_LIGHTGREY);
         if (vault_count == 0) {
-            strcpy(text, "NO ENTRIES");
+            (void)strcpy(text, "NO ENTRIES");
         } else {
             fast_itoa(vault_count, text);
-            strcat(text, (vault_count == 1) ? " ENTRY" : " ENTRIES");
+            (void)strcat(text, (vault_count == 1) ? " ENTRY" : " ENTRIES");
         }
         text_at(1, 107, text, ST7735_CYAN);
     }
     for (int i = 0; i < VAULT_ROWS; i++) {
         int k = top + i;
-        memset(row, ' ', sizeof(row) - 1);
+        (void)memset(row, ' ', sizeof(row) - 1);
         row[sizeof(row) - 1] = '\0';
         if (k < vault_count) {
             const char *t = vault_list[k].title[0] ? vault_list[k].title : "(NO TITLE)";
-            memcpy(row, t, strlen(t));
+            (void)memcpy(row, t, strlen(t));
         } else if (k == vault_count && !vault_pick) {
-            memcpy(row, "NEW ENTRY", 9);
+            (void)memcpy(row, "NEW ENTRY", 9);
         }
         text_at(1, 13 + 10 * i, row, (k == sel) ? ST7735_ORANGE : ST7735_WHITE);
     }
     if (full || on_new != grid_on_new) {
         rectan(GRID_X, 105, GRID_X + 90, 125, BLACK);  // Labels are drawn without a background
-        if (vault_pick) grid_labels("BACK", NULL, "VIEW", NULL, NULL, NULL);
-        else if (on_new) grid_labels("BACK", NULL, "NEW", NULL, NULL, NULL);
-        else grid_labels("BACK", NULL, "LOAD", "DEL", NULL, "EDIT");
+        if (vault_pick) { grid_labels("BACK", NULL, "VIEW", NULL, NULL, NULL); }
+        else if (on_new) { grid_labels("BACK", NULL, "NEW", NULL, NULL, NULL); }
+        else { grid_labels("BACK", NULL, "LOAD", "DEL", NULL, "EDIT"); }
         if (vault_count > (vault_pick ? 1 : 0)) {   // UP / DOWN only when there is somewhere to go
             print_up_arrow(106, 114, ST7735_WHITE);
             print_down_arrow(106, 123, ST7735_WHITE);
@@ -10531,14 +10531,14 @@ static vault_status_t vault_read_entry(int k, char *title, uint8_t *type, uint16
     const uint8_t *pt = &buffer[VAULT_REC_DATA];
     uint8_t tl = pt[VAULT_PT_TITLE_LEN];
     uint16_t bl = (uint16_t)((pt[VAULT_PT_BODY_LEN] << 8) | pt[VAULT_PT_BODY_LEN + 1]);
-    memcpy(title, &pt[VAULT_PT_TITLE], tl);
+    (void)memcpy(title, &pt[VAULT_PT_TITLE], tl);
     title[tl] = '\0';
     *type = pt[VAULT_PT_TYPE];
     *len = bl;
-    memmove(buffer, &pt[VAULT_PT_BODY], bl);
+    (void)memmove(buffer, &pt[VAULT_PT_BODY], bl);
     memzero(&buffer[bl], sizeof(buffer) - bl);
     for (uint16_t i = 0; i < bl; i++) {
-        if ((buffer[i] < 0x20 || buffer[i] > 0x7E) && buffer[i] != '\n') buffer[i] = '?';
+        if ((buffer[i] < 0x20 || buffer[i] > 0x7E) && buffer[i] != '\n') { buffer[i] = '?'; }
     }
     return VAULT_OK;
 }
@@ -10551,18 +10551,18 @@ static void vault_qr_view(void) {
     while (1) {
         int bt = wait_any_key();
         if (bt == BACK_BT) {
-            if (tile < 0) break;
+            if (tile < 0) { break; }
             tile = -1;
         } else if (bt == OK_BT && tiles > 0) {
             tile = (tile < 0) ? 0 : -1;
         } else if (tile >= 0 && tiles > 0) {
             int tx = tile % tiles, ty = tile / tiles, moved = tile;
-            if (bt == LEFT_BT && tx > 0) tx--;
-            else if (bt == RIGHT_BT && tx < tiles - 1) tx++;
-            else if (bt == UP_BT && ty > 0) ty--;
-            else if (bt == DOWN_BT && ty < tiles - 1) ty++;
+            if (bt == LEFT_BT && tx > 0) { tx--; }
+            else if (bt == RIGHT_BT && tx < tiles - 1) { tx++; }
+            else if (bt == UP_BT && ty > 0) { ty--; }
+            else if (bt == DOWN_BT && ty < tiles - 1) { ty++; }
             tile = ty * tiles + tx;
-            if (tile == moved) continue;
+            if (tile == moved) { continue; }
         } else {
             continue;
         }
@@ -10589,7 +10589,7 @@ static uint8_t *vault_plain_begin(uint8_t type, uint16_t body_len) {
     memzero(buffer, sizeof(buffer));
     pt[VAULT_PT_TYPE] = type;
     pt[VAULT_PT_TITLE_LEN] = (uint8_t)tl;
-    memcpy(&pt[VAULT_PT_TITLE], vault_park, tl);
+    (void)memcpy(&pt[VAULT_PT_TITLE], vault_park, tl);
     pt[VAULT_PT_BODY_LEN] = (uint8_t)(body_len >> 8);
     pt[VAULT_PT_BODY_LEN + 1] = (uint8_t)body_len;
     return &pt[VAULT_PT_BODY];
@@ -10612,7 +10612,7 @@ static __attribute__((noinline)) vault_status_t vault_load_descriptor(int k) {
     desc_wallet_t w;
 
     vault_status_t r = vault_read_record(buffer, vault_key, vault_list[k].sector);
-    if (r != VAULT_OK) goto out;
+    if (r != VAULT_OK) { goto out; }
     uint8_t parts = buffer[3] & 0x0F;
     const uint8_t *body = vault_plain_body(&len);
     uint16_t next = (uint16_t)((body[0] << 8) | body[1]);
@@ -10621,7 +10621,7 @@ static __attribute__((noinline)) vault_status_t vault_load_descriptor(int k) {
         goto out;
     }
     total = len - 2;
-    memcpy(blob, body + 2, total);
+    (void)memcpy(blob, body + 2, total);
     if (parts == 2) {
         r = vault_read_record(buffer, vault_key, next);
         body = vault_plain_body(&len);
@@ -10630,8 +10630,8 @@ static __attribute__((noinline)) vault_status_t vault_load_descriptor(int k) {
                               total + len > DESC_PACK_MAX)) {
             r = VAULT_ERR_ENTRY;
         }
-        if (r != VAULT_OK) goto out;
-        memcpy(blob + total, body, len);
+        if (r != VAULT_OK) { goto out; }
+        (void)memcpy(blob + total, body, len);
         total += len;
     }
     memzero(buffer, sizeof(buffer));
@@ -10675,14 +10675,14 @@ static vault_status_t vault_save_descriptor(const desc_wallet_t *w, uint16_t *ke
     sha256_update(&ctx, blob, total);
     sha256_final(&ctx, hash);
     // "TESTNET 2 OF 3 1A2B" in the list
-    fmt(title, "%s%u OF %u ", w->testnet ? "TESTNET " : "MULTISIG ", (uint32_t)w->threshold, (uint32_t)w->key_count);
+    (void)fmt(title, "%s%u OF %u ", w->testnet ? "TESTNET " : "MULTISIG ", (uint32_t)w->threshold, (uint32_t)w->key_count);
     u16_to_hex4((uint16_t)((hash[0] << 8) | hash[1]), &title[strlen(title)]);
     title[VAULT_TITLE_MAX] = '\0';
 
     black_screen();
     draw_title("SAVE TO VAULT", ST7735_LIGHTGREY);
     text_at(5, 25, title, ST7735_WHITE);
-    fmt(text, "%s%s", w->sorted ? "SORTEDMULTI, " : "MULTI, ", (parts == 1) ? "1 SECTOR" : "2 SECTORS");
+    (void)fmt(text, "%s%s", w->sorted ? "SORTEDMULTI, " : "MULTI, ", (parts == 1) ? "1 SECTOR" : "2 SECTORS");
     text_at(5, 37, text, ST7735_CYAN);
     for (int i = 0; i < w->key_count; i++) {
         uint32_t fp = desc_key_fingerprint(&w->keys[i]);
@@ -10698,7 +10698,7 @@ static vault_status_t vault_save_descriptor(const desc_wallet_t *w, uint16_t *ke
         goto wipe;
     }
 
-    strcpy(vault_park, title);
+    (void)strcpy(vault_park, title);
     black_screen();
     draw_title("SAVE TO VAULT", ST7735_LIGHTGREY);
     text_at(5, 25, "WRITING TO THE SD CARD", ST7735_CYAN);
@@ -10711,15 +10711,15 @@ static vault_status_t vault_save_descriptor(const desc_wallet_t *w, uint16_t *ke
         uint8_t *body = vault_plain_begin(VAULT_TYPE_DESCRIPTOR, (uint16_t)(first + 2));
         body[0] = (parts == 2) ? (uint8_t)(sectors[1] >> 8) : 0;
         body[1] = (parts == 2) ? (uint8_t)sectors[1] : 0;
-        memcpy(body + 2, blob, first);
+        (void)memcpy(body + 2, blob, first);
         r = vault_write_record(buffer, vault_key, sectors[0], counter, VAULT_PART(1, parts));
         if (r == VAULT_OK && parts == 2) {
             uint16_t rest = (uint16_t)(total - first);
-            memcpy(vault_plain_begin(VAULT_TYPE_DESCRIPTOR, rest), blob + first, rest);
+            (void)memcpy(vault_plain_begin(VAULT_TYPE_DESCRIPTOR, rest), blob + first, rest);
             r = vault_write_record(buffer, vault_key, sectors[1], counter + 1, VAULT_PART(2, 2));
         }
     }
-    if (r == VAULT_OK) r = vault_commit(buffer, sectors, parts, NULL, 0);
+    if (r == VAULT_OK) { r = vault_commit(buffer, sectors, parts, NULL, 0); }
     if (r == VAULT_OK) {
         *keep = sectors[0];
         text_at(5, 40, "SAVED", ST7735_GREEN);
@@ -10746,8 +10746,8 @@ static __attribute__((noinline)) vault_status_t vault_descriptor_from_qr(uint16_
     vault_status_t r = VAULT_CANCELLED;
 
     *keep = 1;                              // Not a record sector: the cursor stays
-    if (!precompute_multisig_account(true)) return r;  // Our m/48'/0'/n'/2' key, for the check
-    if (!scan_descriptor_qr(&msg, &len, &is_text)) return r;
+    if (!precompute_multisig_account(true)) { return r; }  // Our m/48'/0'/n'/2' key, for the check
+    if (!scan_descriptor_qr(&msg, &len, &is_text)) { return r; }
     if (msg == NULL) {
         psbt_sd_message("QR ERROR", "PARTS DO NOT JOIN");
         return r;
@@ -10756,13 +10756,13 @@ static __attribute__((noinline)) vault_status_t vault_descriptor_from_qr(uint16_
     desc_result_t d = is_text ? desc_parse((const char *)msg, len, &w) : desc_parse_cbor(msg, len, &w);
     memzero(msg, len);
     if (d != DESC_OK) {
-        strcpy(text, desc_error_text(d));
+        (void)strcpy(text, desc_error_text(d));
         psbt_sd_message("DESCRIPTOR REFUSED", text);
     } else if (descriptor_check(&w, "SAVE", false)) {
         r = vault_save_descriptor(&w, keep);
-        if (*keep == 0) *keep = 1;
+        if (*keep == 0) { *keep = 1; }
     }
-    while (BT1 == 0 || BT_OK == 0) SYS_Tasks();
+    while (BT1 == 0 || BT_OK == 0) { SYS_Tasks(); }
     memzero(&w, sizeof(w));
     return r;
 }
@@ -10787,11 +10787,11 @@ static vault_status_t vault_new_descriptor(uint16_t *keep) {
             print_down_arrow(106, 123, ST7735_WHITE);
         }
         int bt = wait_any_key();
-        if (bt == BACK_BT) return VAULT_CANCELLED;
-        if ((bt == UP_BT || bt == DOWN_BT) && have) sel ^= 1;
-        if (bt == OK_BT) break;
+        if (bt == BACK_BT) { return VAULT_CANCELLED; }
+        if ((bt == UP_BT || bt == DOWN_BT) && have) { sel ^= 1; }
+        if (bt == OK_BT) { break; }
     }
-    if (sel == 0) return vault_descriptor_from_qr(keep);
+    if (sel == 0) { return vault_descriptor_from_qr(keep); }
     return vault_save_descriptor(&ms_wallet, keep);
 }
 
@@ -10803,9 +10803,9 @@ static vault_status_t vault_view(int k) {
     uint8_t type;
     uint16_t len;
 
-    if (vault_list[k].type == VAULT_TYPE_DESCRIPTOR) return vault_load_descriptor(k);
+    if (vault_list[k].type == VAULT_TYPE_DESCRIPTOR) { return vault_load_descriptor(k); }
     vault_status_t r = vault_read_entry(k, title, &type, &len);
-    if (r != VAULT_OK) return r;
+    if (r != VAULT_OK) { return r; }
     reader_insert = false;
     reader_passphrase = false;
     reader_data = buffer;
@@ -10818,13 +10818,13 @@ static vault_status_t vault_view(int k) {
         if (redraw) {
             black_screen();
             draw_title(title, ST7735_LIGHTGREY);
-            fmt(text, "%s, %u CHARS", vault_type_name(type), (uint32_t)len);
+            (void)fmt(text, "%s, %u CHARS", vault_type_name(type), (uint32_t)len);
             text_at(1, 12, text, ST7735_CYAN);
             reader_draw_pages("QR");
             redraw = false;
         }
         int bt = wait_any_key();
-        if (bt == BACK_BT) break;
+        if (bt == BACK_BT) { break; }
         if (bt == UP_BT && reader_page > 0) {
             reader_page--;
             redraw = true;
@@ -10837,8 +10837,8 @@ static vault_status_t vault_view(int k) {
             // it, the title would count as one more word (dry run F8)
             bool is_seed = text_looks_like_seed((const char *)buffer, strlen((const char *)buffer));
             if (tl > 0) {                   // Title and text, one per line
-                memmove(&buffer[tl + 1], buffer, len + 1u);
-                memcpy(buffer, title, tl);
+                (void)memmove(&buffer[tl + 1], buffer, len + 1u);
+                (void)memcpy(buffer, title, tl);
                 buffer[tl] = '\n';
             }
             // And the whole of what the QR will hold: a title that is the first
@@ -10851,9 +10851,9 @@ static vault_status_t vault_view(int k) {
                 do { w = wait_any_key(); } while (w != OK_BT && w != BACK_BT);
                 show = (w == OK_BT);
             }
-            if (show) vault_qr_view();
+            if (show) { vault_qr_view(); }
             if (tl > 0) {
-                memmove(buffer, &buffer[tl + 1], len + 1u);
+                (void)memmove(buffer, &buffer[tl + 1], len + 1u);
                 memzero(&buffer[len + 1u], tl + 1);
             }
             redraw = true;
@@ -10885,19 +10885,19 @@ static vault_status_t vault_edit_and_save(uint8_t type, char *title, uint16_t ol
         black_screen();
         draw_title("SAVE TO VAULT", ST7735_LIGHTGREY);
         text_at(5, 25, title, ST7735_WHITE);
-        fmt(text, "%s, %u CHARS", vault_type_name(type), (uint32_t)((uint32_t)strlen((char *)buffer)));
+        (void)fmt(text, "%s, %u CHARS", vault_type_name(type), (uint32_t)((uint32_t)strlen((char *)buffer)));
         text_at(5, 37, text, ST7735_CYAN);
         text_at(5, 52, "ENCRYPTED, 1 SECTOR", ST7735_WHITE);
-        if (old != 0) text_at(5, 62, "REPLACES THE OLD VERSION", ST7735_WHITE);
+        if (old != 0) { text_at(5, 62, "REPLACES THE OLD VERSION", ST7735_WHITE); }
         grid_labels("EDIT", NULL, "SAVE", NULL, NULL, NULL);
         int bt;
         do { bt = wait_any_key(); } while (bt != OK_BT && bt != BACK_BT);
-        if (bt == OK_BT) break;
+        if (bt == OK_BT) { break; }
     }
 
     // buffer does the SD I/O from now on: the text waits in the fountain buffer
-    strcpy(vault_park, title);
-    strcpy(vault_park + VAULT_TITLE_MAX + 1, (char *)buffer);
+    (void)strcpy(vault_park, title);
+    (void)strcpy(vault_park + VAULT_TITLE_MAX + 1, (char *)buffer);
     memzero(buffer, sizeof(buffer));
     black_screen();
     draw_title("SAVE TO VAULT", ST7735_LIGHTGREY);
@@ -10909,10 +10909,10 @@ static vault_status_t vault_edit_and_save(uint8_t type, char *title, uint16_t ol
     if (r == VAULT_OK) {
         const char *body = vault_park + VAULT_TITLE_MAX + 1;
         uint16_t bl = (uint16_t)strlen(body);
-        memcpy(vault_plain_begin(type, bl), body, bl);
+        (void)memcpy(vault_plain_begin(type, bl), body, bl);
         r = vault_write_record(buffer, vault_key, sector, counter, VAULT_PART_SINGLE);
     }
-    if (r == VAULT_OK) r = vault_commit(buffer, &sector, 1, (old != 0) ? &old : NULL, (old != 0) ? 1 : 0);
+    if (r == VAULT_OK) { r = vault_commit(buffer, &sector, 1, (old != 0) ? &old : NULL, (old != 0) ? 1 : 0); }
     if (r == VAULT_OK) {
         *keep = sector;
         text_at(5, 40, "SAVED", ST7735_GREEN);
@@ -10932,13 +10932,13 @@ static vault_status_t vault_new_entry(uint16_t *keep) {
     int sel = 0;
 
     *keep = 0;
-    if (vault_count >= VAULT_MAX_ENTRIES) return VAULT_ERR_FULL;
+    if (vault_count >= VAULT_MAX_ENTRIES) { return VAULT_ERR_FULL; }
     black_screen();
     print_titled_menu("NEW ENTRY", vault_new_options, VAULT_NEW_N, sel);
     while (1) {
         int bt = wait_any_key();
-        if (bt == BACK_BT) return VAULT_CANCELLED;
-        if (bt == OK_BT) break;
+        if (bt == BACK_BT) { return VAULT_CANCELLED; }
+        if (bt == OK_BT) { break; }
         if (bt == UP_BT || bt == DOWN_BT) {
             sel = (sel + ((bt == DOWN_BT) ? 1 : VAULT_NEW_N - 1)) % VAULT_NEW_N;
             print_titled_menu("NEW ENTRY", vault_new_options, VAULT_NEW_N, sel);
@@ -10950,24 +10950,24 @@ static vault_status_t vault_new_entry(uint16_t *keep) {
     switch (sel) {
         case VAULT_NEW_LOGIN:
             type = VAULT_TYPE_LOGIN;
-            strcpy((char *)buffer, "SITE: \nUSER: \nPASSWORD: ");
+            (void)strcpy((char *)buffer, "SITE: \nUSER: \nPASSWORD: ");
             break;
         case VAULT_NEW_PASS:
             type = VAULT_TYPE_PASSPHRASE;   // Title preset, cursor in the text
-            strcpy(title, "PASSPHRASE");
+            (void)strcpy(title, "PASSPHRASE");
             editor_title_first = false;
             break;
         case VAULT_NEW_CARD:
             type = VAULT_TYPE_CARD;
-            strcpy((char *)buffer, "NAME: \nNUMBER: \nEXPIRY: \nCVV: \nPIN: ");
+            (void)strcpy((char *)buffer, "NAME: \nNUMBER: \nEXPIRY: \nCVV: \nPIN: ");
             break;
         case VAULT_NEW_EFF: {
             char pw[cEFF_TEXT_MAX + 1];
             type = VAULT_TYPE_LOGIN;
             int n = eff_generate(pw);
             if (n > 0) {
-                strcpy((char *)buffer, "PASSWORD: ");
-                strcat((char *)buffer, pw);
+                (void)strcpy((char *)buffer, "PASSWORD: ");
+                (void)strcat((char *)buffer, pw);
             }
             memzero(pw, sizeof(pw));
             if (n == 0) {
@@ -10993,7 +10993,7 @@ static vault_status_t vault_edit_entry(int k, uint16_t *keep) {
 
     *keep = 0;
     vault_status_t r = vault_read_entry(k, title, &type, &len);
-    if (r != VAULT_OK) return r;
+    if (r != VAULT_OK) { return r; }
     if (type == VAULT_TYPE_DESCRIPTOR || len > VAULT_TEXT_MAX) {
         memzero(buffer, sizeof(buffer));
         memzero(title, sizeof(title));
@@ -11016,7 +11016,7 @@ static vault_status_t vault_delete_entry(int k, uint16_t *keep) {
     int bt;
     do { bt = wait_any_key(); } while (bt != OK_BT && bt != BACK_BT);
     *keep = 0;
-    if (bt == BACK_BT) return VAULT_CANCELLED;
+    if (bt == BACK_BT) { return VAULT_CANCELLED; }
 
     uint16_t sectors[VAULT_MAX_PARTS] = {vault_list[k].sector, 0};
     uint8_t n = 1;
@@ -11090,7 +11090,7 @@ static bool vault_use_passphrase(int k) {
         if (redraw) {
             black_screen();
             draw_title(title, ST7735_LIGHTGREY);
-            fmt(text, "%s%u CHARS", ok ? "PASSPHRASE, " : "NOT USABLE, ", (uint32_t)len);
+            (void)fmt(text, "%s%u CHARS", ok ? "PASSPHRASE, " : "NOT USABLE, ", (uint32_t)len);
             text_at(1, 12, text, ok ? ST7735_CYAN : ST7735_RED);
             if (ok) {
                 reader_draw_pages("USE");
@@ -11098,17 +11098,17 @@ static bool vault_use_passphrase(int k) {
                 text_at(5, 30, (len == 0) ? "THE ENTRY IS EMPTY" :
                          (len >= (int)sizeof(bip84_passphrase)) ? "TOO LONG FOR A" : "NOT PLAIN TEXT ON ONE",
                          ST7735_RED);
-                if (len > 0) text_at(5, 40, (len >= (int)sizeof(bip84_passphrase)) ? "PASSPHRASE" :
-                                      "LINE (A-Z, 0-9, SYMBOLS)", ST7735_RED);
+                if (len > 0) { text_at(5, 40, (len >= (int)sizeof(bip84_passphrase)) ? "PASSPHRASE" :
+                                      "LINE (A-Z, 0-9, SYMBOLS)", ST7735_RED); }
                 grid_back_only();
             }
             redraw = false;
         }
         int bt = wait_any_key();
-        if (bt == BACK_BT) break;
+        if (bt == BACK_BT) { break; }
         if (bt == OK_BT && ok) {
             memzero(bip84_passphrase, sizeof(bip84_passphrase));
-            memcpy(bip84_passphrase, buffer, len);
+            (void)memcpy(bip84_passphrase, buffer, len);
             used = true;
             break;
         }
@@ -11134,16 +11134,16 @@ static bool vault_pick_type(uint8_t type, const char *none_title, const char *no
     bool used = false;
     int sel = 0;
 
-    if (!vault_setup()) return false;
+    if (!vault_setup()) { return false; }
     vault_status_t r = vault_load();
     if (r == VAULT_OK) {
         uint16_t n = 0;
         for (uint16_t i = 0; i < vault_count; i++) {
-            if (vault_list[i].type == type) vault_list[n++] = vault_list[i];
+            if (vault_list[i].type == type) { vault_list[n++] = vault_list[i]; }
         }
         vault_count = n;
         vault_pick = true;
-        if (n == 0) vault_message(none_title, ST7735_YELLOW, none_l1, none_l2);
+        if (n == 0) { vault_message(none_title, ST7735_YELLOW, none_l1, none_l2); }
         while (n > 0 && !used) {
             vault_draw_list(sel, true);
             int bt;
@@ -11156,7 +11156,7 @@ static bool vault_pick_type(uint8_t type, const char *none_title, const char *no
                     break;
                 }
             }
-            if (bt == BACK_BT) break;
+            if (bt == BACK_BT) { break; }
             used = use(sel);
         }
     } else if (r != VAULT_CANCELLED) {
@@ -11178,7 +11178,7 @@ static bool vault_pick_passphrase(void) {
 static bool vault_use_descriptor(int k) {
     uint8_t loads = ms_wallet_loads;
     vault_status_t r = vault_load_descriptor(k);
-    if (r != VAULT_OK && r != VAULT_CANCELLED) vault_error(r);
+    if (r != VAULT_OK && r != VAULT_CANCELLED) { vault_error(r); }
     return ms_wallet_loads != loads;
 }
 
@@ -11194,7 +11194,7 @@ static void vault_run(void) {
     vault_status_t r;
     int sel = 0;
 
-    if (!vault_setup()) return;
+    if (!vault_setup()) { return; }
     r = vault_load();
     while (r == VAULT_OK) {
         vault_draw_list(sel, true);
@@ -11204,7 +11204,7 @@ static void vault_run(void) {
             int bt = wait_any_key();
             int n = vault_count + 1;
             bool on_entry = sel < vault_count;
-            if (bt == BACK_BT) goto done;
+            if (bt == BACK_BT) { goto done; }
             if ((bt == UP_BT || bt == DOWN_BT) && n > 1) {
                 sel = (sel + ((bt == DOWN_BT) ? 1 : n - 1)) % n;
                 vault_draw_list(sel, false);
@@ -11221,24 +11221,24 @@ static void vault_run(void) {
             } else {
                 continue;
             }
-            if (r == VAULT_CANCELLED) r = VAULT_OK;
+            if (r == VAULT_CANCELLED) { r = VAULT_OK; }
             // Something was written (or a write failed half way): read the list again
             reload = (r == VAULT_OK && keep != 0) || r == VAULT_ERR_WRITE;
             if (r != VAULT_OK) {
                 vault_error(r);
                 if (r != VAULT_ERR_WRITE && r != VAULT_ERR_FULL && r != VAULT_ERR_ENTRY &&
-                    r != VAULT_ERR_NOT_OURS) goto done;     // Card changed, unreadable...: leave
+                    r != VAULT_ERR_NOT_OURS) { goto done; }     // Card changed, unreadable...: leave
                 r = VAULT_OK;
             }
-            if (!reload) vault_draw_list(sel, true);
+            if (!reload) { vault_draw_list(sel, true); }
         }
         r = vault_load();
         if (keep != 0) {                    // Cursor on the entry just saved
-            for (int i = 0; i < vault_count; i++) if (vault_list[i].sector == keep) sel = i;
+            for (int i = 0; i < vault_count; i++) { if (vault_list[i].sector == keep) { sel = i; } }
         }
-        if (sel > vault_count) sel = vault_count;
+        if (sel > vault_count) { sel = vault_count; }
     }
-    if (r != VAULT_OK && r != VAULT_CANCELLED) vault_error(r);
+    if (r != VAULT_OK && r != VAULT_CANCELLED) { vault_error(r); }
 done:
     vault_teardown();
 }
@@ -11268,7 +11268,7 @@ static bool derive_root_screen(const char *title, HDNode *root) {
     text_lines(5, 25, 10, "DERIVING FROM THE KEY\nON SCREEN", ST7735_CYAN);
     grid_back_only();
     bool ok = derive_root_with_progress(root, true);
-    if (!ok) memzero(root, sizeof(*root));
+    if (!ok) { memzero(root, sizeof(*root)); }
     wait_keys_released();
     return ok;
 }
@@ -11276,7 +11276,7 @@ static bool derive_root_screen(const char *title, HDNode *root) {
 // "FROM FINGERPRINT xxxxxxxx", green when it is the wallet loaded now
 static void draw_derived_from(int y, uint32_t fp) {
     char text[26];
-    strcpy(text, "FROM FINGERPRINT ");
+    (void)strcpy(text, "FROM FINGERPRINT ");
     u32_to_hex8(fp, &text[17]);
     text_at(1, y, text, (fp == bip84_master_fingerprint) ? ST7735_GREEN : ST7735_WHITE);
 }
@@ -11299,14 +11299,14 @@ static void draw_grouped(const char *s, int y) {
         }
     }
     line[n] = '\0';
-    if (n > 0) text_at(5, y, line, ST7735_WHITE);
+    if (n > 0) { text_at(5, y, line, ST7735_WHITE); }
     memzero(line, sizeof(line));
 }
 
 // The text in buffer as a zoomable QR, then wiped
 static void derive_show_qr(const char *text) {
     memzero(buffer, sizeof(buffer));
-    strcpy((char *)buffer, text);
+    (void)strcpy((char *)buffer, text);
     vault_qr_view();
     memzero(buffer, sizeof(buffer));
 }
@@ -11316,7 +11316,7 @@ static void derive_show_qr(const char *text) {
 static void print_password_config(bool full) {
     char text[26];
     int bits = (pwd_format == BIP85_PWD_BASE64) ? pwd_len * 6 : pwd_len * 641 / 100;
-    if (bits > 512) bits = 512;             // BIP85 gives 64 bytes of entropy, whatever the length
+    if (bits > 512) { bits = 512; }             // BIP85 gives 64 bytes of entropy, whatever the length
 
     if (full) {
         black_screen();
@@ -11328,26 +11328,26 @@ static void print_password_config(bool full) {
     text_at(10, 23, (pwd_format == BIP85_PWD_BASE64) ? "BASE64" : "BASE85",
              (pwd_cursor == 0) ? ST7735_ORANGE : ST7735_WHITE);
     fast_itoa(pwd_len, text);
-    strcat(text, " ");                      // Clears a digit left by a longer value
+    (void)strcat(text, " ");                      // Clears a digit left by a longer value
     text_at(10, 48, text, (pwd_cursor == 1) ? ST7735_ORANGE : ST7735_WHITE);
     fast_itoa(pwd_index, text);
-    while (strlen(text) < 10) strcat(text, " ");
+    while (strlen(text) < 10) { (void)strcat(text, " "); }
     text_at(10, 73, text, (pwd_cursor == 2) ? ST7735_ORANGE : ST7735_WHITE);
-    fmt(text, "ABOUT %u BITS ", (uint32_t)bits);
+    (void)fmt(text, "ABOUT %u BITS ", (uint32_t)bits);
     text_at(1, 88, text, ST7735_CYAN);
 
     const char *left = NULL, *right = NULL;
     if (pwd_cursor == 0) {
-        if (pwd_format == BIP85_PWD_BASE64) right = "B85";
-        else left = "B64";
+        if (pwd_format == BIP85_PWD_BASE64) { right = "B85"; }
+        else { left = "B64"; }
     } else if (pwd_cursor == 1) {
         uint8_t lo = (pwd_format == BIP85_PWD_BASE64) ? BIP85_PWD64_MIN : BIP85_PWD85_MIN;
         uint8_t hi = (pwd_format == BIP85_PWD_BASE64) ? BIP85_PWD64_MAX : BIP85_PWD85_MAX;
-        if (pwd_len > lo) left = "-";
-        if (pwd_len < hi) right = "+";
+        if (pwd_len > lo) { left = "-"; }
+        if (pwd_len < hi) { right = "+"; }
     } else {
-        if (pwd_index > 0) left = "-";
-        if (pwd_index < 0x7FFFFFFFu) right = "+";
+        if (pwd_index > 0) { left = "-"; }
+        if (pwd_index < 0x7FFFFFFFu) { right = "+"; }
     }
     grid_rows_keys(left, right, "OK");
 }
@@ -11359,18 +11359,18 @@ static void bip85_password_show(void) {
     char text[40];
     HDNode root;
 
-    if (!derive_root_screen(menu_derive[cDERIVE_PASSWORD], &root)) return;
+    if (!derive_root_screen(menu_derive[cDERIVE_PASSWORD], &root)) { return; }
     key_progress_phase("2/2 BIP85 PASSWORD", 4);
     bool ok = bip85_password(root.private_key, root.chain_code, pwd_format, pwd_len, pwd_index, pwd,
                              key_progress_step);
     uint32_t fp = hdnode_fingerprint(&root);
     memzero(&root, sizeof(root));
-    if (!ok) return;                        // Lengths are kept in range by the screen
+    if (!ok) { return; }                        // Lengths are kept in range by the screen
 
     while (1) {
         black_screen();
         draw_title((char *)menu_derive[cDERIVE_PASSWORD], ST7735_LIGHTGREY);
-        fmt(text, "%s%u CHARS, IDX %u", (pwd_format == BIP85_PWD_BASE64) ? "BASE64, " : "BASE85, ", (uint32_t)pwd_len, (uint32_t)pwd_index);
+        (void)fmt(text, "%s%u CHARS, IDX %u", (pwd_format == BIP85_PWD_BASE64) ? "BASE64, " : "BASE85, ", (uint32_t)pwd_len, (uint32_t)pwd_index);
         text_at(1, 12, text, ST7735_CYAN);
         draw_derived_from(22, fp);
         draw_grouped(pwd, 36);
@@ -11379,7 +11379,7 @@ static void bip85_password_show(void) {
         grid_confirm("QR");
         int bt;
         do { bt = wait_any_key(); } while (bt != OK_BT && bt != BACK_BT);
-        if (bt == BACK_BT) break;
+        if (bt == BACK_BT) { break; }
         derive_show_qr(pwd);
     }
     memzero(pwd, sizeof(pwd));
@@ -11392,17 +11392,17 @@ static bool password_step(bool right) {
     uint8_t hi = (pwd_format == BIP85_PWD_BASE64) ? BIP85_PWD64_MAX : BIP85_PWD85_MAX;
     if (pwd_cursor == 0) {
         uint8_t want = right ? BIP85_PWD_BASE85 : BIP85_PWD_BASE64;
-        if (pwd_format == want) return false;
+        if (pwd_format == want) { return false; }
         pwd_format = want;
         lo = (pwd_format == BIP85_PWD_BASE64) ? BIP85_PWD64_MIN : BIP85_PWD85_MIN;
         hi = (pwd_format == BIP85_PWD_BASE64) ? BIP85_PWD64_MAX : BIP85_PWD85_MAX;
-        if (pwd_len < lo) pwd_len = lo;
-        if (pwd_len > hi) pwd_len = hi;
+        if (pwd_len < lo) { pwd_len = lo; }
+        if (pwd_len > hi) { pwd_len = hi; }
     } else if (pwd_cursor == 1) {
-        if (right ? pwd_len >= hi : pwd_len <= lo) return false;
+        if (right ? pwd_len >= hi : pwd_len <= lo) { return false; }
         pwd_len = right ? pwd_len + 1 : pwd_len - 1;
     } else {
-        if (right ? pwd_index >= 0x7FFFFFFFu : pwd_index == 0) return false;
+        if (right ? pwd_index >= 0x7FFFFFFFu : pwd_index == 0) { return false; }
         pwd_index = right ? pwd_index + 1 : pwd_index - 1;
     }
     return true;
@@ -11415,7 +11415,7 @@ static void bip85_password_run(void) {
     print_password_config(true);
     while (1) {
         int bt = wait_any_key();
-        if (bt == BACK_BT) return;
+        if (bt == BACK_BT) { return; }
         if (bt == OK_BT) {
             bip85_password_show();
             print_password_config(true);
@@ -11430,10 +11430,10 @@ static void bip85_password_run(void) {
                 uint32_t t = _CP0_GET_COUNT(), wait = KEY_REPEAT_FIRST_MS;
                 while ((right ? BT6 : BT2) == 0) {
                     SYS_Tasks();
-                    if ((uint32_t)(_CP0_GET_COUNT() - t) < wait * (CPU_CLOCK_FREQUENCY / 2000u)) continue;
+                    if ((uint32_t)(_CP0_GET_COUNT() - t) < wait * (CPU_CLOCK_FREQUENCY / 2000u)) { continue; }
                     t = _CP0_GET_COUNT();
                     wait = KEY_REPEAT_NEXT_MS;
-                    if (!password_step(right)) break;
+                    if (!password_step(right)) { break; }
                     print_password_config(false);
                 }
             }
@@ -11462,7 +11462,7 @@ static void nostr_keys_run(void) {
     char path[26];
     HDNode node;
 
-    if (!derive_root_screen(menu_derive[cDERIVE_NOSTR], &node)) return;
+    if (!derive_root_screen(menu_derive[cDERIVE_NOSTR], &node)) { return; }
     uint32_t fp = hdnode_fingerprint(&node);
     key_progress_phase("2/2 NOSTR KEY", 5);
     // Every step checked: a key that failed is never shown (audit IND-L2)
@@ -11482,7 +11482,7 @@ static void nostr_keys_run(void) {
         return;
     }
 
-    fmt(path, "m/44'/1237'/%u'/0/0", (uint32_t)bip84_account_index);
+    (void)fmt(path, "m/44'/1237'/%u'/0/0", (uint32_t)bip84_account_index);
     bool nsec = false;
     while (1) {
         bool ok = nostr_bech32(nsec ? "nsec" : "npub", nsec ? node.private_key : node.public_key + 1, text);
@@ -11490,7 +11490,7 @@ static void nostr_keys_run(void) {
         draw_title(nsec ? "NOSTR NSEC" : "NOSTR NPUB", ST7735_LIGHTGREY);
         text_at(1, 12, path, ST7735_CYAN);
         draw_derived_from(22, fp);
-        if (ok) draw_bip84_wrapped_text(text, 5, 37, PSBT_VIEW_LINE_CHARS - 1, 3);
+        if (ok) { draw_bip84_wrapped_text(text, 5, 37, PSBT_VIEW_LINE_CHARS - 1, 3); }
         if (nsec) {
             text_lines(1, 72, 10, "PRIVATE KEY: KEEP IT\nSECRET", ST7735_RED);
             grid_labels("BACK", NULL, "QR", "NPUB", NULL, NULL);
@@ -11499,7 +11499,7 @@ static void nostr_keys_run(void) {
             grid_labels("BACK", NULL, "QR", NULL, NULL, "NSEC");
         }
         int bt = wait_any_key();
-        if (bt == BACK_BT) break;
+        if (bt == BACK_BT) { break; }
         if (bt == OK_BT && ok) {
             derive_show_qr(text);
         } else if (bt == RIGHT_BT && !nsec) {
@@ -11541,8 +11541,8 @@ static bool derive_menu_run(void) {
             wait_keys_released();
             return true;
         }
-        if (sel == cDERIVE_PASSWORD) bip85_password_run();
-        else nostr_keys_run();
+        if (sel == cDERIVE_PASSWORD) { bip85_password_run(); }
+        else { nostr_keys_run(); }
     }
 }
 
@@ -11565,7 +11565,7 @@ static void transcript_tag_now(uint8_t tag[8]) {
     sha256_init(&ctx);
     sha256_update(&ctx, data_array_256b, 16 + size_pointer * 16);
     sha256_final(&ctx, hash);
-    memcpy(tag, hash, 8);
+    (void)memcpy(tag, hash, 8);
     memzero(hash, sizeof(hash));
     memzero(&ctx, sizeof(ctx));
 }
@@ -11574,7 +11574,7 @@ static void transcript_tag_now(uint8_t tag[8]) {
 // CREATE, not checked or skipped yet
 static bool transcript_pending(void) {
     uint8_t tag[8];
-    if (main_pointer != cMAIN_create && !xor_from_create) return false;   // New seeds only
+    if (main_pointer != cMAIN_create && !xor_from_create) { return false; }   // New seeds only
     transcript_tag_now(tag);
     bool pending = memcmp(tag, transcript_tag, sizeof(tag)) != 0;
     memzero(tag, sizeof(tag));
@@ -11588,7 +11588,7 @@ static void transcript_mark_done(void) {
 // Index (0..2047) of word w of the seed: 11 bits of entropy + checksum
 static uint16_t seed_word_index(const BYTE *cbuf, int w) {
     uint16_t v = 0;
-    for (int b = w * 11; b < w * 11 + 11; b++) v = (uint16_t)((v << 1) | ((cbuf[b / 8] >> (7 - (b % 8))) & 1u));
+    for (int b = w * 11; b < w * 11 + 11; b++) { v = (uint16_t)((v << 1) | ((cbuf[b / 8] >> (7 - (b % 8))) & 1u)); }
     return v;
 }
 
@@ -11615,7 +11615,7 @@ static int verify_choices(uint16_t right, uint16_t *choice, uint32_t *rnd) {
             int hi = (right > 2047 - VERIFY_SPREAD) ? 2047 : right + VERIFY_SPREAD;
             choice[i] = (uint16_t)(lo + (int)(verify_rand(rnd) % (uint32_t)(hi - lo + 1)));
             fresh = choice[i] != right;     // Also differs from the right one placed later
-            for (int j = 0; j < i && fresh; j++) fresh = choice[j] != choice[i];
+            for (int j = 0; j < i && fresh; j++) { fresh = choice[j] != choice[i]; }
         } while (!fresh);
     }
     return at;
@@ -11623,14 +11623,14 @@ static int verify_choices(uint16_t right, uint16_t *choice, uint32_t *rnd) {
 
 static void draw_verify_word(int word, int words, const uint16_t *choice, int sel, bool skip_row) {
     char text[26];
-    fmt(text, "WORD %u OF %u  ", (uint32_t)((uint32_t)word + 1u), (uint32_t)words);
+    (void)fmt(text, "WORD %u OF %u  ", (uint32_t)((uint32_t)word + 1u), (uint32_t)words);
     text_at(1, 13, text, ST7735_CYAN);
     for (int i = 0; i < VERIFY_CHOICES; i++) {
         char row[12];
         const char *w = get_word(choice[i]);
-        memset(row, ' ', sizeof(row) - 1);
+        (void)memset(row, ' ', sizeof(row) - 1);
         row[sizeof(row) - 1] = '\0';
-        memcpy(row, w, strlen(w));
+        (void)memcpy(row, w, strlen(w));
         text_at(5, 28 + 11 * i, (sel == i) ? ">" : " ", ST7735_ORANGE);
         text_at(17, 28 + 11 * i, row, (sel == i) ? ST7735_ORANGE : ST7735_WHITE);
     }
@@ -11640,8 +11640,8 @@ static void draw_verify_word(int word, int words, const uint16_t *choice, int se
     }
     rectan(GRID_X, 105, GRID_X + 90, 125, BLACK);  // Labels and arrows change with the cursor
     grid_labels("BACK", NULL, (sel == VERIFY_CHOICES) ? "SKIP" : "PICK", NULL, NULL, NULL);
-    if (sel > 0) print_up_arrow(106, 114, ST7735_WHITE);       // Only where they move the cursor
-    if (sel < VERIFY_CHOICES - (skip_row ? 0 : 1)) print_down_arrow(106, 123, ST7735_WHITE);
+    if (sel > 0) { print_up_arrow(106, 114, ST7735_WHITE); }       // Only where they move the cursor
+    if (sel < VERIFY_CHOICES - (skip_row ? 0 : 1)) { print_down_arrow(106, 123, ST7735_WHITE); }
 }
 
 // Every word in order, four choices each. before_load: a new seed about to be
@@ -11676,7 +11676,7 @@ static int transcript_verify(bool before_load) {
                     result = VERIFY_SKIPPED;
                 } else if (sel != at) {
                     char text[26];
-                    fmt(text, "WORD %u DOES NOT MATCH", (uint32_t)((uint32_t)w + 1u));
+                    (void)fmt(text, "WORD %u DOES NOT MATCH", (uint32_t)((uint32_t)w + 1u));
                     black_screen();
                     draw_title(text, ST7735_RED);
                     text_lines(5, 25, 10, "CHECK YOUR WHOLE PAPER\nCOPY AGAINST THE LIST\nAND VERIFY IT AGAIN", ST7735_WHITE);
@@ -11692,7 +11692,7 @@ static int transcript_verify(bool before_load) {
     rnd = 0;
     if (result == VERIFY_OK) {
         char text[26];
-        fmt(text, "ALL %u WORDS MATCH", (uint32_t)words);
+        (void)fmt(text, "ALL %u WORDS MATCH", (uint32_t)words);
         black_screen();
         draw_title("TRANSCRIPT VERIFIED", ST7735_GREEN);
         text_at(5, 25, text, ST7735_WHITE);
@@ -11728,9 +11728,9 @@ static void show_seed_load(void) {
 static uint32_t sd_card_sectors(void) {
     uint32_t sectors = 0;
     for (int retries = 0; retries < 3; retries++) {
-        if (!SD_ready) SD_ready = sd_init();
-        if (SD_ready) sectors = sd_get_sector_count();
-        if (sectors > 0) break;
+        if (!SD_ready) { SD_ready = sd_init(); }
+        if (SD_ready) { sectors = sd_get_sector_count(); }
+        if (sectors > 0) { break; }
         SD_ready = false;
         delay_ms(100);
     }
@@ -11743,15 +11743,15 @@ static uint32_t sd_card_sectors(void) {
 static void sd_marker_build(uint8_t *b) {
     uint8_t sum = 0;
     memzero(b, 512);
-    memcpy(b, "SEEDMATE", 8);
+    (void)memcpy(b, "SEEDMATE", 8);
     b[8] = cSD_FORMAT_VERSION;
-    for (int i = 0; i < 9; i++) sum += b[i];
+    for (int i = 0; i < 9; i++) { sum += b[i]; }
     b[9] = (uint8_t)~sum;
 }
 
 static bool sd_marker_valid(const uint8_t *b) {
     uint8_t sum = 0;
-    for (int i = 0; i < 9; i++) sum += b[i];
+    for (int i = 0; i < 9; i++) { sum += b[i]; }
     return memcmp(b, "SEEDMATE", 8) == 0 && b[8] == cSD_FORMAT_VERSION && b[9] == (uint8_t)~sum;
 }
 
@@ -11773,7 +11773,7 @@ static int sd_marker_state(void) {
     bool ok;
     if (!sd_read_block(cSD_MARKER_SECTOR, buffer)) {
         sd_init();
-        if (!sd_read_block(cSD_MARKER_SECTOR, buffer)) return 2;
+        if (!sd_read_block(cSD_MARKER_SECTOR, buffer)) { return 2; }
     }
     ok = sd_marker_valid(buffer);
     memzero(buffer, sizeof(buffer));
@@ -11795,9 +11795,9 @@ static void vault_new_id(uint8_t id[VAULT_ID_LEN], uint64_t *counter) {
     sha256_update(&ctx, (const BYTE *)t, sizeof(t));
     sha256_update(&ctx, (const BYTE *)"VAULT", 5);
     sha256_final(&ctx, hash);
-    memcpy(id, hash, VAULT_ID_LEN);
+    (void)memcpy(id, hash, VAULT_ID_LEN);
     *counter = 0;
-    for (int i = 0; i < 8; i++) *counter = (*counter << 8) | hash[VAULT_ID_LEN + i];
+    for (int i = 0; i < 8; i++) { *counter = (*counter << 8) | hash[VAULT_ID_LEN + i]; }
     *counter >>= 1;                                     // Top bit clear: never wraps
     memzero(hash, sizeof(hash));
     memzero(&ctx, sizeof(ctx));
@@ -11856,9 +11856,9 @@ static bool sd_initialize_card(uint32_t *bad_sector) {
 // True if the sector in buffer holds a valid seed slot (checksum as written
 // by sd_write_seed())
 static bool sd_slot_in_use(void) {
-    if (sd_sector_is_kef(buffer)) return true;
+    if (sd_sector_is_kef(buffer)) { return true; }
     uint8_t sum = 1;
-    for (int i = 0; i < 32; i++) sum += buffer[i];
+    for (int i = 0; i < 32; i++) { sum += buffer[i]; }
     return sum == buffer[cSD_CHECKSUM_ADDR];
 }
 
@@ -11866,11 +11866,11 @@ static bool sd_slot_in_use(void) {
 // byte zero, as this firmware and the first one write a seed. A sector of
 // files passes the one byte checksum alone once in 256.
 static bool sd_sector_is_seed(void) {
-    if (sd_sector_is_kef(buffer)) return true;
-    if (!sd_slot_in_use() || buffer[cSD_SIZE_ADDR] >= cSIZE_n_opt) return false;
+    if (sd_sector_is_kef(buffer)) { return true; }
+    if (!sd_slot_in_use() || buffer[cSD_SIZE_ADDR] >= cSIZE_n_opt) { return false; }
     for (int i = 16 + 16 * buffer[cSD_SIZE_ADDR]; i < 512; i++) {
-        if (i == cSD_ID_ADDR && sd_slot_share_id(buffer) != 0) continue;   // A share with its ID
-        if (i != cSD_CHECKSUM_ADDR && i != cSD_SIZE_ADDR && i != cSD_XOR_ADDR && buffer[i] != 0) return false;
+        if (i == cSD_ID_ADDR && sd_slot_share_id(buffer) != 0) { continue; }   // A share with its ID
+        if (i != cSD_CHECKSUM_ADDR && i != cSD_SIZE_ADDR && i != cSD_XOR_ADDR && buffer[i] != 0) { return false; }
     }
     return true;
 }
@@ -11894,7 +11894,7 @@ static int sd_count_seeds(const char *title) {
             memzero(buffer, sizeof(buffer));
             return -1;
         }
-        if (sd_sector_is_seed()) count++;
+        if (sd_sector_is_seed()) { count++; }
     }
     psbt_progress_step(NULL, NULL, "DONE", total, total);
     memzero(buffer, sizeof(buffer));
@@ -11940,12 +11940,12 @@ static void sd_write_kef(uint32_t sector, int row) {
     bool ok = len > 0 && len <= SD_KEF_TEXT_MAX;
 
     memzero(buffer, sizeof(buffer));
-    memcpy(buffer, SD_KEF_MAGIC, SD_KEF_MAGIC_LEN);
+    (void)memcpy(buffer, SD_KEF_MAGIC, SD_KEF_MAGIC_LEN);
     buffer[12] = SD_KEF_VERSION;
     buffer[13] = (uint8_t)(len >> 8);
     buffer[14] = (uint8_t)len;
     buffer[SD_KEF_ID_AT] = sd_share_id_code(screen_share_id());
-    if (ok) memcpy(&buffer[SD_KEF_TEXT_AT], text, len);
+    if (ok) { (void)memcpy(&buffer[SD_KEF_TEXT_AT], text, len); }
     ok = ok && sd_write_block(sector, buffer);
     ok = ok && sd_read_block(sector, buffer) && sd_sector_is_kef(buffer) &&
          memcmp(&buffer[SD_KEF_TEXT_AT], text, len) == 0 && sd_slot_share_id(buffer) == screen_share_id();
@@ -11962,8 +11962,8 @@ static void apply_obfuscation(void) {
         byte_swap_pairs(data_array_256b, n);
     } else if (obfuscation_pointer == cOBFUS_SHIFT) {
         for (int i = 0; i < obfus_amount; i++) {
-            if (obfus_dir_op == 0) shift_left(data_array_256b, n);
-            else shift_right(data_array_256b, n);
+            if (obfus_dir_op == 0) { shift_left(data_array_256b, n); }
+            else { shift_right(data_array_256b, n); }
         }
     } else if (obfuscation_pointer == cOBFUS_ADD) {
         addsub_11bit_groups(n, obfus_amount, obfus_dir_op);
@@ -11980,11 +11980,11 @@ static void show_qr_ready(int sss_k) {
     draw_title("READY TO SCAN", ST7735_CYAN);
     line[0] = '\0';
     if (main_pointer == cMAIN_XOR) {
-        fmt(line, "SEED %u OF %u", (uint32_t)(xor_merge_words_available + 1), (uint32_t)((uint32_t)xor_pointer + 2));
+        (void)fmt(line, "SEED %u OF %u", (uint32_t)(xor_merge_words_available + 1), (uint32_t)((uint32_t)xor_pointer + 2));
     } else if (main_pointer == cMAIN_SSS && sss_pointer == cMERGE) {
-        fmt(line, "SHARE ID %u (%u OF %u)", (uint32_t)selected_share_id, (uint32_t)(shares_loaded + 1), (uint32_t)sss_k);
+        (void)fmt(line, "SHARE ID %u (%u OF %u)", (uint32_t)selected_share_id, (uint32_t)(shares_loaded + 1), (uint32_t)sss_k);
     }
-    if (line[0] != '\0') text_at(10, 22, line, ST7735_CYAN);
+    if (line[0] != '\0') { text_at(10, 22, line, ST7735_CYAN); }
     grid_scan_back();
 }
 
@@ -11996,9 +11996,9 @@ static void session_wipe(uint8_t **shares, uint8_t **shares_input, uint8_t *sss_
     memzero(xor_merge_word1, sizeof(xor_merge_word1));
     memzero(xor_merge_word2, sizeof(xor_merge_word2));
     memzero(xor_merge_word3, sizeof(xor_merge_word3));
-    for (int i = 0; i < 5; i++) memzero(coefficient_buffers[i], BYTES_PER_COEFF);
+    for (int i = 0; i < 5; i++) { memzero(coefficient_buffers[i], BYTES_PER_COEFF); }
     memzero(psbt_source_name, sizeof(psbt_source_name));    // The last file opened: it can name the payment
-    for (int i = 0; i < cN_MAX; i++) memzero(shares[i], len);
+    for (int i = 0; i < cN_MAX; i++) { memzero(shares[i], len); }
     multi_input_wipe(shares_input, sss_result, len);
     memzero(derive_child, sizeof(derive_child));
     memzero(card_sequence, sizeof(card_sequence));
@@ -12035,9 +12035,9 @@ static volatile uint32_t *stack_floor(void) {
 // Bytes used at the deepest point since the last paint, kept in stack_peak
 uint32_t stack_peak_bytes(void) {
     volatile uint32_t *p = stack_floor();
-    while (p < (volatile uint32_t *)_stack && *p == STACK_FILL) p++;
+    while (p < (volatile uint32_t *)_stack && *p == STACK_FILL) { p++; }
     uint32_t used = (uint32_t)((uintptr_t)_stack - (uintptr_t)p);
-    if (used > stack_peak) stack_peak = used;
+    if (used > stack_peak) { stack_peak = used; }
     return stack_peak;
 }
 
@@ -12048,7 +12048,7 @@ uint32_t stack_peak_bytes(void) {
 // these: below the limit is .bss (there is no heap since 2026-12-12). RAM can no longer
 // be trusted, so the device stops and says so, like tc_fault_handler().
 static __attribute__((noinline)) void stack_check(void) {
-    if (*stack_floor() == STACK_FILL) return;
+    if (*stack_floor() == STACK_FILL) { return; }
     black_screen();
     draw_title("STACK OVERFLOW", ST7735_RED);
     text_at(5, 30, "MEMORY MAY BE DAMAGED", ST7735_RED);
@@ -12065,7 +12065,7 @@ uint32_t stack_size_bytes(void) {
 static __attribute__((noinline)) void stack_paint(void) {
     volatile uint32_t *p = stack_floor();
     volatile uint32_t *end = (volatile uint32_t *)__builtin_frame_address(0) - 8;
-    while (p < end) *p++ = STACK_FILL;
+    while (p < end) { *p++ = STACK_FILL; }
 }
 
 static __attribute__((noinline)) void stack_wipe(void) {
@@ -12111,7 +12111,7 @@ static void idle_notice(void) {
     text_at(5, 58, "SEED AND KEYS WIPED", ST7735_GREEN);
     grid_OK_only();
     while (wait_any_key() != OK_BT) { }
-    while (BT_OK == 0) SYS_Tasks();         // Do not let OK reach the main menu
+    while (BT_OK == 0) { SYS_Tasks(); }         // Do not let OK reach the main menu
 }
 
 // ============================================================================
@@ -12128,8 +12128,8 @@ static bool kef_ask_key(char *key) {
         editor_review_title = "CHECK THE KEY";
         bool saved = full_text_editor(title, sizeof(title), key, KEF_SECRET_MAX + 1, PASSPHRASE_MODE);
         editor_review_title = NULL;
-        if (!saved) return false;
-        if (key[0] != '\0') return true;
+        if (!saved) { return false; }
+        if (key[0] != '\0') { return true; }
         black_screen();
         draw_title(KEF_TITLE, ST7735_LIGHTGREY);
         text_at(5, 40, "A KEY IS NEEDED", ST7735_RED);
@@ -12145,7 +12145,7 @@ static bool kef_derive_screen(const char *key, const uint8_t *id, uint32_t id_le
     black_screen();
     draw_title(KEF_TITLE, ST7735_LIGHTGREY);
     fast_itoa(iterations, text);
-    strcat(text, " ITERATIONS");
+    (void)strcat(text, " ITERATIONS");
     text_at(5, 30, text, ST7735_CYAN);
     grid_back_only();
     key_progress_phase("DERIVING THE KEY", 0);
@@ -12168,14 +12168,14 @@ static void kef_new_iv(uint8_t iv[KEF_IV_LEN]) {
     sha256_update(&ctx, (const BYTE *)mixed, sizeof(mixed));
     sha256_update(&ctx, (const BYTE *)"KEF IV", 6);
     sha256_final(&ctx, digest);
-    memcpy(iv, digest, KEF_IV_LEN);
+    (void)memcpy(iv, digest, KEF_IV_LEN);
 }
 
 static void kef_message(const char *line1, const char *line2) {
     black_screen();
     draw_title(KEF_TITLE, ST7735_RED);
     text_at(5, 40, (char *)line1, ST7735_RED);
-    if (line2 != NULL) text_at(5, 52, (char *)line2, ST7735_WHITE);
+    if (line2 != NULL) { text_at(5, 52, (char *)line2, ST7735_WHITE); }
     grid_OK_only();
     while (wait_any_key() != OK_BT) { }
     wait_keys_released();
@@ -12204,15 +12204,15 @@ static __attribute__((noinline)) bool kef_export_run(void) {
         bt = wait_any_key();
     } while (bt != OK_BT && bt != BACK_BT);
     wait_keys_released();
-    if (bt == BACK_BT) return false;
+    if (bt == BACK_BT) { return false; }
 
     // The ID, which is also the salt, is the fingerprint in lower case, as Krux
-    if (!derive_root_screen(KEF_TITLE, &root)) return false;
+    if (!derive_root_screen(KEF_TITLE, &root)) { return false; }
     uint32_t fp = hdnode_fingerprint(&root);
     memzero(&root, sizeof(root));
-    for (int i = 0; i < 8; i++) id[i] = hex_lower[(fp >> (28 - 4 * i)) & 0xF];
+    for (int i = 0; i < 8; i++) { id[i] = hex_lower[(fp >> (28 - 4 * i)) & 0xF]; }
 
-    if (!kef_ask_key(key)) goto wipe;
+    if (!kef_ask_key(key)) { goto wipe; }
 
     // The KEF ITERATIONS setting plus, as Krux, up to 10% more: the count is
     // not a round number, so the same key and ID never derive the same AES key
@@ -12221,21 +12221,21 @@ static __attribute__((noinline)) bool kef_export_run(void) {
 
     black_screen();
     draw_title("ENCRYPT THE SEED?", ST7735_LIGHTGREY);
-    fmt(line, "SEED: %u WORDS", (uint32_t)((size_pointer == cSIZE_12) ? 12 : 24));
+    (void)fmt(line, "SEED: %u WORDS", (uint32_t)((size_pointer == cSIZE_12) ? 12 : 24));
     text_at(5, 20, line, ST7735_WHITE);
-    fmt(line, "ID: %s", id);
+    (void)fmt(line, "ID: %s", id);
     text_at(5, 32, line, ST7735_WHITE);
     text_at(5, 42, "FINGERPRINT LEFT VISIBLE", ST7735_YELLOW);
-    fmt(line, "ITERATIONS: %u", (uint32_t)iterations);
+    (void)fmt(line, "ITERATIONS: %u", (uint32_t)iterations);
     text_at(5, 56, line, ST7735_WHITE);
     grid_confirm("ENCR");
     do {
         bt = wait_any_key();
     } while (bt != OK_BT && bt != BACK_BT);
     wait_keys_released();
-    if (bt == BACK_BT) goto wipe;
+    if (bt == BACK_BT) { goto wipe; }
 
-    if (!kef_derive_screen(key, (const uint8_t *)id, (uint32_t)strlen(id), iterations, derived)) goto wipe;
+    if (!kef_derive_screen(key, (const uint8_t *)id, (uint32_t)strlen(id), iterations, derived)) { goto wipe; }
 
     kef_new_iv(iv);
     text_at(10, 82, "ENCRYPTING AND VERIFYING", ST7735_CYAN);
@@ -12243,14 +12243,14 @@ static __attribute__((noinline)) bool kef_export_run(void) {
         kef_envelope_t env;
         kef_status_t r = kef_seal_v20(derived, (const uint8_t *)id, (uint32_t)strlen(id), iterations, iv,
                                       data_array_256b, plain_len, env_bytes, sizeof(env_bytes), &env_len);
-        if (r == KEF_OK) r = kef_unwrap(env_bytes, env_len, &env);
-        if (r == KEF_OK) r = kef_open(derived, &env, back, &back_len);     // Opens what was written
+        if (r == KEF_OK) { r = kef_unwrap(env_bytes, env_len, &env); }
+        if (r == KEF_OK) { r = kef_open(derived, &env, back, &back_len); }     // Opens what was written
         if (r != KEF_OK || back_len != plain_len || memcmp(back, data_array_256b, plain_len) != 0) {
             kef_message("ENCRYPTION FAILED", "NOTHING WAS SAVED");
             goto wipe;
         }
     }
-    memset(buffer, 0, sizeof(buffer));
+    (void)memset(buffer, 0, sizeof(buffer));
     {
         uint32_t text_len = kef_base43_encode(env_bytes, env_len, (char *)buffer, sizeof(buffer) - 1);
         if (text_len == 0) {
@@ -12278,22 +12278,22 @@ static __attribute__((noinline)) kef_load_t kef_load_from_qr(const char *text, i
     uint32_t plain_len = 0;
     kef_load_t result = KEF_LOAD_CANCELLED;
 
-    memset(buffer, 0, sizeof(buffer));
+    (void)memset(buffer, 0, sizeof(buffer));
     kef_status_t parsed = kef_parse_text(text, len, buffer, KEF_ENVELOPE_MAX, &env);
     if (parsed != KEF_OK) {
-        memset(buffer, 0, sizeof(buffer));
+        (void)memset(buffer, 0, sizeof(buffer));
         return KEF_LOAD_NOT_KEF;
     }
     uint32_t bytes = env.payload_len - KEF_IV_LEN - KEF_TAG_LEN;
     if (bytes != 16 && bytes != 32) {
         kef_message("15/18/21 WORDS", "NOT SUPPORTED");
-        memset(buffer, 0, sizeof(buffer));
+        (void)memset(buffer, 0, sizeof(buffer));
         return KEF_LOAD_CANCELLED;
     }
 
     black_screen();
     draw_title(KEF_TITLE, ST7735_LIGHTGREY);
-    strcpy(line, "ID: ");
+    (void)strcpy(line, "ID: ");
     {
         uint8_t n = (env.id_len > KEF_ID_TEXT_MAX) ? KEF_ID_TEXT_MAX : env.id_len;
         for (uint8_t i = 0; i < n; i++) {
@@ -12302,7 +12302,7 @@ static __attribute__((noinline)) kef_load_t kef_load_from_qr(const char *text, i
         line[4 + n] = '\0';
     }
     text_at(5, 20, line, ST7735_WHITE);
-    fmt(line, "ITERATIONS: %u", (uint32_t)env.iterations);
+    (void)fmt(line, "ITERATIONS: %u", (uint32_t)env.iterations);
     text_at(5, 32, line, ST7735_WHITE);
     kef_time_text(env.iterations, line);
     text_at(5, 44, line, ST7735_CYAN);
@@ -12312,14 +12312,14 @@ static __attribute__((noinline)) kef_load_t kef_load_from_qr(const char *text, i
         bt = wait_any_key();
     } while (bt != OK_BT && bt != BACK_BT);
     wait_keys_released();
-    if (bt == BACK_BT) goto done;
+    if (bt == BACK_BT) { goto done; }
 
     while (1) {
-        if (!kef_ask_key(key)) goto done;
-        if (!kef_derive_screen(key, env.id, env.id_len, env.iterations, derived)) goto done;
+        if (!kef_ask_key(key)) { goto done; }
+        if (!kef_derive_screen(key, env.id, env.id_len, env.iterations, derived)) { goto done; }
         kef_status_t r = kef_open(derived, &env, plain, &plain_len);
         memzero(derived, sizeof(derived));
-        if (r == KEF_OK && (plain_len == 16 || plain_len == 32)) break;
+        if (r == KEF_OK && (plain_len == 16 || plain_len == 32)) { break; }
         black_screen();
         draw_title("NOT DECRYPTED", ST7735_RED);
         text_at(5, 40, "WRONG KEY OR DAMAGED DATA", ST7735_RED);
@@ -12328,11 +12328,11 @@ static __attribute__((noinline)) kef_load_t kef_load_from_qr(const char *text, i
             bt = wait_any_key();
         } while (bt != OK_BT && bt != BACK_BT);
         wait_keys_released();
-        if (bt == BACK_BT) goto done;
+        if (bt == BACK_BT) { goto done; }
     }
 
-    memset(data_array_256b, 0, 36);
-    memcpy(data_array_256b, plain, plain_len);
+    (void)memset(data_array_256b, 0, 36);
+    (void)memcpy(data_array_256b, plain, plain_len);
     size_pointer = (plain_len == 16) ? cSIZE_12 : cSIZE_24;
     result = KEF_LOAD_OK;
     black_screen();
@@ -12341,7 +12341,7 @@ done:
     memzero(key, sizeof(key));
     memzero(derived, sizeof(derived));
     memzero(plain, sizeof(plain));
-    memset(buffer, 0, sizeof(buffer));
+    (void)memset(buffer, 0, sizeof(buffer));
     return result;
 }
 
@@ -12376,7 +12376,7 @@ static void open_sd_slots(int sd_block) {
         estado = BACKUP_BLOCKED;
         return;
     }
-    if (SD_page > cSD_WRITE_LAST_PAGE) SD_page = 0;
+    if (SD_page > cSD_WRITE_LAST_PAGE) { SD_page = 0; }
     black_screen();
     sel_sd_block_screen_wr(sd_block);
     estado = SEL_SD_BLOCK_WR;
@@ -12421,8 +12421,8 @@ int main ( void ){
 
 #if DECOY_SNAKE
     // Decoy: the device is a snake game unless OK + RIGHT are held at power-on
-    if (decoy_enabled && (BT_OK != 0 || BT6 != 0)) snake_run();     // Never returns
-    while (BT_OK == 0 || BT6 == 0) SYS_Tasks();     // Keys released before the app reads them
+    if (decoy_enabled && (BT_OK != 0 || BT6 != 0)) { snake_run(); }     // Never returns
+    while (BT_OK == 0 || BT6 == 0) { SYS_Tasks(); }     // Keys released before the app reads them
 #endif
 
     if (settings_were_reset()) {            // See settings.h
@@ -12431,7 +12431,7 @@ int main ( void ){
         grid_OK_only();
         while (wait_any_key() != OK_BT) { }
         wait_back_released();
-        while (BT_OK == 0) app_tasks();     // Do not let OK reach the start screen
+        while (BT_OK == 0) { app_tasks(); }     // Do not let OK reach the start screen
         black_screen();
     }
 
@@ -12446,30 +12446,7 @@ int main ( void ){
     tmr1_init();
 
 
-    /*// --- RIPEMD160 TEST ---
-    const uint8_t test_msg[] = "hello";
-    
-    // Expected strict mathematical result for "hello"
-    //uint8_t expected_hash[20] = {
-    //    0x10, 0x8f, 0x07, 0xb8, 0x38, 0x24, 0x12, 0x61, 0x2c, 0x04,
-    //    0x8d, 0x07, 0xd1, 0x3f, 0x81, 0x41, 0x18, 0x44, 0x5a, 0xcd
-    //};
-    uint8_t test_hash[20];
 
-    // Execute the algorithm
-    ripemd160(test_msg, 5, test_hash);
-
-    // Verify if the MCU calculated exactly the same hash
-    //if (memcmp(test_hash, expected_hash, 20) == 0) {
-    //    drawtext(10, 50, "RIPEMD160 OK!", ST7735_GREEN, ST7735_BLACK, 2);
-    //} else {
-    //    drawtext(10, 50, "RIPEMD FAIL!", ST7735_RED, ST7735_BLACK, 2);
-    //}
-    
-    // Wait 3 seconds to read the screen before loading the main menu
-    //delay_ms(3000); 
-    //black_screen();
-    // --- END TEST ---*/
     
     
     // ==========================================
@@ -12526,7 +12503,7 @@ int SSS_N = 9;
 
     char word_number_text[12];
 
-    const size_t LEN = 32;
+    enum { LEN = 32 };                  // A constant, so the share buffers are not sized at run time (MISRA 18.8)
 
     uint8_t SSS_result[LEN];
 
@@ -12574,7 +12551,7 @@ int SSS_N = 9;
         // Button pressing logic: one key press per pass (poll_main_key())
         {
             int key = poll_main_key();
-            if (key != NONE) pulsed_bt = key;
+            if (key != NONE) { pulsed_bt = key; }
         }
         // UP / DOWN held down repeat (lists, numbers): first after 500 ms, then
         // every 120 ms. Never where an arrow enters entropy (coins and dice,
@@ -12609,30 +12586,7 @@ int SSS_N = 9;
                     case DOWN_BT:
                     case LEFT_BT:
                     case RIGHT_BT:
-                        /*char pass_title[25] = "SEED:";
-                        if (full_text_editor(pass_title, 25, (char*)buffer, 400, PASSPHRASE_MODE)) {
-                            black_screen();
 
-                            text_at(5, 5, "TEXT SAVED:", ST7735_GREEN);
-
-                            // Pass false for show_cursor, and -1 for prev_len to force a full clean draw
-                            draw_editor_textbox_full((char*)buffer, strlen((char*)buffer), -1, 15);
-                            delay_ms(5000); 
-                            memset(buffer, 0, 400);
-                            
-                            char note_title[25] = "NEW LOGIN:";
-                            full_text_editor(note_title, 25, (char*)buffer, 400, NOTE_MODE);
-                            
-                            black_screen();
-                            draw_editor_textbox_full((char*)note_title, strlen((char*)note_title), -1, 5);
-                            draw_editor_textbox_full((char*)buffer, strlen((char*)buffer), -1, 15);
-                            delay_ms(5000); 
-                            memset(buffer, 0, 400);
-                            
-                            transition_to_main(); 
-                        } else {
-                            transition_to_main();
-                        }*/
 
                         
                         
@@ -12719,7 +12673,7 @@ int SSS_N = 9;
                     print_generic_menu(menu_resource, cRESOURCE_n_opt, resource_pointer);
                     estado = RESOURCE_MENU;
                 } else if (main_pointer == cMAIN_SETTINGS) {
-                    if (settings_pointer >= cSETTINGS_SEED_FIRST) settings_pointer = cSETTINGS_SEED;    // Left from the submenu
+                    if (settings_pointer >= cSETTINGS_SEED_FIRST) { settings_pointer = cSETTINGS_SEED; }    // Left from the submenu
                     print_settings_screen(settings_pointer);
                     estado = SEL_SETTINGS;                        
                 }
@@ -12743,11 +12697,11 @@ int SSS_N = 9;
                         transition_to_main();
                         break;
                     case UP_BT:
-                        if (opsec_pointer > 0) opsec_pointer--;
+                        if (opsec_pointer > 0) { opsec_pointer--; }
                         print_generic_menu(menu_opsec, cOPSEC_n_opt, opsec_pointer);
                         break;
                     case DOWN_BT:
-                        if (opsec_pointer < (cOPSEC_n_opt - 1)) opsec_pointer++;
+                        if (opsec_pointer < (cOPSEC_n_opt - 1)) { opsec_pointer++; }
                         print_generic_menu(menu_opsec, cOPSEC_n_opt, opsec_pointer);
                         break;
                     default:
@@ -12778,11 +12732,11 @@ int SSS_N = 9;
                         transition_to_main();
                         break;
                     case UP_BT:
-                        if (tools_pointer > 0) tools_pointer--;
+                        if (tools_pointer > 0) { tools_pointer--; }
                         print_generic_menu(menu_tools, cTOOLS_n_opt, tools_pointer);
                         break;
                     case DOWN_BT:
-                        if (tools_pointer < (cTOOLS_n_opt - 1)) tools_pointer++;
+                        if (tools_pointer < (cTOOLS_n_opt - 1)) { tools_pointer++; }
                         print_generic_menu(menu_tools, cTOOLS_n_opt, tools_pointer);
                         break;
                     default:
@@ -12916,7 +12870,7 @@ int SSS_N = 9;
                         transition_to_main();
                         break;
                     case UP_BT:
-                        if (create_pos(seed_pointer) > 0) seed_pointer = create_id(create_pos(seed_pointer) - 1);
+                        if (create_pos(seed_pointer) > 0) { seed_pointer = create_id(create_pos(seed_pointer) - 1); }
                         draw_create_menu();
                         break;
                     case DOWN_BT:
@@ -12948,11 +12902,11 @@ int SSS_N = 9;
                         transition_to_create_seed();
                         break;
                     case UP_BT:
-                        if (dice_mode_pointer > 0) dice_mode_pointer--;
+                        if (dice_mode_pointer > 0) { dice_mode_pointer--; }
                         print_generic_menu(menu_dice, cDICE_MODE_n_opt, dice_mode_pointer);
                         break;
                     case DOWN_BT:
-                        if (dice_mode_pointer < (cDICE_MODE_n_opt - 1)) dice_mode_pointer++;
+                        if (dice_mode_pointer < (cDICE_MODE_n_opt - 1)) { dice_mode_pointer++; }
                         print_generic_menu(menu_dice, cDICE_MODE_n_opt, dice_mode_pointer);
                         break;
                     default:
@@ -12970,11 +12924,11 @@ int SSS_N = 9;
                         estado = SEL_DICE_MODE;
                         break;
                     case UP_BT:
-                        if (hash_mode_pointer > 0) hash_mode_pointer--;
+                        if (hash_mode_pointer > 0) { hash_mode_pointer--; }
                         print_generic_menu(menu_hash, cHASH_MODE_n_opt, hash_mode_pointer);
                         break;
                     case DOWN_BT:
-                        if (hash_mode_pointer < (cHASH_MODE_n_opt - 1)) hash_mode_pointer++;
+                        if (hash_mode_pointer < (cHASH_MODE_n_opt - 1)) { hash_mode_pointer++; }
                         print_generic_menu(menu_hash, cHASH_MODE_n_opt, hash_mode_pointer);
                         break;
                     default:
@@ -13118,11 +13072,11 @@ int SSS_N = 9;
                         transition_to_main();
                         break;
                     case UP_BT:
-                        if (erase_pointer > 0) erase_pointer--;
+                        if (erase_pointer > 0) { erase_pointer--; }
                         print_generic_menu(menu_erase, cERASE_n_opt, erase_pointer);
                         break;
                     case DOWN_BT:
-                        if (erase_pointer < (cERASE_n_opt - 1)) erase_pointer++;
+                        if (erase_pointer < (cERASE_n_opt - 1)) { erase_pointer++; }
                         print_generic_menu(menu_erase, cERASE_n_opt, erase_pointer);
                         break;
                     default:
@@ -13188,7 +13142,7 @@ int SSS_N = 9;
                     print_sd_initialized();
                 } else {
                     char where[20];
-                    strcpy(where, "SECTOR ");
+                    (void)strcpy(where, "SECTOR ");
                     fast_itoa(bad_sector, &where[7]);
                     print_blocked("INITIALIZE FAILED", battery_refused_write() ? "BATTERY TOO LOW AT" : "WRITE ERROR AT", where);
                 }
@@ -13210,7 +13164,7 @@ int SSS_N = 9;
                 text_at(5, 25, "WRITING EVERY SECTOR", ST7735_CYAN);
                 rectan(9, 92, 151, 97, WHITE);
                 grid_labels("STOP", NULL, NULL, NULL, NULL, NULL);
-                memset(buffer, 0xAA, sizeof(buffer));
+                (void)memset(buffer, 0xAA, sizeof(buffer));
                 for (; sector < wipe_total_sectors && BT1 != 0; sector++) {
                     SYS_Tasks();
                     led_busy();                     // Also keeps AUTO UNLOAD away
@@ -13219,10 +13173,10 @@ int SSS_N = 9;
                         break;
                     }
                     if ((sector % 1000u) == 0) {    // About every 0.5 MB
-                        u16_to_str(sector / 2048u, line);
-                        strcat(line, " / ");
+                        (void)u16_to_str(sector / 2048u, line);
+                        (void)strcat(line, " / ");
                         strcat_num(line, wipe_mb_total);
-                        strcat(line, " MB");
+                        (void)strcat(line, " MB");
                         progress_line(40, line);
                         rectan(10, 93, 10 + sector / step, 96, ST7735_GREEN);
                     }
@@ -13230,25 +13184,25 @@ int SSS_N = 9;
                 led_done();
                 memzero(buffer, sizeof(buffer));
                 if (sector < wipe_total_sectors) {      // The count where it stopped, as the line under it
-                    fmt(line, "%u / %u MB", (uint32_t)(sector / 2048u), (uint32_t)wipe_mb_total);
+                    (void)fmt(line, "%u / %u MB", (uint32_t)(sector / 2048u), (uint32_t)wipe_mb_total);
                     progress_line(40, line);
                 }
                 if (write_error && battery_refused_write()) {
                     // Two lines: one would not fit with the 5 digits of a card of 10 GB or more
                     text_at(5, 60, "BATTERY TOO LOW", ST7735_RED);
-                    fmt(line, "STOPPED AT %u MB", (uint32_t)(sector / 2048u));
+                    (void)fmt(line, "STOPPED AT %u MB", (uint32_t)(sector / 2048u));
                     text_at(5, 70, line, ST7735_RED);
-                    if (sector <= cSD_MARKER_SECTOR) text_at(5, 80, "SEEDS MAY REMAIN", ST7735_YELLOW);
+                    if (sector <= cSD_MARKER_SECTOR) { text_at(5, 80, "SEEDS MAY REMAIN", ST7735_YELLOW); }
                 } else if (write_error) {
                     text_at(5, 60, "PHYSICAL WRITE ERROR", ST7735_RED);
                 } else if (sector < wipe_total_sectors) {
                     wait_back_released();   // STOP released before the result
-                    fmt(line, "WIPE STOPPED AT %u MB", (uint32_t)(sector / 2048u));
+                    (void)fmt(line, "WIPE STOPPED AT %u MB", (uint32_t)(sector / 2048u));
                     text_at(5, 60, line, ST7735_RED);
-                    if (sector <= cSD_MARKER_SECTOR) text_at(5, 70, "SEEDS MAY REMAIN", ST7735_YELLOW);
+                    if (sector <= cSD_MARKER_SECTOR) { text_at(5, 70, "SEEDS MAY REMAIN", ST7735_YELLOW); }
                 } else {
                     rectan(10, 93, 150, 96, ST7735_GREEN);
-                    fmt(line, "%u / %u MB", (uint32_t)wipe_mb_total, (uint32_t)wipe_mb_total);     // The count ends at the whole card
+                    (void)fmt(line, "%u / %u MB", (uint32_t)wipe_mb_total, (uint32_t)wipe_mb_total);     // The count ends at the whole card
                     progress_line(40, line);
                     text_at(5, 60, "WIPE FINISHED", ST7735_GREEN);
                     // Every sector the card shows was overwritten, but its flash
@@ -13468,7 +13422,7 @@ int SSS_N = 9;
                                         LEN,
                                         cN_MAX /* total shares */, // Always kept at max capacity
                                         shares);
-                                    for (int i = 0; i < 16 + size_pointer*16; i++) data_array_256b[i]=shares[selected_share_id-1][i];
+                                    for (int i = 0; i < 16 + size_pointer*16; i++) { data_array_256b[i]=shares[selected_share_id-1][i]; }
 
                                 }else if (main_pointer==cMAIN_OBFUS) {
                                     slot_row_text(SDblock_pointer, LOAD_OK, ST7735_GREEN);
@@ -13584,8 +13538,8 @@ int SSS_N = 9;
                                 estado = CONFIRM_SD_OVERWRITE;
                                 break;
                             }
-                            if (kef_sd_mode) sd_write_kef(sector, SDblock_pointer);
-                            else sd_write_seed(sector, SDblock_pointer);
+                            if (kef_sd_mode) { sd_write_kef(sector, SDblock_pointer); }
+                            else { sd_write_seed(sector, SDblock_pointer); }
                         }
                         break;
                     case BACK_BT:
@@ -13645,22 +13599,22 @@ int SSS_N = 9;
                         // longer says what the slot held (12W, 24W, KEF)
                         bool erased = false;
                         if (pulsed_bt == OK_BT) {
-                            memset(buffer, 0, sizeof(buffer));
+                            (void)memset(buffer, 0, sizeof(buffer));
                             erased = sd_write_block(sector, buffer);
                         }
                         black_screen();
                         sel_sd_block_screen_generic(SDblock_pointer);
                         estado = SEL_SD_BLOCK;
-                        if (erased) slot_row_text(SDblock_pointer, "ERASE SUCCESS", ST7735_GREEN);
-                        else if (pulsed_bt == OK_BT) slot_row_text(SDblock_pointer, sd_row_error("ERASE ERROR"), ST7735_RED);
+                        if (erased) { slot_row_text(SDblock_pointer, "ERASE SUCCESS", ST7735_GREEN); }
+                        else if (pulsed_bt == OK_BT) { slot_row_text(SDblock_pointer, sd_row_error("ERASE ERROR"), ST7735_RED); }
                         break;
                     }
                     black_screen();
                     sel_sd_block_screen_wr(SDblock_pointer);
                     estado = SEL_SD_BLOCK_WR;
                     if (pulsed_bt == OK_BT) {
-                        if (kef_sd_mode) sd_write_kef(sector, SDblock_pointer);
-                        else sd_write_seed(sector, SDblock_pointer);
+                        if (kef_sd_mode) { sd_write_kef(sector, SDblock_pointer); }
+                        else { sd_write_seed(sector, SDblock_pointer); }
                     }
                 }
                 break;
@@ -13821,12 +13775,12 @@ int SSS_N = 9;
                         sel_sd_block_screen_merge(SDblock_pointer,selected_share_id);
                         break;
                     case LEFT_BT:// Cannot page up/down here
-                        if(selected_share_id>1)selected_share_id--;
+                        if(selected_share_id>1) {selected_share_id--; }
                         slot_row_text(SDblock_pointer, "", ST7735_RED);     // An "ID REPEATED" of the old ID
                         sel_sd_block_screen_merge(SDblock_pointer,selected_share_id);
                         break;
                     case RIGHT_BT:
-                        if(selected_share_id<cN_MAX)selected_share_id++;
+                        if(selected_share_id<cN_MAX) {selected_share_id++; }
                         slot_row_text(SDblock_pointer, "", ST7735_RED);
                         sel_sd_block_screen_merge(SDblock_pointer,selected_share_id);
                         break;
@@ -13933,7 +13887,7 @@ int SSS_N = 9;
 
                         break;
                     case BACK_BT:
-                        if (multi_input_mode()) multi_input_wipe(shares_input, SSS_result, LEN);    // Cancelled
+                        if (multi_input_mode()) { multi_input_wipe(shares_input, SSS_result, LEN); }    // Cancelled
                         if (main_pointer == cMAIN_XOR)   {
                             black_screen();
                             print_xor_menu();
@@ -14030,11 +13984,11 @@ int SSS_N = 9;
                         print_selkn_screen(SSS_K, SSS_N, sel_K_N);
                         break;
                     case LEFT_BT:
-                        if (sel_K_N==1)sel_K_N=0;
+                        if (sel_K_N==1) {sel_K_N=0; }
                         print_selkn_screen(SSS_K, SSS_N, sel_K_N);
                         break;
                     case RIGHT_BT:
-                        if (sel_K_N==0)sel_K_N=1;
+                        if (sel_K_N==0) {sel_K_N=1; }
                         print_selkn_screen(SSS_K, SSS_N, sel_K_N);
                         break;
                     default:
@@ -14053,11 +14007,11 @@ int SSS_N = 9;
                         estado = SEL_SSS;
                         break;
                     case UP_BT:
-                        if (SSS_K<cK_MAX)SSS_K++;
+                        if (SSS_K<cK_MAX) {SSS_K++; }
                         print_selk_screen(SSS_K);
                         break;
                     case DOWN_BT:
-                        if (SSS_K>2)SSS_K--;
+                        if (SSS_K>2) {SSS_K--; }
                         print_selk_screen(SSS_K);
                         break;
                     case LEFT_BT:
@@ -14095,11 +14049,11 @@ int SSS_N = 9;
                         transition_to_input(selinput_pointer);
                         break;
                     case UP_BT:
-                        if (selected_share_id<cN_MAX)selected_share_id++;
+                        if (selected_share_id<cN_MAX) {selected_share_id++; }
                         print_sel_share_screen(selected_share_id);
                         break;
                     case DOWN_BT:
-                        if (selected_share_id>1)selected_share_id--;
+                        if (selected_share_id>1) {selected_share_id--; }
                         print_sel_share_screen(selected_share_id);
                         break;
                     case LEFT_BT:
@@ -14128,7 +14082,7 @@ int SSS_N = 9;
                                 uint8_t hash[SHA256_BLOCK_SIZE];
                                 sha256_final(&stopwatch_ctx, hash);
                                 memzero(data_array_256b, sizeof(data_array_256b));
-                                memcpy(data_array_256b, hash, (size_t)target / 8u);
+                                (void)memcpy(data_array_256b, hash, (size_t)target / 8u);
                                 memzero(hash, sizeof(hash));
                                 memzero(&stopwatch_ctx, sizeof(stopwatch_ctx));
                             }
@@ -14171,7 +14125,7 @@ int SSS_N = 9;
             case ROLL_DICE1:  /////  ROLL DICE or COIN /////////////
                 switch (pulsed_bt) {
                     case OK_BT:
-                        if (seed_pointer == cSEED_dice) entropy_key("11", 2);
+                        if (seed_pointer == cSEED_dice) { entropy_key("11", 2); }
                         break;
                     case BACK_BT:
                         if (seed_pointer == cSEED_dice) {
@@ -14182,24 +14136,24 @@ int SSS_N = 9;
                                 set_bit(data_array_256b, bit_count_dice, 0);
                                 last_input_len = 0; // Clear purple highlight on delete
                                 refresh_entropy_screen();
-                                if (bit_count_dice == 0) grid_del_back_label(false);
+                                if (bit_count_dice == 0) { grid_del_back_label(false); }
                             } else {
                                 transition_to_size();   // Nothing entered: back to the size
                             }
                         }
                         break;
                     case UP_BT:
-                        if (seed_pointer == cSEED_dice) entropy_key("10", 2);
+                        if (seed_pointer == cSEED_dice) { entropy_key("10", 2); }
                         break;
                     case DOWN_BT:
-                        if (seed_pointer == cSEED_dice) entropy_key("1", 1);
+                        if (seed_pointer == cSEED_dice) { entropy_key("1", 1); }
                         break;
                     case LEFT_BT:
                         entropy_key("0", 1);
                         break;
                     case RIGHT_BT:
-                        if (seed_pointer == cSEED_dice) entropy_key("00", 2);
-                        else entropy_key("1", 1);   // Coin: tail
+                        if (seed_pointer == cSEED_dice) { entropy_key("00", 2); }
+                        else { entropy_key("1", 1); }   // Coin: tail
                         break;
                     default:
                         break;
@@ -14443,7 +14397,7 @@ int SSS_N = 9;
                                             LEN,
                                             cN_MAX /* total shares */, // Always kept at max capacity
                                             shares);
-                                        for (int i = 0; i < 16 + size_pointer*16; i++) data_array_256b[i]=shares[selected_share_id-1][i];
+                                        for (int i = 0; i < 16 + size_pointer*16; i++) { data_array_256b[i]=shares[selected_share_id-1][i]; }
 
                                     } else if (multi_input_mode()) {
                                         int r = multi_input_store(cKEYBOARD, shares_input, share_indices, SSS_result, LEN);
@@ -14573,7 +14527,7 @@ int SSS_N = 9;
                 break;
             case PRECOMPUTE_BIP84:
                 // A new passphrase: the multisig keys of the old one go (audit IND-H11)
-                if (bip84_qr_return_to_menu) ms_keys_wipe();
+                if (bip84_qr_return_to_menu) { ms_keys_wipe(); }
                 // Perform the heavy calculation (shows progress bar)
                 precompute_bip84_account();
                 
@@ -14604,7 +14558,7 @@ int SSS_N = 9;
                     case UP_BT:
                         if ((main_pointer==cMAIN_SSS) & (sss_pointer==cSPLIT) & (selected_share_id>1)){ // Shamir split: show previous share
                             selected_share_id--;
-                            for (int i = 0; i < 32; i++) data_array_256b[i]=shares[selected_share_id-1][i];
+                            for (int i = 0; i < 32; i++) { data_array_256b[i]=shares[selected_share_id-1][i]; }
                             redraw_show_seed_with_offset();
                         } else if (main_pointer == cMAIN_create && seed_pointer == cSEED_triple) {
                             if (triple_view_state > 0) {
@@ -14616,7 +14570,7 @@ int SSS_N = 9;
                     case DOWN_BT:
                         if ((main_pointer==cMAIN_SSS) & (sss_pointer==cSPLIT) &(selected_share_id<(SSS_N))){ // Shamir split: show next share
                             selected_share_id++;
-                            for (int i = 0; i < 32; i++) data_array_256b[i]=shares[selected_share_id-1][i];
+                            for (int i = 0; i < 32; i++) { data_array_256b[i]=shares[selected_share_id-1][i]; }
                             redraw_show_seed_with_offset();
                         } else if (main_pointer == cMAIN_create && seed_pointer == cSEED_triple) {
                             if (triple_view_state < 2) {
@@ -14652,7 +14606,7 @@ int SSS_N = 9;
                             print_bip84_menu();
                             pulsed_bt = NONE;   // Ignore keys pressed during the derivation
                         } else if (bip84_option() == cBIP84_ADDRESSES) {
-                            if (bip84_multisig_mode) address_menu_pointer = address_menu_first();
+                            if (bip84_multisig_mode) { address_menu_pointer = address_menu_first(); }
                             black_screen();
                             print_address_menu();
                         } else if (bip84_option() == cBIP84_DERIVE) {
@@ -14778,11 +14732,11 @@ int SSS_N = 9;
                         print_bip84_menu();
                         break;
                     case UP_BT:
-                        if (address_menu_pointer > address_menu_first()) address_menu_pointer--;
+                        if (address_menu_pointer > address_menu_first()) { address_menu_pointer--; }
                         print_address_menu();
                         break;
                     case DOWN_BT:
-                        if (address_menu_pointer < address_count() - 1) address_menu_pointer++;
+                        if (address_menu_pointer < address_count() - 1) { address_menu_pointer++; }
                         print_address_menu();
                         break;
                     default:
@@ -14796,7 +14750,7 @@ int SSS_N = 9;
                         pulsed_bt = NONE;
                         break;
                     case RIGHT_BT:                  // +20: the next indexes, after a miss
-                        if (scan_next_index > 0) search_scanned_address(scan_next_index);
+                        if (scan_next_index > 0) { search_scanned_address(scan_next_index); }
                         pulsed_bt = NONE;
                         break;
                     case BACK_BT:
@@ -14898,7 +14852,7 @@ int SSS_N = 9;
                             }
                             break;
                         }
-                        if (pulsed_bt == RIGHT_BT) break;
+                        if (pulsed_bt == RIGHT_BT) { break; }
                         if (bip84_qr_return_to_menu) {
                             bip84_qr_return_to_menu = false;
                             black_screen();
@@ -14951,8 +14905,8 @@ int SSS_N = 9;
                 estado = BIP85_RESULT;
                 break;
             case BIP85_RESULT:
-                if (pulsed_bt == OK_BT) redraw_show_seed_with_offset();
-                else if (pulsed_bt == BACK_BT) transition_to_main();    // Wipes the child, not seen yet
+                if (pulsed_bt == OK_BT) { redraw_show_seed_with_offset(); }
+                else if (pulsed_bt == BACK_BT) { transition_to_main(); }    // Wipes the child, not seen yet
                 break;
             case PROCESS_TRIPLE: {
                 black_screen();
@@ -14961,7 +14915,7 @@ int SSS_N = 9;
                 triple_search(data_array_256b);
 
                 // Back up the full 24-word generated entropy
-                for(int i=0; i<36; i++) triple_backup_256b[i] = data_array_256b[i];
+                for(int i=0; i<36; i++) { triple_backup_256b[i] = data_array_256b[i]; }
 
                 black_screen();
                 print_triple_checksum(12);
@@ -15114,8 +15068,8 @@ int SSS_N = 9;
                 break;
             case DERIVE_WORDS:
                 if (pulsed_bt == OK_BT) {           // LOAD: the child becomes the seed on screen
-                    memset(data_array_256b, 0, 36);
-                    memcpy(data_array_256b, derive_child, 16 + bip85_size * 16);
+                    (void)memset(data_array_256b, 0, 36);
+                    (void)memcpy(data_array_256b, derive_child, 16 + bip85_size * 16);
                     memzero(derive_child, sizeof(derive_child));
                     size_pointer = bip85_size;
                     memzero(bip84_passphrase, sizeof(bip84_passphrase));    // The child has none
@@ -15134,14 +15088,14 @@ int SSS_N = 9;
                 switch (pulsed_bt) {
                     case OK_BT:
                         if (backup_pointer == cBACKUP_VERIFY) {
-                            if (transcript_verify(false) == VERIFY_OK) transcript_mark_done();
+                            if (transcript_verify(false) == VERIFY_OK) { transcript_mark_done(); }
                             print_backup_menu();
                             pulsed_bt = NONE;
                         } else if (backup_pointer == cBACKUP_KEF) {
                             // Not blocked by the SEEDQR or UNENCRYPTED SD SAVE settings: it is encrypted
                             if (kef_export_run()) {
                                 char *text = kef_text();
-                                strncpy(text, (const char *)buffer, KEF_TEXT_CAP - 1);
+                                (void)strncpy(text, (const char *)buffer, KEF_TEXT_CAP - 1);
                                 text[KEF_TEXT_CAP - 1] = '\0';
                                 memzero(buffer, sizeof(buffer));
                                 kef_out_pointer = 0;
@@ -15179,11 +15133,11 @@ int SSS_N = 9;
                         redraw_show_seed_with_offset();
                         break;
                     case UP_BT:
-                        if (backup_pointer > 0) backup_pointer--;
+                        if (backup_pointer > 0) { backup_pointer--; }
                         draw_backup_menu();
                         break;
                     case DOWN_BT:
-                        if (backup_pointer < (cBACKUP_n_opt - 1)) backup_pointer++;
+                        if (backup_pointer < (cBACKUP_n_opt - 1)) { backup_pointer++; }
                         draw_backup_menu();
                         break;
                     default:
@@ -15205,7 +15159,7 @@ int SSS_N = 9;
                     kef_out_pointer ^= 1;
                     print_titled_menu(KEF_TITLE, menu_kef_out, 2, kef_out_pointer);
                 } else if (pulsed_bt == OK_BT && kef_out_pointer == 0) {
-                    strcpy((char *)buffer, kef_text());
+                    (void)strcpy((char *)buffer, kef_text());
                     qr_view_text = true;
                     qr_from_eff = false;
                     qr_from_kef = true;
@@ -15269,12 +15223,12 @@ int SSS_N = 9;
                         if (qr_tile >= 0 && qr_tiles > 0) {
                             int tx = qr_tile % qr_tiles, ty = qr_tile / qr_tiles;
                             int moved = qr_tile;
-                            if (pulsed_bt == LEFT_BT && tx > 0) tx--;
-                            else if (pulsed_bt == RIGHT_BT && tx < qr_tiles - 1) tx++;
-                            else if (pulsed_bt == UP_BT && ty > 0) ty--;
-                            else if (pulsed_bt == DOWN_BT && ty < qr_tiles - 1) ty++;
+                            if (pulsed_bt == LEFT_BT && tx > 0) { tx--; }
+                            else if (pulsed_bt == RIGHT_BT && tx < qr_tiles - 1) { tx++; }
+                            else if (pulsed_bt == UP_BT && ty > 0) { ty--; }
+                            else if (pulsed_bt == DOWN_BT && ty < qr_tiles - 1) { ty++; }
                             qr_tile = ty * qr_tiles + tx;
-                            if (qr_tile != moved) redraw_qr();
+                            if (qr_tile != moved) { redraw_qr(); }
                         }
                         break;
                     default:
@@ -15322,11 +15276,11 @@ int SSS_N = 9;
                         print_bip84_menu();
                         break;
                     case UP_BT:
-                        if (passphrase_pointer > 0) passphrase_pointer--;
+                        if (passphrase_pointer > 0) { passphrase_pointer--; }
                         print_generic_menu(menu_passphrase, cPASS_n_opt, passphrase_pointer);
                         break;
                     case DOWN_BT:
-                        if (passphrase_pointer < (cPASS_n_opt - 1)) passphrase_pointer++;
+                        if (passphrase_pointer < (cPASS_n_opt - 1)) { passphrase_pointer++; }
                         print_generic_menu(menu_passphrase, cPASS_n_opt, passphrase_pointer);
                         break;
                     default:
@@ -15371,7 +15325,7 @@ int SSS_N = 9;
                         if (reader_passphrase && reader_page >= 0 && reader_passphrase_ok()) {
                             // USE: the text read becomes the passphrase, the keys are derived again
                             memzero(bip84_passphrase, sizeof(bip84_passphrase));
-                            memcpy(bip84_passphrase, reader_data, (size_t)reader_len);
+                            (void)memcpy(bip84_passphrase, reader_data, (size_t)reader_len);
                             reader_wipe();
                             reader_passphrase = false;
                             bip84_account_cached = false;
@@ -15479,7 +15433,7 @@ int SSS_N = 9;
                         
                         // 2. Unlock system sequence to allow software reset
                         SYSKEY = 0x00000000;
-                        SYSKEY = 0xAA996655;
+                        SYSKEY = 0xAA996655U;
                         SYSKEY = 0x556699AA;
                         
                         // 3. Trigger Software Reset
@@ -15487,7 +15441,7 @@ int SSS_N = 9;
                         unsigned int dummy = RSWRST; 
                         (void)dummy;                 
                         
-                        while(1); 
+                        while(1) {; } 
                         break;
                         
                     case BACK_BT:
@@ -15511,7 +15465,7 @@ int SSS_N = 9;
                         // Every byte kept: a Compact SeedQR is binary.
                         uint32_t rx_cap;
                         uint8_t *rx_buf = fountain_scratch_buffer(&rx_cap);
-                        if (rx_cap > 2048) rx_cap = 2048;
+                        if (rx_cap > 2048) { rx_cap = 2048; }
                         int got = qr_read_raw(rx_buf, rx_cap, true);
                         if (got == 0 && BT1 == 0) {     // BACK while waiting: it leaves when released
                             memzero(rx_buf, rx_cap);
@@ -15623,7 +15577,7 @@ int SSS_N = 9;
                                     } else if ((main_pointer==cMAIN_SSS) & (sss_pointer==cSPLIT)) {
                                         expand_sss_coefficients();
                                         sss_split_kofm(data_array_256b, coeffs, SSS_K, LEN, cN_MAX, shares);
-                                        for (int i = 0; i < 16 + size_pointer*16; i++) data_array_256b[i] = shares[selected_share_id-1][i];
+                                        for (int i = 0; i < 16 + size_pointer*16; i++) { data_array_256b[i] = shares[selected_share_id-1][i]; }
                                         redraw_show_seed_with_offset();
                                     } else if (multi_input_mode()) {
                                         int r = multi_input_store(cQRSCAN, shares_input, share_indices, SSS_result, LEN);

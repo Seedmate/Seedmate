@@ -60,7 +60,7 @@ static int16_t fast_bw_lookup[26][26];
 static bool lookup_initialized = false;
 
 void init_bytewords_lookup(void) {
-    if (lookup_initialized) return;
+    if (lookup_initialized) { return; }
     
     // Fill matrix with -1 (invalid combination marker)
     for (int i = 0; i < 26; i++) {
@@ -80,17 +80,17 @@ void init_bytewords_lookup(void) {
 }
 
 int decode_bytewords_pair(char c1, char c2) {
-    if (!lookup_initialized) init_bytewords_lookup();
+    if (!lookup_initialized) { init_bytewords_lookup(); }
     
     // Ensure uppercase
-    if (c1 >= 'a' && c1 <= 'z') c1 -= 32;
-    if (c2 >= 'a' && c2 <= 'z') c2 -= 32;
+    if (c1 >= 'a' && c1 <= 'z') { c1 -= 32; }
+    if (c2 >= 'a' && c2 <= 'z') { c2 -= 32; }
     
     // Reject non-alphabet characters instantly
-    if (c1 < 'A' || c1 > 'Z' || c2 < 'A' || c2 > 'Z') return -1;
+    if (c1 < 'A' || c1 > 'Z' || c2 < 'A' || c2 > 'Z') { return -1; }
     
     int16_t val = fast_bw_lookup[c1 - 'A'][c2 - 'A'];
-    if (val == -1) return -1;
+    if (val == -1) { return -1; }
     
     return (int)val;
 }

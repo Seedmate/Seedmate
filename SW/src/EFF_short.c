@@ -181,7 +181,7 @@ static const wordlist_t eff_list = {eff_bits, eff_restart, EFF_SHORT_WORDS};
 
 // Word of a dice number (index 0..1295) in out (9 bytes); false if out of range
 bool get_eff_short_word(int index, char *out) {
-    if (index < 0 || index >= EFF_SHORT_WORDS) return false;
+    if (index < 0 || index >= EFF_SHORT_WORDS) { return false; }
     wordlist_get(&eff_list, (uint32_t)index, out);
     return true;
 }

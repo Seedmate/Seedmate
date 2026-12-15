@@ -68,8 +68,8 @@ static bool cell_used(uint16_t c) {
 }
 
 static void cell_set(uint16_t c, bool used) {
-    if (used) occupied[c >> 3] |= (uint8_t)(1u << (c & 7));
-    else      occupied[c >> 3] &= (uint8_t)~(1u << (c & 7));
+    if (used) { occupied[c >> 3] |= (uint8_t)(1u << (c & 7)); }
+    else {      occupied[c >> 3] &= (uint8_t)~(1u << (c & 7)); }
 }
 
 static void draw_cell(uint16_t c, uint16_t color) {
@@ -85,9 +85,9 @@ static void number_text(char *out, const char *label, uint16_t value) {
         digits[n++] = (char)('0' + value % 10);
         value /= 10;
     } while (value > 0);
-    strcpy(out, label);
+    (void)strcpy(out, label);
     out += strlen(out);
-    while (n > 0) *out++ = digits[--n];
+    while (n > 0) { *out++ = digits[--n]; }
     *out = '\0';
 }
 
@@ -100,24 +100,24 @@ static void draw_score(void) {
 }
 
 static void place_food(void) {
-    if (length >= CELLS) return;
+    if (length >= CELLS) { return; }
     uint16_t c = (uint16_t)(rng_next() % CELLS);
-    while (cell_used(c)) c = (uint16_t)((c + 1) % CELLS);
+    while (cell_used(c)) { c = (uint16_t)((c + 1) % CELLS); }
     food = c;
     draw_cell(food, COLOR_FOOD);
 }
 
 // Waits for all keys up, then for OK
 static void wait_ok(void) {
-    while (KEY_OK == 0) SYS_Tasks();
+    while (KEY_OK == 0) { SYS_Tasks(); }
     delay_ms(30);
     while (KEY_OK != 0) {
         SYS_Tasks();
         rng_state += 1;                 // Time to the press varies the food
     }
     delay_ms(30);
-    while (KEY_OK == 0) SYS_Tasks();
-    if (rng_state == 0) rng_state = 0x2545F491u;
+    while (KEY_OK == 0) { SYS_Tasks(); }
+    if (rng_state == 0) { rng_state = 0x2545F491u; }
 }
 
 #define ANY_KEY_DOWN() (KEY_OK == 0 || KEY_BACK == 0 || KEY_LEFT == 0 || \
@@ -125,15 +125,15 @@ static void wait_ok(void) {
 
 // Waits for all keys up, then for any key (pressed and released)
 static void wait_any(void) {
-    while (ANY_KEY_DOWN()) SYS_Tasks();
+    while (ANY_KEY_DOWN()) { SYS_Tasks(); }
     delay_ms(30);
     while (!ANY_KEY_DOWN()) {
         SYS_Tasks();
         rng_state += 1;                 // Time to the press varies the food
     }
     delay_ms(30);
-    while (ANY_KEY_DOWN()) SYS_Tasks();
-    if (rng_state == 0) rng_state = 0x2545F491u;
+    while (ANY_KEY_DOWN()) { SYS_Tasks(); }
+    if (rng_state == 0) { rng_state = 0x2545F491u; }
 }
 
 // A small snake for the title: its cells as (column, row) on a 7 px grid,
@@ -161,8 +161,8 @@ static void draw_title_snake(void) {
 // The game's keys: UP, PAUSE (OK), LEFT, DOWN, RIGHT in the place of the buttons
 static void draw_title_keys(void) {
     const int x0 = 29, y0 = 66, w = 34, h = 10;
-    for (int r = 0; r <= 2; r++) drawFastHLine(x0, y0 + r * h, 3 * w + 1, COLOR_LINE);
-    for (int c = 0; c <= 3; c++) drawFastVLine(x0 + c * w, y0, 2 * h + 1, COLOR_LINE);
+    for (int r = 0; r <= 2; r++) { drawFastHLine(x0, y0 + r * h, 3 * w + 1, COLOR_LINE); }
+    for (int c = 0; c <= 3; c++) { drawFastVLine(x0 + c * w, y0, 2 * h + 1, COLOR_LINE); }
     print_up_arrow(x0 + w + 14, y0 + 9, COLOR_TEXT);
     drawtext(x0 + 2 * w + 2, y0 + 2, "PAUSE", COLOR_TEXT, COLOR_BG, 1);
     print_left_arrow(x0 + 14, y0 + h + 9, COLOR_TEXT);
@@ -180,7 +180,7 @@ static void title_screen(void) {
 }
 
 static void new_game(void) {
-    memset(occupied, 0, CELLS / 8 + 1);
+    (void)memset(occupied, 0, CELLS / 8 + 1);
     rectan(0, 0, 159, 127, COLOR_BG);
     drawFastHLine(0, TOP - 3, 160, COLOR_LINE);
     score = 0;
@@ -208,10 +208,10 @@ static void play(void) {
         SYS_Tasks();
 
         // Turns (never straight back into the body)
-        if (KEY_UP == 0 && dir != DIR_DOWN) next_dir = DIR_UP;
-        else if (KEY_DOWN == 0 && dir != DIR_UP) next_dir = DIR_DOWN;
-        else if (KEY_LEFT == 0 && dir != DIR_RIGHT) next_dir = DIR_LEFT;
-        else if (KEY_RIGHT == 0 && dir != DIR_LEFT) next_dir = DIR_RIGHT;
+        if (KEY_UP == 0 && dir != DIR_DOWN) { next_dir = DIR_UP; }
+        else if (KEY_DOWN == 0 && dir != DIR_UP) { next_dir = DIR_DOWN; }
+        else if (KEY_LEFT == 0 && dir != DIR_RIGHT) { next_dir = DIR_LEFT; }
+        else if (KEY_RIGHT == 0 && dir != DIR_LEFT) { next_dir = DIR_RIGHT; }
 
         // OK pauses
         bool ok_down = (KEY_OK == 0);
@@ -224,20 +224,20 @@ static void play(void) {
         }
         ok_was_down = ok_down;
 
-        if ((uint32_t)(_CP0_GET_COUNT() - last_step) < step_ms * TICKS_PER_MS) continue;
+        if ((uint32_t)(_CP0_GET_COUNT() - last_step) < step_ms * TICKS_PER_MS) { continue; }
         last_step = _CP0_GET_COUNT();
         dir = next_dir;
 
         uint16_t h = body[head];
         int x = h % COLS, y = h / COLS;
-        if (dir == DIR_UP) y--;
-        else if (dir == DIR_DOWN) y++;
-        else if (dir == DIR_LEFT) x--;
-        else x++;
-        if (x < 0) x = COLS - 1;                                    // Out of one side,
-        else if (x >= COLS) x = 0;                                  // in by the other
-        if (y < 0) y = ROWS - 1;
-        else if (y >= ROWS) y = 0;
+        if (dir == DIR_UP) { y--; }
+        else if (dir == DIR_DOWN) { y++; }
+        else if (dir == DIR_LEFT) { x--; }
+        else { x++; }
+        if (x < 0) { x = COLS - 1; }                                    // Out of one side,
+        else if (x >= COLS) { x = 0; }                                  // in by the other
+        if (y < 0) { y = ROWS - 1; }
+        else if (y >= ROWS) { y = 0; }
         uint16_t n = (uint16_t)(y * COLS + x);
 
         bool eats = (n == food);
@@ -248,7 +248,7 @@ static void play(void) {
             tail = (uint16_t)((tail + 1) % CELLS);
             length--;
         }
-        if (cell_used(n)) return;                                   // Itself
+        if (cell_used(n)) { return; }                                   // Itself
 
         draw_cell(body[head], COLOR_SNAKE);
         head = (uint16_t)((head + 1) % CELLS);
@@ -259,9 +259,9 @@ static void play(void) {
 
         if (eats) {
             score++;
-            if (score > best) best = score;
+            if (score > best) { best = score; }
             draw_score();
-            if (step_ms >= STEP_MIN_MS + STEP_FASTER_MS) step_ms -= STEP_FASTER_MS;
+            if (step_ms >= STEP_MIN_MS + STEP_FASTER_MS) { step_ms -= STEP_FASTER_MS; }
             place_food();
         }
     }

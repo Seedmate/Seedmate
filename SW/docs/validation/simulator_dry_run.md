@@ -844,3 +844,51 @@ that were enough (one more can arrive while the last is checked): 400 cases
 read 3,153 parts where 3,149 were enough, 3,000 more 23,972 where 23,965
 were. The reproducible build gives the same hex twice. The PSBT, UR animator, BBQr and
 fuzz benches and the simulator battery pass unchanged.
+
+## Twentieth pass: constant time on the device binary
+
+2026-12-15, at the user's request; informative, since the side channels of
+audit IND-H9 are closed (`docs/security-audit.md`, section 16). New mode
+`python run_binary.py ct` (HOST-15): the functions that handle secrets in the
+XC32 build, each called alone on the MPLAB X simulator with 16 secrets (small
+and large values, a single bit, every bit, random ones), timed with the core
+timer, and every result compared with Python (curve arithmetic, AES and GHASH
+of `test/kef/gen_kef.py`, `hmac`).
+
+| Operation | Core timer ticks | Spread |
+|---|---|---|
+| curve multiplication k.G | 15,766,717 | 0 |
+| inverse modulo n | 902,656 | 0 |
+| product modulo n | 1,994 | 1 |
+| AES-256 key schedule | 209 | 0 |
+| AES-256 block | 987 | 0 |
+| GHASH multiplication | 684 to 2,002 | 1,318 |
+| `consteq()`, 32 bytes | 283 | 1 |
+| HMAC-SHA512, 32 byte key | 34,953 | 1 |
+
+A spread of one tick is the core timer, which counts every second cycle: the
+same pattern shows in every operation, whatever the secret. Only the GHASH
+multiplication depends on its key H, as the audit found. The disassembly of
+the binary has no divide instruction in the code that handles secrets (the
+64 bit divisions of libgcc serve amounts and texts). Not covered: the
+simulator counts instructions, so a hardware latency that depends on the
+data would only show on a device.
+
+The new decoder of the nineteenth pass had inlined
+`fountain_scratch_buffer()`, which the harness called: it takes the part
+buffer at `fountain_ram` now. With it the device binary of that decoder
+(`074846f7...7b5346`) signs every transaction of `run_binary.py` byte for
+byte (11 of 11) and `run_binary.py ram` finds no secret after unloading.
+
+## Twenty-first pass: MISRA rules with a real risk
+
+2026-12-15, at the user's request (the approach of 2026-12-12). The MISRA
+C:2012 check again (7,017 findings), and the findings of the rules that can
+hide a defect (10.x, 11.x, 13.x, 16.x, 17.7 and a few more) in `psbt.c`,
+`psbt_sign.c`, `descriptor.c`, `vault.c`, `kef.c` and `fountain.c` read one by
+one with their code: 456, no defect (record and table in `docs/misra.md`).
+The closest: seven `scalar_multiply()` whose return is not read, which leave
+the point unwritten for k = 0 or k >= n; every call is preceded by the check
+that excludes both. Each reason is in `test/misra/reviewed.txt`, and
+`run_misra.py` now fails on a finding of those rules there without one
+(HOST-16). No firmware change.

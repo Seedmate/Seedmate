@@ -4,6 +4,9 @@
   python run_binary.py            (from any folder; the application must be built)
   python run_binary.py ram        what is left in its RAM after the seed is unloaded, the stack
                                   included, searched with test/sim/check_ram.py
+  python run_binary.py ct         the time each operation on a secret takes, for 16 secrets: the
+                                  curve multiplication, the inverse and product modulo n, AES-256,
+                                  the GHASH multiplication, consteq() and HMAC-SHA512
 
 Every other bench of the PC runs the firmware compiled by the compiler of the
 PC. This one runs the device's own binary, BIP39_MCC.X.production.elf/.hex, on
@@ -88,6 +91,7 @@ def c_bytes(name, data):
 
 os.makedirs(OUT, exist_ok=True)
 RAM = 'ram' in sys.argv
+CT = 'ct' in sys.argv
 symbols = {}
 for line in run([XC32 + 'xc32-nm', APP + '.elf']).split('\n'):
     p = line.split()
@@ -95,9 +99,11 @@ for line in run([XC32 + 'xc32-nm', APP + '.elf']).split('\n'):
         symbols.setdefault(re.sub(r'\.lto_priv\.\d+$', '', p[2]), int(p[0], 16))
 SFR = ['%s%s' % (r, p) for r in ('ANSEL', 'LAT', 'TRIS') for p in 'ABC']      # Their addresses, below
 names = ['sha256_init', 'sha256_update', 'sha256_final', 'HmacSha512', 'kef_unwrap', 'kef_open', 'bip84_derive_keys',
-         'bip84_master_fingerprint', 'vault_key', 'fountain_scratch_buffer', 'config_apply', 'psbt_review_and_sign',
+         'bip84_master_fingerprint', 'vault_key', 'fountain_ram', 'config_apply', 'psbt_review_and_sign',
          '_splim', '_stack'] + (['transition_to_main', 'data_array_256b', 'bip84_passphrase', 'wipe_shares', 'wipe_shares_input',
-                                'wipe_sss_result', 'wipe_word', 'wipe_result'] if RAM else [])
+                                'wipe_sss_result', 'wipe_word', 'wipe_result'] if RAM else []) + \
+    (['secp256k1', 'bn_read_be', 'bn_write_be', 'point_multiply', 'bn_inverse', 'bn_multiply', 'bn_mod', 'aes_encrypt_key256',
+      'aes_encrypt', 'gf_mul', 'consteq'] if CT else [])
 missing = [n for n in names + ['main', 'psbt_wait_key', 'export_choice', 'delay_ms', 'command', 'send_data', 'rectan', 'drawtext']
            if n not in symbols]
 if missing:
@@ -164,11 +170,68 @@ with open(os.path.join(OUT, 'cases.h'), 'w') as f:
         f.write('    {psbt_%d, expect_%d, sizeof(psbt_%d), sizeof(expect_%d), %d, %d, 0},\n' % (i, i, i, i, c[4], c[5]))
     f.write('};\n')
 
+# The constant time mode: the secrets, and what each operation must give
+CT_N = 16
+CT_OPS = ['curve multiplication k.G', 'inverse modulo n', 'product modulo n', 'AES-256 key schedule', 'AES-256 block',
+          'GHASH multiplication (key H)', 'consteq() of 32 bytes', 'HMAC-SHA512, 32 byte key']
+if CT:
+    import random
+    import hmac
+    src = open(os.path.join(SW, 'test', 'kef', 'gen_kef.py')).read()
+    kef = {}
+    exec(src[:src.index('def ctr(')], kef)         # Its pure Python AES and S-box, checked there against FIPS 197
+    exec(src[src.index('def gf_mul('):src.index('def gcm(')], kef)
+    P = 2 ** 256 - 2 ** 32 - 977
+    N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
+    G = (0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798, 0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8)
+
+    def add(a, b):
+        if a is None:
+            return b
+        if b is None:
+            return a
+        if a[0] == b[0] and (a[1] + b[1]) % P == 0:
+            return None
+        m = (3 * a[0] * a[0] * pow(2 * a[1], -1, P) if a == b else (b[1] - a[1]) * pow(b[0] - a[0], -1, P)) % P
+        x = (m * m - a[0] - b[0]) % P
+        return x, (m * (a[0] - x) - a[1]) % P
+
+    def mul(k):
+        r, q = None, G
+        while k:
+            if k & 1:
+                r = add(r, q)
+            q, k = add(q, q), k >> 1
+        return r
+    rnd = random.Random(20261215)
+    # Edges (small, near n, one bit, every bit) and random ones
+    scalars = [1, 2, 3, N - 1, N - 2, 1 << 255, (1 << 128) + 1, (1 << 256) - 1 - (1 << 255) - (1 << 200)] + \
+        [rnd.randrange(1, N) for _ in range(CT_N - 8)]
+    other = rnd.randrange(1, N)
+    keys = [bytes(32), b'\xff' * 32, bytes(range(32))] + [rnd.randbytes(32) for _ in range(CT_N - 3)]
+    hs = [bytes(15) + b'\x01', b'\xff' * 16, b'\x80' + bytes(15)] + [rnd.randbytes(16) for _ in range(CT_N - 3)]
+    block = rnd.randbytes(16)
+    be = lambda v, n=32: v.to_bytes(n, 'big')
+    with open(os.path.join(OUT, 'ct_cases.h'), 'w') as f:
+        f.write('#define CT_N %d\n#define CT_OPS %d\n' % (CT_N, len(CT_OPS)))
+        f.write('static const uint8_t ct_scalar[CT_N][32] = {%s};\n' % ', '.join('{%s}' % ', '.join('%d' % b for b in be(k)) for k in scalars))
+        def table(name, rows, n):
+            f.write('static const uint8_t %s[CT_N][%d] = {%s};\n' % (name, n, ', '.join('{%s}' % ', '.join('%d' % b for b in r) for r in rows)))
+        table('ct_point_x', [be(mul(k)[0]) for k in scalars], 32)
+        table('ct_inverse', [be(pow(k, -1, N)) for k in scalars], 32)
+        table('ct_product', [be(k * other % N) for k in scalars], 32)
+        table('ct_key', keys, 32)
+        table('ct_aes', [kef['aes'](kef['expand'](k), block) for k in keys], 16)
+        table('ct_h', hs, 16)
+        table('ct_ghash', [be(kef['gf_mul'](int.from_bytes(block, 'big'), int.from_bytes(h, 'big')), 16) for h in hs], 16)
+        table('ct_hmac', [hmac.new(k, block, hashlib.sha512).digest() for k in keys], 64)
+        f.write(c_bytes('ct_other', be(other)) + c_bytes('ct_block', block))
+
 # The harness, and one image with the application
 ld = open(os.path.join(HERE, 'harness.ld')).read().replace('MAIN_AT', '0x%x' % (symbols['main'] & ~1))
 open(os.path.join(OUT, 'harness.ld'), 'w').write(ld)
-run([XC32 + 'xc32-gcc', '-mprocessor=32MM0256GPM036', '-mdfp=' + DFP, '-mmicromips', '-O1', '-G', '0', '-fno-toplevel-reorder', '-w'] + (['-DRAM_TEST'] if RAM else []) + [
-     '-I' + OUT, '-c', '-o', os.path.join(OUT, 'harness.o'), os.path.join(HERE, 'harness.c')])
+run([XC32 + 'xc32-gcc', '-mprocessor=32MM0256GPM036', '-mdfp=' + DFP, '-mmicromips', '-O1', '-G', '0', '-fno-toplevel-reorder', '-w'] + (['-DRAM_TEST'] if RAM else []) + (['-DCT_TEST'] if CT else []) + [
+     '-I' + OUT, '-I' + os.path.join(SW, 'src', 'crypto'), '-c', '-o', os.path.join(OUT, 'harness.o'), os.path.join(HERE, 'harness.c')])
 run([XC32 + 'xc32-ld', '-T', os.path.join(OUT, 'harness.ld'), '-o', os.path.join(OUT, 'harness.elf'), os.path.join(OUT, 'harness.o')] +
     ['--defsym=%s=0x%x' % (n, symbols[n]) for n in SFR])
 run([XC32 + 'xc32-objcopy', '-O', 'ihex', os.path.join(OUT, 'harness.elf'), os.path.join(OUT, 'harness.hex')])
@@ -221,7 +284,7 @@ if RAM:
         print('\n'.join(finds))
     sys.exit(bad)
 
-limit = int(sys.argv[1]) if len(sys.argv) > 1 else 1500
+limit = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 1500
 with open(os.path.join(OUT, 'run.mdb'), 'w') as f:
     f.write('device PIC32MM0256GPM036\nhwtool sim\nprogram "%s"\nbreak *0x%x\nrun\nwait %d\nhalt\nx /trn%dxw 0x%x\nquit\n'
             % (os.path.abspath(os.path.join(OUT, 'image.hex')).replace('\\', '/'), own['finished'] & ~1, limit * 1000, TOP_WORDS, TOP))
@@ -230,9 +293,29 @@ open(os.path.join(OUT, 'mdb.log'), 'w').write(log)
 tail = log[log.rfind('x /trn'):]
 top = [int(x, 16) for x in re.findall(r'\b[0-9a-f]{8}\b', tail)]
 at = (top[-1] - TOP) // 4 if len(top) == TOP_WORDS else -1
-if not 0 <= at < TOP_WORDS - 52:
+SIZE = 69 + (len(CT_OPS) * (CT_N + 1) if CT else 0)       # Words of results_t
+if not 0 <= at <= TOP_WORDS - SIZE:
     sys.exit('no answer from the simulator: see ' + os.path.join(OUT, 'mdb.log'))
 w = top[at:]
+if CT:
+    # Ticks of the core timer, 12 MHz: one per two instruction cycles of the CPU
+    # The core timer counts every second cycle, so a constant number of cycles
+    # can read one tick apart. Every operation must be constant but the GHASH
+    # multiplication, which branches on the bits of its key H (audit IND-H9,
+    # closed on 2026-11-23, docs/security-audit.md section 16): it must still
+    # vary, or that section is out of date.
+    VARIES = {'GHASH multiplication (key H)'}
+    bad = w[0] != 0x600DF00D and w[0] != 0
+    base = 69
+    print('%-30s %10s %10s %8s  %s' % ('operation', 'fastest', 'slowest', 'spread', 'results'))
+    for i, name in enumerate(CT_OPS):
+        t = w[base + i * CT_N:base + (i + 1) * CT_N]
+        ok = w[base + len(CT_OPS) * CT_N + i]
+        spread = max(t) - min(t)
+        bad |= ok != CT_N or (spread > 1) != (name in VARIES)
+        print('%-30s %10d %10d %8d  %d of %d right   %s' % (name, min(t), max(t), spread, ok, CT_N, ' '.join('%d' % x for x in t) if max(t) != min(t) else ''))
+    print('NOT RIGHT' if bad else 'ALL TESTS PASSED (constant but GHASH, as expected) on %s' % hashlib.sha256(open(APP + '.hex', 'rb').read()).hexdigest())
+    sys.exit(bad)
 steps = ['SHA-256', 'HMAC-SHA512', 'AES-256-GCM (KEF), and a wrong key refused', 'the keys of the abandon seed and its vault key'] + \
     ['transaction: ' + c[0] for c in CASES]
 bad = w[0] != 0x600DF00D and w[0] != 0

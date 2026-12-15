@@ -33,7 +33,7 @@ static volatile bool page_in_use;
 
 static bool is_blank(const uint8_t *r) {
     for (int i = 0; i < 8; i++) {
-        if (r[i] != 0xFF) return false;
+        if (r[i] != 0xFF) { return false; }
     }
     return true;
 }
@@ -58,7 +58,7 @@ static uint32_t scan(unsigned *first_blank) {
     *first_blank = 0;
     for (unsigned i = 0; i < SETTINGS_SLOTS; i++) {
         nvm_read_slot(i, rec);
-        if (is_blank(rec)) continue;
+        if (is_blank(rec)) { continue; }
         *first_blank = i + 1;
         if (is_valid(rec)) {
             flags = rec[1] | ((uint32_t)rec[3] << 8) | ((uint32_t)rec[4] << 16);   // Later slots are newer
@@ -82,12 +82,12 @@ uint32_t settings_load(void) {
 // device stops, instead of erasing the page at every start.
 static bool settings_recover(void) {
     uint8_t rec[8];
-    if (!page_in_use) return false;
+    if (!page_in_use) { return false; }
     page_in_use = false;
-    if (!nvm_erase_page()) return false;
+    if (!nvm_erase_page()) { return false; }
     for (unsigned i = 0; i < SETTINGS_SLOTS; i++) {
         nvm_read_slot(i, rec);
-        if (!is_blank(rec)) return false;
+        if (!is_blank(rec)) { return false; }
     }
     return true;
 }
@@ -101,12 +101,12 @@ static bool save(uint32_t flags) {
 
     flags &= SETTINGS_DEFAULT;                  // Three bytes are stored
 
-    if (flags == current) return true;
+    if (flags == current) { return true; }
     if (slot == SETTINGS_SLOTS) {               // Full: start the page over with the new value
-        if (!nvm_erase_page()) return false;
+        if (!nvm_erase_page()) { return false; }
         slot = 0;
     }
-    if (!nvm_write_slot(slot, rec)) return false;
+    if (!nvm_write_slot(slot, rec)) { return false; }
 #if SETTINGS_ECC_TEST
     static const uint8_t other[8] = {0x12, 0x34, 0x56, 0x78, 0x9A, 0xBC, 0xDE, 0x01};
     return nvm_write_slot(slot, other);         // Not read back: the next start finds it
@@ -133,12 +133,12 @@ bool settings_save(uint32_t flags) {
 static bool nvm_execute(uint32_t op) {
     NVMCON = 0x4000u | op;                      // WREN + operation
     unsigned int status = __builtin_disable_interrupts();
-    NVMKEY = 0xAA996655;
+    NVMKEY = 0xAA996655U;
     NVMKEY = 0x556699AA;
     NVMCONSET = 0x8000;                         // WR
-    while (NVMCONbits.WR);
+    while (NVMCONbits.WR) {; }
     NVMCONCLR = 0x4000;
-    if (status & 1u) __builtin_enable_interrupts();
+    if (status & 1u) { __builtin_enable_interrupts(); }
     return (NVMCON & 0x3000u) == 0;             // WRERR / LVDERR
 }
 
@@ -149,9 +149,9 @@ static bool nvm_erase_page(void) {
 
 static bool nvm_write_slot(unsigned slot, const uint8_t rec[8]) {
     uint32_t w0, w1;
-    if (slot >= SETTINGS_SLOTS) return false;
-    memcpy(&w0, rec, 4);
-    memcpy(&w1, rec + 4, 4);
+    if (slot >= SETTINGS_SLOTS) { return false; }
+    (void)memcpy(&w0, rec, 4);
+    (void)memcpy(&w1, rec + 4, 4);
     NVMADDR = SETTINGS_PHYS + 8u * slot;
     NVMDATA0 = w0;
     NVMDATA1 = w1;
@@ -159,7 +159,7 @@ static bool nvm_write_slot(unsigned slot, const uint8_t rec[8]) {
 }
 
 static void nvm_read_slot(unsigned slot, uint8_t rec[8]) {
-    memcpy(rec, (const void *)(SETTINGS_KSEG1 + 8u * slot), 8);
+    (void)memcpy(rec, (const void *)(SETTINGS_KSEG1 + 8u * slot), 8);
 }
 
 // A word of the RAM outside the linker script (as the update flag next to it),
@@ -179,7 +179,7 @@ void __attribute__((noreturn)) _general_exception_handler(void) {
     if (settings_recover()) {
         RESET_NOTICE = RESET_NOTICE_MAGIC;
         SYSKEY = 0x00000000;
-        SYSKEY = 0xAA996655;
+        SYSKEY = 0xAA996655U;
         SYSKEY = 0x556699AA;
         RSWRSTSET = _RSWRST_SWRST_MASK;
         (void)RSWRST;
