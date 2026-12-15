@@ -12,26 +12,12 @@ import re
 import sys
 import zlib
 
+from ur_lib import Encoder, head, words
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 PSBT = os.path.join(HERE, '..', 'psbt')
 out = sys.argv[1]
 os.makedirs(out, exist_ok=True)
-table = open(os.path.join(HERE, '..', '..', 'src', 'bytewords.c'), encoding='utf-8').read()
-pairs = re.findall(r"\{\s*'(\w)'\s*,\s*'(\w)'\s*\}|\"(\w\w)\"", table[table.index('bytewords_minimal[256][2]'):])
-MIN = [(a + b or c).upper() for a, b, c in pairs][:256]
-assert len(MIN) == 256
-
-
-def words(data):
-    data += zlib.crc32(data).to_bytes(4, 'big')
-    return ''.join(MIN[b] for b in data)
-
-
-def head(major, n):
-    if n < 24:
-        return bytes([major << 5 | n])
-    size = 1 if n < 256 else 2 if n < 65536 else 4
-    return bytes([major << 5 | {1: 24, 2: 25, 4: 26}[size]]) + n.to_bytes(size, 'big')
 
 
 def parts(kind, cbor, count, checksum=None, total=None):
@@ -73,3 +59,6 @@ save('then_bbqr', [series[0], bbqr])
 save('then_ur', [bbqr, series[0]])
 save('then_other', [series[0], second[1]])
 save('then_single', [series[0], single])
+# As a wallet that has been showing it for a while: mixed parts only, from part 400 on
+late = Encoder('CRYPTO-PSBT', psbt, 24)
+save('late', [late.part(i) for i in range(400, 700)])

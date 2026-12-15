@@ -40,7 +40,9 @@ it finds goes into the next candidate.
   PDF), file card or vault, reviewed with the receive address 0 to compare;
   change and inputs are then checked against every cosigner key. EXPORT
   DESCRIPTOR as animated QR or file.
-- SIGN: PSBTs by animated QR (UR or BBQr) or file card. Every input and
+- SIGN: PSBTs by animated QR (UR or BBQr) or file card. An animated UR is
+  complete as soon as the frames read are enough, also when the scan starts
+  late in the animation or frames are missed. Every input and
   output is checked before the review: a flow diagram, one page per output
   with the whole address, the change verified against the keys, the fee and
   its rate, and warnings for a high fee, burned coins or a far change index.
@@ -113,10 +115,10 @@ it finds goes into the next candidate.
 
 - SHA-256 of `UPDATE.HEX` (`BIP39_MCC.X.production.hex`) built from the
   sources of this release:
-  `e695a1ce04d168406d467f04004e6d72b97bf61f4ecda6d7f6ea2a9e4f31648f`.
+  `074846f773384b976263855ea4ba670205ec3c3cc4fc9d6990b971db7a7b5346`.
 - Built with XC32 v6.00, `-Os` and link time optimization (the bootloader
   `-O2`).
-- Flash 214,798 B of 243,712 (88.1 %), RAM 23,980 B of 32,768 (73.2 %), no heap, stack 8,736 B.
+- Flash 214,831 B of 243,712 (88.1 %), RAM 23,916 B of 32,768 (73.0 %), no heap, stack 8,792 B.
 - Bootloader (programmed at manufacturing; FAT32 and the boot check of the app):
   SHA-256 of `bootloader.production.hex`
   `8fcf168dce88418388695f2b580f94adabd04e2916f4d480c3c7c07b81664a4d`.

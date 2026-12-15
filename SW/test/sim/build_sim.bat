@@ -155,7 +155,7 @@ for %%s in (load_checks addresses passphrase seed24_backup xor_size card_full ma
             sdsc sdsc_read sdsc_large sdsc_sign confirm_pages review_mix review_large review_long_path bad_files ^
             no_free_name scan_types scan_ms_nested ur_scan desc_ur ur_fallback password_rows vault_pick_ms ^
             vault_map opsec_sd opsec_slots opsec_kbd cards_kbd shamir_kbd xor_slots kef_15 recovery_swap ^
-            recovery_right recovery_stop obfus_right editor_full xor_three) do (
+            recovery_right recovery_stop obfus_right editor_full xor_three scan_lossy) do (
   if "%1"=="accept" (
     .\seedmate_sim.exe %%s.txt out 1
   ) else (
@@ -315,6 +315,13 @@ python -c "import re; print(re.search('# BASE85: (.*)', open('password_rows.txt'
 python qr_decode.py out\1033_password_b85_qr.png --file out\password_85.txt
 if errorlevel 1 set FAILED=1
 python qr_decode.py out\1054_obfuscation_how_to.png seedmate.net/obfuscation.html
+if errorlevel 1 set FAILED=1
+rem The PSBT of scan_lossy.txt, and the UR encoder of ur_codes against the vectors of bc-ur
+.\fat_card.exe get out\fat_card_lossy.img signed.psbt out\signed_lossy.psbt
+if errorlevel 1 set FAILED=1
+python check_signed.py out\signed_lossy.psbt %P%\high_r_vectors.h high_r_signed_psbt
+if errorlevel 1 set FAILED=1
+python ur_lib.py
 if errorlevel 1 set FAILED=1
 rem Screen texts that would not fit, from the sources (rules 6 and 7)
 python ..\ui\text_fit.py > out\text_fit.txt

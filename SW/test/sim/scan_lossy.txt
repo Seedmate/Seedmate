@@ -1,0 +1,29 @@
+# Requirements (SRS): SR-SIG-001, SR-QR-004
+# SIGN > FROM QR read badly: a UR joined when only its mixed parts are shown,
+# with a third of the frames missed and one in ten read wrong, then a BBQr
+# series with half of its frames missed. The PSBT of the first is signed and
+# saved; build_sim.bat compares it with the Python signer's.
+card file out/fat_card.img
+key OK
+include load_abandon.txt
+key OK
+key OK
+scan lossy 33,10,7
+scan frames out/ur/late.txt 200
+key OK
+shot 1100_flow_from_lossy_ur
+key OK
+key OK
+key OK
+key DOWN
+key OK
+key OK
+shot 1101_saved
+card save out/fat_card_lossy.img
+key OK
+key BACK
+key UP
+scan lossy 50,0,3
+scan frames out/bbqr_taproot.txt 200
+key OK
+shot 1102_bbqr_lossy

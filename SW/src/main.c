@@ -8193,7 +8193,7 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
             bool is_bbqr = !too_long && bbqr_is_part(burst_buffer, (uint32_t)burst_idx);
             bool ur_ok = !too_long && !is_bbqr && bbqr_total() == 0;
             if (is_bbqr) {
-                if (fountain_get_pure_count() > 0 || fountain_get_mixed_count() > 0) {
+                if (fountain_get_rank() > 0) {
                     scan_notice("MIXED UR AND BBQR");
                 } else {
                     bbqr_result_t r = bbqr_add_part(burst_buffer, (uint32_t)burst_idx);
@@ -8243,7 +8243,7 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
                         }
                     }
 
-                    if (payload_clean == NULL && (fountain_get_pure_count() > 0 || fountain_get_mixed_count() > 0)) {
+                    if (payload_clean == NULL && (fountain_get_rank() > 0)) {
                         // A single part UR would be decoded over the parts received (audit R4)
                         scan_notice("UR OF ANOTHER MESSAGE");
                     } else if (payload_clean == NULL) {
@@ -8328,9 +8328,9 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
                                     bool complete = fountain_process_frame(cbor_seq, cbor_total, cbor_msg_len, cbor_checksum, fragment_data, frag_len);
                                     if (fountain_frame_refused()) scan_notice("UR OF ANOTHER MESSAGE");
                                     
-                                    // Progress = recovered fragments / total fragments
+                                    // Progress = independent frames kept / total fragments
                                     if (cbor_total > 0) {
-                                        uint32_t pure = fountain_get_pure_count();
+                                        uint32_t pure = fountain_get_rank();
                                         if (pure > cbor_total) pure = cbor_total;
                                         uint32_t fill = (140u * pure) / cbor_total;
                                         if (fill > 0) rectan(10, 93, 10 + fill, 96, ST7735_GREEN);

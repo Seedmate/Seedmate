@@ -32,6 +32,7 @@
 //   scan text TEXT | hex BYTES | none     the code in front of the QR scanner (text to the end of the line)
 //   scan off | on | noraw                 a sensor that does not answer, or one without RAW OUTPUT
 //   scan frames PATH MS                   an animated QR: the lines of the file, MS each, in a loop
+//   scan lossy MISSED,DAMAGED,SEED        per cent of its frames not read, and read wrong (0,0,0 for none)
 // These set-up commands, when they come before any other command, are applied
 // before power-on. A code is put in front of the scanner before the key that
 // starts the scan.
@@ -188,15 +189,43 @@ static int64_t code_seen(void) {
 // "scan bad" is a noisy line: a byte of every code (after the answer
 // to the trigger) arrives with a parity error, until "scan good".
 static bool scanner_off, scanner_no_raw, line_bad;
+// "scan lossy MISSED,DAMAGED,SEED" reads an animation as a hand held sensor
+// does: MISSED per cent of its frames are not read, DAMAGED per cent arrive
+// with one character changed or cut short. Always the same ones for a SEED.
+static uint32_t lossy_missed, lossy_damaged, lossy_seed;
+static int64_t last_frame = -1;
 static int code_bytes = -1;             // Bytes of a code taken by the interrupt, -1 outside one
 static UART_ERROR rx_error;
 
+// A number from 0 to 99 for frame n of the animation, another for each use
+static uint32_t lossy_dice(int64_t n, uint32_t use) {
+    uint64_t x = ((uint64_t)n + 1u) * 0x9E3779B97F4A7C15ull ^ ((uint64_t)lossy_seed << 32 | use) * 0xBF58476D1CE4E5B9ull;
+    x ^= x >> 31;
+    x *= 0x94D049BB133111EBull;
+    return (uint32_t)((x ^ x >> 29) >> 16);
+}
+
 static void send_code(int64_t i) {
     static const uint8_t cr = 0x0D;
+    uint8_t *good = codes[i], damaged[4096];
+    uint32_t good_len = code_lens[i];
+    int64_t n = (code_ms != 0) ? (int64_t)((now_us - anim_start_us) / (code_ms * 1000ull)) : 0;
+    uint32_t body = good_len;                   // After the last '/': what its CRC protects
+    while (body > 0 && good[body - 1u] != '/') body--;
+    if (lossy_dice(n, 2) % 100u < lossy_damaged && body > 0 && body + 1u < good_len && good_len <= sizeof(damaged)) {
+        uint32_t at = body + lossy_dice(n, 3) % (good_len - body);
+        memcpy(damaged, good, good_len);
+        if (trace) printf("scan: code %d damaged\n", (int)i);
+        if (lossy_dice(n, 4) & 1u) damaged[at] = ((damaged[at] | 0x20) == 'a') ? 'E' : 'A';
+        else code_lens[i] = at;
+        codes[i] = damaged;
+    }
     if (trace) printf("scan: code %d at %llu ms, %u bytes\n", (int)i, (unsigned long long)(now_us / 1000u), (unsigned)code_lens[i]);
     rx_push(codes[i], code_lens[i], now_us + READ_CODE_US);
     if (zone[0x60] & 0x01) rx_push(&cr, 1, 0);
     code_bytes = 0;
+    codes[i] = good;
+    code_lens[i] = good_len;
     last_sent = i;
     last_sent_us = now_us;
 }
@@ -238,7 +267,13 @@ static void scanner_step(void) {
     if (continuous && rxq_head == rxq_tail) {
         int64_t i = code_seen();
         uint64_t again_us = (zone[0x13] & 0x80) ? (zone[0x13] & 0x7Fu) * 100000ull : 0;
-        if (i != last_sent || now_us - last_sent_us >= again_us + READ_CODE_US) send_code(i);
+        int64_t n = (code_ms != 0) ? (int64_t)((now_us - anim_start_us) / (code_ms * 1000ull)) : 0;
+        if (lossy_dice(n, 1) % 100u < lossy_missed) {
+            if (trace && n != last_frame) printf("scan: frame %d missed\n", (int)n);
+            last_frame = n;
+        } else if (i != last_sent || now_us - last_sent_us >= again_us + READ_CODE_US) {
+            send_code(i);
+        }
     }
     if (continuous || rxq_head != rxq_tail) busy();
     while (rx_callback != NULL && rx_buffer != NULL && !in_rx_callback && rx_ready()) {
@@ -295,6 +330,14 @@ static void scan_command(const char *what, const char *arg, const char *line) {
     if (strcmp(what, "off") == 0 || strcmp(what, "on") == 0) { scanner_off = what[1] == 'f'; return; }
     if (strcmp(what, "noraw") == 0) { scanner_no_raw = true; return; }
     if (strcmp(what, "bad") == 0 || strcmp(what, "good") == 0) { line_bad = what[0] == 'b'; return; }
+    if (strcmp(what, "lossy") == 0) {
+        unsigned missed, bad, seed;
+        if (sscanf(arg, "%u,%u,%u", &missed, &bad, &seed) != 3 || missed > 99 || bad > 99) { printf("sim: scan lossy MISSED,DAMAGED,SEED\n"); exit(3); }
+        lossy_missed = missed;
+        lossy_damaged = bad;
+        lossy_seed = seed;
+        return;
+    }
     codes_clear();
     anim_start_us = now_us;
     code_ms = 0;

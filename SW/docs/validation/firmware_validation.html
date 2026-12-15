@@ -2012,15 +2012,17 @@ const TESTS = [
     ] },
 
   // ---------------------------------------------------------------- QR
-  { id: 'QR-01', sec: 'QR', rev: 2, title: 'Animated UR scan under loss and bad CRC-32',
+  { id: 'QR-01', sec: 'QR', rev: 3, req: 'SR-QR-001', title: 'Animated UR scan under loss and bad CRC-32',
     about: 'Verifies the Luby-transform fountain decoder for animated BC-UR ("ur:crypto-psbt"): even if the camera misses 30-50% of frames, starts mid-loop, or receives only XOR-mixed fountain shares, it reconstructs the payload — while catching a corrupted message-level CRC-32 checksum (audit M5).',
     steps: [
       'Open SW/tools/ur_psbt_animator.html in a PC browser. Load a multi-part PSBT and scan it via WALLET > SIGN > FROM QR across combinations of: fragment sizes 60, 100, 150, and 250 bytes; frame intervals 100 ms and 500 ms; "Mixed parts only" checked; starting mid-stream; and simulated frame drop set to 30-50%.',
-      'In the animator (or test vector), display a UR stream whose per-frame Bytewords checksums are valid so frames are accepted, but whose overall message CRC-32 inside the fountain header was flipped.'
+      'In the animator (or test vector), display a UR stream whose per-frame Bytewords checksums are valid so frames are accepted, but whose overall message CRC-32 inside the fountain header was flipped.',
+      'Joined late: in the animator load abandon nested multisig.psbt with fragment size 48 (34 parts), frame time 200 ms, no frames dropped, let it run a minute, then start WALLET > SIGN > FROM QR (nested multisig config) and time the scan from the first frame read; repeat three times.'
     ],
     expect: [
       'Every valid UR configuration reassembles all parts and opens the PSBT review screen cleanly.',
-      'The message with an altered message-level CRC-32 is rejected with red "UR CHECKSUM FAILED" and never parsed as a PSBT (SR-QR-001).'
+      'The message with an altered message-level CRC-32 is rejected with red "UR CHECKSUM FAILED" and never parsed as a PSBT (SR-QR-001).',
+      'Joined late, the bar grows with almost every frame and the review opens in about 8 to 10 s each time (the simulator: median 7.6 s, at most 8.6 s; about 20 to 29 s before 2026-12-15, when only 8 mixed frames were kept).'
     ] },
   { id: 'QR-02', sec: 'QR', rev: 1, req: 'SR-QR-003', title: 'UR limits',
     about: 'Checks informative user feedback when an animated UR code exceeds Seedmate\'s 35-part fountain matrix limit or exceeds the GM861 optical resolution at high QR density.',
@@ -2459,14 +2461,14 @@ const TESTS = [
       'Bootloader and app flash regions match the release .hex byte-for-byte, and the settings page 0x1D03F800..0x1D03FFFF contains only 8-byte preference records with zero seed, passphrase, key, or vault bytes (SR-SEC-001).',
       'Zero real wallet data or personal paths/metadata appear anywhere in the release (SR-SEC-007).'
     ] },
-  { id: 'HOST-06', sec: 'HOST', rev: 21, req: 'SR-QR-004 SR-DAT-001', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
+  { id: 'HOST-06', sec: 'HOST', rev: 22, req: 'SR-QR-004 SR-DAT-001', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
     about: 'Runs the firmware sources, unchanged, on a simulated device (display, keys, timers, SD card, QR scanner, settings, battery) and compares a screenshot of every screen of its scripts with a reference the owner looked at; PSBTs signed in those flows are compared with the independent Python signer. It checks screens and flows on the code of the PC compiler: it supports the device tests, it does not replace them.',
     steps: [
       'From SW/test/sim run build_sim.bat on the commit of the release.',
       'If a screenshot differs, open it in out and decide whether the change is wanted; only then run build_sim.bat accept and look at git status of ref.'
     ],
     expect: [
-      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (685 in 142 scripts at rev 21), five check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, six check_vault lines (the vaults of the card images opened with the Python reference, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) and the wipe line (the wiped card image is all 0xAA).',
+      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (688 in 143 scripts at rev 22), five check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, six check_vault lines (the vaults of the card images opened with the Python reference, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) and the wipe line (the wiped card image is all 0xAA).',
       'git status shows no changed file in SW/test/sim/ref.'
     ] },
   { id: 'HOST-07', sec: 'HOST', rev: 2, req: 'SR-SEC-002 SR-SEC-003 SR-SET-005', title: 'Secrets left in RAM after unloading', need: 'PC tools (gcc + Python); MPLAB X for step 2',
@@ -2526,6 +2528,10 @@ const TESTS = [
     expect: [
       'It ends with ALL TESTS PASSED: no run stops, AUTO UNLOAD has fired (or the main menu or start screen was on), the device answers the next key, and no secret of the starting flow is left in RAM.'
     ] },
+  { id: 'HOST-14', sec: 'HOST', rev: 2, req: 'SR-QR-004 SR-SIG-001', title: 'Animated QR codes read with losses', need: 'PC tools (gcc + Python)',
+    about: 'Shows PSBTs to the simulated scanner as Sparrow does (the pure parts of the UR, then mixed parts for ever) or as a BBQr series, from any point of the animation, while up to 60 % of the frames are missed and up to 20 % read wrong. The frames come from an encoder written from the UR specification and checked against the published vectors of the bc-ur library.',
+    steps: ['From SW/test/sim, after build_sim.bat: bash dryrun/build_ub.sh, then python lossy_scans.py 4000 1000 (about five minutes; another first seed gives other cases).'],
+    expect: ['It ends with ALL TESTS PASSED: every PSBT is reviewed with the same screen as when every frame is read, no scan completes with parts that are not enough, and none reads more than one part over those that were enough (the firmware keeps every independent frame since 2026-12-15).'] },
 ];
 
 // ===========================================================================

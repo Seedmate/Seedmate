@@ -793,3 +793,54 @@ green, but after UR CHECKSUM FAILED this one was emptied in black. White now
 Firmware e9956dd1: the battery (142 scripts, 685 screenshots), the benches
 that take code from main.c, `build_twice.sh`, `run_binary.py` (eleven checks)
 and its `ram` pass.
+
+## Nineteenth pass: animated QR codes read with losses
+
+On 2026-12-14, asked by the user, on firmware e695a1ce (no change). Until now
+the simulated scanner read every frame, and only pure parts. `ur_lib.py` is a
+UR encoder with its fountain code written from the specification: the
+generator, the fragments of 30 parts and 20 whole parts are those published
+in the tests of bc-ur (two lists written from memory first were wrong and the
+encoder right; the published ones are used). The scanner can now miss a share
+of the frames of an animation and read another share wrong (`scan lossy`).
+
+`lossy_scans.py` (HOST-14): 7,000 scans of four PSBTs, UR of 2 to 35 parts
+joined at any point and BBQr, 100 to 400 ms a frame, up to 60 % missed and
+20 % wrong: all end with the same review as without losses, none with parts
+that are not enough. `scan_lossy.txt` signs a PSBT scanned so and gives the
+signature of the Python signer.
+
+What it showed: joined after the pure parts, as when the wallet has been
+showing the code for some seconds, the scan is slower than it need be. Only
+8 mixed parts are kept, so the rest of what is read is lost until one of them
+solves. At 200 ms a frame, without losses, median and longest of 100 scans:
+
+| Parts | Now | Enough in theory |
+|---|---|---|
+| 10 | 3 s, 7 s | 3 s, 4 s |
+| 20 | 9 s, 18 s | 5 s, 7 s |
+| 34 | 20 s, 29 s | 8 s, 9 s |
+
+With 30 % of the frames missed and 34 parts: 29 s and 48 s, against 11 s and
+16 s. It is time, not a wrong result.
+
+Fixed on 2026-12-15 at the user's request: `fountain.c` became Gaussian
+elimination over GF(2), kept in reduced row echelon form in the same block
+(row i of the part buffer holds a combination whose lowest part is i, with a
+64 bit mask of its parts), so every frame that adds information is kept and
+the scan bar shows the rank. +33 B flash, -64 B RAM (the part lengths and
+flags went), and the frame being reduced is no longer on the stack. The same
+scans, 40 of each:
+
+| Parts | Before | Now |
+|---|---|---|
+| 10 | 3 s, 7 s | 2.6 s, 4.2 s |
+| 20 | 9 s, 18 s | 4.8 s, 6.8 s |
+| 34 | 20 s, 29 s | 7.6 s, 8.6 s |
+| 34, 30 % missed | 29 s, 48 s | 10.6 s, 14.4 s |
+
+`lossy_scans.py` now fails a scan that reads more than one part over those
+that were enough (one more can arrive while the last is checked): 400 cases
+read 3,153 parts where 3,149 were enough, 3,000 more 23,972 where 23,965
+were. The reproducible build gives the same hex twice. The PSBT, UR animator, BBQr and
+fuzz benches and the simulator battery pass unchanged.

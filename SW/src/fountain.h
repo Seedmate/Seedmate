@@ -5,7 +5,6 @@
 #include <stdbool.h>
 
 #define MAX_FOUNTAIN_PARTS 35
-#define MAX_MIXED_FRAMES 8
 #define MAX_PAYLOAD_LEN 250 // Adjust based on your max expected fragment size
 
 // Initialize or reset the decoder state
@@ -27,7 +26,10 @@ uint8_t* fountain_get_part(uint32_t index);
 uint32_t fountain_get_part_length(uint32_t index);
 uint32_t fountain_get_total_parts(void);
 uint32_t fountain_get_pure_count(void);
-uint32_t fountain_get_mixed_count(void);
+uint32_t fountain_get_mixed_count(void);   // Combinations kept, not yet one part
+// Independent frames kept (parts and combinations): the message is complete
+// when it reaches the part count
+uint32_t fountain_get_rank(void);
 
 // Joins all recovered parts into one contiguous message of msg_len bytes,
 // in place inside the part buffer (no extra RAM). Returns NULL if decoding
