@@ -382,7 +382,8 @@ static void run(const uint8_t *data, uint32_t len, int mode, outcome_t *r, const
     }
     psbt_plan_signing(&psbt, &plan);
     if (plan.refuse != NULL) {
-        snprintf(r->text, sizeof(r->text), "REFUSE %s", plan.refuse);
+        snprintf(r->text, sizeof(r->text), "REFUSE %s%s", plan.refuse,
+                 plan.switch_kind != PSBT_SWITCH_NONE ? " +SWITCH" : "");   // The switch offered is part of the outcome
         check_switch(&psbt, &plan, name, mode);
         return;
     }

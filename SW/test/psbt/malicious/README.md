@@ -16,7 +16,10 @@ decision. No real wallet data.
 - `../bip174_invalid.txt`: the invalid PSBT test vectors of BIP174.
 - `OWN-*`: ours, from `../gen_malicious_own.py` (OP_RETURN amounts, the limits
   of the high fee warning, legacy, taproot and testnet cases, and our key of
-  the other mode as change, audit S3).
+  the other mode as change, audit S3, and the limits the mutation tests of
+  2026-12-15 found untested: an input map of 63 and 64 entries, accounts 255
+  and 256, the multisig change index, SIGHASH DEFAULT on a segwit input, an
+  OP_RETURN of 1 sat, our key in a plain P2SH).
 
 The files are test data only and are not part of the firmware.
 

@@ -1,3 +1,4 @@
+// Requirements (SRS): SR-XOR-001, SR-BAK-004, SR-BAK-008, SR-ENT-012
 // Host test of the OPSEC helpers of main.c (copied by extract_opsec.py):
 //  - SEED WORD XOR / MIX ENTROPY (xor_combine): the result is the XOR of 2, 3
 //    or 4 seeds, any input is recovered from the result and the others, and

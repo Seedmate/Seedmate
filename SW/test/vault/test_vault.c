@@ -34,6 +34,7 @@ static int fail_write_always = -1;              // Every write to this sector fa
 static int corrupt_read_sector = -1;            // Reads of this sector come back changed
 static int fail_read_sector = -1;               // Reads of this sector fail
 static int corrupt_write_sector = -1;           // Writes to this sector are stored changed
+static int fail_writes_sector = -1, fail_writes_left = 0;   // The next n writes to this sector fail
 static uint8_t nonces[64][12];                  // Every record nonce written to the card
 static int nonce_count;
 static int nonce_reused;
@@ -52,6 +53,7 @@ bool vault_io_write(uint32_t sector, const uint8_t buf[512]) {
         return false;
     }
     if ((int)sector == fail_write_always) return false;
+    if ((int)sector == fail_writes_sector && fail_writes_left > 0) { fail_writes_left--; return false; }
     if (sector >= VAULT_FIRST_SECTOR && sector <= VAULT_LAST_SECTOR && buf[0] == 'V' && buf[1] == 'R') {
         for (int i = 0; i < nonce_count; i++) {
             if (memcmp(nonces[i], &buf[VAULT_REC_NONCE], 12) == 0) nonce_reused = 1;
@@ -435,6 +437,170 @@ static void edge_tests(void) {
     check(vault_write_record(s, key, 600, 1, VAULT_PART_SINGLE) == VAULT_ERR_CLOSED, "no vault open: nothing sealed");
 }
 
+// Found by the mutation tests of 2026-12-15: changes to vault.c that every
+// check above passed
+static uint16_t progress_calls, progress_last_done, progress_total;
+static void count_progress(uint16_t done, uint16_t total) { progress_calls++; progress_last_done = done; progress_total = total; }
+
+static void mutation_tests(void) {
+    static uint8_t bitmap[VAULT_BITMAP_LEN];
+    static vault_entry_t list[8];
+    uint8_t s[512];
+    uint16_t count, others, sec[2];
+    uint64_t counter;
+    const uint8_t *key = vec_vault_key;
+    printf("\nmutation tests (mock card)\n");
+
+    // The list is sorted by title ignoring case, a shorter title first; each entry keeps its type
+    FRESH_CARD();
+    vault_open(s, bitmap);
+    uint16_t sb = add_note(s, key, "B", "1"), sab = add_note(s, key, "ab", "2"), sa = add_note(s, key, "a", "3");
+    check(vault_reserve(s, 1, sec, &counter) == VAULT_OK, "reserve a login");
+    make_plain(s, VAULT_TYPE_LOGIN, "c", "4");
+    check(vault_write_record(s, key, sec[0], counter, VAULT_PART_SINGLE) == VAULT_OK &&
+          vault_commit(s, sec, 1, NULL, 0) == VAULT_OK, "login written");
+    vault_open(s, bitmap);
+    progress_calls = 0;
+    check(vault_scan(s, key, bitmap, list, 8, &count, &others, count_progress) == VAULT_OK && count == 4 &&
+          list[0].sector == sa && list[1].sector == sab && list[2].sector == sb && list[3].sector == sec[0],
+          "sorted a, ab, B, c (case ignored, shorter first)");
+    check(list[0].type == VAULT_TYPE_NOTE && list[3].type == VAULT_TYPE_LOGIN, "each entry keeps its type");
+    check(progress_calls == 4 && progress_last_done == 3 && progress_total == 4, "progress called once per marked sector, 0..3 of 4");
+    // 'z' folds to 'Z', which sorts before '_' (a byte between 'Z' and 'z')
+    FRESH_CARD();
+    vault_open(s, bitmap);
+    uint16_t su = add_note(s, key, "_", "1"), sz = add_note(s, key, "z", "2");
+    vault_open(s, bitmap);
+    check(vault_scan(s, key, bitmap, list, 8, &count, &others, NULL) == VAULT_OK && count == 2 &&
+          list[0].sector == sz && list[1].sector == su, "sorted z before _ (case ignored up to z)");
+    FRESH_CARD();
+    vault_open(s, bitmap);
+    sz = add_note(s, key, "z", "2"); su = add_note(s, key, "_", "1");
+    vault_open(s, bitmap);
+    check(vault_scan(s, key, bitmap, list, 8, &count, &others, NULL) == VAULT_OK && count == 2 &&
+          list[0].sector == sz && list[1].sector == su, "the same, added the other way round");
+
+    // The bitmap layout of the format: bit n of byte n / 8, LSB first, n = sector - 502
+    // (older firmware reads it the same way)
+    FRESH_CARD();
+    vault_open(s, bitmap);
+    for (int i = 0; i < 10; i++) { (void)add_note(s, key, "n", "x"); }
+    check(card[VAULT_HEADER_SECTOR][VAULT_HDR_BITMAP] == 0xFF && card[VAULT_HEADER_SECTOR][VAULT_HDR_BITMAP + 1] == 0x03 &&
+          is_zero(&card[VAULT_HEADER_SECTOR][VAULT_HDR_BITMAP + 2], VAULT_BITMAP_LEN - 2), "bitmap of ten records: FF 03 00...");
+    {
+        uint16_t ninth = VAULT_FIRST_SECTOR + 9;                    // Bit 9: byte 1, bit 1
+        vault_open(s, bitmap);
+        check(vault_commit(s, NULL, 0, &ninth, 1) == VAULT_OK && card[VAULT_HEADER_SECTOR][VAULT_HDR_BITMAP + 1] == 0x01 &&
+              card[VAULT_HEADER_SECTOR][VAULT_HDR_BITMAP] == 0xFF, "the tenth record deleted: FF 01 00...");
+    }
+    // The header is written again after a write that fails, up to three times in all
+    vault_open(s, bitmap);
+    fail_writes_sector = VAULT_HEADER_SECTOR; fail_writes_left = 2;
+    check(vault_reserve(s, 1, sec, &counter) == VAULT_OK, "header written at the third attempt");
+    vault_open(s, bitmap);
+    fail_writes_left = 3;
+    check(vault_reserve(s, 1, sec, &counter) == VAULT_ERR_WRITE, "three failed attempts: write error");
+    fail_writes_sector = -1; fail_writes_left = 0;
+
+    // Every sector in use, the last one (2046) included: full, counted whole, listed
+    FRESH_CARD();
+    vault_open(s, bitmap);
+    uint16_t last = add_note(s, key, "last", "x");                  // In 502, moved to 2046 below
+    memcpy(s, card[last], 512);
+    check(last == VAULT_FIRST_SECTOR, "first note in the first sector");
+    {
+        uint64_t c;
+        memset(&card[VAULT_HEADER_SECTOR][VAULT_HDR_BITMAP], 0xFF, VAULT_BITMAP_LEN);
+        card[VAULT_HEADER_SECTOR][VAULT_HDR_BITMAP + VAULT_BITMAP_LEN - 1] = 0x00;     // 2046 free
+        fix_crc(card[VAULT_HEADER_SECTOR]);
+        memcpy(card[VAULT_HEADER_COPY_SECTOR], card[VAULT_HEADER_SECTOR], 512);
+        vault_open(s, bitmap);
+        check(vault_reserve(s, 1, sec, &c) == VAULT_OK && sec[0] == VAULT_LAST_SECTOR, "reserve the last sector");
+        make_plain(s, VAULT_TYPE_NOTE, "zlast", "x");
+        check(vault_write_record(s, key, sec[0], c, VAULT_PART_SINGLE) == VAULT_OK &&
+              vault_commit(s, sec, 1, NULL, 0) == VAULT_OK, "note in sector 2046");
+        vault_open(s, bitmap);
+        check(vault_bitmap_count(bitmap) == VAULT_SECTORS, "every sector counted, 2046 included");
+        check(vault_reserve(s, 1, sec, &c) == VAULT_ERR_FULL, "every sector in use: full");
+        check(vault_read_record(s, key, VAULT_LAST_SECTOR) == VAULT_OK, "record of sector 2046 read");
+        // Only 502 and 2046 hold records of this key: the others are blank, so not ours
+        uint8_t bm2[VAULT_BITMAP_LEN] = {0};
+        bm2[0] = 0x01;
+        bm2[VAULT_BITMAP_LEN - 1] = 0x01;                            // Bit 1544
+        check(vault_scan(s, key, bm2, list, 8, &count, &others, NULL) == VAULT_OK && count == 2 &&
+              list[1].sector == VAULT_LAST_SECTOR, "an entry in sector 2046 is listed");
+    }
+
+    // A counter at its very end: the last nonce is used, then the vault is refused, and
+    // the counter is stored whole (its top byte too)
+    FRESH_CARD();
+    {
+        uint8_t h[512];
+        memcpy(h, card[VAULT_HEADER_SECTOR], 512);
+        for (int i = 0; i < 8; i++) { h[VAULT_HDR_COUNTER + i] = 0xFF; }
+        h[VAULT_HDR_COUNTER + 7] = 0xFE;                            // UINT64_MAX - 1
+        fix_crc(h);
+        memcpy(card[VAULT_HEADER_SECTOR], h, 512);
+        memcpy(card[VAULT_HEADER_COPY_SECTOR], h, 512);
+        vault_open(s, bitmap);
+        check(vault_reserve(s, 1, sec, &counter) == VAULT_OK && counter == UINT64_MAX, "the last counter is used");
+        check(card_counter_raw() == UINT64_MAX, "counter stored whole, top byte included");
+        check(vault_reserve(s, 1, sec, &counter) == VAULT_ERR_DAMAGED, "then the counter would wrap: refused");
+        // A counter whose top byte changes: 0x00FF...FF + 1
+        memcpy(h, card[VAULT_HEADER_COPY_SECTOR], 512);
+        h[VAULT_HDR_COUNTER] = 0x00;
+        for (int i = 1; i < 8; i++) { h[VAULT_HDR_COUNTER + i] = 0xFF; }
+        fix_crc(h);
+        memcpy(card[VAULT_HEADER_SECTOR], h, 512);
+        memcpy(card[VAULT_HEADER_COPY_SECTOR], h, 512);
+        vault_open(s, bitmap);
+        check(vault_reserve(s, 1, sec, &counter) == VAULT_OK && counter == 0x0100000000000000ull &&
+              card_counter_raw() == 0x0100000000000000ull, "counter 0x00FF..FF + 1 stored as 0x0100..00");
+    }
+
+    // Fields of an authenticated record at their limits
+    FRESH_CARD();
+    vault_open(s, bitmap);
+    {
+        static const struct { const char *title; uint16_t body_len; uint8_t type; vault_status_t want; const char *what; } c[] = {
+            { "12345678901234567890", 10, VAULT_TYPE_NOTE, VAULT_OK, "title of 20 characters read" },
+            { " ~", 10, VAULT_TYPE_NOTE, VAULT_OK, "title with space and tilde read" },
+            { "\x7F", 10, VAULT_TYPE_NOTE, VAULT_ERR_ENTRY, "DEL in the title: entry damaged" },
+            { "t", VAULT_BODY_MAX, VAULT_TYPE_NOTE, VAULT_OK, "body of 452 bytes read" },
+            { "t", VAULT_BODY_MAX + 1, VAULT_TYPE_NOTE, VAULT_ERR_ENTRY, "body of 453 bytes: entry damaged" },
+            { "t", 10, 0, VAULT_ERR_ENTRY, "type 0: entry damaged" },
+        };
+        for (unsigned i = 0; i < sizeof(c) / sizeof(c[0]); i++) {
+            uint64_t k;
+            check(vault_reserve(s, 1, sec, &k) == VAULT_OK, "reserve");
+            make_plain(s, c[i].type, c[i].title, "");
+            s[VAULT_REC_DATA + VAULT_PT_BODY_LEN] = (uint8_t)(c[i].body_len >> 8);
+            s[VAULT_REC_DATA + VAULT_PT_BODY_LEN + 1] = (uint8_t)c[i].body_len;
+            check(vault_write_record(s, key, sec[0], k, VAULT_PART_SINGLE) == VAULT_OK &&
+                  vault_read_record(s, key, sec[0]) == c[i].want, c[i].what);
+        }
+    }
+
+    // An edit whose header cannot be written leaves the old record as it was
+    FRESH_CARD();
+    vault_open(s, bitmap);
+    {
+        uint16_t old = add_note(s, key, "old", "text");
+        uint8_t before[512];
+        uint64_t k;
+        memcpy(before, card[old], 512);
+        vault_open(s, bitmap);
+        check(vault_reserve(s, 1, sec, &k) == VAULT_OK, "reserve the new version");
+        make_plain(s, VAULT_TYPE_NOTE, "old", "new text");
+        check(vault_write_record(s, key, sec[0], k, VAULT_PART_SINGLE) == VAULT_OK, "new version written");
+        fail_write_always = VAULT_HEADER_SECTOR;
+        check(vault_commit(s, sec, 1, &old, 1) == VAULT_ERR_WRITE, "header not written: write error");
+        fail_write_always = -1;
+        check(memcmp(card[old], before, 512) == 0, "the old record is not erased");
+    }
+    vault_close();
+}
+
 int main(void) {
     uint8_t out[64];
     uint8_t key[32];
@@ -543,6 +709,7 @@ int main(void) {
 
     format_tests();
     edge_tests();
+    mutation_tests();
 
     printf(failures ? "\n%d FAILED\n" : "\nall tests passed\n", failures);
     return failures != 0;

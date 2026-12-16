@@ -7020,7 +7020,13 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
                                               in.witness_script, in.witness_script_len, &kp);
         if (i < PSBT_OWNER_CACHE) { psbt_checked.in[i] = (uint8_t)owner; }
         if (owner == PSBT_OWNER_MISMATCH) {
-            plan->refuse = "INPUT KEY MISMATCH";
+            // A plain P2SH (its redeem script not OP_0 <20 or 32 bytes>) is a type
+            // this firmware never signs: say so rather than blame the key
+            bool plain_p2sh = psbt_script_type(in.script, in.script_len) == PSBT_SCRIPT_P2SH &&
+                              in.redeem_script != NULL &&
+                              !(in.redeem_script_len == 22u && in.redeem_script[0] == 0x00u && in.redeem_script[1] == 0x14u) &&
+                              !(in.redeem_script_len == 34u && in.redeem_script[0] == 0x00u && in.redeem_script[1] == 0x20u);
+            plan->refuse = plain_p2sh ? "TYPE NOT SUPPORTED" : "INPUT KEY MISMATCH";
             return;
         }
         if (owner == PSBT_OWNER_NOT_IN_WALLET) {

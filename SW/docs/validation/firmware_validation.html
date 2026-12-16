@@ -1758,16 +1758,18 @@ const TESTS = [
     expect: [
       'In both native and nested attack PSBTs, Seedmate catches the altered cosigner quorum and refuses to hide the output as change: it displays the output as an external SEND marked "NOT IN LOADED WALLET" so the user sees the full amount leaving their wallet.'
     ] },
-  { id: 'SIG-08', sec: 'SIG', rev: 4, req: 'SR-MS-005 SR-OPR-003', title: 'Refusals with the reason, and the switch offered',
+  { id: 'SIG-08', sec: 'SIG', rev: 5, req: 'SR-MS-005 SR-OPR-003', title: 'Refusals with the reason, and the switch offered',
     about: 'Checks what happens when a PSBT targets our seed under a different script, mode, or account than currently active in WALLET: Seedmate clearly explains what configuration the PSBT belongs to (offering a one-step switch for valid accounts 0..255), leaves CONFIG untouched on BACK, and refuses cross-network or integer-overflow paths.',
     steps: [
       'Set WALLET > CONFIG to SINGLE SIG, NATIVE SEGWIT, ACCOUNT 0, MAINNET. Open each of these files via SIGN > FROM SD and press BACK on the "SWITCH WALLET CONFIG" prompt: (a) abandon taproot.psbt, (b) abandon legacy.psbt, (c) abandon multisig.psbt, and (d) sparrow/abandon account 1.psbt; also open malicious/TX-14.cross_net.psbt.',
-      'Open SW/test/psbt/malicious/OWN-account_5.psbt (press BACK on switch) and SW/test/psbt/malicious/OWN-account_huge.psbt (account 2147483647, audit IND-H5).',
+      'Open SW/test/psbt/malicious/OWN-account_5.psbt (press BACK on switch), OWN-account_255.psbt (press BACK on switch), OWN-account_256.psbt and OWN-account_huge.psbt (account 2147483647, audit IND-H5).',
+      'Open SW/test/psbt/malicious/OWN-p2sh_not_nested.psbt (our key of m/84\'/0\'/0\'/0/0 spending a plain P2SH, <key> OP_CHECKSIG).',
       'Open WALLET > CONFIG after each check to confirm nothing changed.'
     ],
     expect: [
       'The first four show "SWITCH WALLET CONFIG / THIS PSBT IS FOR ..." comparing NOW (m/84\'/0\'/0\') with NEW (m/86\'/0\'/0\', m/44\'/0\'/0\', MULTI SIG m/48\'/0\'/0\'/2\', and Account 1 m/84\'/0\'/1\'); pressing BACK cancels cleanly. TX-14 (mixing mainnet and testnet paths) offers no switch and refuses with "SWITCH TO TESTNET" (SR-SIG-003).',
-      'OWN-account_5 offers switching to ACCOUNT 5 (m/84\'/0\'/5\'); OWN-account_huge offers no switch and refuses with "ACCOUNT OVER 255".',
+      'OWN-account_5 and OWN-account_255 offer switching to ACCOUNT 5 and ACCOUNT 255 (m/84\'/0\'/5\', m/84\'/0\'/255\'); OWN-account_256 and OWN-account_huge offer no switch and refuse with "ACCOUNT OVER 255".',
+      'OWN-p2sh_not_nested is refused with "TYPE NOT SUPPORTED" (a plain P2SH is never signed; it said "INPUT KEY MISMATCH" until 2026-12-15).',
       'WALLET > CONFIG remains SINGLE SIG, NATIVE SEGWIT, ACCOUNT 0, MAINNET after every BACK or refusal.'
     ] },
   { id: 'SIG-09', sec: 'SIG', rev: 5, title: 'Warnings, signing without prev tx and dedicated WARNINGS page',
@@ -2528,6 +2530,10 @@ const TESTS = [
     expect: [
       'It ends with ALL TESTS PASSED: no run stops, AUTO UNLOAD has fired (or the main menu or start screen was on), the device answers the next key, and no secret of the starting flow is left in RAM.'
     ] },
+  { id: 'HOST-17', sec: 'HOST', rev: 3, req: 'SR-QUA-002 SR-SIG-013 SR-SEC-008', title: 'Mutation tests of the benches', need: 'gcc + Python (and the simulator for its pass)',
+    about: 'Changes the code of psbt.c, psbt_sign.c, descriptor.c, the signing decision of main.c, vault.c and kef.c one small change at a time (operators, constants, return values, conditions), in a copy outside the repository, and runs the benches that link each file: a change no bench detects is a missing test or a change with no effect. Measures the benches; the record and the tests it added are in docs/validation/mutation_tests.md.',
+    steps: ['Run test/sim/build_sim.bat first. From SW/test/mutation run python mutate.py <SW> <work folder outside the repository> (about 25 minutes on 18 cores), with --ub=1 (about 20 minutes on 18 cores), then python simpass.py <SW> <same folder> --files=main.c --scripts=<the 24 scripts listed in the record>, then python classify.py <same folder> survivors.txt.', 'Compare the survivors with test/mutation/survivors.txt.', 'Run git status src/: nothing changed.'],
+    expect: ['On 2026-12-16 (fifth round): 3,899 mutants, 618 survivors (84.0 % detected), none of them a defect of the firmware, 12 of kind open; no new survivor outside survivors.txt (compared by file, mutation and code), or a new one gets a test or its reason in justified.txt.', 'The sources are untouched after the run.'] },
   { id: 'HOST-16', sec: 'HOST', rev: 2, req: 'SR-QUA-003', title: 'MISRA C:2012 compliance record', need: 'cppcheck 2.x + gcc + Python',
     about: 'Runs the MISRA C:2012 check of the project code (cppcheck misra addon) and requires that every finding of the rules with a real risk (essential types 10.x, pointer conversions 11.x, side effects 13.x, switch 16.x, unused return values 17.7 and a few more) in psbt.c, psbt_sign.c, descriptor.c, vault.c, kef.c and fountain.c has its reason in test/misra/reviewed.txt (reviewed one by one on 2026-12-15: no defect found); the other findings are covered by the compliance record of docs/misra.md (advisory rules disapplied, deviation records DR-01 to DR-17, approved on 2026-12-15). Rule 18.8 is checked again with gcc -Wvla, which finds the arrays sized at run time that cppcheck misses (15 found and fixed on 2026-12-15, DR-18 closed).',
     steps: ['From SW/test/misra run python run_misra.py (about a minute).', 'Compare the count per rule it prints with the table "By rule" of docs/misra.md.'],

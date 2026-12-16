@@ -1,0 +1,628 @@
+# Mutants no bench detects (docs/validation/mutation_tests.md), with the kind of each:
+#   interface what a screen shows while working, or a cache of it; no screenshot keeps it
+#   size      a buffer size, a shift or an initial value with no effect on the result
+#   2^-127    a path of probability about 2^-127, or the check of a value the code just made (fault injection only)
+#   past-end  reads or writes one byte past the end with the same result; only an address sanitizer would see it
+#   masked    a reader that returns success without its output, or skips a refusal: a later check refuses the same input
+#   guard     a guard no caller reaches (callers bounded, checked by the fuzz benches)
+#   open      not justified yet
+#   equivalent read in the code and found to change nothing: its reason in justified.txt
+# FILE<TAB>line<TAB>column<TAB>mutation<TAB>kind<TAB>function<TAB>code of the line
+descriptor.c	31	14	<-><=	past-end	accept	if (c->p < c->end && *c->p == ch) {
+descriptor.c	48	17	<-><=	past-end	skip_spaces	while (c->p < c->end && (*c->p == ' ' || *c->p == '\t')) { c->p++; }
+descriptor.c	55	17	<-><=	past-end	read_uint	while (c->p < c->end && *c->p >= '0' && *c->p <= '9') {
+descriptor.c	57	53	return false->true	masked	read_uint	if (n > (HARDENED - 1u - d) / 10u) { return false; }   // 2^31 or more, before it wraps (audit IND-H6)
+descriptor.c	69	13	const 1->2	equivalent	hex_value	return -1;
+descriptor.c	73	54	const 4->5	size	read_fingerprint	static bool read_fingerprint(cursor_t *c, uint8_t fp[4]) {
+descriptor.c	74	9	if->false	masked	read_fingerprint	if (c->end - c->p < 8) { return false; }
+descriptor.c	74	23	<-><=	past-end	read_fingerprint	if (c->end - c->p < 8) { return false; }
+descriptor.c	74	25	const 8->9	equivalent	read_fingerprint	if (c->end - c->p < 8) { return false; }
+descriptor.c	74	37	return false->true	masked	read_fingerprint	if (c->end - c->p < 8) { return false; }
+descriptor.c	78	40	return false->true	masked	read_fingerprint	if (hi < 0 || lo < 0) { return false; }
+descriptor.c	90	41	return false->true	masked	read_path	if (!read_uint(c, &v)) { return false; }
+descriptor.c	93	13	if->true	equivalent	read_path	if (k->origin_len < 255) { k->origin_len++; }
+descriptor.c	93	27	<-><=	equivalent	read_path	if (k->origin_len < 255) { k->origin_len++; }
+descriptor.c	93	29	const 255->256	equivalent	read_path	if (k->origin_len < 255) { k->origin_len++; }
+descriptor.c	108	73	const 78->79	size	b58check_decode_xkey	static bool b58check_decode_xkey(const char *s, uint32_t n, uint8_t out[78]) {
+descriptor.c	110	18	const 32->33	size	b58check_decode_xkey	uint8_t hash[32];
+descriptor.c	113	9	if->false	masked	b58check_decode_xkey	if (n == 0 || n > 120) { return false; }
+descriptor.c	113	14	const 0->1	size	b58check_decode_xkey	if (n == 0 || n > 120) { return false; }
+descriptor.c	113	16	||->&&	equivalent	b58check_decode_xkey	if (n == 0 || n > 120) { return false; }
+descriptor.c	113	21	>->>=	equivalent	b58check_decode_xkey	if (n == 0 || n > 120) { return false; }
+descriptor.c	113	23	const 120->121	size	b58check_decode_xkey	if (n == 0 || n > 120) { return false; }
+descriptor.c	113	37	return false->true	masked	b58check_decode_xkey	if (n == 0 || n > 120) { return false; }
+descriptor.c	122	13	if->false	masked	b58check_decode_xkey	if (carry != 0) { return false; }       // Longer than an extended key
+descriptor.c	122	34	return false->true	masked	b58check_decode_xkey	if (carry != 0) { return false; }       // Longer than an extended key
+descriptor.c	130	50	return false->true	masked	b58check_decode_xkey	if (memcmp(hash, &buf[78], 4) != 0) { return false; }
+descriptor.c	131	28	const 78->79	size	b58check_decode_xkey	(void)memcpy(out, buf, 78);
+descriptor.c	141	17	const 78->79	size	read_xpub	uint8_t raw[78];
+descriptor.c	143	17	<-><=	past-end	read_xpub	while (c->p < c->end && is_b58(*c->p)) { c->p++; }
+descriptor.c	154	41	const 4->5	size	read_xpub	(void)memcpy(k->parent_fp, &raw[5], 4);
+descriptor.c	157	43	const 32->33	size	read_xpub	(void)memcpy(k->chain_code, &raw[13], 32);
+descriptor.c	158	43	const 33->34	size	read_xpub	(void)memcpy(k->public_key, &raw[45], 33);
+descriptor.c	177	56	const 8->9	size	desc_checksum	bool desc_checksum(const char *s, uint32_t n, char out[8]) {
+descriptor.c	201	23	<-><=	past-end	desc_checksum	for (int j = 0; j < 8; j++) { out[j] = checksum_charset[(c >> (5 * (7 - j))) & 31]; }
+descriptor.c	201	25	const 8->9	size	desc_checksum	for (int j = 0; j < 8; j++) { out[j] = checksum_charset[(c >> (5 * (7 - j))) & 31]; }
+descriptor.c	221	23	const 8->9	size	parse_descriptor	char expected[8];
+descriptor.c	234	18	<-><=	past-end	parse_descriptor	while (p < c.end && *p >= 'a' && *p <= 'z') { p++; }
+descriptor.c	235	28	<-><=	past-end	parse_descriptor	return (p > s && p < c.end && *p == '(') ? DESC_ERR_SCRIPT : DESC_ERR_FORMAT;
+descriptor.c	262	9	if->false	masked	accept_label	if ((size_t)(c->end - c->p) < n) { return false; }
+descriptor.c	263	21	const 0->1	size	accept_label	for (size_t i = 0; i < n; i++) {
+descriptor.c	265	27	<=-><	equivalent	accept_label	if (a >= 'a' && a <= 'z') { a = (char)(a - 32); }
+descriptor.c	279	18	const 0->1	size	parse_coldcard	uint32_t m = 0, n = 0;
+descriptor.c	279	25	const 0->1	size	parse_coldcard	uint32_t m = 0, n = 0;
+descriptor.c	284	27	const 0->1	size	parse_coldcard	(void)memset(&origin, 0, sizeof(origin));
+descriptor.c	290	22	>->>=	equivalent	parse_coldcard	while (c.end > c.p && (c.end[-1] == ' ' || c.end[-1] == '\t')) { c.end--; }
+descriptor.c	292	21	<-><=	equivalent	parse_coldcard	line = (eol < text_end) ? eol + 1 : text_end;   // Never past the end (audit IND-M9)
+descriptor.c	330	17	if->true	equivalent	parse_coldcard	if (xpub_kind != 0) { kinds |= (uint8_t)(1u << (xpub_kind - 1)); }
+descriptor.c	368	9	if->false	masked	desc_cbor_head	if (c->p >= c->end) { return false; }
+descriptor.c	368	14	>=->>	equivalent	desc_cbor_head	if (c->p >= c->end) { return false; }
+descriptor.c	368	34	return false->true	masked	desc_cbor_head	if (c->p >= c->end) { return false; }
+descriptor.c	376	69	const 0->1	equivalent	desc_cbor_head	uint32_t n = (ai == 24) ? 1 : (ai == 25) ? 2 : (ai == 26) ? 4 : 0;
+descriptor.c	377	9	if->false	masked	desc_cbor_head	if (n == 0 || (uint32_t)(c->end - c->p) < n) { return false; }
+descriptor.c	377	16	||->&&	equivalent	desc_cbor_head	if (n == 0 || (uint32_t)(c->end - c->p) < n) { return false; }
+descriptor.c	377	59	return false->true	masked	desc_cbor_head	if (n == 0 || (uint32_t)(c->end - c->p) < n) { return false; }
+descriptor.c	386	39	&&->||	equivalent	cbor_expect	return desc_cbor_head(c, &m, arg) && m == major;
+descriptor.c	392	41	&&->||	equivalent	cbor_expect_tag	return cbor_expect(c, CBOR_TAG, &t) && (t == tag || t == tag + TAG_V2);
+descriptor.c	401	56	return false->true	masked	cbor_skip	if (!desc_cbor_head(c, &major, &arg)) { return false; }
+descriptor.c	404	17	if->false	masked	cbor_skip	if ((uint32_t)(c->end - c->p) < arg) { return false; }
+descriptor.c	410	17	if->false	masked	cbor_skip	if (major == CBOR_MAP && arg > rem / 2u) { return false; }
+descriptor.c	410	23	==->!=	equivalent	cbor_skip	if (major == CBOR_MAP && arg > rem / 2u) { return false; }
+descriptor.c	410	42	>->>=	equivalent	cbor_skip	if (major == CBOR_MAP && arg > rem / 2u) { return false; }
+descriptor.c	412	17	if->false	masked	cbor_skip	if (more > rem || pending > rem - more) { return false; }   // Cannot fit: corrupt
+descriptor.c	412	22	>->>=	equivalent	cbor_skip	if (more > rem || pending > rem - more) { return false; }   // Cannot fit: corrupt
+descriptor.c	412	28	||->&&	equivalent	cbor_skip	if (more > rem || pending > rem - more) { return false; }   // Cannot fit: corrupt
+descriptor.c	412	39	>->>=	equivalent	cbor_skip	if (more > rem || pending > rem - more) { return false; }   // Cannot fit: corrupt
+descriptor.c	412	45	arith -	equivalent	cbor_skip	if (more > rem || pending > rem - more) { return false; }   // Cannot fit: corrupt
+descriptor.c	422	41	||->&&	equivalent	cbor_bytes	if (!cbor_expect(c, CBOR_BYTES, &n) || n != len || (uint32_t)(c->end - c->p) < n) { return false; }
+descriptor.c	422	53	||->&&	equivalent	cbor_bytes	if (!cbor_expect(c, CBOR_BYTES, &n) || n != len || (uint32_t)(c->end - c->p) < n) { return false; }
+descriptor.c	422	82	<-><=	equivalent	cbor_bytes	if (!cbor_expect(c, CBOR_BYTES, &n) || n != len || (uint32_t)(c->end - c->p) < n) { return false; }
+descriptor.c	422	96	return false->true	masked	cbor_bytes	if (!cbor_expect(c, CBOR_BYTES, &n) || n != len || (uint32_t)(c->end - c->p) < n) { return false; }
+descriptor.c	431	85	return false->true	masked	cbor_origin	if (!cbor_expect_tag(c, TAG_KEYPATH) || !cbor_expect(c, CBOR_MAP, &n)) { return false; }
+descriptor.c	433	56	return false->true	masked	cbor_origin	if (!cbor_expect(c, CBOR_UINT, &key)) { return false; }
+descriptor.c	435	53	||->&&	equivalent	cbor_origin	if (!cbor_expect(c, CBOR_ARRAY, &count) || (count & 1)) { return false; }
+descriptor.c	435	78	return false->true	masked	cbor_origin	if (!cbor_expect(c, CBOR_ARRAY, &count) || (count & 1)) { return false; }
+descriptor.c	440	79	return false->true	masked	cbor_origin	if (!cbor_expect(c, CBOR_UINT, &v) || v >= HARDENED) { return false; }
+descriptor.c	441	93	return false->true	masked	cbor_origin	if (!desc_cbor_head(c, &major, &hardened) || major != CBOR_SIMPLE) { return false; }
+descriptor.c	444	21	if->true	equivalent	cbor_origin	if (k->origin_len < 255) { k->origin_len++; }
+descriptor.c	444	35	<-><=	equivalent	cbor_origin	if (k->origin_len < 255) { k->origin_len++; }
+descriptor.c	444	37	const 255->256	equivalent	cbor_origin	if (k->origin_len < 255) { k->origin_len++; }
+descriptor.c	447	58	return false->true	masked	cbor_origin	if (!cbor_expect(c, CBOR_UINT, &v)) { return false; }
+descriptor.c	453	20	return false->true	masked	cbor_origin	return false;
+descriptor.c	471	52	||->&&	equivalent	cbor_hdkey	if (!desc_cbor_head(c, &major, &v) || major != CBOR_SIMPLE) { return DESC_ERR_FORMAT; }
+descriptor.c	491	29	if->true	equivalent	cbor_hdkey	if (key == 2) { k->testnet = (v == 1); }
+descriptor.c	514	38	>=->>	open	cbor_hdkey	if (have_parent && k->origin_len >= 1 && k->origin_len <= DESC_ORIGIN_MAX) {
+descriptor.c	514	41	const 1->2	open	cbor_hdkey	if (have_parent && k->origin_len >= 1 && k->origin_len <= DESC_ORIGIN_MAX) {
+descriptor.c	524	38	const 0->1	size	parse_cbor_output	uint32_t tag, n, key, count, m = 0;
+descriptor.c	527	9	if->false	open	parse_cbor_output	if (tag == TAG_OUTPUT || tag == TAG_OUTPUT + TAG_V2) {
+descriptor.c	527	27	||->&&	open	parse_cbor_output	if (tag == TAG_OUTPUT || tag == TAG_OUTPUT + TAG_V2) {
+descriptor.c	527	48	arith +	open	parse_cbor_output	if (tag == TAG_OUTPUT || tag == TAG_OUTPUT + TAG_V2) {
+descriptor.c	528	13	if->false	masked	parse_cbor_output	if (!cbor_expect(&c, CBOR_TAG, &tag)) { return DESC_ERR_FORMAT; }
+descriptor.c	528	13	if->true	open	parse_cbor_output	if (!cbor_expect(&c, CBOR_TAG, &tag)) { return DESC_ERR_FORMAT; }
+descriptor.c	546	17	if->false	masked	parse_cbor_output	if (count > DESC_MAX_KEYS) { return DESC_ERR_TOO_MANY; }
+descriptor.c	569	30	const 0->1	size	desc_finish	out->testnet = out->keys[0].testnet;
+descriptor.c	575	35	<-><=	equivalent	desc_finish	for (uint8_t j = i + 1; j < out->key_count; j++) {
+descriptor.c	576	74	const 33->34	size	desc_finish	if (memcmp(out->keys[i].public_key, out->keys[j].public_key, 33) == 0) { r = DESC_ERR_DUPLICATE; }
+descriptor.c	593	13	>=->>	equivalent	desc_parse	if (len >= 3 && (uint8_t)p[0] == 0xEF && (uint8_t)p[1] == 0xBB && (uint8_t)p[2] == 0xBF) { p += 3; }
+descriptor.c	593	16	const 3->4	size	desc_parse	if (len >= 3 && (uint8_t)p[0] == 0xEF && (uint8_t)p[1] == 0xBB && (uint8_t)p[2] == 0xBF) { p += 3; }
+descriptor.c	593	43	&&->||	equivalent	desc_parse	if (len >= 3 && (uint8_t)p[0] == 0xEF && (uint8_t)p[1] == 0xBB && (uint8_t)p[2] == 0xBF) { p += 3; }
+descriptor.c	593	68	&&->||	equivalent	desc_parse	if (len >= 3 && (uint8_t)p[0] == 0xEF && (uint8_t)p[1] == 0xBB && (uint8_t)p[2] == 0xBF) { p += 3; }
+descriptor.c	596	14	<-><=	past-end	desc_parse	while (p < end) {
+descriptor.c	600	18	<-><=	past-end	desc_parse	while (a < b && (*a == ' ' || *a == '\t')) { a++; }
+descriptor.c	601	18	>->>=	past-end	desc_parse	while (b > a && (b[-1] == ' ' || b[-1] == '\t')) { b--; }
+descriptor.c	602	15	<-><=	past-end	desc_parse	if (a < b && *a != '#') {
+descriptor.c	604	24	const 4->5	size	desc_parse	uint8_t fp[4];
+descriptor.c	607	55	&&->||	equivalent	desc_parse	(read_fingerprint(&c, fp) && (skip_spaces(&c), accept(&c, ':')));
+descriptor.c	612	18	<-><=	equivalent	desc_parse	p = (eol < end) ? eol + 1 : end;
+descriptor.c	642	14	const 0->1	size	desc_witness_script	if (n == 0 || n > DESC_MAX_KEYS || m == 0 || m > n) { return 0; }      // Library bound (audit IND-M9)
+descriptor.c	649	62	const 33->34	size	desc_witness_script	while (j >= 0 && memcmp(keys[order[j]], keys[v], 33) > 0) {
+descriptor.c	649	66	>->>=	equivalent	desc_witness_script	while (j >= 0 && memcmp(keys[order[j]], keys[v], 33) > 0) {
+descriptor.c	659	49	const 33->34	size	desc_witness_script	(void)memcpy(&out[len], keys[order[i]], 33);
+descriptor.c	673	12	const 10->11	size	put_u32	char d[10];
+descriptor.c	708	29	const 0->1	size	desc_format	if (k->origin_len > 0 || (k->fingerprint[0] | k->fingerprint[1] | k->fingerprint[2] | k->fingerprint[3])) {
+descriptor.c	708	50	const 0->1	size	desc_format	if (k->origin_len > 0 || (k->fingerprint[0] | k->fingerprint[1] | k->fingerprint[2] | k->fingerprint[3])) {
+descriptor.c	723	45	const 4->5	size	desc_format	(void)memcpy(&raw[5], k->parent_fp, 4);
+descriptor.c	725	47	const 32->33	size	desc_format	(void)memcpy(&raw[13], k->chain_code, 32);
+descriptor.c	726	47	const 33->34	size	desc_format	(void)memcpy(&raw[45], k->public_key, 33);
+descriptor.c	727	52	const 113->114	size	desc_format	size_t len = b58check(raw, sizeof(raw), p, 113);        // Its length and the NUL
+descriptor.c	728	17	<-><=	equivalent	desc_format	if (len < 2) { return 0; }
+descriptor.c	728	19	const 2->3	equivalent	desc_format	if (len < 2) { return 0; }
+descriptor.c	734	55	const 0->1	equivalent	desc_format	if (!desc_checksum(out, n, &out[n + 1])) { return 0; }
+descriptor.c	750	41	const 4->5	size	desc_pack	(void)memcpy(p, k->fingerprint, 4);
+descriptor.c	756	40	const 32->33	size	desc_pack	(void)memcpy(p, k->chain_code, 32);
+descriptor.c	758	40	const 33->34	size	desc_pack	(void)memcpy(p, k->public_key, 33);
+descriptor.c	762	39	const 4->5	size	desc_pack	(void)memcpy(p, k->parent_fp, 4);
+descriptor.c	772	13	<-><=	equivalent	desc_unpack	if (len < DESC_PACK_HEADER || (in[0] != 1 && in[0] != 2) || in[2] == 0 || in[2] > DESC_MAX_KEYS ||
+descriptor.c	772	32	||->&&	equivalent	desc_unpack	if (len < DESC_PACK_HEADER || (in[0] != 1 && in[0] != 2) || in[2] == 0 || in[2] > DESC_MAX_KEYS ||
+descriptor.c	772	53	const 0->1	size	desc_unpack	if (len < DESC_PACK_HEADER || (in[0] != 1 && in[0] != 2) || in[2] == 0 || in[2] > DESC_MAX_KEYS ||
+descriptor.c	772	62	||->&&	equivalent	desc_unpack	if (len < DESC_PACK_HEADER || (in[0] != 1 && in[0] != 2) || in[2] == 0 || in[2] > DESC_MAX_KEYS ||
+descriptor.c	772	68	const 2->3	size	desc_unpack	if (len < DESC_PACK_HEADER || (in[0] != 1 && in[0] != 2) || in[2] == 0 || in[2] > DESC_MAX_KEYS ||
+descriptor.c	772	74	const 0->1	size	desc_unpack	if (len < DESC_PACK_HEADER || (in[0] != 1 && in[0] != 2) || in[2] == 0 || in[2] > DESC_MAX_KEYS ||
+descriptor.c	772	76	||->&&	equivalent	desc_unpack	if (len < DESC_PACK_HEADER || (in[0] != 1 && in[0] != 2) || in[2] == 0 || in[2] > DESC_MAX_KEYS ||
+descriptor.c	772	85	>->>=	equivalent	desc_unpack	if (len < DESC_PACK_HEADER || (in[0] != 1 && in[0] != 2) || in[2] == 0 || in[2] > DESC_MAX_KEYS ||
+descriptor.c	773	29	>->>=	equivalent	desc_unpack	in[1] == 0 || in[1] > in[2] || (in[3] & ~15u) != 0 ||
+descriptor.c	774	73	const 2->3	size	desc_unpack	len != ((in[0] == 1) ? DESC_PACK_HEADER + DESC_PACK_KEY_V1 * in[2] : DESC_PACK_LEN(in[2]))) {
+descriptor.c	780	23	const 3->4	size	desc_unpack	out->sorted = (in[3] & 1u) != 0;
+descriptor.c	781	29	const 3->4	size	desc_unpack	out->has_checksum = (in[3] & 2u) != 0;
+descriptor.c	781	41	const 0->1	size	desc_unpack	out->has_checksum = (in[3] & 2u) != 0;
+descriptor.c	787	41	const 4->5	size	desc_unpack	(void)memcpy(k->fingerprint, p, 4);
+descriptor.c	794	40	const 32->33	size	desc_unpack	(void)memcpy(k->chain_code, p, 32);
+descriptor.c	796	40	const 33->34	size	desc_unpack	(void)memcpy(k->public_key, p, 33);
+descriptor.c	801	35	const 0->1	size	desc_unpack	(void)memset(out, 0, sizeof(*out));
+descriptor.c	817	64	const 33->34	size	desc_unpack	if (memcmp(out->keys[j].public_key, k->public_key, 33) == 0) {
+descriptor.c	818	35	const 0->1	size	desc_unpack	(void)memset(out, 0, sizeof(*out));
+kef.c	31	9	if->false	masked	kef_base43_encode	if (len == 0 || len > sizeof(num)) { return 0; }
+kef.c	31	18	||->&&	equivalent	kef_base43_encode	if (len == 0 || len > sizeof(num)) { return 0; }
+kef.c	32	18	<-><=	past-end	kef_base43_encode	while (zeros < len && data[zeros] == 0) { zeros++; }
+kef.c	42	13	if->false	masked	kef_base43_encode	if (n >= cap) { return 0; }
+kef.c	42	15	>=->>	equivalent	kef_base43_encode	if (n >= cap) { return 0; }
+kef.c	59	9	if->false	masked	kef_base43_decode	if (len == 0) { return 0; }
+kef.c	60	18	<-><=	past-end	kef_base43_decode	while (zeros < len && text[zeros] == '0') { zeros++; }
+kef.c	71	17	if->false	masked	kef_base43_decode	if (n >= cap) { return 0; }
+kef.c	71	19	>=->>	equivalent	kef_base43_decode	if (n >= cap) { return 0; }
+kef.c	73	23	const 8->9	size	kef_base43_decode	carry >>= 8;
+kef.c	90	9	if->false	masked	kef_unwrap	if (len < 1) { return KEF_ERR_FORMAT; }
+kef.c	90	13	<-><=	equivalent	kef_unwrap	if (len < 1) { return KEF_ERR_FORMAT; }
+kef.c	90	15	const 1->2	equivalent	kef_unwrap	if (len < 1) { return KEF_ERR_FORMAT; }
+kef.c	92	36	<-><=	equivalent	kef_unwrap	if (id_len > KEF_ID_MAX || len < id_len + 5u) { return KEF_ERR_FORMAT; }
+kef.c	105	50	==->!=	equivalent	kef_unwrap	uint32_t extra = KEF_IV_LEN + ((env->version == KEF_V_GCM) ? KEF_TAG_LEN : KEF_AUTH_LEN);
+kef.c	174	20	<=-><	equivalent	kef_seal_v20	if (stored <= KEF_ITER_MIN || stored >= (1u << 24)) { return KEF_ERR_ITERATIONS; }
+kef.c	194	9	if->false	equivalent	kef_seal_v20	if (!ok) {
+kef.c	206	19	const 16->17	size	ctr_crypt	uint8_t block[16], stream[16];
+kef.c	206	31	const 16->17	size	ctr_crypt	uint8_t block[16], stream[16];
+kef.c	210	34	<-><=	2^-127	ctr_crypt	for (uint32_t i = 0; ok && i < len; i++) {
+kef.c	211	13	if->true	equivalent	ctr_crypt	if ((i % 16u) == 0) {
+kef.c	213	46	const 24->25	size	ctr_crypt	block[12] = (uint8_t)(counter >> 24);
+kef.c	214	46	const 16->17	size	ctr_crypt	block[13] = (uint8_t)(counter >> 16);
+kef.c	215	46	const 8->9	size	ctr_crypt	block[14] = (uint8_t)(counter >> 8);
+kef.c	243	16	if->true	equivalent	kef_open	} else if (env->version == KEF_V_CTR) {
+main.c	329	29	const 2->3	size	key_version	static const uint32_t v[2][5] = {
+main.c	329	32	const 5->6	size	key_version	static const uint32_t v[2][5] = {
+main.c	339	32	const 2->3	interface	key_name	static const char *const n[2][3] = {{"XPUB", "YPUB", "ZPUB"}, {"TPUB", "UPUB", "VPUB"}};
+main.c	339	35	const 3->4	interface	key_name	static const char *const n[2][3] = {{"XPUB", "YPUB", "ZPUB"}, {"TPUB", "UPUB", "VPUB"}};
+main.c	369	33	&&->||	interface	single_xpub_only	return !bip84_multisig_mode && (single_taproot() || single_legacy());
+main.c	369	54	||->&&	interface	single_xpub_only	return !bip84_multisig_mode && (single_taproot() || single_legacy());
+main.c	380	70	const 20->21	size	recovery_hash160	void recovery_hash160(const uint8_t *data, uint32_t len, uint8_t out[20]) {
+main.c	381	17	const 32->33	size	recovery_hash160	uint8_t sha[32];
+main.c	393	50	const 33->34	size	recovery_hash160	static void single_script_hash(const uint8_t pub[33], bool nested, uint8_t out[20]);
+main.c	393	80	const 20->21	size	recovery_hash160	static void single_script_hash(const uint8_t pub[33], bool nested, uint8_t out[20]);
+main.c	401	18	const 20->21	size	ms_script_matches	uint8_t hash[20];
+main.c	403	9	if->false	masked	ms_script_matches	if (script_len != 23 || script[0] != 0xA9 || script[1] != 0x14 || script[22] != 0x87) { return false; }
+main.c	403	26	||->&&	equivalent	ms_script_matches	if (script_len != 23 || script[0] != 0xA9 || script[1] != 0x14 || script[22] != 0x87) { return false; }
+main.c	403	47	||->&&	equivalent	ms_script_matches	if (script_len != 23 || script[0] != 0xA9 || script[1] != 0x14 || script[22] != 0x87) { return false; }
+main.c	403	68	||->&&	equivalent	ms_script_matches	if (script_len != 23 || script[0] != 0xA9 || script[1] != 0x14 || script[22] != 0x87) { return false; }
+main.c	403	100	return false->true	masked	ms_script_matches	if (script_len != 23 || script[0] != 0xA9 || script[1] != 0x14 || script[22] != 0x87) { return false; }
+main.c	413	50	const 33->34	size	single_script_hash	static void single_script_hash(const uint8_t pub[33], bool nested, uint8_t out[20]) {
+main.c	413	80	const 20->21	size	single_script_hash	static void single_script_hash(const uint8_t pub[33], bool nested, uint8_t out[20]) {
+main.c	417	39	const 20->21	size	single_script_hash	(void)memcpy(out, &redeem[2], 20);
+main.c	5352	26	==->!=	interface	psbt_odd_sighash	!(in->sighash == PSBT_SIGHASH_DEFAULT && psbt_script_type(in->script, in->script_len) == PSBT_SCRIPT_P2TR);
+main.c	5352	50	&&->||	interface	psbt_odd_sighash	!(in->sighash == PSBT_SIGHASH_DEFAULT && psbt_script_type(in->script, in->script_len) == PSBT_SCRIPT_P2TR);
+main.c	5352	98	==->!=	interface	psbt_odd_sighash	!(in->sighash == PSBT_SIGHASH_DEFAULT && psbt_script_type(in->script, in->script_len) == PSBT_SCRIPT_P2TR);
+main.c	5364	16	const 0->1	size	psbt_bip84_path	*account = 0;
+main.c	5378	16	const 0->1	size	psbt_multisig_path	*account = 0;
+main.c	5379	26	||->&&	guard	psbt_multisig_path	if (kp->path == NULL || kp->path_len != 6) { return false; }
+main.c	5383	34	const 1->2	open	psbt_multisig_path	psbt_path_element(kp, 1) == (coin_type() | PSBT_HARDENED) &&
+main.c	5409	35	const 4->5	interface	psbt_switch_text	static const char *const text[4] = {"SWITCH TO LEGACY", "SWITCH TO NESTED SEGWIT", "SWITCH TO NATIVE SEGWIT",
+main.c	5436	9	if->true	2^-127	psbt_bip84_key_matches	if (match) {
+main.c	5440	9	if->true	2^-127	psbt_bip84_key_matches	if (match) {
+main.c	5441	22	const 32->33	size	psbt_bip84_key_matches	uint8_t hash[32];               // At offset 2 in every script, 3 in P2PKH
+main.c	5463	27	||->&&	guard	psbt_multisig_key_matches	if (kp->key_len != 33 || witness_script == NULL ||
+main.c	5463	53	||->&&	guard	psbt_multisig_key_matches	if (kp->key_len != 33 || witness_script == NULL ||
+main.c	5464	94	||->&&	equivalent	psbt_multisig_key_matches	!ms_script_matches(script, script_len, witness_script, witness_len, single_nested()) ||
+main.c	5470	9	if->false	2^-127	psbt_multisig_key_matches	if (match) {
+main.c	5470	9	if->true	2^-127	psbt_multisig_key_matches	if (match) {
+main.c	5495	19	const 32->33	size	ms_wallet_script	uint8_t chain[32];
+main.c	5499	20	const 0->1	equivalent	ms_wallet_script	return 0;
+main.c	5507	101	const 32->33	size	ms_script_address	static bool ms_script_address(const desc_wallet_t *w, const uint8_t *ws, uint32_t len, uint8_t prog[32],
+main.c	5517	40	const 32->33	size	ms_script_address	(void)memcpy(&redeem[2], prog, 32);
+main.c	5520	73	>->>=	equivalent	ms_script_address	return base58_encode_check(payload, sizeof(payload), addr, cap) > 0;
+main.c	5520	75	const 0->1	size	ms_script_address	return base58_encode_check(payload, sizeof(payload), addr, cap) > 0;
+main.c	5522	16	>=->>	equivalent	ms_script_address	return cap >= 63 && segwit_addr_encode(addr, net_hrp(w->testnet), 0, prog, 32) == 1;
+main.c	5522	19	const 63->64	equivalent	ms_script_address	return cap >= 63 && segwit_addr_encode(addr, net_hrp(w->testnet), 0, prog, 32) == 1;
+main.c	5528	16	const 3->4	equivalent	ms_wallet_address	uint8_t ws[3 + 34 * DESC_MAX_KEYS];
+main.c	5528	20	const 34->35	equivalent	ms_wallet_address	uint8_t ws[3 + 34 * DESC_MAX_KEYS];
+main.c	5529	18	const 32->33	size	ms_wallet_address	uint8_t prog[32];
+main.c	5531	9	if->false	masked	ms_wallet_address	if (len == 0) { return false; }
+main.c	5531	16	const 0->1	size	ms_wallet_address	if (len == 0) { return false; }
+main.c	5531	28	return false->true	masked	ms_wallet_address	if (len == 0) { return false; }
+main.c	5537	16	const 3->4	equivalent	ms_wallet_matches	uint8_t ws[3 + 34 * DESC_MAX_KEYS];
+main.c	5537	20	const 34->35	equivalent	ms_wallet_matches	uint8_t ws[3 + 34 * DESC_MAX_KEYS];
+main.c	5539	16	>->>=	equivalent	ms_wallet_matches	return len > 0 && ms_script_matches(script, script_len, ws, len, ms_wallet.nested);
+main.c	5539	18	const 0->1	equivalent	ms_wallet_matches	return len > 0 && ms_script_matches(script, script_len, ws, len, ms_wallet.nested);
+main.c	5604	13	if->true	interface	psbt_shown_keypath	if (!any || psbt_fp_is_mine(kp.fingerprint)) { *shown = kp; }
+main.c	5606	13	if->false	interface	psbt_shown_keypath	if (psbt_fp_is_mine(kp.fingerprint)) { break; }
+main.c	5606	13	if->true	interface	psbt_shown_keypath	if (psbt_fp_is_mine(kp.fingerprint)) { break; }
+main.c	5612	9	if->false	interface	psbt_owner_of	if (psbt_checked.valid && index < PSBT_OWNER_CACHE) {
+main.c	5612	37	<-><=	interface	psbt_owner_of	if (psbt_checked.valid && index < PSBT_OWNER_CACHE) {
+main.c	5618	13	if->false	interface	psbt_owner_of	if (!psbt_get_input(psbt, index, &in)) { return PSBT_OWNER_MISMATCH; }
+main.c	5623	9	if->false	interface	psbt_owner_of	if (!psbt_get_output(psbt, index, &out)) { return PSBT_OWNER_MISMATCH; }
+main.c	6854	22	const 24->25	interface	show_ur_animated_qr	char refuse_text[24];       // Built refusal reason (refuse points here)
+main.c	6879	9	if->false	masked	psbt_keypath_has_coin	if (kp->path_len < 2) { return false; }     // No element read past the path (audit IND-H5)
+main.c	6879	22	<-><=	equivalent	psbt_keypath_has_coin	if (kp->path_len < 2) { return false; }     // No element read past the path (audit IND-H5)
+main.c	6879	24	const 2->3	equivalent	psbt_keypath_has_coin	if (kp->path_len < 2) { return false; }     // No element read past the path (audit IND-H5)
+main.c	6889	28	<-><=	guard	psbt_has_coin	for (uint32_t i = 0; i < psbt->input_count; i++) {
+main.c	6894	28	<-><=	guard	psbt_has_coin	for (uint32_t o = 0; o < psbt->output_count; o++) {
+main.c	6907	32	const 1->2	interface	psbt_is_testnet	return psbt_has_coin(psbt, 1);
+main.c	6913	15	const 24->25	interface	psbt_progress_begin	char text[24];
+main.c	6917	12	const 9->10	interface	psbt_progress_begin	rectan(9, 120, 151, 125, WHITE);
+main.c	6917	15	const 120->121	interface	psbt_progress_begin	rectan(9, 120, 151, 125, WHITE);
+main.c	6917	20	const 151->152	interface	psbt_progress_begin	rectan(9, 120, 151, 125, WHITE);
+main.c	6917	25	const 125->126	interface	psbt_progress_begin	rectan(9, 120, 151, 125, WHITE);
+main.c	6927	9	if->false	interface	progress_line	if (n > sizeof(text) - 1) { n = sizeof(text) - 1; }
+main.c	6927	11	>->>=	interface	progress_line	if (n > sizeof(text) - 1) { n = sizeof(text) - 1; }
+main.c	6927	26	arith -	interface	progress_line	if (n > sizeof(text) - 1) { n = sizeof(text) - 1; }
+main.c	6927	28	const 1->2	interface	progress_line	if (n > sizeof(text) - 1) { n = sizeof(text) - 1; }
+main.c	6927	50	arith -	interface	progress_line	if (n > sizeof(text) - 1) { n = sizeof(text) - 1; }
+main.c	6927	52	const 1->2	interface	progress_line	if (n > sizeof(text) - 1) { n = sizeof(text) - 1; }
+main.c	6928	42	arith -	interface	progress_line	(void)memset(text, ' ', sizeof(text) - 1);
+main.c	6928	44	const 1->2	interface	progress_line	(void)memset(text, ' ', sizeof(text) - 1);
+main.c	6929	9	if->false	interface	progress_line	if (n > 0) { (void)memcpy(text, s, n); }
+main.c	6929	9	if->true	interface	progress_line	if (n > 0) { (void)memcpy(text, s, n); }
+main.c	6929	11	>->>=	interface	progress_line	if (n > 0) { (void)memcpy(text, s, n); }
+main.c	6929	13	const 0->1	interface	progress_line	if (n > 0) { (void)memcpy(text, s, n); }
+main.c	6930	25	const 1->2	interface	progress_line	text[sizeof(text) - 1] = '\0';
+main.c	6931	13	const 5->6	interface	progress_line	text_at(5, y, text, ST7735_CYAN);
+main.c	6940	19	const 25->26	interface	psbt_progress_step	progress_line(25, what);
+main.c	6942	9	if->false	interface	psbt_progress_step	if (done == 0 || h != detail_hash) {    // First step of a flow, or a new path
+main.c	6942	9	if->true	interface	psbt_progress_step	if (done == 0 || h != detail_hash) {    // First step of a flow, or a new path
+main.c	6942	14	==->!=	interface	psbt_progress_step	if (done == 0 || h != detail_hash) {    // First step of a flow, or a new path
+main.c	6942	17	const 0->1	interface	psbt_progress_step	if (done == 0 || h != detail_hash) {    // First step of a flow, or a new path
+main.c	6942	19	||->&&	interface	psbt_progress_step	if (done == 0 || h != detail_hash) {    // First step of a flow, or a new path
+main.c	6942	24	!=->==	interface	psbt_progress_step	if (done == 0 || h != detail_hash) {    // First step of a flow, or a new path
+main.c	6944	16	const 0->1	interface	psbt_progress_step	rectan(0, 35, 159, 56, BLACK);
+main.c	6944	19	const 35->36	interface	psbt_progress_step	rectan(0, 35, 159, 56, BLACK);
+main.c	6944	23	const 159->160	interface	psbt_progress_step	rectan(0, 35, 159, 56, BLACK);
+main.c	6944	28	const 56->57	interface	psbt_progress_step	rectan(0, 35, 159, 56, BLACK);
+main.c	6945	13	if->false	interface	psbt_progress_step	if (detail != NULL) {
+main.c	6947	43	const 5->6	interface	psbt_progress_step	draw_bip84_wrapped_text(text, 5, 37, PSBT_VIEW_LINE_CHARS, 2);
+main.c	6947	46	const 37->38	interface	psbt_progress_step	draw_bip84_wrapped_text(text, 5, 37, PSBT_VIEW_LINE_CHARS, 2);
+main.c	6947	72	const 2->3	interface	psbt_progress_step	draw_bip84_wrapped_text(text, 5, 37, PSBT_VIEW_LINE_CHARS, 2);
+main.c	6950	19	const 62->63	interface	psbt_progress_step	progress_line(62, step);
+main.c	6951	9	if->false	interface	psbt_progress_step	if (done >= total) { led_done(); } else { led_busy(); }
+main.c	6951	9	if->true	interface	psbt_progress_step	if (done >= total) { led_done(); } else { led_busy(); }
+main.c	6951	14	>=->>	interface	psbt_progress_step	if (done >= total) { led_done(); } else { led_busy(); }
+main.c	6952	28	>->>=	interface	psbt_progress_step	uint32_t fill = (total > 0) ? (140u * done) / total : 0;
+main.c	6952	30	const 0->1	interface	psbt_progress_step	uint32_t fill = (total > 0) ? (140u * done) / total : 0;
+main.c	6952	59	const 0->1	interface	psbt_progress_step	uint32_t fill = (total > 0) ? (140u * done) / total : 0;
+main.c	6953	9	if->false	interface	psbt_progress_step	if (fill > 0) { rectan(10, 121, 10 + fill, 124, ST7735_GREEN); }
+main.c	6953	9	if->true	interface	psbt_progress_step	if (fill > 0) { rectan(10, 121, 10 + fill, 124, ST7735_GREEN); }
+main.c	6953	14	>->>=	interface	psbt_progress_step	if (fill > 0) { rectan(10, 121, 10 + fill, 124, ST7735_GREEN); }
+main.c	6953	16	const 0->1	interface	psbt_progress_step	if (fill > 0) { rectan(10, 121, 10 + fill, 124, ST7735_GREEN); }
+main.c	6953	28	const 10->11	interface	psbt_progress_step	if (fill > 0) { rectan(10, 121, 10 + fill, 124, ST7735_GREEN); }
+main.c	6953	32	const 121->122	interface	psbt_progress_step	if (fill > 0) { rectan(10, 121, 10 + fill, 124, ST7735_GREEN); }
+main.c	6953	37	const 10->11	interface	psbt_progress_step	if (fill > 0) { rectan(10, 121, 10 + fill, 124, ST7735_GREEN); }
+main.c	6953	48	const 124->125	interface	psbt_progress_step	if (fill > 0) { rectan(10, 121, 10 + fill, 124, ST7735_GREEN); }
+main.c	6969	9	if->false	equivalent	psbt_plan_signing	if (!bip84_account_cached) {
+main.c	6988	32	<-><=	guard	psbt_plan_signing	for (uint32_t i = 0; i < psbt->input_count; i++) {
+main.c	6994	41	arith +	guard	psbt_plan_signing	uint32_t checks = psbt->input_count + psbt->output_count;
+main.c	6995	16	const 24->25	size	psbt_plan_signing	char label[24];
+main.c	7001	27	const 0->1	size	psbt_plan_signing	(void)memset(&kp, 0, sizeof(kp));             // An input without derivation leaves it empty
+main.c	7021	13	if->true	guard	psbt_plan_signing	if (i < PSBT_OWNER_CACHE) { psbt_checked.in[i] = (uint8_t)owner; }
+main.c	7021	15	<-><=	guard	psbt_plan_signing	if (i < PSBT_OWNER_CACHE) { psbt_checked.in[i] = (uint8_t)owner; }
+main.c	7036	28	const 0->1	size	psbt_plan_signing	uint32_t account = 0;
+main.c	7042	23	>->>=	equivalent	psbt_plan_signing	if (index > max_index) { max_index = index; }
+main.c	7045	52	&&->||	open	psbt_plan_signing	if (!mine && ((owner == PSBT_OWNER_FP_ONLY && !single_path && !multi_path) ||
+main.c	7065	17	if->true	open	psbt_plan_signing	if (!target_set) {                  // The config of the first such input
+main.c	7071	20	if->false	open	psbt_plan_signing	} else if (!mine) {
+main.c	7111	26	const 12->13	size	psbt_plan_signing	char num[12];
+main.c	7136	13	if->true	guard	psbt_plan_signing	if (o < PSBT_OWNER_CACHE) { psbt_checked.out[o] = (uint8_t)owner; }
+main.c	7136	15	<-><=	guard	psbt_plan_signing	if (o < PSBT_OWNER_CACHE) { psbt_checked.out[o] = (uint8_t)owner; }
+main.c	7174	36	const 0->1	equivalent	psbt_plan_signing	(plan->send > 0 && plan->fee * PSBT_HIGH_FEE_OF_SENT > plan->send);
+psbt.c	58	19	>->>=	past-end	rd_init	r->err = (pos > end);
+psbt.c	64	16	return false->true	masked	rd_need	return false;
+psbt.c	78	23	const 0->1	size	rd_u8	return b ? b[0] : 0;
+psbt.c	83	22	const 0->1	equivalent	rd_le32	if (!b) { return 0; }
+psbt.c	102	60	const 0->1	size	rd_varint	v = p ? ((uint32_t)p[0] | ((uint32_t)p[1] << 8)) : 0;
+psbt.c	112	12	const 0->1	equivalent	rd_varint	return 0;
+psbt.c	189	22	<=-><	equivalent	field_ok	known = type <= PSBT_OUT_BIP32_DERIVATION;
+psbt.c	239	9	if->false	masked	tap_keypath_start	if (key_len != 1 + 32) { return 0; }
+psbt.c	239	37	const 0->1	equivalent	tap_keypath_start	if (key_len != 1 + 32) { return 0; }
+psbt.c	242	37	arith -	equivalent	tap_keypath_start	if (v.err || *leaves > (val_len - v.pos) / 32) { return 0; }
+psbt.c	242	48	const 32->33	equivalent	tap_keypath_start	if (v.err || *leaves > (val_len - v.pos) / 32) { return 0; }
+psbt.c	244	21	arith -	equivalent	tap_keypath_start	return (val_len - start >= 4 && (val_len - start) % 4 == 0) ? start : 0;
+psbt.c	252	40	const 0->1	size	map_find_keypath	uint32_t key_len, val_len, start = 0, leaves = 0;
+psbt.c	252	52	const 0->1	size	map_find_keypath	uint32_t key_len, val_len, start = 0, leaves = 0;
+psbt.c	258	22	const 0->1	size	map_find_keypath	leaves = 0;
+psbt.c	259	32	const 0->1	size	map_find_keypath	} else if (tap_type == 0 || type != tap_type ||
+psbt.c	259	34	||->&&	equivalent	map_find_keypath	} else if (tap_type == 0 || type != tap_type ||
+psbt.c	288	15	||->&&	equivalent	parse_unsigned_tx	if (r.err || r.pos >= r.end || psbt->buf[r.pos] == 0x00) { return PSBT_ERR_FORMAT; }
+psbt.c	288	24	>=->>	equivalent	parse_unsigned_tx	if (r.err || r.pos >= r.end || psbt->buf[r.pos] == 0x00) { return PSBT_ERR_FORMAT; }
+psbt.c	319	13	>=->>	equivalent	read_prev_tx_output	if (len >= 6 && data[4] == 0x00 && data[5] == 0x01) {
+psbt.c	319	16	const 6->7	size	read_prev_tx_output	if (len >= 6 && data[4] == 0x00 && data[5] == 0x01) {
+psbt.c	319	45	const 5->6	size	read_prev_tx_output	if (len >= 6 && data[4] == 0x00 && data[5] == 0x01) {
+psbt.c	345	24	const 0->1	size	psbt_parse	(void)memset(psbt, 0, sizeof(*psbt));
+psbt.c	346	22	||->&&	guard	psbt_parse	if (data == NULL || len < 5) { return PSBT_ERR_MAGIC; }
+psbt.c	346	29	<-><=	guard	psbt_parse	if (data == NULL || len < 5) { return PSBT_ERR_MAGIC; }
+psbt.c	346	31	const 5->6	guard	psbt_parse	if (data == NULL || len < 5) { return PSBT_ERR_MAGIC; }
+psbt.c	353	19	const 1->2	equivalent	psbt_parse	hdr = 1; blen = ai;
+psbt.c	360	42	const 24->25	size	psbt_parse	blen = ((uint32_t)data[1] << 24) | ((uint32_t)data[2] << 16) |
+psbt.c	365	17	>->>=	equivalent	psbt_parse	if (hdr > len || blen > len - hdr) { return PSBT_ERR_TRUNCATED; }
+psbt.c	386	17	if->false	masked	psbt_parse	if (have_tx) { return PSBT_ERR_FORMAT; }      // Duplicate key
+psbt.c	429	9	if->false	masked	psbt_get_input	if (r.err) { return false; }
+psbt.c	429	25	return false->true	masked	psbt_get_input	if (r.err) { return false; }
+psbt.c	436	28	const 0->1	size	psbt_get_input	uint32_t witness_len = 0, prev_tx_len = 0;
+psbt.c	436	45	const 0->1	size	psbt_get_input	uint32_t witness_len = 0, prev_tx_len = 0;
+psbt.c	449	20	if->false	equivalent	psbt_get_input	} else if (key_len != 1) {
+psbt.c	477	9	if->false	masked	psbt_get_input	if (r.err) { return false; }
+psbt.c	477	25	return false->true	masked	psbt_get_input	if (r.err) { return false; }
+psbt.c	482	25	const 0->1	size	psbt_get_input	uint64_t w_amount = 0;
+psbt.c	483	29	const 0->1	size	psbt_get_input	uint32_t w_script_len = 0;
+psbt.c	486	9	if->true	guard	psbt_get_input	if (witness_utxo != NULL) {
+psbt.c	527	43	||->&&	guard	psbt_get_output	if (psbt == NULL || psbt->buf == NULL || index >= psbt->output_count) { return false; }
+psbt.c	527	52	>=->>	guard	psbt_get_output	if (psbt == NULL || psbt->buf == NULL || index >= psbt->output_count) { return false; }
+psbt.c	539	9	if->false	masked	psbt_get_output	if (r.err) { return false; }
+psbt.c	539	25	return false->true	masked	psbt_get_output	if (r.err) { return false; }
+psbt.c	552	17	if->true	open	psbt_get_output	if (tap_keypath_start(key_len, val, val_len, &leaves) != 0) { out->keypath_count++; }
+psbt.c	553	20	if->false	equivalent	psbt_get_output	} else if (key_len != 1) {
+psbt.c	569	9	if->false	masked	psbt_input_keypath	if (psbt == NULL || psbt->buf == NULL || index >= psbt->input_count) { return false; }
+psbt.c	569	22	||->&&	guard	psbt_input_keypath	if (psbt == NULL || psbt->buf == NULL || index >= psbt->input_count) { return false; }
+psbt.c	569	43	||->&&	guard	psbt_input_keypath	if (psbt == NULL || psbt->buf == NULL || index >= psbt->input_count) { return false; }
+psbt.c	569	52	>=->>	guard	psbt_input_keypath	if (psbt == NULL || psbt->buf == NULL || index >= psbt->input_count) { return false; }
+psbt.c	569	83	return false->true	masked	psbt_input_keypath	if (psbt == NULL || psbt->buf == NULL || index >= psbt->input_count) { return false; }
+psbt.c	576	9	if->false	masked	psbt_output_keypath	if (psbt == NULL || psbt->buf == NULL || index >= psbt->output_count) { return false; }
+psbt.c	576	22	||->&&	guard	psbt_output_keypath	if (psbt == NULL || psbt->buf == NULL || index >= psbt->output_count) { return false; }
+psbt.c	576	43	||->&&	guard	psbt_output_keypath	if (psbt == NULL || psbt->buf == NULL || index >= psbt->output_count) { return false; }
+psbt.c	576	52	>=->>	guard	psbt_output_keypath	if (psbt == NULL || psbt->buf == NULL || index >= psbt->output_count) { return false; }
+psbt.c	576	84	return false->true	masked	psbt_output_keypath	if (psbt == NULL || psbt->buf == NULL || index >= psbt->output_count) { return false; }
+psbt.c	583	9	if->false	masked	psbt_global_xpub	if (psbt == NULL || psbt->buf == NULL) { return false; }
+psbt.c	583	22	||->&&	guard	psbt_global_xpub	if (psbt == NULL || psbt->buf == NULL) { return false; }
+psbt.c	583	53	return false->true	masked	psbt_global_xpub	if (psbt == NULL || psbt->buf == NULL) { return false; }
+psbt.c	586	51	const 0->1	equivalent	psbt_global_xpub	return map_find_keypath(&r, PSBT_GLOBAL_XPUB, 0, true, n, kp);
+psbt.c	596	14	const 10->11	size	append_u32	char tmp[10];
+psbt.c	611	22	arith +	open	psbt_format_path	if (pos + 12 + 4 > PSBT_PATH_STR_LEN) {
+psbt.c	612	44	const 3->4	size	psbt_format_path	(void)memcpy(&out[pos], "...", 3);
+psbt.c	626	23	<-><=	past-end	psbt_format_fingerprint	for (int i = 0; i < 8; i++) {
+psbt.c	626	25	const 8->9	size	psbt_format_fingerprint	for (int i = 0; i < 8; i++) {
+psbt.c	634	26	<-><=	guard	psbt_multisig_info	if (s == NULL || len < 3 || s[0] < 0x51 || s[0] > 0x60) { return false; }
+psbt.c	634	28	const 3->4	size	psbt_multisig_info	if (s == NULL || len < 3 || s[0] < 0x51 || s[0] > 0x60) { return false; }
+psbt.c	634	50	const 0->1	size	psbt_multisig_info	if (s == NULL || len < 3 || s[0] < 0x51 || s[0] > 0x60) { return false; }
+psbt.c	637	27	||->&&	equivalent	psbt_multisig_info	if (s[len - 2] < 0x51 || s[len - 2] > 0x60 || s[len - 1] != 0xAE) { return false; }  // OP_CHECKMULTISIG
+psbt.c	639	23	const 0->1	size	psbt_multisig_info	for (uint32_t i = 0; i < keys; i++) {
+psbt.c	651	23	const 0->1	size	psbt_multisig_has_key	for (uint32_t i = 0; i < n; i++) {
+psbt.c	651	28	<-><=	past-end	psbt_multisig_has_key	for (uint32_t i = 0; i < n; i++) {
+psbt.c	663	43	||->&&	guard	psbt_input_has_sig_from	if (psbt == NULL || psbt->buf == NULL || index >= psbt->input_count) { return false; }
+psbt.c	663	52	>=->>	guard	psbt_input_has_sig_from	if (psbt == NULL || psbt->buf == NULL || index >= psbt->input_count) { return false; }
+psbt.c	698	13	const 1->2	equivalent	base64_value	return -1;
+psbt.c	748	9	if->false	masked	psbt_tx_outputs	if (r.err) { return false; }
+psbt.c	748	25	return false->true	masked	psbt_tx_outputs	if (r.err) { return false; }
+psbt.c	758	23	>=->>	equivalent	psbt_tx_txid_body	bool segwit = len >= 6 && tx[4] == 0x00 && tx[5] == 0x01;
+psbt.c	758	26	const 6->7	size	psbt_tx_txid_body	bool segwit = len >= 6 && tx[4] == 0x00 && tx[5] == 0x01;
+psbt.c	758	51	const 5->6	size	psbt_tx_txid_body	bool segwit = len >= 6 && tx[4] == 0x00 && tx[5] == 0x01;
+psbt.c	793	9	if->false	masked	psbt_input_field_count	if (index >= psbt->input_count) { return 0; }
+psbt.c	793	15	>=->>	guard	psbt_input_field_count	if (index >= psbt->input_count) { return 0; }
+psbt.c	793	46	const 0->1	guard	psbt_input_field_count	if (index >= psbt->input_count) { return 0; }
+psbt.c	802	9	if->false	masked	psbt_add_input_field	if (psbt->buf != buf || index >= psbt->input_count || key_data_len + 1 >= 0xFD || value_len >= 0xFD) { return 0; }
+psbt.c	802	26	||->&&	guard	psbt_add_input_field	if (psbt->buf != buf || index >= psbt->input_count || key_data_len + 1 >= 0xFD || value_len >= 0xFD) { return 0; }
+psbt.c	802	35	>=->>	guard	psbt_add_input_field	if (psbt->buf != buf || index >= psbt->input_count || key_data_len + 1 >= 0xFD || value_len >= 0xFD) { return 0; }
+psbt.c	802	56	||->&&	guard	psbt_add_input_field	if (psbt->buf != buf || index >= psbt->input_count || key_data_len + 1 >= 0xFD || value_len >= 0xFD) { return 0; }
+psbt.c	802	74	const 1->2	guard	psbt_add_input_field	if (psbt->buf != buf || index >= psbt->input_count || key_data_len + 1 >= 0xFD || value_len >= 0xFD) { return 0; }
+psbt.c	802	76	>=->>	guard	psbt_add_input_field	if (psbt->buf != buf || index >= psbt->input_count || key_data_len + 1 >= 0xFD || value_len >= 0xFD) { return 0; }
+psbt.c	802	84	||->&&	guard	psbt_add_input_field	if (psbt->buf != buf || index >= psbt->input_count || key_data_len + 1 >= 0xFD || value_len >= 0xFD) { return 0; }
+psbt.c	802	97	>=->>	guard	psbt_add_input_field	if (psbt->buf != buf || index >= psbt->input_count || key_data_len + 1 >= 0xFD || value_len >= 0xFD) { return 0; }
+psbt.c	802	115	const 0->1	guard	psbt_add_input_field	if (psbt->buf != buf || index >= psbt->input_count || key_data_len + 1 >= 0xFD || value_len >= 0xFD) { return 0; }
+psbt.c	810	9	if->false	masked	psbt_add_input_field	if (r.err) { return 0; }
+psbt.c	810	25	const 0->1	equivalent	psbt_add_input_field	if (r.err) { return 0; }
+psbt.c	819	9	if->true	equivalent	psbt_add_input_field	if (key_data_len > 0) { (void)memcpy(&buf[at], key_data, key_data_len); }
+psbt.c	819	22	>->>=	equivalent	psbt_add_input_field	if (key_data_len > 0) { (void)memcpy(&buf[at], key_data, key_data_len); }
+psbt.c	819	24	const 0->1	size	psbt_add_input_field	if (key_data_len > 0) { (void)memcpy(&buf[at], key_data, key_data_len); }
+psbt.c	867	45	||->&&	equivalent	psbt_get_totals	if (!psbt_get_output(psbt, i, &out) || out.amount > PSBT_MAX_MONEY) {
+psbt.c	891	19	||->&&	guard	psbt_script_type	if (s == NULL || len == 0) { return PSBT_SCRIPT_UNKNOWN; }
+psbt.c	891	29	const 0->1	size	psbt_script_type	if (s == NULL || len == 0) { return PSBT_SCRIPT_UNKNOWN; }
+psbt.c	930	17	const 20->21	size	psbt_format_btc	char digits[20];
+psbt.c	958	23	<-><=	past-end	psbt_format_txid	for (int i = 0; i < 32; i++) {
+psbt.c	958	25	const 32->33	size	psbt_format_txid	for (int i = 0; i < 32; i++) {
+psbt_sign.c	40	39	const 32->33	size	sha256_again	static void sha256_again(uint8_t hash[32]) {
+psbt_sign.c	47	43	const 32->33	size	hmac_sha256	static void hmac_sha256(const uint8_t key[32], const uint8_t *msg1, uint32_t len1,
+psbt_sign.c	48	73	const 32->33	size	hmac_sha256	const uint8_t *msg2, uint32_t len2, uint8_t out[32]) {
+psbt_sign.c	53	9	if->false	equivalent	hmac_sha256	if (len2 > 0) { sha256_update(&inner, msg2, len2); }
+psbt_sign.c	53	9	if->true	equivalent	hmac_sha256	if (len2 > 0) { sha256_update(&inner, msg2, len2); }
+psbt_sign.c	53	14	>->>=	equivalent	hmac_sha256	if (len2 > 0) { sha256_update(&inner, msg2, len2); }
+psbt_sign.c	53	16	const 0->1	equivalent	hmac_sha256	if (len2 > 0) { sha256_update(&inner, msg2, len2); }
+psbt_sign.c	65	44	const 32->33	size	psbt_sighash_segwit_v0	uint8_t digest[32]) {
+psbt_sign.c	66	27	const 32->33	size	psbt_sighash_segwit_v0	uint8_t hash_prevouts[32], hash_sequence[32], hash_outputs[32];
+psbt_sign.c	66	46	const 32->33	size	psbt_sighash_segwit_v0	uint8_t hash_prevouts[32], hash_sequence[32], hash_outputs[32];
+psbt_sign.c	66	64	const 32->33	size	psbt_sighash_segwit_v0	uint8_t hash_prevouts[32], hash_sequence[32], hash_outputs[32];
+psbt_sign.c	67	17	const 8->9	size	psbt_sighash_segwit_v0	uint8_t buf[8];
+psbt_sign.c	74	72	>->>=	guard	psbt_sighash_segwit_v0	if (script_code == NULL || script_code_len == 0 || script_code_len > 0xFFFF) { return false; }
+psbt_sign.c	82	53	return false->true	masked	psbt_sighash_segwit_v0	if (!psbt_get_input(psbt, i, &in)) { return false; }
+psbt_sign.c	131	15	const 5->6	size	sha256_varint	uint8_t b[5];
+psbt_sign.c	135	16	if->true	equivalent	sha256_varint	} else if (n <= 0xFFFF) {
+psbt_sign.c	135	18	<=-><	equivalent	sha256_varint	} else if (n <= 0xFFFF) {
+psbt_sign.c	141	11	const 0->1	size	sha256_varint	b[0] = 0xFE;
+psbt_sign.c	142	23	const 1->2	size	sha256_varint	le32_write(&b[1], n);
+psbt_sign.c	143	15	const 5->6	equivalent	sha256_varint	len = 5;
+psbt_sign.c	149	90	const 32->33	size	psbt_sighash_legacy	uint32_t script_code_len, uint32_t sighash_type, uint8_t digest[32]) {
+psbt_sign.c	150	17	const 4->5	size	psbt_sighash_legacy	uint8_t buf[4];
+psbt_sign.c	157	72	>->>=	guard	psbt_sighash_legacy	if (script_code == NULL || script_code_len == 0 || script_code_len > 0xFFFF) { return false; }
+psbt_sign.c	165	53	return false->true	masked	psbt_sighash_legacy	if (!psbt_get_input(psbt, i, &in)) { return false; }
+psbt_sign.c	188	81	const 32->33	size	psbt_sighash_p2wpkh	uint64_t amount, uint32_t sighash_type, uint8_t digest[32]) {
+psbt_sign.c	191	40	const 20->21	size	psbt_sighash_p2wpkh	(void)memcpy(&script_code[3], pkh, 20);
+psbt_sign.c	199	18	const 32->33	size	psbt_p2wsh_matches	uint8_t hash[32];
+psbt_sign.c	202	9	if->false	masked	psbt_p2wsh_matches	if (psbt_script_type(script, script_len) != PSBT_SCRIPT_P2WSH || witness_script == NULL) { return false; }
+psbt_sign.c	202	67	||->&&	guard	psbt_p2wsh_matches	if (psbt_script_type(script, script_len) != PSBT_SCRIPT_P2WSH || witness_script == NULL) { return false; }
+psbt_sign.c	211	18	const 32->33	size	psbt_prev_tx_matches	uint8_t txid[32];
+psbt_sign.c	214	9	if->false	masked	psbt_prev_tx_matches	if (in->prev_tx == NULL || in->prev_tx_len < 10) { return false; }
+psbt_sign.c	214	29	||->&&	guard	psbt_prev_tx_matches	if (in->prev_tx == NULL || in->prev_tx_len < 10) { return false; }
+psbt_sign.c	214	48	<-><=	guard	psbt_prev_tx_matches	if (in->prev_tx == NULL || in->prev_tx_len < 10) { return false; }
+psbt_sign.c	214	50	const 10->11	guard	psbt_prev_tx_matches	if (in->prev_tx == NULL || in->prev_tx_len < 10) { return false; }
+psbt_sign.c	215	90	return false->true	masked	psbt_prev_tx_matches	if (!psbt_tx_txid_body(in->prev_tx, in->prev_tx_len, &body_ofs, &body_len)) { return false; }
+psbt_sign.c	232	45	const 32->33	size	der_integer	static uint32_t der_integer(const uint8_t v[32], uint8_t *out) {
+psbt_sign.c	234	17	<-><=	past-end	der_integer	while (skip < 31 && v[skip] == 0) { skip++; }
+psbt_sign.c	234	19	const 31->32	size	der_integer	while (skip < 31 && v[skip] == 0) { skip++; }
+psbt_sign.c	239	9	if->true	equivalent	der_integer	if (pad) { out[2] = 0x00; }
+psbt_sign.c	246	36	const 32->33	size	rfc6979_init	static void rfc6979_init(uint8_t K[32], uint8_t V[32], const uint8_t priv_key[32],
+psbt_sign.c	246	51	const 32->33	size	rfc6979_init	static void rfc6979_init(uint8_t K[32], uint8_t V[32], const uint8_t priv_key[32],
+psbt_sign.c	246	79	const 32->33	size	rfc6979_init	static void rfc6979_init(uint8_t K[32], uint8_t V[32], const uint8_t priv_key[32],
+psbt_sign.c	247	43	const 32->33	size	rfc6979_init	const uint8_t h1[32], const uint8_t *extra) {
+psbt_sign.c	251	27	const 32->33	size	rfc6979_init	(void)memset(V, 0x01, 32);
+psbt_sign.c	252	27	const 32->33	size	rfc6979_init	(void)memset(K, 0x00, 32);
+psbt_sign.c	253	31	const 32->33	size	rfc6979_init	(void)memcpy(&data[0], V, 32);
+psbt_sign.c	255	39	const 32->33	size	rfc6979_init	(void)memcpy(&data[33], priv_key, 32);
+psbt_sign.c	256	33	const 32->33	size	rfc6979_init	(void)memcpy(&data[65], h1, 32);
+psbt_sign.c	257	49	const 32->33	size	rfc6979_init	if (extra) { (void)memcpy(&data[97], extra, 32); }
+psbt_sign.c	260	31	const 32->33	size	rfc6979_init	(void)memcpy(&data[0], V, 32);
+psbt_sign.c	268	81	const 32->33	size	ecdsa_sign_rfc6979	static bool ecdsa_sign_rfc6979(const ecdsa_curve *curve, const uint8_t priv_key[32], const bignum256 *z,
+psbt_sign.c	269	49	const 32->33	size	ecdsa_sign_rfc6979	const uint8_t h1[32], const uint8_t *extra, bignum256 *r, bignum256 *s) {
+psbt_sign.c	270	15	const 32->33	size	ecdsa_sign_rfc6979	uint8_t K[32], V[32];
+psbt_sign.c	270	22	const 32->33	size	ecdsa_sign_rfc6979	uint8_t K[32], V[32];
+psbt_sign.c	276	35	<-><=	2^-127	ecdsa_sign_rfc6979	for (int attempt = 0; attempt < 16 && !ok; attempt++) {
+psbt_sign.c	276	37	const 16->17	size	ecdsa_sign_rfc6979	for (int attempt = 0; attempt < 16 && !ok; attempt++) {
+psbt_sign.c	277	13	if->false	2^-127	ecdsa_sign_rfc6979	if (attempt > 0) {                          // Next candidate (RFC6979 3.2 h.3)
+psbt_sign.c	277	23	const 0->1	2^-127	ecdsa_sign_rfc6979	if (attempt > 0) {                          // Next candidate (RFC6979 3.2 h.3)
+psbt_sign.c	279	31	const 32->33	equivalent	ecdsa_sign_rfc6979	hmac_sha256(K, V, 32, &zero, 1, K);
+psbt_sign.c	279	42	const 1->2	equivalent	ecdsa_sign_rfc6979	hmac_sha256(K, V, 32, &zero, 1, K);
+psbt_sign.c	280	31	const 32->33	equivalent	ecdsa_sign_rfc6979	hmac_sha256(K, V, 32, NULL, 0, V);
+psbt_sign.c	280	41	const 0->1	equivalent	ecdsa_sign_rfc6979	hmac_sha256(K, V, 32, NULL, 0, V);
+psbt_sign.c	284	13	if->false	2^-127	ecdsa_sign_rfc6979	if (bn_is_zero(&k) || !bn_is_less(&k, &curve->order)) { continue; }
+psbt_sign.c	284	28	||->&&	2^-127	ecdsa_sign_rfc6979	if (bn_is_zero(&k) || !bn_is_less(&k, &curve->order)) { continue; }
+psbt_sign.c	289	13	if->false	2^-127	ecdsa_sign_rfc6979	if (bn_is_zero(&R.x)) { continue; }
+psbt_sign.c	298	13	if->false	2^-127	ecdsa_sign_rfc6979	if (bn_is_zero(s)) { continue; }
+psbt_sign.c	317	67	const 33->34	size	read_pub33	static int read_pub33(const ecdsa_curve *curve, const uint8_t pub[33], curve_point *p) {
+psbt_sign.c	318	9	if->false	masked	read_pub33	if (pub[0] != 0x02 && pub[0] != 0x03) { return 0; }
+psbt_sign.c	322	74	const 33->34	size	ecdsa_verify	static bool ecdsa_verify(const ecdsa_curve *curve, const uint8_t pub_key[33],
+psbt_sign.c	328	9	if->false	2^-127	ecdsa_verify	if (bn_is_zero(r) || bn_is_zero(s) || !bn_is_less(r, &curve->order) || !bn_is_less(s, &curve->order)) { return false; }
+psbt_sign.c	328	23	||->&&	2^-127	ecdsa_verify	if (bn_is_zero(r) || bn_is_zero(s) || !bn_is_less(r, &curve->order) || !bn_is_less(s, &curve->order)) { return false; }
+psbt_sign.c	328	40	||->&&	2^-127	ecdsa_verify	if (bn_is_zero(r) || bn_is_zero(s) || !bn_is_less(r, &curve->order) || !bn_is_less(s, &curve->order)) { return false; }
+psbt_sign.c	328	73	||->&&	2^-127	ecdsa_verify	if (bn_is_zero(r) || bn_is_zero(s) || !bn_is_less(r, &curve->order) || !bn_is_less(s, &curve->order)) { return false; }
+psbt_sign.c	328	116	return false->true	2^-127	ecdsa_verify	if (bn_is_zero(r) || bn_is_zero(s) || !bn_is_less(r, &curve->order) || !bn_is_less(s, &curve->order)) { return false; }
+psbt_sign.c	336	9	if->false	2^-127	ecdsa_verify	if (bn_is_zero(&u1)) { return false; }      // Digest is zero mod n: never signed
+psbt_sign.c	336	35	return false->true	2^-127	ecdsa_verify	if (bn_is_zero(&u1)) { return false; }      // Digest is zero mod n: never signed
+psbt_sign.c	339	63	return false->true	masked	ecdsa_verify	if (point_multiply(curve, &rr, &pub, &pub) != 0) { return false; }
+psbt_sign.c	345	45	const 32->33	size	psbt_ecdsa_sign	bool psbt_ecdsa_sign(const uint8_t priv_key[32], const uint8_t pub_key[33], const uint8_t digest[32],
+psbt_sign.c	345	72	const 33->34	size	psbt_ecdsa_sign	bool psbt_ecdsa_sign(const uint8_t priv_key[32], const uint8_t pub_key[33], const uint8_t digest[32],
+psbt_sign.c	345	98	const 32->33	size	psbt_ecdsa_sign	bool psbt_ecdsa_sign(const uint8_t priv_key[32], const uint8_t pub_key[33], const uint8_t digest[32],
+psbt_sign.c	348	16	const 32->33	size	psbt_ecdsa_sign	uint8_t h1[32], extra[32], r_be[32], s_be[32], der[35];
+psbt_sign.c	348	27	const 32->33	size	psbt_ecdsa_sign	uint8_t h1[32], extra[32], r_be[32], s_be[32], der[35];
+psbt_sign.c	348	37	const 32->33	size	psbt_ecdsa_sign	uint8_t h1[32], extra[32], r_be[32], s_be[32], der[35];
+psbt_sign.c	348	47	const 32->33	size	psbt_ecdsa_sign	uint8_t h1[32], extra[32], r_be[32], s_be[32], der[35];
+psbt_sign.c	348	56	const 35->36	size	psbt_ecdsa_sign	uint8_t h1[32], extra[32], r_be[32], s_be[32], der[35];
+psbt_sign.c	353	9	if->false	2^-127	psbt_ecdsa_sign	if (bn_is_zero(&s) || !bn_is_less(&s, &curve->order)) { return false; }
+psbt_sign.c	353	24	||->&&	2^-127	psbt_ecdsa_sign	if (bn_is_zero(&s) || !bn_is_less(&s, &curve->order)) { return false; }
+psbt_sign.c	366	40	<-><=	2^-127	psbt_ecdsa_sign	for (uint32_t counter = 0; counter < 256 && !ok; counter++) {
+psbt_sign.c	366	42	const 256->257	size	psbt_ecdsa_sign	for (uint32_t counter = 0; counter < 256 && !ok; counter++) {
+psbt_sign.c	399	15	const 32->33	size	tagged_init	uint8_t t[32];
+psbt_sign.c	410	15	const 3->4	size	sha256_script	uint8_t n[3];
+psbt_sign.c	423	97	const 32->33	size	psbt_sighash_taproot	bool psbt_sighash_taproot(const psbt_t *psbt, uint32_t index, uint8_t hash_type, uint8_t digest[32]) {
+psbt_sign.c	425	17	const 8->9	size	psbt_sighash_taproot	uint8_t buf[8];
+psbt_sign.c	435	23	<-><=	equivalent	psbt_sighash_taproot	for (int h = 0; h < 4; h++) {
+psbt_sign.c	435	25	const 4->5	size	psbt_sighash_taproot	for (int h = 0; h < 4; h++) {
+psbt_sign.c	438	47	||->&&	guard	psbt_sighash_taproot	if (!psbt_get_input(psbt, i, &in) || !in.has_amount || in.script == NULL ||
+psbt_sign.c	438	65	||->&&	guard	psbt_sighash_taproot	if (!psbt_get_input(psbt, i, &in) || !in.has_amount || in.script == NULL ||
+psbt_sign.c	438	86	||->&&	guard	psbt_sighash_taproot	if (!psbt_get_input(psbt, i, &in) || !in.has_amount || in.script == NULL ||
+psbt_sign.c	439	31	>->>=	equivalent	psbt_sighash_taproot	in.script_len > 0xFFFF) { return false; }
+psbt_sign.c	484	15	const 32->33	size	tagged_scalar	uint8_t h[32];
+psbt_sign.c	488	9	if->true	guard	tagged_scalar	if (b != NULL) { sha256_update(&ctx, b, 32); }
+psbt_sign.c	489	9	if->true	guard	tagged_scalar	if (c != NULL) { sha256_update(&ctx, c, 32); }
+psbt_sign.c	499	54	const 33->34	size	taproot_output_point	static bool taproot_output_point(const uint8_t pub33[33], bignum256 *t, curve_point *q) {
+psbt_sign.c	501	15	const 32->33	size	taproot_output_point	uint8_t h[32];
+psbt_sign.c	511	9	if->false	2^-127	taproot_output_point	if (!bn_is_less(t, &curve->order)) { return false; }    // Never for a real key (p < 2^-127)
+psbt_sign.c	511	49	return false->true	2^-127	taproot_output_point	if (!bn_is_less(t, &curve->order)) { return false; }    // Never for a real key (p < 2^-127)
+psbt_sign.c	517	50	const 33->34	size	psbt_taproot_output_key	bool psbt_taproot_output_key(const uint8_t pub33[33], uint8_t q_x[32]) {
+psbt_sign.c	517	67	const 32->33	size	psbt_taproot_output_key	bool psbt_taproot_output_key(const uint8_t pub33[33], uint8_t q_x[32]) {
+psbt_sign.c	527	72	const 32->33	size	bip340_verify_point	static bool bip340_verify_point(const curve_point *p, const uint8_t px[32], const uint8_t msg[32],
+psbt_sign.c	527	95	const 32->33	size	bip340_verify_point	static bool bip340_verify_point(const curve_point *p, const uint8_t px[32], const uint8_t msg[32],
+psbt_sign.c	528	51	const 64->65	size	bip340_verify_point	const uint8_t sig[64]) {
+psbt_sign.c	535	9	if->false	2^-127	bip340_verify_point	if (!bn_is_less(&r, &curve->prime) || !bn_is_less(&s, &curve->order)) { return false; }
+psbt_sign.c	535	40	||->&&	2^-127	bip340_verify_point	if (!bn_is_less(&r, &curve->prime) || !bn_is_less(&s, &curve->order)) { return false; }
+psbt_sign.c	538	9	if->false	2^-127	bip340_verify_point	if (bn_is_zero(&e)) {
+psbt_sign.c	541	16	return false->true	masked	bip340_verify_point	return false;
+psbt_sign.c	549	42	const 32->33	size	psbt_bip340_verify	bool psbt_bip340_verify(const uint8_t px[32], const uint8_t msg[32], const uint8_t sig[64]) {
+psbt_sign.c	549	65	const 32->33	size	psbt_bip340_verify	bool psbt_bip340_verify(const uint8_t px[32], const uint8_t msg[32], const uint8_t sig[64]) {
+psbt_sign.c	549	88	const 64->65	size	psbt_bip340_verify	bool psbt_bip340_verify(const uint8_t px[32], const uint8_t msg[32], const uint8_t sig[64]) {
+psbt_sign.c	550	19	const 33->34	size	psbt_bip340_verify	uint8_t pub33[33];
+psbt_sign.c	553	33	const 32->33	size	psbt_bip340_verify	(void)memcpy(&pub33[1], px, 32);
+psbt_sign.c	560	61	const 32->33	size	bip340_sign_even	static bool bip340_sign_even(bignum256 *d, const uint8_t px[32], const uint8_t msg[32],
+psbt_sign.c	560	84	const 32->33	size	bip340_sign_even	static bool bip340_sign_even(bignum256 *d, const uint8_t px[32], const uint8_t msg[32],
+psbt_sign.c	561	48	const 32->33	size	bip340_sign_even	const uint8_t aux[32], uint8_t sig[64]) {
+psbt_sign.c	561	65	const 64->65	size	bip340_sign_even	const uint8_t aux[32], uint8_t sig[64]) {
+psbt_sign.c	563	15	const 32->33	size	bip340_sign_even	uint8_t t[32], dbytes[32];
+psbt_sign.c	563	27	const 32->33	size	bip340_sign_even	uint8_t t[32], dbytes[32];
+psbt_sign.c	576	9	if->true	2^-127	bip340_sign_even	if (!bn_is_zero(&k)) {
+psbt_sign.c	596	44	const 32->33	size	psbt_bip340_sign	bool psbt_bip340_sign(const uint8_t seckey[32], const uint8_t msg[32], const uint8_t aux[32], uint8_t sig[64]) {
+psbt_sign.c	596	67	const 32->33	size	psbt_bip340_sign	bool psbt_bip340_sign(const uint8_t seckey[32], const uint8_t msg[32], const uint8_t aux[32], uint8_t sig[64]) {
+psbt_sign.c	596	90	const 32->33	size	psbt_bip340_sign	bool psbt_bip340_sign(const uint8_t seckey[32], const uint8_t msg[32], const uint8_t aux[32], uint8_t sig[64]) {
+psbt_sign.c	596	107	const 64->65	size	psbt_bip340_sign	bool psbt_bip340_sign(const uint8_t seckey[32], const uint8_t msg[32], const uint8_t aux[32], uint8_t sig[64]) {
+psbt_sign.c	598	16	const 32->33	size	psbt_bip340_sign	uint8_t px[32];
+psbt_sign.c	604	9	if->false	2^-127	psbt_bip340_sign	if (bn_is_zero(&d) || !bn_is_less(&d, &curve->order)) { return false; }
+psbt_sign.c	604	24	||->&&	2^-127	psbt_bip340_sign	if (bn_is_zero(&d) || !bn_is_less(&d, &curve->order)) { return false; }
+psbt_sign.c	611	50	&&->||	2^-127	psbt_bip340_sign	ok = bip340_sign_even(&d, px, msg, aux, sig) && bip340_verify_point(&p, px, msg, sig);
+psbt_sign.c	616	47	const 32->33	size	psbt_taproot_sign	bool psbt_taproot_sign(const uint8_t priv_key[32], const uint8_t pub_key[33], const uint8_t digest[32],
+psbt_sign.c	616	74	const 33->34	size	psbt_taproot_sign	bool psbt_taproot_sign(const uint8_t priv_key[32], const uint8_t pub_key[33], const uint8_t digest[32],
+psbt_sign.c	616	100	const 32->33	size	psbt_taproot_sign	bool psbt_taproot_sign(const uint8_t priv_key[32], const uint8_t pub_key[33], const uint8_t digest[32],
+psbt_sign.c	617	36	const 64->65	size	psbt_taproot_sign	uint8_t sig[64], void (*on_verify)(void)) {
+psbt_sign.c	619	35	const 32->33	size	psbt_taproot_sign	static const uint8_t zero_aux[32];      // Deterministic nonces (BIP340 allows it)
+psbt_sign.c	620	16	const 32->33	size	psbt_taproot_sign	uint8_t qx[32];
+psbt_sign.c	626	9	if->false	2^-127	psbt_taproot_sign	if (bn_is_zero(&d) || !bn_is_less(&d, &curve->order)) { return false; }
+psbt_sign.c	626	24	||->&&	2^-127	psbt_taproot_sign	if (bn_is_zero(&d) || !bn_is_less(&d, &curve->order)) { return false; }
+psbt_sign.c	635	9	if->true	2^-127	psbt_taproot_sign	if (ok) {
+psbt_sign.c	654	47	const 32->33	size	psbt_public_ckd	bool psbt_public_ckd(const uint8_t chain_code[32], const uint8_t public_key[33], uint32_t index,
+psbt_sign.c	654	77	const 33->34	size	psbt_public_ckd	bool psbt_public_ckd(const uint8_t chain_code[32], const uint8_t public_key[33], uint32_t index,
+psbt_sign.c	655	42	const 32->33	size	psbt_public_ckd	uint8_t child_chain[32], uint8_t child_key[33]) {
+psbt_sign.c	655	65	const 33->34	size	psbt_public_ckd	uint8_t child_chain[32], uint8_t child_key[33]) {
+psbt_sign.c	658	15	const 64->65	size	psbt_public_ckd	uint8_t I[64];
+psbt_sign.c	666	36	const 33->34	size	psbt_public_ckd	(void)memcpy(data, public_key, 33);
+psbt_sign.c	667	35	const 24->25	size	psbt_public_ckd	data[33] = (uint8_t)(index >> 24);
+psbt_sign.c	674	9	if->false	2^-127	psbt_public_ckd	if (!bn_is_less(&il, &curve->order)) { return false; }   // Next index per BIP32 (p < 2^-127)
+psbt_sign.c	674	51	return false->true	2^-127	psbt_public_ckd	if (!bn_is_less(&il, &curve->order)) { return false; }   // Next index per BIP32 (p < 2^-127)
+psbt_sign.c	677	9	if->false	2^-127	psbt_public_ckd	if (point_is_infinity(&child)) { return false; }
+psbt_sign.c	677	45	return false->true	2^-127	psbt_public_ckd	if (point_is_infinity(&child)) { return false; }
+vault.c	27	46	const 32->33	size	vault_derive_key	void vault_derive_key(const uint8_t master_k[32], const uint8_t master_c[32], uint8_t key[32]) {
+vault.c	27	74	const 32->33	size	vault_derive_key	void vault_derive_key(const uint8_t master_k[32], const uint8_t master_c[32], uint8_t key[32]) {
+vault.c	27	91	const 32->33	size	vault_derive_key	void vault_derive_key(const uint8_t master_k[32], const uint8_t master_c[32], uint8_t key[32]) {
+vault.c	29	25	const 4->5	size	vault_derive_key	const uint32_t path[4] = {
+vault.c	33	21	const 64->65	size	vault_derive_key	uint8_t entropy[64];
+vault.c	35	32	const 32->33	size	vault_derive_key	(void)memcpy(key, entropy, 32);
+vault.c	39	49	const 512->513	size	header_crc	static uint32_t header_crc(const uint8_t sector[512]) {
+vault.c	45	39	const 512->513	size	vault_header_init	void vault_header_init(uint8_t sector[512], const uint8_t vault_id[VAULT_ID_LEN], uint64_t counter) {
+vault.c	55	46	const 512->513	size	vault_header_valid	bool vault_header_valid(const uint8_t sector[512]) {
+vault.c	57	18	const 0->1	size	vault_header_valid	for (int i = 0; i < 4; i++) {
+vault.c	64	42	const 512->513	size	record_header	static void record_header(uint8_t sector[512], uint32_t sector_no, uint8_t part) {
+vault.c	69	23	<-><=	past-end	record_header	for (int i = 0; i < 4; i++) { sector[4 + i] = (uint8_t)(sector_no >> (24 - 8 * i)); }
+vault.c	69	25	const 4->5	size	record_header	for (int i = 0; i < 4; i++) { sector[4 + i] = (uint8_t)(sector_no >> (24 - 8 * i)); }
+vault.c	80	47	const 512->513	size	record_nonce	static void record_nonce(const uint8_t sector[512], const uint8_t key[32], uint64_t counter,
+vault.c	80	71	const 32->33	size	record_nonce	static void record_nonce(const uint8_t sector[512], const uint8_t key[32], uint64_t counter,
+vault.c	81	40	const 12->13	size	record_nonce	uint8_t nonce[12]) {
+vault.c	82	17	const 32->33	size	record_nonce	uint8_t mac[32], ctr[8];
+vault.c	97	39	const 512->513	size	vault_record_seal	bool vault_record_seal(uint8_t sector[512], const uint8_t key[32], uint32_t sector_no,
+vault.c	97	63	const 32->33	size	vault_record_seal	bool vault_record_seal(uint8_t sector[512], const uint8_t key[32], uint32_t sector_no,
+vault.c	114	39	const 512->513	size	vault_record_open	bool vault_record_open(uint8_t sector[512], const uint8_t key[32], uint32_t sector_no) {
+vault.c	114	63	const 32->33	size	vault_record_open	bool vault_record_open(uint8_t sector[512], const uint8_t key[32], uint32_t sector_no) {
+vault.c	119	9	if->false	masked	vault_record_open	if (sector[0] != 'V' || sector[1] != 'R' || sector[2] != FORMAT_VERSION) { return false; }
+vault.c	119	26	||->&&	equivalent	vault_record_open	if (sector[0] != 'V' || sector[1] != 'R' || sector[2] != FORMAT_VERSION) { return false; }
+vault.c	119	46	||->&&	equivalent	vault_record_open	if (sector[0] != 'V' || sector[1] != 'R' || sector[2] != FORMAT_VERSION) { return false; }
+vault.c	120	18	const 0->1	size	vault_record_open	for (int i = 0; i < 4; i++) {
+vault.c	144	18	const 0->1	size	get_be64	uint64_t v = 0;
+vault.c	183	45	const 512->513	size	read_header	static vault_status_t read_header(uint8_t s[512]) {
+vault.c	190	37	const 512->513	size	vault_open	vault_status_t vault_open(uint8_t s[512], uint8_t *bitmap) {
+vault.c	203	44	const 512->513	size	check_card	static vault_status_t check_card(uint8_t s[512]) {
+vault.c	220	33	const 512->513	size	store_one	static bool store_one(uint8_t s[512], const uint8_t used[HDR_USED], uint32_t sector_no) {
+vault.c	222	25	const 0->1	size	store_one	(void)memset(s, 0, 512);
+vault.c	227	25	const 0->1	size	store_one	(void)memset(s, 0, 512);
+vault.c	228	66	&&->||	equivalent	store_one	if (vault_io_read(sector_no, s) && vault_header_valid(s) && header_crc(s) == crc) { return true; }
+vault.c	237	46	const 512->513	size	store_header	static vault_status_t store_header(uint8_t s[512]) {
+vault.c	246	46	const 512->513	size	vault_header_create	vault_status_t vault_header_create(uint8_t s[512], const uint8_t vault_id[VAULT_ID_LEN], uint64_t counter) {
+vault.c	254	44	const 512->513	size	vault_read_record	vault_status_t vault_read_record(uint8_t s[512], const uint8_t key[32], uint16_t sector_no) {
+vault.c	254	68	const 32->33	size	vault_read_record	vault_status_t vault_read_record(uint8_t s[512], const uint8_t key[32], uint16_t sector_no) {
+vault.c	255	9	if->false	equivalent	vault_read_record	if (!record_sector_ok(sector_no)) { return VAULT_ERR_NOT_OURS; }
+vault.c	272	23	<=-><	equivalent	entry_cmp	for (int i = 0; i <= (int)VAULT_TITLE_MAX; i++) {
+vault.c	276	36	<-><=	equivalent	entry_cmp	if (ca != cb) { return (ca < cb) ? -1 : 1; }
+vault.c	276	45	const 1->2	equivalent	entry_cmp	if (ca != cb) { return (ca < cb) ? -1 : 1; }
+vault.c	276	49	const 1->2	equivalent	entry_cmp	if (ca != cb) { return (ca < cb) ? -1 : 1; }
+vault.c	277	13	if->false	equivalent	entry_cmp	if (ca == 0) { break; }
+vault.c	277	19	const 0->1	size	entry_cmp	if (ca == 0) { break; }
+vault.c	279	23	<-><=	equivalent	entry_cmp	return (a->sector < b->sector) ? -1 : (a->sector > b->sector);
+vault.c	279	39	const 1->2	equivalent	entry_cmp	return (a->sector < b->sector) ? -1 : (a->sector > b->sector);
+vault.c	279	54	>->>=	equivalent	entry_cmp	return (a->sector < b->sector) ? -1 : (a->sector > b->sector);
+vault.c	282	37	const 512->513	size	vault_scan	vault_status_t vault_scan(uint8_t s[512], const uint8_t key[32], const uint8_t *bitmap,
+vault.c	282	61	const 32->33	size	vault_scan	vault_status_t vault_scan(uint8_t s[512], const uint8_t key[32], const uint8_t *bitmap,
+vault.c	298	24	const 512->513	size	vault_scan	memzero(s, 512);
+vault.c	308	44	arith +	equivalent	vault_scan	e->type = s[VAULT_REC_DATA + VAULT_PT_TYPE];
+vault.c	316	20	const 512->513	size	vault_scan	memzero(s, 512);
+vault.c	323	18	>->>=	equivalent	vault_scan	while (j > 0 && entry_cmp(&list[j - 1], &e) > 0) {
+vault.c	323	53	>->>=	equivalent	vault_scan	while (j > 0 && entry_cmp(&list[j - 1], &e) > 0) {
+vault.c	332	40	const 512->513	size	vault_reserve	vault_status_t vault_reserve(uint8_t s[512], uint8_t parts, uint16_t sectors[], uint64_t *first_counter) {
+vault.c	353	45	const 512->513	size	vault_write_record	vault_status_t vault_write_record(uint8_t s[512], const uint8_t key[32], uint16_t sector_no,
+vault.c	353	69	const 32->33	size	vault_write_record	vault_status_t vault_write_record(uint8_t s[512], const uint8_t key[32], uint16_t sector_no,
+vault.c	362	25	const 0->1	size	vault_write_record	(void)memset(s, 0, 512);
+vault.c	369	39	const 512->513	size	vault_commit	vault_status_t vault_commit(uint8_t s[512], const uint16_t *set, uint8_t n_set,
+vault.c	382	24	const 512->513	size	vault_commit	(void)memset(s, 0, 512);

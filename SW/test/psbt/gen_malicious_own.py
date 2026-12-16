@@ -11,7 +11,7 @@ with contextlib.redirect_stdout(io.StringIO()):
     g = runpy.run_path('sign_abandon.py')
 H, seed, derive = g['H'], g['seed'], g['derive']
 point_mul, ser_pub, hash160, sha256 = g['point_mul'], g['ser_pub'], g['hash160'], g['sha256']
-varint, kv, keypath = g['varint'], g['kv'], g['keypath']
+varint, kv, keypath, read_varint = g['varint'], g['kv'], g['keypath'], g['read_varint']
 
 FP = bytes.fromhex('73c5da0a')
 ACCOUNT = [84 | H, 0 | H, 0 | H]
@@ -35,11 +35,11 @@ def funding(spk, amount, tag):
             struct.pack('<Q', amount) + varint(len(spk)) + spk + struct.pack('<I', 0))
     return prev, sha256(sha256(prev))
 
-def psbt(amount_in, outs, change=None, change_index=0, account=ACCOUNT, change_account=None, with_prev=True):
+def psbt(amount_in, outs, change=None, change_index=0, account=ACCOUNT, change_account=None, with_prev=True, in_index=0):
     """outs: list of (script, amount); change: amount of an output of ours;
     with_prev=False leaves out the previous tx (WITNESS_UTXO only)"""
     change_account = change_account or account
-    pub_in, pub_ch = key(0, 0, account), key(1, change_index, change_account)
+    pub_in, pub_ch = key(0, in_index, account), key(1, change_index, change_account)
     all_outs = list(outs) + ([(p2wpkh(pub_ch), change)] if change is not None else [])
     spk = p2wpkh(pub_in)
     prev, txid = funding(spk, amount_in, b'own vector')
@@ -47,7 +47,7 @@ def psbt(amount_in, outs, change=None, change_index=0, account=ACCOUNT, change_a
           struct.pack('<I', 0xfffffffd) + varint(len(all_outs)) +
           b''.join(struct.pack('<Q', a) + varint(len(s)) + s for s, a in all_outs) + struct.pack('<I', 0))
     inp = (kv(b'\x00', prev) if with_prev else b'') + kv(b'\x01', struct.pack('<Q', amount_in) + varint(len(spk)) + spk)
-    inp += kv(b'\x06' + pub_in, keypath(FP, *account, 0, 0))
+    inp += kv(b'\x06' + pub_in, keypath(FP, *account, 0, in_index))
     maps = b''
     for i in range(len(outs)):
         maps += b'\x00'
@@ -243,6 +243,102 @@ def fingerprint_only():
     assert data.count(full) == 1
     return data.replace(full, kv(b'' + pub_ch, FP))
 
+
+# --- Limits found by the mutation tests of 2026-12-15 ---
+def ms_change_index(index):
+    """A wallet input (receive 0) with the wallet's change at 1/index: over
+    PSBT_CHANGE_LOOKAHEAD (100) past the highest input index it is HIGH CHANGE INDEX"""
+    ws = ms_ws(0, 0)
+    spk_in = p2wsh(ws)
+    prev, txid = funding(spk_in, 1000000, b'own ms change index')
+    inp = kv(b'\x00', prev) + kv(b'\x01', struct.pack('<Q', 1000000) + varint(len(spk_in)) + spk_in)
+    inp += kv(b'\x05', ws) + ms_derivations(0, 0, b'\x06')
+    ws_ch = ms_ws(1, index)
+    outs = [(EXTERNAL, 500000), (p2wsh(ws_ch), 499000)]
+    tx = (struct.pack('<I', 2) + b'\x01' + txid + struct.pack('<I', 0) + b'\x00' +
+          struct.pack('<I', 0xfffffffd) + varint(len(outs)) +
+          b''.join(struct.pack('<Q', a) + varint(len(s)) + s for s, a in outs) + struct.pack('<I', 0))
+    maps = b'\x00' + kv(b'\x01', ws_ch) + ms_derivations(1, index, b'\x02') + b'\x00'
+    return b'psbt\xff' + kv(b'\x00', tx) + b'\x00' + inp + b'\x00' + maps
+
+def with_input_fields(data, extra):
+    """psbt() data with 'extra' key-value pairs added at the end of its input map"""
+    i = 5
+    def skip_map(i):
+        while data[i] != 0:
+            kl, i = read_varint(data, i); i += kl
+            vl, i = read_varint(data, i); i += vl
+        return i
+    i = skip_map(i)                                     # Global map, ends at its 0x00
+    j = skip_map(i + 1)                                 # Input map
+    return data[:j] + extra + data[j:]
+
+def input_fields(count):
+    """psbt() with unknown fields added so that its input map has 'count' entries (it has 3)"""
+    data = psbt(200000, [(EXTERNAL, 100000)], change=99000)
+    return with_input_fields(data, b''.join(kv(b'\x30' + bytes([k]), b'x') for k in range(count - 3)))
+
+def p2sh_input():
+    """Our key of m/84'/0'/0'/0/0 spending a plain P2SH (not nested segwit): a script type that is never signed"""
+    pub = key(0, 0)
+    redeem = b'\x21' + pub + b'\xac'                       # <key> OP_CHECKSIG
+    spk = b'\xa9\x14' + hash160(redeem) + b'\x87'
+    prev, txid = funding(spk, 200000, b'own p2sh')
+    tx = (struct.pack('<I', 2) + b'\x01' + txid + struct.pack('<I', 0) + b'\x00' +
+          struct.pack('<I', 0xfffffffd) + b'\x01' + struct.pack('<Q', 190000) + varint(len(EXTERNAL)) + EXTERNAL +
+          struct.pack('<I', 0))
+    inp = kv(b'\x00', prev) + kv(b'\x04', redeem) + kv(b'\x06' + pub, keypath(FP, *ACCOUNT, 0, 0))
+    return b'psbt\xff' + kv(b'\x00', tx) + b'\x00' + inp + b'\x00' + b'\x00'
+
+
+# --- Second round of the mutation tests (2026-12-15) ---
+FOREIGN_FP = bytes.fromhex('deadbeef')
+
+def one_input(spk, pub=None, fp=FP, path=(), redeem=None, ws=None, tag=b'own one input'):
+    """One input paying spk (with its previous tx and WITNESS_UTXO), the
+    derivation of pub at fp/path, an optional redeem or witness script, and
+    one output to an outside address"""
+    prev, txid = funding(spk, 200000, tag)
+    tx = (struct.pack('<I', 2) + b'\x01' + txid + struct.pack('<I', 0) + b'\x00' +
+          struct.pack('<I', 0xfffffffd) + b'\x01' + struct.pack('<Q', 199000) + varint(len(EXTERNAL)) + EXTERNAL +
+          struct.pack('<I', 0))
+    inp = kv(b'\x00', prev) + kv(b'\x01', struct.pack('<Q', 200000) + varint(len(spk)) + spk)
+    if redeem is not None:
+        inp += kv(b'\x04', redeem)
+    if ws is not None:
+        inp += kv(b'\x05', ws)
+    if pub is not None:
+        inp += kv(b'\x06' + pub, keypath(fp, *path))
+    return b'psbt\xff' + kv(b'\x00', tx) + b'\x00' + inp + b'\x00' + b'\x00'
+
+def p2sh(redeem):
+    return b'\xa9\x14' + hash160(redeem) + b'\x87'
+
+def path_pub(path):
+    return ser_pub(point_mul(derive(seed, list(path))))
+
+OUR = ACCOUNT + [0, 0]
+OTHER_PUB = ser_pub(point_mul(12345))
+
+
+def two_inputs(change_index):
+    """Inputs of ours at receive 50 then 0, change at change_index: the highest input index
+    (50), not the last one, sets where HIGH CHANGE INDEX starts"""
+    ins, txids = [], []
+    for k, idx in enumerate((50, 0)):
+        pub = key(0, idx)
+        spk = p2wpkh(pub)
+        prev, txid = funding(spk, 500000, b'own two inputs %d' % k)
+        ins.append(kv(b'\x00', prev) + kv(b'\x01', struct.pack('<Q', 500000) + varint(len(spk)) + spk) +
+                   kv(b'\x06' + pub, keypath(FP, *ACCOUNT, 0, idx)))
+        txids.append(txid)
+    pub_ch = key(1, change_index)
+    outs = [(EXTERNAL, 500000), (p2wpkh(pub_ch), 499000)]
+    tx = (struct.pack('<I', 2) + b'\x02' + b''.join(t + struct.pack('<I', 0) + b'\x00' + struct.pack('<I', 0xfffffffd) for t in txids) +
+          varint(len(outs)) + b''.join(struct.pack('<Q', a) + varint(len(s)) + s for s, a in outs) + struct.pack('<I', 0))
+    maps = b'\x00' + kv(b'\x02' + pub_ch, keypath(FP, *ACCOUNT, 1, change_index)) + b'\x00'
+    return b'psbt\xff' + kv(b'\x00', tx) + b'\x00' + b''.join(i + b'\x00' for i in ins) + maps
+
 ROOT = sha256(b'a script tree')
 
 VECTORS = {
@@ -295,6 +391,51 @@ VECTORS = {
     'OWN-segwit_no_prev_tx': psbt(200000, [(EXTERNAL, 100000)], change=99000, with_prev=False),
     # The most warnings at once, all above the grid (audit IND-H17)
     'OWN-three_warnings': three_warnings(),
+    # Limits found by the mutation tests of 2026-12-15
+    'OWN-op_return_one_sat': psbt(200000, [(OP_RETURN, 1), (EXTERNAL, 198999)]),
+    'OWN-ms_change_index_limit': ms_change_index(100),
+    'OWN-ms_change_index_over': ms_change_index(101),
+    'OWN-sighash_all_explicit': with_input_fields(psbt(200000, [(EXTERNAL, 100000)], change=99000), kv(b'\x03', struct.pack('<I', 1))),
+    'OWN-sighash_default_segwit': with_input_fields(psbt(200000, [(EXTERNAL, 100000)], change=99000), kv(b'\x03', struct.pack('<I', 0))),
+    'OWN-input_63_fields': input_fields(63),
+    'OWN-input_64_fields': input_fields(64),
+    'OWN-account_255': psbt(200000, [(EXTERNAL, 100000)], change=99000, account=[84 | H, 0 | H, 255 | H]),
+    'OWN-account_256': psbt(200000, [(EXTERNAL, 100000)], change=99000, account=[84 | H, 0 | H, 256 | H]),
+    'OWN-p2sh_not_nested': p2sh_input(),
+    # Second round of the mutation tests: plain P2SH against nested segwit with another key
+    'OWN-p2sh_wpkh_other_key': one_input(p2sh(b'\x00\x14' + hash160(OTHER_PUB)), key(0, 0), FP, OUR, redeem=b'\x00\x14' + hash160(OTHER_PUB)),
+    'OWN-p2sh_wsh_redeem': one_input(p2sh(b'\x00\x20' + sha256(b'ws')), key(0, 0), FP, OUR, redeem=b'\x00\x20' + sha256(b'ws')),
+    'OWN-p2sh_no_redeem': one_input(p2sh(b'\x51'), key(0, 0), FP, OUR),
+    'OWN-p2sh_redeem_00_15': one_input(p2sh(b'\x00\x15' + bytes(20)), key(0, 0), FP, OUR, redeem=b'\x00\x15' + bytes(20)),
+    'OWN-p2sh_redeem_51_20': one_input(p2sh(b'\x51\x20' + bytes(32)), key(0, 0), FP, OUR, redeem=b'\x51\x20' + bytes(32)),
+    # Inputs of others, of each type the device signs (nothing to sign) and of one it never signs
+    'OWN-foreign_p2wpkh': one_input(p2wpkh(OTHER_PUB), OTHER_PUB, FOREIGN_FP, OUR),
+    'OWN-foreign_p2wsh': one_input(p2wsh(b'\x51'), OTHER_PUB, FOREIGN_FP, OUR),
+    'OWN-foreign_p2sh': one_input(p2sh(b'\x51'), OTHER_PUB, FOREIGN_FP, OUR),
+    'OWN-foreign_p2tr': one_input(b'\x51\x20' + OTHER_PUB[1:], OTHER_PUB, FOREIGN_FP, OUR),
+    'OWN-foreign_p2pkh': one_input(b'\x76\xa9\x14' + hash160(OTHER_PUB) + b'\x88\xac', OTHER_PUB, FOREIGN_FP, OUR),
+    'OWN-foreign_bare_multisig': one_input(b'\x51\x21' + OTHER_PUB + b'\x51\xae', OTHER_PUB, FOREIGN_FP, OUR),
+    'OWN-our_fp_other_path': one_input(p2wpkh(path_pub([0 | H, 1])), path_pub([0 | H, 1]), FP, [0 | H, 1]),
+    # Change index after an input at index 50: 150 is the limit, 151 over it
+    'OWN-change_index_after_50_limit': psbt(1000000, [(EXTERNAL, 500000)], change=499000, change_index=150, in_index=50),
+    'OWN-change_index_after_50_over': psbt(1000000, [(EXTERNAL, 500000)], change=499000, change_index=151, in_index=50),
+    # Our key at paths that only look like BIP84 or BIP48: not signed, a type never signed
+    'OWN-path_chain_2': one_input(p2wpkh(path_pub(ACCOUNT + [2, 0])), path_pub(ACCOUNT + [2, 0]), FP, ACCOUNT + [2, 0]),
+    'OWN-path_index_hardened': one_input(p2wpkh(path_pub(ACCOUNT + [0, 0 | H])), path_pub(ACCOUNT + [0, 0 | H]), FP, ACCOUNT + [0, 0 | H]),
+    'OWN-path_purpose_soft': one_input(p2wpkh(path_pub([84, 0 | H, 0 | H, 0, 0])), path_pub([84, 0 | H, 0 | H, 0, 0]), FP, [84, 0 | H, 0 | H, 0, 0]),
+    'OWN-ms_path_change_2': one_input(p2wsh(b'\x51\x21' + path_pub(MS + [2, 0]) + b'\x51\xae'), path_pub(MS + [2, 0]), FP, MS + [2, 0],
+                                      ws=b'\x51\x21' + path_pub(MS + [2, 0]) + b'\x51\xae'),
+    'OWN-ms_path_index_hardened': one_input(p2wsh(b'\x51\x21' + path_pub(MS + [0, 0 | H]) + b'\x51\xae'), path_pub(MS + [0, 0 | H]), FP,
+                                            MS + [0, 0 | H], ws=b'\x51\x21' + path_pub(MS + [0, 0 | H]) + b'\x51\xae'),
+    'OWN-ms_path_account_soft': one_input(p2wsh(b'\x51\x21' + path_pub([48 | H, 0 | H, 0, 2 | H, 0, 0]) + b'\x51\xae'),
+                                          path_pub([48 | H, 0 | H, 0, 2 | H, 0, 0]), FP, [48 | H, 0 | H, 0, 2 | H, 0, 0],
+                                          ws=b'\x51\x21' + path_pub([48 | H, 0 | H, 0, 2 | H, 0, 0]) + b'\x51\xae'),
+    'OWN-ms_path_script_3': one_input(p2wsh(b'\x51\x21' + path_pub([48 | H, 0 | H, 0 | H, 3 | H, 0, 0]) + b'\x51\xae'),
+                                      path_pub([48 | H, 0 | H, 0 | H, 3 | H, 0, 0]), FP, [48 | H, 0 | H, 0 | H, 3 | H, 0, 0],
+                                      ws=b'\x51\x21' + path_pub([48 | H, 0 | H, 0 | H, 3 | H, 0, 0]) + b'\x51\xae'),
+    # The nested multisig wallet of the tests (gen_ms_nested.py): in native multisig it names NESTED SEGWIT
+    'OWN-ms_nested_wallet': open('abandon nested multisig.psbt', 'rb').read(),
+    'OWN-two_inputs_change_140': two_inputs(140),
 }
 
 for name, data in VECTORS.items():

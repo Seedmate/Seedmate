@@ -1,0 +1,125 @@
+# Survivors of the mutation tests found equivalent by reading the code (docs/validation/mutation_tests.md).
+# FILE<TAB>function<TAB>mutation<TAB>code of the line<TAB>reason. Matched by file, function, mutation and code,
+# not by line number (survivors with the same four are justified together).
+kef.c	kef_base43_encode	||->&&	if (len == 0 || len > sizeof(num)) { return 0; }	len == 0 && len > max is never true, so the guard goes; len 0 still returns 0 (nothing to encode) and len > max writes past num, which no output shows (past the end)
+kef.c	kef_base43_encode	>=->>	if (n >= cap) { return 0; }	n == cap writes text[cap] one past and the final check n + zeros > cap still refuses: same result, one byte past the end
+kef.c	kef_base43_decode	>=->>	if (n >= cap) { return 0; }	the same in the decoder: data[cap] one past, then the final check refuses
+kef.c	kef_unwrap	<-><=	if (len < 1) { return KEF_ERR_FORMAT; }	len 1 then fails len < id_len + 5 anyway
+kef.c	kef_unwrap	const 1->2	if (len < 1) { return KEF_ERR_FORMAT; }	len 1 then fails len < id_len + 5 anyway
+kef.c	kef_unwrap	<-><=	if (id_len > KEF_ID_MAX || len < id_len + 5u) { return KEF_ERR_FORMAT; }	len == id_len + 5 leaves an empty payload, refused by payload_len <= extra
+kef.c	kef_unwrap	==->!=	uint32_t extra = KEF_IV_LEN + ((env->version == KEF_V_GCM) ? KEF_TAG_LEN : KEF_AUTH_LEN);	KEF_TAG_LEN and KEF_AUTH_LEN are both 4
+kef.c	kef_seal_v20	<=-><	if (stored <= KEF_ITER_MIN || stored >= (1u << 24)) { return KEF_ERR_ITERATIONS; }	stored == 10,000 cannot reach this branch: 10,000 is a multiple of 10,000
+kef.c	kef_seal_v20	if->false	if (!ok) {	gcm_init_and_key and gcm_encrypt_message cannot fail with a 32 byte key and 12 byte IV (fault injection only)
+kef.c	ctr_crypt	if->true	if ((i % 16u) == 0) {	computing the key stream block at every byte gives the same block within each 16 bytes
+kef.c	kef_open	if->true	} else if (env->version == KEF_V_CTR) {	kef_unwrap() lets only versions 15 and 20 through; a version 7 envelope fails the authentication either way
+psbt_sign.c	hmac_sha256	if->false	if (len2 > 0) { sha256_update(&inner, msg2, len2); }	sha256_update with length 0 changes nothing
+psbt_sign.c	hmac_sha256	if->true	if (len2 > 0) { sha256_update(&inner, msg2, len2); }	sha256_update with length 0 changes nothing
+psbt_sign.c	hmac_sha256	>->>=	if (len2 > 0) { sha256_update(&inner, msg2, len2); }	sha256_update with length 0 changes nothing
+psbt_sign.c	hmac_sha256	const 0->1	if (len2 > 0) { sha256_update(&inner, msg2, len2); }	msg2 of length 1 is never given with len2 0
+psbt_sign.c	sha256_varint	if->true	} else if (n <= 0xFFFF) {	counts and scripts over 65,535 are refused before (script_code_len > 0xFFFF, PSBT_MAP_MAX_ENTRIES)
+psbt_sign.c	sha256_varint	<=-><	} else if (n <= 0xFFFF) {	the same: 65,535 is never reached
+psbt_sign.c	sha256_varint	const 5->6	len = 5;	the 5 byte form is unreachable for the same reason
+psbt_sign.c	der_integer	if->true	if (pad) { out[2] = 0x00; }	out[2] is written by the copy of the integer right after when there is no padding
+psbt_sign.c	ecdsa_sign_rfc6979	const 32->33	hmac_sha256(K, V, 32, &zero, 1, K);	the RFC 6979 retry runs only when k is 0 or >= n, probability about 2^-127
+psbt_sign.c	ecdsa_sign_rfc6979	const 1->2	hmac_sha256(K, V, 32, &zero, 1, K);	same retry path, probability about 2^-127
+psbt_sign.c	ecdsa_sign_rfc6979	const 32->33	hmac_sha256(K, V, 32, NULL, 0, V);	same retry path, probability about 2^-127
+psbt_sign.c	ecdsa_sign_rfc6979	const 0->1	hmac_sha256(K, V, 32, NULL, 0, V);	same retry path, probability about 2^-127
+psbt_sign.c	psbt_sighash_taproot	<-><=	for (int h = 0; h < 4; h++) {	one tagged hash more is written past the array of 4 (past the end), the digest of the 4 is unchanged
+psbt_sign.c	psbt_sighash_taproot	>->>=	in.script_len > 0xFFFF) { return false; }	a script of exactly 65,535 bytes cannot be in a PSBT the device takes (8,750 bytes)
+vault.c	vault_record_open	||->&&	if (sector[0] != 'V' || sector[1] != 'R' || sector[2] != FORMAT_VERSION) { return false; }	a sector not marked VR fails the AES-GCM authentication anyway (its header is the AAD)
+vault.c	vault_record_open	||->&&	if (sector[0] != 'V' || sector[1] != 'R' || sector[2] != FORMAT_VERSION) { return false; }	the same: the version byte is in the authenticated header
+vault.c	store_one	&&->||	if (vault_io_read(sector_no, s) && vault_header_valid(s) && header_crc(s) == crc) { return true; }	a header read back with the CRC written is valid: vault_header_valid() checks the same CRC
+vault.c	vault_read_record	if->false	if (!record_sector_ok(sector_no)) { return VAULT_ERR_NOT_OURS; }	a sector outside the records holds no record of this key: vault_record_open() refuses it
+vault.c	entry_cmp	<=-><	for (int i = 0; i <= (int)VAULT_TITLE_MAX; i++) {	two titles equal up to 20 characters then end in their NUL either way; the sector decides
+vault.c	entry_cmp	<-><=	if (ca != cb) { return (ca < cb) ? -1 : 1; }	ca != cb here, so < and <= give the same
+vault.c	entry_cmp	const 1->2	if (ca != cb) { return (ca < cb) ? -1 : 1; }	only the sign of the result is used
+vault.c	entry_cmp	const 1->2	if (ca != cb) { return (ca < cb) ? -1 : 1; }	only the sign of the result is used
+vault.c	entry_cmp	if->false	if (ca == 0) { break; }	titles are NUL padded, so comparing past the end of both gives equal bytes
+vault.c	entry_cmp	<-><=	return (a->sector < b->sector) ? -1 : (a->sector > b->sector);	two entries never have the same sector
+vault.c	entry_cmp	const 1->2	return (a->sector < b->sector) ? -1 : (a->sector > b->sector);	only the sign of the result is used
+vault.c	entry_cmp	>->>=	return (a->sector < b->sector) ? -1 : (a->sector > b->sector);	two entries never have the same sector
+vault.c	vault_scan	arith +	e->type = s[VAULT_REC_DATA + VAULT_PT_TYPE];	VAULT_PT_TYPE is 0, so + and - give the same offset
+vault.c	vault_scan	>->>=	while (j > 0 && entry_cmp(&list[j - 1], &e) > 0) {	entry_cmp() is never 0 for two entries (their sectors differ)
+vault.c	vault_scan	>->>=	while (j > 0 && entry_cmp(&list[j - 1], &e) > 0) {	entry_cmp() is never 0 for two entries (their sectors differ)
+descriptor.c	hex_value	const 1->2	return -1;	callers only test for a negative value
+descriptor.c	read_fingerprint	const 8->9	if (c->end - c->p < 8) { return false; }	a fingerprint must be followed by / or ], so 8 characters left cannot make a valid line: masked: a later check refuses the same input
+descriptor.c	read_path	if->true	if (k->origin_len < 255) { k->origin_len++; }	origins over 4 steps are refused (DESC_ERR_ORIGIN) long before 255
+descriptor.c	read_path	<-><=	if (k->origin_len < 255) { k->origin_len++; }	the same: the count only matters up to 5
+descriptor.c	read_path	const 255->256	if (k->origin_len < 255) { k->origin_len++; }	the same: the count only matters up to 5
+descriptor.c	b58check_decode_xkey	||->&&	if (n == 0 || n > 120) { return false; }	n == 0 && n > 120 is never true; an empty or long text then fails the base58 carry or checksum: masked: a later check refuses the same input
+descriptor.c	b58check_decode_xkey	>->>=	if (n == 0 || n > 120) { return false; }	a text of 121 characters overflows the 82 byte number: the carry check refuses it
+descriptor.c	accept_label	<=-><	if (a >= 'a' && a <= 'z') { a = (char)(a - 32); }	no Coldcard label has a z
+descriptor.c	parse_coldcard	>->>=	while (c.end > c.p && (c.end[-1] == ' ' || c.end[-1] == '\t')) { c.end--; }	reads one byte past the end with the same result (only an address sanitizer would see it)
+descriptor.c	parse_coldcard	<-><=	line = (eol < text_end) ? eol + 1 : text_end;   // Never past the end (audit IND-M9)	reads one byte past the end with the same result (only an address sanitizer would see it)
+descriptor.c	desc_cbor_head	>=->>	if (c->p >= c->end) { return false; }	reads one byte past the end with the same result (only an address sanitizer would see it)
+descriptor.c	desc_cbor_head	const 0->1	uint32_t n = (ai == 24) ? 1 : (ai == 25) ? 2 : (ai == 26) ? 4 : 0;	ai 28 to 31 read with one length byte are then refused by the item they give: masked: a later check refuses the same input
+descriptor.c	desc_cbor_head	||->&&	if (n == 0 || (uint32_t)(c->end - c->p) < n) { return false; }	masked: a later check refuses the same input
+descriptor.c	cbor_expect	&&->||	return desc_cbor_head(c, &m, arg) && m == major;	the major type is checked again by the reader of the item: masked: a later check refuses the same input
+descriptor.c	cbor_expect_tag	&&->||	return cbor_expect(c, CBOR_TAG, &t) && (t == tag || t == tag + TAG_V2);	the tag value is checked by the caller's next read: masked: a later check refuses the same input
+descriptor.c	cbor_skip	==->!=	if (major == CBOR_MAP && arg > rem / 2u) { return false; }	the next check, more > rem, refuses a count that cannot fit: masked: a later check refuses the same input
+descriptor.c	cbor_skip	>->>=	if (major == CBOR_MAP && arg > rem / 2u) { return false; }	the same
+descriptor.c	cbor_skip	>->>=	if (more > rem || pending > rem - more) { return false; }   // Cannot fit: corrupt	the loop stops at the end of the data either way: masked: a later check refuses the same input
+descriptor.c	cbor_skip	||->&&	if (more > rem || pending > rem - more) { return false; }   // Cannot fit: corrupt	the same
+descriptor.c	cbor_skip	arith -	if (more > rem || pending > rem - more) { return false; }   // Cannot fit: corrupt	the same
+descriptor.c	cbor_bytes	||->&&	if (!cbor_expect(c, CBOR_BYTES, &n) || n != len || (uint32_t)(c->end - c->p) < n) { return false; }	a wrong length is refused by n != len or the end check that remains: masked: a later check refuses the same input
+descriptor.c	cbor_bytes	<-><=	if (!cbor_expect(c, CBOR_BYTES, &n) || n != len || (uint32_t)(c->end - c->p) < n) { return false; }	reads one byte past the end with the same result (only an address sanitizer would see it)
+descriptor.c	cbor_origin	if->true	if (k->origin_len < 255) { k->origin_len++; }	origins over 4 steps are refused before 255
+descriptor.c	cbor_origin	<-><=	if (k->origin_len < 255) { k->origin_len++; }	the same
+descriptor.c	cbor_origin	const 255->256	if (k->origin_len < 255) { k->origin_len++; }	the same
+descriptor.c	cbor_hdkey	||->&&	if (!desc_cbor_head(c, &major, &v) || major != CBOR_SIMPLE) { return DESC_ERR_FORMAT; }	the is-private flag read as any item is then false or refused by the key checks: masked: a later check refuses the same input
+descriptor.c	desc_finish	<-><=	for (uint8_t j = i + 1; j < out->key_count; j++) {	compares with the zeroed key after the last one: never a key
+descriptor.c	desc_parse	>=->>	if (len >= 3 && (uint8_t)p[0] == 0xEF && (uint8_t)p[1] == 0xBB && (uint8_t)p[2] == 0xBF) { p += 3; }	a text of exactly 3 bytes cannot be a descriptor
+descriptor.c	desc_parse	&&->||	if (len >= 3 && (uint8_t)p[0] == 0xEF && (uint8_t)p[1] == 0xBB && (uint8_t)p[2] == 0xBF) { p += 3; }	a text starting with EF is no descriptor or Coldcard file either way: masked: a later check refuses the same input
+descriptor.c	desc_parse	&&->||	(read_fingerprint(&c, fp) && (skip_spaces(&c), accept(&c, ':')));	a line that is a fingerprint without its colon is refused by the Coldcard reader: masked: a later check refuses the same input
+descriptor.c	desc_parse	<-><=	p = (eol < end) ? eol + 1 : end;	reads one byte past the end with the same result (only an address sanitizer would see it)
+descriptor.c	desc_witness_script	>->>=	while (j >= 0 && memcmp(keys[order[j]], keys[v], 33) > 0) {	two equal keys are refused as a duplicate before the script is built
+descriptor.c	desc_format	<-><=	if (len < 2) { return 0; }	the Base58 of 78 bytes is never under 2 characters
+descriptor.c	desc_format	const 2->3	if (len < 2) { return 0; }	the same
+descriptor.c	desc_format	const 0->1	if (!desc_checksum(out, n, &out[n + 1])) { return 0; }	the checksum never fails on the characters desc_format() writes
+descriptor.c	desc_unpack	<-><=	if (len < DESC_PACK_HEADER || (in[0] != 1 && in[0] != 2) || in[2] == 0 || in[2] > DESC_MAX_KEYS ||	a copy shorter than its header also fails the length check of the same condition
+descriptor.c	desc_unpack	||->&&	if (len < DESC_PACK_HEADER || (in[0] != 1 && in[0] != 2) || in[2] == 0 || in[2] > DESC_MAX_KEYS ||	each byte of the header is checked again by the strict unpack: masked: a later check refuses the same input
+descriptor.c	desc_unpack	>->>=	if (len < DESC_PACK_HEADER || (in[0] != 1 && in[0] != 2) || in[2] == 0 || in[2] > DESC_MAX_KEYS ||	7 keys are the most a copy is packed with: masked: a later check refuses the same input
+descriptor.c	desc_unpack	>->>=	in[1] == 0 || in[1] > in[2] || (in[3] & ~15u) != 0 ||	m == key count still passes the threshold check after: masked: a later check refuses the same input
+main.c	ms_script_matches	||->&&	if (script_len != 23 || script[0] != 0xA9 || script[1] != 0x14 || script[22] != 0x87) { return false; }	the hash of a script of another shape never matches: the comparison refuses it
+main.c	psbt_multisig_key_matches	||->&&	!ms_script_matches(script, script_len, witness_script, witness_len, single_nested()) ||	the key is compared after: masked: a later check refuses the same input
+main.c	ms_wallet_script	const 0->1	return 0;	callers test for 0 only
+main.c	ms_script_address	>->>=	return base58_encode_check(payload, sizeof(payload), addr, cap) > 0;	Base58Check of a script hash is always more than 1 character
+main.c	ms_script_address	>=->>	return cap >= 63 && segwit_addr_encode(addr, net_hrp(w->testnet), 0, prog, 32) == 1;	the caller's buffer is larger than 63
+main.c	ms_script_address	const 63->64	return cap >= 63 && segwit_addr_encode(addr, net_hrp(w->testnet), 0, prog, 32) == 1;	the same
+main.c	ms_wallet_address	const 3->4	uint8_t ws[3 + 34 * DESC_MAX_KEYS];	a larger work buffer
+main.c	ms_wallet_address	const 34->35	uint8_t ws[3 + 34 * DESC_MAX_KEYS];	a larger work buffer
+main.c	ms_wallet_matches	const 3->4	uint8_t ws[3 + 34 * DESC_MAX_KEYS];	a larger work buffer
+main.c	ms_wallet_matches	const 34->35	uint8_t ws[3 + 34 * DESC_MAX_KEYS];	a larger work buffer
+main.c	ms_wallet_matches	>->>=	return len > 0 && ms_script_matches(script, script_len, ws, len, ms_wallet.nested);	a loaded descriptor always gives a script
+main.c	ms_wallet_matches	const 0->1	return len > 0 && ms_script_matches(script, script_len, ws, len, ms_wallet.nested);	the same
+main.c	psbt_keypath_has_coin	<-><=	if (kp->path_len < 2) { return false; }     // No element read past the path (audit IND-H5)	psbt_path_element() of an element past the path gives 0: the coin check is false either way
+main.c	psbt_keypath_has_coin	const 2->3	if (kp->path_len < 2) { return false; }     // No element read past the path (audit IND-H5)	the same
+main.c	psbt_plan_signing	if->false	if (!bip84_account_cached) {	the account is always derived before signing (load_wallet_keys()): a guard no caller reaches
+main.c	psbt_plan_signing	const 0->1	(plan->send > 0 && plan->fee * PSBT_HIGH_FEE_OF_SENT > plan->send);	a send of exactly 1 sat with a fee over a quarter of it: no other result
+psbt.c	rd_le32	const 0->1	if (!b) { return 0; }	with no bytes left the reader has its error set, which every caller checks: masked: a later check refuses the same input
+psbt.c	rd_varint	const 0->1	return 0;	the same
+psbt.c	field_ok	<=-><	known = type <= PSBT_OUT_BIP32_DERIVATION;	type 2 returns earlier as a public key derivation, so < and <= differ only where never reached
+psbt.c	tap_keypath_start	const 0->1	if (key_len != 1 + 32) { return 0; }	field_ok() refuses a Taproot derivation whose key is not 33 bytes before this is read
+psbt.c	tap_keypath_start	arith -	if (v.err || *leaves > (val_len - v.pos) / 32) { return 0; }	a count that does not fit still leaves a path length not of whole elements: masked: a later check refuses the same input
+psbt.c	tap_keypath_start	const 32->33	if (v.err || *leaves > (val_len - v.pos) / 32) { return 0; }	the same
+psbt.c	tap_keypath_start	arith -	return (val_len - start >= 4 && (val_len - start) % 4 == 0) ? start : 0;	the same
+psbt.c	map_find_keypath	||->&&	} else if (tap_type == 0 || type != tap_type ||	type == tap_type with tap_type 0 never happens for a field of a known map: masked: a later check refuses the same input
+psbt.c	parse_unsigned_tx	||->&&	if (r.err || r.pos >= r.end || psbt->buf[r.pos] == 0x00) { return PSBT_ERR_FORMAT; }	a tx that ends at its version is refused as truncated: masked: a later check refuses the same input
+psbt.c	parse_unsigned_tx	>=->>	if (r.err || r.pos >= r.end || psbt->buf[r.pos] == 0x00) { return PSBT_ERR_FORMAT; }	the same
+psbt.c	read_prev_tx_output	>=->>	if (len >= 6 && data[4] == 0x00 && data[5] == 0x01) {	no transaction is 6 bytes long
+psbt.c	psbt_parse	const 1->2	hdr = 1; blen = ai;	a wrapped PSBT of under 24 bytes is refused as truncated either way: masked: a later check refuses the same input
+psbt.c	psbt_parse	>->>=	if (hdr > len || blen > len - hdr) { return PSBT_ERR_TRUNCATED; }	hdr == len leaves no PSBT, refused by the magic check: masked: a later check refuses the same input
+psbt.c	psbt_get_input	if->false	} else if (key_len != 1) {	field_ok() refuses known types with a longer key before this is read: masked: a later check refuses the same input
+psbt.c	psbt_get_output	if->false	} else if (key_len != 1) {	the same, in an output
+psbt.c	psbt_global_xpub	const 0->1	return map_find_keypath(&r, PSBT_GLOBAL_XPUB, 0, true, n, kp);	type 1 of the global map is PSBT_GLOBAL_XPUB itself
+psbt.c	psbt_multisig_info	||->&&	if (s[len - 2] < 0x51 || s[len - 2] > 0x60 || s[len - 1] != 0xAE) { return false; }  // OP_CHECKMULTISIG	n out of OP_1..OP_16 then fails the length check: masked: a later check refuses the same input
+psbt.c	base64_value	const 1->2	return -1;	callers only test for a negative value
+psbt.c	psbt_tx_txid_body	>=->>	bool segwit = len >= 6 && tx[4] == 0x00 && tx[5] == 0x01;	no transaction is 6 bytes long
+psbt.c	psbt_add_input_field	const 0->1	if (r.err) { return 0; }	the caller parses again and refuses a field it cannot add (its own lengths, bounded)
+psbt.c	psbt_add_input_field	if->true	if (key_data_len > 0) { (void)memcpy(&buf[at], key_data, key_data_len); }	memcpy of 0 bytes changes nothing
+psbt.c	psbt_add_input_field	>->>=	if (key_data_len > 0) { (void)memcpy(&buf[at], key_data, key_data_len); }	the same
+psbt.c	psbt_get_totals	||->&&	if (!psbt_get_output(psbt, i, &out) || out.amount > PSBT_MAX_MONEY) {	an output that cannot be read already makes the totals fail: masked: a later check refuses the same input
+descriptor.c	parse_coldcard	if->true	if (xpub_kind != 0) { kinds |= (uint8_t)(1u << (xpub_kind - 1)); }	with xpub_kind 0 the shift of 1u by -1 gives a bit outside the byte here: kinds is unchanged (an Ypub/Zpub mix is still refused, tested)
+descriptor.c	cbor_origin	||->&&	if (!cbor_expect(c, CBOR_ARRAY, &count) || (count & 1)) { return false; }	an odd count also leaves the pairs unbalanced: the step reader refuses it (masked)
+descriptor.c	cbor_hdkey	if->true	if (key == 2) { k->testnet = (v == 1); }	key 1 is the coin type, which must be 0: the network stays mainnet either way
+main.c	psbt_plan_signing	>->>=	if (index > max_index) { max_index = index; }	an index equal to the highest leaves the same highest index

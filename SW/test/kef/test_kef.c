@@ -224,8 +224,74 @@ static void test_edges(void) {
     }
 }
 
+// Found by the mutation tests of 2026-12-15 (mutants of kef.c that every check
+// above passed): the exact limits, where < and <= give different answers
+static bool cancel_after(uint32_t done, uint32_t total) { (void)total; calls++; return done < 512u; }
+
+static void test_limits(void) {
+    static uint8_t data[KEF_ENVELOPE_MAX], back[KEF_ENVELOPE_MAX];
+    static char text[600];
+    uint8_t k[32] = {2}, out[KEF_ENVELOPE_MAX], id[KEF_ID_MAX];
+    static const uint8_t p16[16];
+    uint32_t n, t;
+    kef_envelope_t env;
+
+    // Base43 of the longest envelope, and outputs that fit exactly
+    for (uint32_t i = 0; i < sizeof(data); i++) { data[i] = (uint8_t)(i * 7u + 1u); }
+    t = kef_base43_encode(data, sizeof(data), text, sizeof(text));
+    CHECK(t > 0);
+    CHECK(kef_base43_decode(text, t, back, sizeof(back)) == sizeof(data) && memcmp(back, data, sizeof(data)) == 0);
+    CHECK(kef_base43_encode(data, sizeof(data), text, t) == t);             // Exactly the room it needs
+    CHECK(kef_base43_encode(data, sizeof(data), text, t - 1) == 0);
+    CHECK(kef_base43_decode(text, t, back, sizeof(data)) == sizeof(data));  // Exactly the room it needs
+    CHECK(kef_base43_decode(text, t, back, sizeof(data) - 1) == 0);
+    {
+        static const uint8_t lead[4] = {0, 0, 0, 1};                        // Leading zeros that just fit
+        char tx[8];
+        uint8_t bk[4];
+        uint32_t m = kef_base43_encode(lead, 4, tx, sizeof(tx));
+        CHECK(m == 4 && memcmp(tx, "0001", 4) == 0);
+        CHECK(kef_base43_encode(lead, 4, tx, 4) == 4 && kef_base43_encode(lead, 4, tx, 3) == 0);
+        CHECK(kef_base43_decode("0001", 4, bk, 4) == 4 && memcmp(bk, lead, 4) == 0);
+        CHECK(kef_base43_decode("0001", 4, bk, 3) == 0);
+    }
+
+    // An envelope shorter than its ID plus version and iterations: refused
+    // (its payload length would otherwise wrap around)
+    {
+        uint8_t e[16] = {7, 'a', 'b', 'c', 'd', 'e', 'f', 'g', KEF_V_GCM, 0, 0, 10};
+        for (uint32_t len = 1; len < 12; len++) { CHECK(kef_unwrap(e, len, &env) == KEF_ERR_FORMAT); }
+    }
+
+    // The longest ID: sealed when the output has exactly its room, read back
+    for (uint32_t i = 0; i < sizeof(id); i++) { id[i] = (uint8_t)('a' + i % 26u); }
+    uint32_t total = 1u + KEF_ID_MAX + 4u + KEF_IV_LEN + 16u + KEF_TAG_LEN;
+    CHECK(kef_seal_v20(k, id, KEF_ID_MAX, 100000, seal_iv, p16, 16, out, total, &n) == KEF_OK && n == total);
+    CHECK(kef_seal_v20(k, id, KEF_ID_MAX, 100000, seal_iv, p16, 16, out, total - 1, &n) == KEF_ERR_SIZE);
+    CHECK(kef_seal_v20(k, id, KEF_ID_MAX, 100000, seal_iv, p16, 16, out, total, &n) == KEF_OK);
+    CHECK(kef_unwrap(out, n, &env) == KEF_OK && env.id_len == KEF_ID_MAX && env.iterations == 100000);
+
+    // Iterations at their limits: 10,000 stored as 1 reads back as 10,000;
+    // 100,000,000 is stored as 10,000
+    CHECK(kef_seal_v20(k, id, 2, KEF_ITER_MIN, seal_iv, p16, 16, out, sizeof(out), &n) == KEF_OK);
+    CHECK(kef_unwrap(out, n, &env) == KEF_OK && env.iterations == KEF_ITER_MIN);
+    CHECK(kef_seal_v20(k, id, 2, KEF_ITER_MAX, seal_iv, p16, 16, out, sizeof(out), &n) == KEF_OK);
+    CHECK(out[4] == 0 && out[5] == 0x27 && out[6] == 0x10);
+    CHECK(kef_unwrap(out, n, &env) == KEF_OK && env.iterations == KEF_ITER_MAX);
+    CHECK(kef_seal_v20(k, id, 2, KEF_ITER_MAX + KEF_ITER_MIN, seal_iv, p16, 16, out, sizeof(out), &n) == KEF_ERR_ITERATIONS);
+
+    // The progress callback: once every 256 iterations, and a stop is obeyed at once
+    calls = 0;
+    CHECK(kef_derive_key(TK, TK_LEN, (const uint8_t *)"s", 1, 10000, k, count_calls));
+    CHECK(calls == 9999u / 256u);
+    calls = 0;
+    CHECK(!kef_derive_key(TK, TK_LEN, (const uint8_t *)"s", 1, 10000, k, cancel_after));
+    CHECK(calls == 2);
+}
+
 int main(void) {
     test_base43();
+    test_limits();
     test_kdf();
     test_unwrap();
     test_open();

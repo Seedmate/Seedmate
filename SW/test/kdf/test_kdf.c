@@ -1,3 +1,4 @@
+// Requirements (SRS): SR-IF-002, SR-SIG-010
 // Host-side tests for kdf.c (HMAC-SHA512 and BIP39 PBKDF2). Not part of the
 // firmware. Long passphrases used to overflow a 32-byte salt buffer.
 #include <stdio.h>

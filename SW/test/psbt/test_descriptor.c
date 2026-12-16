@@ -9,6 +9,7 @@
 #include "psbt_sign.h"
 #include "descriptor_vectors.h"
 #include "ms_nested_vectors.h"
+#include "long_script_vectors.h"
 #include "ur_encode.h"
 #include "sha256.h"
 #include "crypto/ripemd160.h"
@@ -495,8 +496,519 @@ static void test_edges(void) {
     }
 }
 
+
+// Found by the mutation tests of 2026-12-15: changes to descriptor.c that every
+// check above passed. The descriptor line without its checksum, changed here.
+static void base_line(char *t) {
+    const char *line = strstr(desc_text, "wsh(");
+    size_t k = 0;
+    while (line[k] && line[k] != '#' && line[k] != '\n') { t[k] = line[k]; k++; }
+    t[k] = '\0';
+}
+
+// The xpub text of key i (0..2) of the base line
+static void key_text(const char *t, int i, char *out) {
+    const char *p = t;
+    for (int j = 0; j <= i; j++) { p = strstr(p, "]xpub") + 1; }
+    size_t n = strcspn(p, "/,)");
+    memcpy(out, p, n);
+    out[n] = '\0';
+}
+
+// An extended key of the given version and public key (the rest from key 0 of the vectors)
+static void make_xkey(uint32_t version, const uint8_t pub[33], char *out) {
+    uint8_t raw[78] = {0};
+    raw[0] = (uint8_t)(version >> 24); raw[1] = (uint8_t)(version >> 16); raw[2] = (uint8_t)(version >> 8); raw[3] = (uint8_t)version;
+    raw[4] = 4;
+    raw[12] = 2; raw[9] = 0x80;
+    memcpy(&raw[13], vec_chain[0], 32);
+    memcpy(&raw[45], pub, 33);
+    CHECK(b58check(raw, 78, out, 120) > 0, "make an extended key");
+}
+
+static void test_mutation_found(void) {
+    static char t[2400], x0[130], x1[130], other[130], out[DESC_FORMAT_CAP];
+    desc_wallet_t w;
+    char cs[8];
+
+    base_line(t);
+    key_text(t, 0, x0);
+    key_text(t, 1, x1);
+
+    // An xpub whose Base58Check checksum is wrong (its last character changed)
+    strcpy(other, x0);
+    other[strlen(other) - 1] = other[strlen(other) - 1] == 'f' ? 'e' : 'f';
+    replace_once(t, x0, other);
+    CHECK(desc_parse(t, (uint32_t)strlen(t), &w) == DESC_ERR_KEY, "an xpub with a wrong checksum refused");
+
+    // A private extended key (xprv version, 0x00 before the key) and an unknown version
+    {
+        uint8_t priv[33] = {0x00, 1, 2, 3};
+        base_line(t);
+        make_xkey(0x0488ADE4u, priv, other);
+        replace_once(t, x0, other);
+        CHECK(desc_parse(t, (uint32_t)strlen(t), &w) == DESC_ERR_KEY, "an xprv refused");
+        base_line(t);
+        make_xkey(0x0488B21Fu, vec_pub[0], other);        // xpub version plus one
+        replace_once(t, x0, other);
+        CHECK(desc_parse(t, (uint32_t)strlen(t), &w) == DESC_ERR_KEY, "an extended key of unknown version refused");
+        base_line(t);
+        uint8_t odd[33];
+        memcpy(odd, vec_pub[0], 33);
+        odd[0] = 0x04;
+        make_xkey(0x0488B21Eu, odd, other);
+        replace_once(t, x0, other);
+        CHECK(desc_parse(t, (uint32_t)strlen(t), &w) == DESC_ERR_KEY, "an xpub whose key starts with 04 refused");
+        base_line(t);
+        make_xkey(0x0488B21Eu, vec_pub[0], other);
+        replace_once(t, x0, other);
+        CHECK(desc_parse(t, (uint32_t)strlen(t), &w) == DESC_OK, "the same key rebuilt here is read (control)");
+    }
+
+    // The same key in two neighbouring places
+    base_line(t);
+    replace_once(t, x1, x0);
+    CHECK(desc_parse(t, (uint32_t)strlen(t), &w) == DESC_ERR_DUPLICATE, "the same key first and second refused");
+
+    // 2^31 as a path element refused (2^31 - 1 is read, test_number_overflow)
+    base_line(t);
+    replace_once(t, "/48h/", "/2147483648h/");
+    CHECK(desc_parse(t, (uint32_t)strlen(t), &w) != DESC_OK, "2^31 as a path element refused");
+
+    // A fingerprint of 7 digits, or with a character that is not hexadecimal
+    base_line(t);
+    replace_once(t, "[73c5da0a/", "[73c5da0/");
+    CHECK(desc_parse(t, (uint32_t)strlen(t), &w) != DESC_OK, "fingerprint of 7 digits refused");
+    base_line(t);
+    replace_once(t, "[73c5da0a/", "[73c5da0g/");
+    CHECK(desc_parse(t, (uint32_t)strlen(t), &w) != DESC_OK, "fingerprint with a g refused");
+    base_line(t);
+    t[strstr(t, "[73c5da0a") - t + 6] = '\0';                  // Text that ends inside the fingerprint
+    CHECK(desc_parse(t, (uint32_t)strlen(t), &w) != DESC_OK, "text ending in a fingerprint refused");
+
+    // An origin step that is not hardened is written back without its h
+    base_line(t);
+    replace_once(t, "[73c5da0a/48h/0h/0h/2h]", "[73c5da0a/48h/0h/0h/2]");
+    CHECK(desc_parse(t, (uint32_t)strlen(t), &w) == DESC_OK && w.keys[0].origin[3] == 2, "unhardened origin step read");
+    CHECK(desc_format(&w, out, sizeof(out), b58check) > 0 && strstr(out, "[73c5da0a/48h/0h/0h/2]") != NULL,
+          "and written back without h");
+
+    // A character that the descriptor checksum does not take
+    CHECK(!desc_checksum("wsh(\x01)", 6, cs), "checksum of a text with a control character refused");
+
+    // Seven cosigners and m = n read; eight refused; m = n + 1 and m = 0 refused
+    {
+        static char line[4000];
+        char keys[8][130];
+        for (int i = 0; i < 8; i++) {
+            uint8_t pub[33];
+            memcpy(pub, vec_pub[i % 3], 33);
+            pub[32] ^= (uint8_t)(i + 1);                        // Distinct keys (parsing does not check the curve)
+            make_xkey(0x0488B21Eu, pub, keys[i]);
+        }
+        for (int n = 7; n <= 8; n++) {
+            for (int m = 0; m <= n + 1; m += (m == 0 ? n : 1)) {
+                sprintf(line, "wsh(sortedmulti(%d", m);
+                for (int i = 0; i < n; i++) {
+                    strcat(line, ",[73c5da0a/48h/0h/0h/2h]");
+                    strcat(line, keys[i]);
+                    strcat(line, "/<0;1>/*");
+                }
+                strcat(line, "))");
+                desc_result_t r = desc_parse(line, (uint32_t)strlen(line), &w);
+                desc_result_t want = (n == 8) ? DESC_ERR_TOO_MANY : ((m == 0 || m > n) ? DESC_ERR_THRESHOLD : DESC_OK);
+                if (r != want) { printf("FAIL %d of %d: %d, wanted %d\n", m, n, r, want); failures++; }
+            }
+        }
+        uint8_t k7[7][33], script[3 + 34 * 7];
+        for (int i = 0; i < 7; i++) { memcpy(k7[i], vec_pub[i % 3], 33); k7[i][32] ^= (uint8_t)(i + 1); }
+        CHECK(desc_witness_script(k7, 7, 7, true, script) == 3 + 34 * 7, "witness script of 7 of 7");
+        CHECK(desc_witness_script(k7, 7, 1, false, script) == 3 + 34 * 7, "witness script of 1 of 7");
+    }
+    printf("mutation tests: xpub checksum, version and prefix, neighbour duplicate, 2^31, fingerprints, unhardened origin, 7 keys\n");
+}
+
+
+// Second round of the mutation tests (2026-12-15): refusals that can be reached
+// and no test reached, in the text, Coldcard, CBOR and vault copy readers
+static int parse_n(const char *t) { desc_wallet_t w; return desc_parse(t, (uint32_t)strlen(t), &w); }
+
+static void cbor_insert(uint8_t *buf, uint32_t *len, uint32_t at, const uint8_t *ins, uint32_t n) {
+    memmove(&buf[at + n], &buf[at], *len - at);
+    memcpy(&buf[at], ins, n);
+    *len += n;
+}
+
+static void test_mutation_round2(void) {
+    static char t[3000], cold[3000], key[130];
+    desc_wallet_t w;
+
+    // Text descriptors
+    base_line(t); replace_once(t, "/48h/0h/0h/2h]xpub6DkF", "/48h//0h/2h]xpub6DkF");
+    CHECK(parse_n(t) != DESC_OK, "an empty path element refused");
+    base_line(t); replace_once(t, "[73c5da0a/", "[F9F9F9F9/");
+    CHECK(desc_parse(t, (uint32_t)strlen(t), &w) == DESC_OK && w.keys[0].fingerprint[0] == 0xF9 && w.keys[0].fingerprint[3] == 0xF9,
+          "fingerprint with 9 and upper case F read");
+    base_line(t); replace_once(t, "wsh(", "zz(");
+    CHECK(parse_n(t) == DESC_ERR_SCRIPT, "a script zz() is a script we do not read");
+    base_line(t); replace_once(t, "wsh(", "(");
+    CHECK(parse_n(t) == DESC_ERR_FORMAT, "a parenthesis without a name is not a descriptor");
+    base_line(t); strcat(t, ")");
+    CHECK(parse_n(t) == DESC_ERR_FORMAT, "a closing parenthesis too many refused");
+    base_line(t); t[strlen(t) - 1] = '\0';
+    CHECK(parse_n(t) == DESC_ERR_FORMAT, "a closing parenthesis missing refused");
+    base_line(t); replace_once(t, "wsh(", "sh(wsh("); strcat(t, ")");
+    CHECK(parse_n(t) == DESC_ERR_KEY_TYPE || parse_n(t) == DESC_OK, "sh(wsh()) with xpub keys read (xpub has no script type)");
+    {
+        // A Zpub (native) in a nested descriptor, a Ypub (nested) in a native one
+        const char *z = strstr(cold_text, "Zpub");
+        size_t zn = strcspn(z, "\n");
+        memcpy(key, z, zn); key[zn] = '\0';
+        base_line(t); key_text(t, 0, cold);
+        replace_once(t, cold, key);
+        CHECK(parse_n(t) == DESC_OK, "a Zpub in wsh() read");
+        replace_once(t, "wsh(", "sh(wsh("); strcat(t, ")");
+        CHECK(parse_n(t) == DESC_ERR_KEY_TYPE, "a Zpub in sh(wsh()) refused");
+        const char *y = strstr(msn_cold_text, "Ypub");
+        size_t yn = strcspn(y, "\n");
+        memcpy(key, y, yn); key[yn] = '\0';
+        base_line(t); key_text(t, 0, cold);
+        replace_once(t, cold, key);
+        CHECK(parse_n(t) == DESC_ERR_KEY_TYPE, "a Ypub in wsh() refused");
+    }
+    CHECK(desc_parse(desc_testnet, (uint32_t)strlen(desc_testnet), &w) == DESC_OK && w.testnet && w.keys[0].testnet,
+          "tpub keys make a testnet wallet");
+    CHECK(desc_parse(desc_text, (uint32_t)strlen(desc_text), &w) == DESC_OK && !w.testnet, "xpub keys a mainnet one");
+    {
+        // A byte order mark cut short is not one; spaces and tabs around lines and comments are taken
+        static char b[3200];
+        size_t n = strlen(desc_text);
+        b[0] = (char)0xEF; b[1] = (char)0xBB; memcpy(b + 2, desc_text, n);
+        CHECK(desc_parse(b, (uint32_t)(n + 2), &w) != DESC_OK, "half a byte order mark refused");
+        base_line(t);
+        snprintf(b, sizeof(b), "# comment\n\t  %s \t\n# another\n", t);
+        CHECK(desc_parse(b, (uint32_t)strlen(b), &w) == DESC_OK && w.key_count == 3, "spaces, tabs and comments around the line");
+    }
+
+    // Coldcard files
+    static const struct { const char *from, *to; int want; const char *what; } cc[] = {
+        {"Policy: 2 of 3", "policy: 2 of 3", DESC_OK, "lower case label read"},
+        {"Policy: 2 of 3", "Policy: 2 of 3 \t", DESC_OK, "spaces and a tab after a value read"},
+        {"Policy: 2 of 3", "Policy: 2 of 3x", DESC_ERR_FORMAT, "junk after the policy refused"},
+        {"Policy: 2 of 3", "Policy: 0 of 3", DESC_ERR_THRESHOLD, "0 of 3 refused"},
+        {"Policy: 2 of 3", "Policy: 3 of 3", DESC_OK, "3 of 3 read"},
+        {"Policy: 2 of 3", "Policy: 4 of 3", DESC_ERR_THRESHOLD, "4 of 3 refused"},
+        {"Policy: 2 of 3", "Policy: 2 of 4", DESC_ERR_THRESHOLD, "2 of 4 with three keys refused"},
+        {"Policy: 2 of 3\n", "", DESC_ERR_FORMAT, "no policy refused"},
+        {"Format: P2WSH", "Format: P2WSH x", DESC_ERR_SCRIPT, "junk after the format refused"},
+        {"Derivation: m/48'/0'/0'/2'\n73C5DA0A", "Derivation: m/48'/0'/0'/2'x\n73C5DA0A", DESC_ERR_FORMAT, "junk after a derivation refused"},
+    };
+    for (unsigned i = 0; i < sizeof(cc) / sizeof(cc[0]); i++) {
+        strcpy(cold, cold_text);
+        replace_once(cold, cc[i].from, cc[i].to);
+        int r = parse_n(cold);
+        if (r != cc[i].want) { printf("FAIL Coldcard: %s (%d, wanted %d)\n", cc[i].what, r, cc[i].want); failures++; }
+    }
+    strcpy(cold, cold_text);
+    {
+        char *k = strstr(cold, "Zpub74Jru6");
+        size_t kn = strcspn(k, "\n");
+        memmove(k + kn + 2, k + kn, strlen(k + kn) + 1);
+        k[kn] = ' '; k[kn + 1] = 'x';
+    }
+    CHECK(parse_n(cold) != DESC_OK, "junk after an xpub refused");
+    {
+        // Eight keys in a Coldcard file (the three blocks again, then two more)
+        static char big[8000];
+        strcpy(big, cold_text);
+        replace_once(big, "Policy: 2 of 3", "Policy: 2 of 8");
+        const char *block = strstr(cold_text, "Derivation:");
+        strcat(big, block);
+        strncat(big, block, strlen(block) * 2 / 3);
+        CHECK(parse_n(big) == DESC_ERR_TOO_MANY, "eight keys in a Coldcard file: too many");
+    }
+
+    // CBOR (UR crypto-output)
+    {
+        static uint8_t c[1200];
+        uint32_t n = sizeof(vec_output_cbor);
+        static const uint8_t extras[][12] = {
+            {0x0A, 0x82, 0x01, 0x02},                   // key 10: an array of two numbers
+            {0x0B, 0xA1, 0x01, 0x02},                   // key 11: a map {1: 2}
+            {0x0C, 0xC1, 0x05},                         // key 12: tag 1 around 5
+            {0x0D, 0x42, 0x00, 0x01},                   // key 13: two bytes
+            {0x0E, 0x61, 0x78},                         // key 14: the text "x"
+            {0x0F, 0x20},                               // key 15: -1
+        };
+        static const uint8_t elen[] = {4, 4, 3, 4, 3, 2};
+        CHECK(desc_parse_cbor(vec_output_cbor, n, &w) == DESC_OK, "the vector CBOR reads");
+        uint32_t second = 0;
+        for (uint32_t i = 20; i + 2 < n; i++) { if (vec_output_cbor[i] == 0xd9 && vec_output_cbor[i + 1] == 0x01 && vec_output_cbor[i + 2] == 0x2f) { second = i; break; } }
+        CHECK(second > 0 && vec_output_cbor[14] == 0xa7, "the second key found");
+        for (unsigned e = 0; e < sizeof(elen); e++) {
+            uint32_t len = n;
+            memcpy(c, vec_output_cbor, n);
+            c[14] = 0xa8;                               // One more entry in the first key's map
+            cbor_insert(c, &len, second, extras[e], elen[e]);
+            desc_wallet_t w2;
+            if (desc_parse_cbor(c, len, &w2) != DESC_OK || memcmp(w2.keys[0].public_key, w.keys[0].public_key, 33) != 0) {
+                printf("FAIL CBOR: unknown entry %u not skipped\n", e); failures++;
+            }
+        }
+        {
+            static const uint8_t bad[][6] = {
+                {0x0A, 0x9A, 0x00, 0x01, 0x00, 0x00},   // an array of 65,536 items: cannot fit
+                {0x0A, 0xBA, 0x7F, 0x00, 0x00, 0x00},   // a map of 2^31 entries
+                {0x0A, 0x5A, 0x00, 0x01, 0x00, 0x00},   // 65,536 bytes
+                {0x0A, 0x1C, 0, 0, 0, 0},               // a head of a reserved form
+            };
+            for (unsigned e = 0; e < 4; e++) {
+                uint32_t len = n;
+                memcpy(c, vec_output_cbor, n);
+                c[14] = 0xa8;
+                cbor_insert(c, &len, second, bad[e], 6);
+                CHECK(desc_parse_cbor(c, len, &w) != DESC_OK, "an entry that cannot fit or a reserved head refused");
+            }
+        }
+        // The policy and the byte after it, the key, the origin
+        memcpy(c, vec_output_cbor, n);
+        c[8] = 0x00; CHECK(desc_parse_cbor(c, n, &w) == DESC_ERR_THRESHOLD, "CBOR 0 of 3 refused");
+        c[8] = 0x04; CHECK(desc_parse_cbor(c, n, &w) == DESC_ERR_THRESHOLD, "CBOR 4 of 3 refused");
+        c[8] = 0x03; CHECK(desc_parse_cbor(c, n, &w) == DESC_OK && w.threshold == 3, "CBOR 3 of 3 read");
+        memcpy(c, vec_output_cbor, n);
+        c[n] = 0x00; CHECK(desc_parse_cbor(c, n + 1, &w) == DESC_ERR_FORMAT, "a byte after the CBOR refused");
+        CHECK(desc_parse_cbor(c, n - 1, &w) != DESC_OK, "CBOR cut by one byte refused");
+        memcpy(c, vec_output_cbor, n);
+        c[20] = 0x04; CHECK(desc_parse_cbor(c, n, &w) == DESC_ERR_KEY, "CBOR key starting with 04 refused");
+        memcpy(c, vec_output_cbor, n);
+        c[4] = 0x98; CHECK(desc_parse_cbor(c, n, &w) != DESC_OK, "a script tag of no wallet refused");
+        uint32_t org = 0;
+        for (uint32_t i = 0; i < n; i++) { if (vec_output_cbor[i] == 0x88 && vec_output_cbor[i + 1] == 0x18 && vec_output_cbor[i + 2] == 0x30) { org = i; break; } }
+        CHECK(org > 0, "the origin array found");
+        memcpy(c, vec_output_cbor, n);
+        c[org + 3] = 0x01; CHECK(desc_parse_cbor(c, n, &w) != DESC_OK, "a hardened flag that is not true or false refused");
+        memcpy(c, vec_output_cbor, n);
+        c[org] = 0x87; CHECK(desc_parse_cbor(c, n, &w) != DESC_OK, "an origin of an odd count refused");
+        memcpy(c, vec_output_cbor, n);
+        c[org + 3] = 0xf4;                               // 48 not hardened
+        CHECK(desc_parse_cbor(c, n, &w) == DESC_OK && w.keys[0].origin[0] == 48, "an origin step not hardened read without its h");
+    }
+
+    // The vault copy: headers that are not one, and a key without its xpub data
+    {
+        uint8_t blob[DESC_PACK_MAX], bad[DESC_PACK_MAX];
+        desc_wallet_t w2;
+        CHECK(desc_parse(desc_text, (uint32_t)strlen(desc_text), &w) == DESC_OK, "parse for desc_pack");
+        uint32_t len = desc_pack(&w, blob);
+        CHECK(len > 0 && desc_unpack(blob, len, &w2) && same_wallet(&w, &w2), "packed and unpacked");
+        static const struct { int at; uint8_t v; } h[] = { {0, 0}, {0, 3}, {2, 0}, {2, 8}, {1, 0}, {1, 4}, {3, 0x10}, {3, 0x80} };
+        for (unsigned i = 0; i < sizeof(h) / sizeof(h[0]); i++) {
+            memcpy(bad, blob, len);
+            bad[h[i].at] = h[i].v;
+            if (desc_unpack(bad, len, &w2)) { printf("FAIL vault copy with byte %d = %u read\n", h[i].at, h[i].v); failures++; }
+        }
+        CHECK(!desc_unpack(blob, len - 1, &w2) && !desc_unpack(blob, len + 1, &w2), "a vault copy of the wrong length refused");
+        w.keys[2].has_xpub_data = false;
+        len = desc_pack(&w, blob);
+        CHECK(len > 0 && desc_unpack(blob, len, &w2) && !w2.keys[2].has_xpub_data && w2.keys[0].has_xpub_data,
+              "a key without its xpub data stays so");
+        static char out[DESC_FORMAT_CAP];
+        CHECK(desc_parse(desc_text, (uint32_t)strlen(desc_text), &w) == DESC_OK, "parse again");
+        w.keys[0].origin_len = 0;
+        CHECK(desc_format(&w, out, sizeof(out), b58check) > 0 && strstr(out, "[73c5da0a]xpub") != NULL,
+              "a fingerprint without origin steps written as [fingerprint]");
+    }
+    printf("mutation round 2: text, Coldcard, CBOR and vault copy refusals\n");
+}
+
+
+// Third round of the mutation tests (2026-12-15)
+static int parse_file(const char *name, desc_wallet_t *w) {
+    static char b[4000];
+    FILE *f = fopen(name, "rb");
+    if (!f) { printf("FAIL cannot open %s\n", name); failures++; return -1; }
+    size_t n = fread(b, 1, sizeof(b), f);
+    fclose(f);
+    return desc_parse(b, (uint32_t)n, w);
+}
+
+static void test_mutation_round3(void) {
+    static uint8_t c[1200];
+    static char t[3000], out[DESC_FORMAT_CAP];
+    uint32_t n = sizeof(vec_output_cbor), len;
+    desc_wallet_t w;
+
+    // Testnet Coldcard files: Vpub (native) and Upub (nested) keys make a testnet wallet
+    CHECK(parse_file("MSTCOLD.TXT", &w) == DESC_OK && w.testnet && !w.nested, "Vpub Coldcard file: testnet native");
+    CHECK(parse_file("MSTNCOLD.TXT", &w) == DESC_OK && w.testnet && w.nested, "Upub Coldcard file: testnet nested");
+
+    // Coldcard: a damaged xpub, Zpub and Ypub mixed, 1 of 1, and the first line not Name:
+    strcpy(t, cold_text);
+    { char *k = strstr(t, "Zpub74Jru6"); k[20] = (k[20] == 'a') ? 'b' : 'a'; }
+    CHECK(parse_n(t) == DESC_ERR_KEY, "a damaged xpub in a Coldcard file refused");
+    strcpy(t, cold_text);
+    {
+        const char *y = strstr(msn_cold_text, "Ypub");
+        char yk[130];
+        size_t yn = strcspn(y, "\n");
+        memcpy(yk, y, yn); yk[yn] = '\0';
+        char *z = strstr(t, "Zpub75AzE");
+        size_t zn = strcspn(z, "\n");
+        memmove(z + yn, z + zn, strlen(z + zn) + 1);
+        memcpy(z, yk, yn);
+    }
+    CHECK(parse_n(t) != DESC_OK, "a Ypub among Zpubs in a Coldcard file refused");
+    {
+        static const char one[] = "Name: one\nPolicy: 1 of 1\nFormat: P2WSH\n\nDerivation: m/48'/0'/0'/2'\n73C5DA0A: ";
+        strcpy(t, one);
+        const char *z = strstr(cold_text, "Zpub74Jru6");
+        strncat(t, z, strcspn(z, "\n"));
+        strcat(t, "\n");
+        CHECK(desc_parse(t, (uint32_t)strlen(t), &w) == DESC_OK && w.threshold == 1 && w.key_count == 1, "a Coldcard 1 of 1 read");
+    }
+    static const char *const firsts[] = {"Policy:", "Format:", "Derivation:", "73C5DA0A:"};
+    for (int i = 0; i < 4; i++) {
+        const char *from = strstr(cold_text, firsts[i]);
+        if (i == 3) {                                            // A key line first: Policy and Format after it
+            strcpy(t, "73C5DA0A: ");
+            const char *z = strstr(cold_text, "Zpub74Jru6");
+            strncat(t, z, strcspn(z, "\n"));
+            strcat(t, "\n");
+            CHECK(parse_n(t) != DESC_ERR_SCRIPT && parse_n(t) != DESC_ERR_CHECKSUM, "a file starting with a key line is read as a Coldcard file");
+            continue;
+        }
+        strcpy(t, from);
+        if (i == 0) { CHECK(parse_n(t) == DESC_OK, "a Coldcard file starting with Policy:"); }
+        else { CHECK(parse_n(t) != DESC_ERR_SCRIPT, "a Coldcard file starting with Format: or Derivation: is read as one"); }
+    }
+
+    // CBOR: use-info network 1, coin type 1, network 2; a key without chain code; an origin
+    // of 5 steps; a step of 2^31; an unknown key in the top map
+    {
+        uint32_t ui[3], k = 0;
+        for (uint32_t i = 0; i + 4 < n && k < 3; i++) {
+            if (vec_output_cbor[i] == 0xa2 && vec_output_cbor[i + 1] == 0x01 && vec_output_cbor[i + 2] == 0x00 &&
+                vec_output_cbor[i + 3] == 0x02 && vec_output_cbor[i + 4] == 0x00) { ui[k++] = i; }
+        }
+        CHECK(k == 3, "the three use-info maps found");
+        memcpy(c, vec_output_cbor, n);
+        for (int i = 0; i < 3; i++) c[ui[i] + 4] = 0x01;
+        CHECK(desc_parse_cbor(c, n, &w) == DESC_OK && w.testnet && w.keys[2].testnet, "use-info network 1: testnet");
+        memcpy(c, vec_output_cbor, n); c[ui[0] + 2] = 0x01;
+        CHECK(desc_parse_cbor(c, n, &w) == DESC_ERR_KEY, "use-info coin type 1 refused");
+        memcpy(c, vec_output_cbor, n); c[ui[0] + 4] = 0x02;
+        CHECK(desc_parse_cbor(c, n, &w) == DESC_ERR_KEY, "use-info network 2 refused");
+        memcpy(c, vec_output_cbor, n); c[ui[0] + 3] = 0x03;  // Key 3 instead of 2: skipped
+        CHECK(desc_parse_cbor(c, n, &w) == DESC_OK && !w.keys[0].testnet, "an unknown use-info key skipped");
+        uint32_t cc = 0;
+        for (uint32_t i = 0; i + 2 < n; i++) { if (vec_output_cbor[i] == 0x04 && vec_output_cbor[i + 1] == 0x58 && vec_output_cbor[i + 2] == 0x20) { cc = i; break; } }
+        memcpy(c, vec_output_cbor, n); c[cc] = 0x0A;            // The chain code under an unknown key
+        CHECK(desc_parse_cbor(c, n, &w) == DESC_ERR_KEY, "a key without chain code refused");
+        uint32_t org = 0;
+        for (uint32_t i = 0; i + 2 < n; i++) { if (vec_output_cbor[i] == 0x88 && vec_output_cbor[i + 1] == 0x18 && vec_output_cbor[i + 2] == 0x30) { org = i; break; } }
+        len = n;
+        memcpy(c, vec_output_cbor, n);
+        c[org] = 0x8A;                                           // 10 items: one step more
+        { static const uint8_t step[2] = {0x05, 0xf5}; cbor_insert(c, &len, org + 1 + 9, step, 2); }
+        CHECK(desc_parse_cbor(c, len, &w) != DESC_OK, "an origin of 5 steps refused");
+        len = n;
+        memcpy(c, vec_output_cbor, n);
+        { static const uint8_t big[5] = {0x1a, 0x80, 0x00, 0x00, 0x00}; c[org + 1] = 0x00; c[org + 2] = 0xF4;
+          memmove(&c[org + 1], &c[org + 3], len - org - 3); len -= 2; cbor_insert(c, &len, org + 1, big, 5); }
+        CHECK(desc_parse_cbor(c, len, &w) != DESC_OK, "an origin step of 2^31 refused");
+        len = n;
+        memcpy(c, vec_output_cbor, n);
+        c[6] = 0xa3;                                             // The top map: one entry more, key 3
+        { static const uint8_t e[2] = {0x03, 0x00}; cbor_insert(c, &len, n, e, 2); }
+        CHECK(desc_parse_cbor(c, len, &w) == DESC_OK && w.key_count == 3, "an unknown key of the top map skipped");
+    }
+
+    // desc_format: seven keys written back; a fingerprint whose only byte is the last
+    {
+        static char line[4000];
+        char keys[7][130];
+        for (int i = 0; i < 7; i++) {
+            uint8_t pub[33];
+            memcpy(pub, vec_pub[i % 3], 33);
+            pub[32] ^= (uint8_t)(i + 1);
+            make_xkey(0x0488B21Eu, pub, keys[i]);
+        }
+        strcpy(line, "wsh(sortedmulti(2");
+        for (int i = 0; i < 7; i++) { strcat(line, ",[73c5da0a/48h/0h/0h/2h]"); strcat(line, keys[i]); strcat(line, "/<0;1>/*"); }
+        strcat(line, "))");
+        CHECK(desc_parse(line, (uint32_t)strlen(line), &w) == DESC_OK && desc_format(&w, out, sizeof(out), b58check) > 0,
+              "seven keys written back");
+        CHECK(desc_parse(desc_text, (uint32_t)strlen(desc_text), &w) == DESC_OK, "parse");
+        w.keys[0].origin_len = 0;
+        memset(w.keys[0].fingerprint, 0, 4);
+        w.keys[0].fingerprint[3] = 0x01;
+        CHECK(desc_format(&w, out, sizeof(out), b58check) > 0 && strstr(out, "[00000001]xpub") != NULL, "fingerprint 00000001 written");
+        w.keys[0].fingerprint[3] = 0; w.keys[0].fingerprint[2] = 0x01;
+        CHECK(desc_format(&w, out, sizeof(out), b58check) > 0 && strstr(out, "[00000100]xpub") != NULL, "fingerprint 00000100 written");
+        w.keys[0].fingerprint[2] = 0; w.keys[0].fingerprint[1] = 0x01;
+        CHECK(desc_format(&w, out, sizeof(out), b58check) > 0 && strstr(out, "[00010000]xpub") != NULL, "fingerprint 00010000 written");
+    }
+    // Round 4: a CBOR origin of 3 steps; an unknown use-info key with a value; Coldcard
+    // files starting with Format: or Derivation:, and one of plain xpub keys
+    {
+        uint32_t org = 0;
+        for (uint32_t i = 0; i + 2 < n; i++) { if (vec_output_cbor[i] == 0x88 && vec_output_cbor[i + 1] == 0x18 && vec_output_cbor[i + 2] == 0x30) { org = i; break; } }
+        len = n;
+        memcpy(c, vec_output_cbor, n);
+        c[org] = 0x86;                                           // 6 items: three steps
+        memmove(&c[org + 1 + 6], &c[org + 1 + 8], len - (org + 1 + 8)); len -= 2;
+        CHECK(desc_parse_cbor(c, len, &w) == DESC_OK && w.keys[0].origin_len == 3, "a CBOR origin of three steps read");
+        uint32_t ui = 0;
+        for (uint32_t i = 0; i + 4 < n; i++) { if (vec_output_cbor[i] == 0xa2 && vec_output_cbor[i + 1] == 0x01 && vec_output_cbor[i + 2] == 0x00 && vec_output_cbor[i + 3] == 0x02) { ui = i; break; } }
+        memcpy(c, vec_output_cbor, n);
+        c[ui + 3] = 0x03; c[ui + 4] = 0x05;                      // Key 3 = 5: an unknown key, skipped
+        CHECK(desc_parse_cbor(c, n, &w) == DESC_OK, "an unknown use-info key with a value skipped");
+    }
+    {
+        const char *pol = strstr(cold_text, "Policy:"), *der = strstr(cold_text, "\nDerivation:") + 1;
+        static char a2[3000];
+        snprintf(a2, sizeof(a2), "Format: P2WSH\nPolicy: 2 of 3\n%s", der);
+        CHECK(parse_n(a2) == DESC_OK, "a Coldcard file starting with Format: read");
+        snprintf(a2, sizeof(a2), "%sPolicy: 2 of 3\nFormat: P2WSH\n", der);
+        CHECK(parse_n(a2) == DESC_OK, "a Coldcard file starting with Derivation: read");
+        (void)pol;
+        char xk[3][130];
+        for (int i = 0; i < 3; i++) make_xkey(0x0488B21Eu, vec_pub[i], xk[i]);
+        snprintf(a2, sizeof(a2), "Name: x\nPolicy: 2 of 3\nFormat: P2WSH\n\nDerivation: m/48'/0'/0'/2'\n73C5DA0A: %s\n\n"
+                 "Derivation: m/48'/0'/0'/2'\n010535A1: %s\n\nDerivation: m/48'/0'/0'/2'\nBDC140DE: %s\n", xk[0], xk[1], xk[2]);
+        CHECK(parse_n(a2) == DESC_OK, "a Coldcard file of plain xpub keys read");
+    }
+    // Round 5: every byte of a child number, of an origin step and of a public
+    // derivation index (the vectors had zeros in the middle bytes)
+    {
+        uint8_t raw[78] = {0}, cpub[33], ccc[32];
+        raw[0] = 0x04; raw[1] = 0x88; raw[2] = 0xB2; raw[3] = 0x1E; raw[4] = 4;
+        raw[9] = 0x81; raw[10] = 0x02; raw[11] = 0x03; raw[12] = 0x04;
+        memcpy(&raw[13], vec_chain[0], 32); memcpy(&raw[45], vec_pub[0], 33);
+        char xk[130];
+        CHECK(b58check(raw, 78, xk, sizeof(xk)) > 0, "xpub with child 81020304");
+        base_line(t);
+        { char k0[130]; key_text(t, 0, k0); replace_once(t, k0, xk); }
+        replace_once(t, "[73c5da0a/48h/0h/0h/2h]", "[73c5da0a/48h/0h/66051h/2h]");
+        CHECK(desc_parse(t, (uint32_t)strlen(t), &w) == DESC_OK && w.keys[0].child == 0x81020304u &&
+              w.keys[0].origin[2] == (0x80000000u | 66051u), "child number and origin step of every byte read");
+        uint8_t blob[DESC_PACK_MAX];
+        desc_wallet_t w2;
+        uint32_t bl = desc_pack(&w, blob);
+        CHECK(bl > 0 && desc_unpack(blob, bl, &w2) && same_wallet(&w, &w2) && w2.keys[0].child == 0x81020304u &&
+              w2.keys[0].origin[2] == (0x80000000u | 66051u), "and kept by the vault copy");
+        CHECK(psbt_public_ckd(vec_chain[0], vec_pub[0], 0x7F010203u, ccc, cpub) &&
+              memcmp(cpub, ckd_index_pub, 33) == 0 && memcmp(ccc, ckd_index_chain, 32) == 0,
+              "public derivation at index 0x7F010203 as the Python one");
+    }
+    printf("mutation round 3: testnet Coldcard files, Coldcard first lines, CBOR use-info, chain code, origins, top map, desc_format\n");
+}
+
 int main(void) {
     check_repeated_key_array();
+    test_mutation_found();
+    test_mutation_round2();
+    test_mutation_round3();
     test_number_overflow();
     test_nested_multisig();
     test_strictness();
