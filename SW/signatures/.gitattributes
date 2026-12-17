@@ -1,3 +1,10 @@
 # The signing page is checked by its SHA-256 (SIGNATURES.md): git must give
 # it byte for byte as committed, never with the line endings changed
 lms_sign.html -text
+# The same for every signed file and its signature: UPDATE.HEX is signed with
+# the CRLF line endings the build writes, and a checkout that changed them
+# would give a file whose signature fails (audit Carbon SM-NEW-02, 2026-12-17)
+*.HEX -text
+*.hex -text
+*.SIG -text
+*.sig -text

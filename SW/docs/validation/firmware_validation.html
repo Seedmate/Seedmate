@@ -481,14 +481,15 @@ const TESTS = [
       'After forcing installation, boot shows "WARNING / UNOFFICIAL FIRMWARE" with the junk file hash; pressing OK jumps into the random bytes (blank/frozen screen or watchdog reset), without harming the locked bootloader.',
       'Holding OK + BACK at power-on cleanly enters the bootloader and restores the official firmware.'
     ] },
-  { id: 'BOOT-18', sec: 'BOOT', rev: 4, title: 'Card with a broken file system header', need: 'Hex disk editor (HxD)',
+  { id: 'BOOT-18', sec: 'BOOT', rev: 5, title: 'Card with a broken file system header', need: 'Hex disk editor (HxD)',
     about: 'Verifies that the bootloader tiny FAT16/FAT32 reader validates every BPB geometry field on a hostile or corrupted SD card (zero or non-power-of-two cluster size, 0 or >2 FAT tables, non-512 sector size, volume smaller than FAT area) without dividing by zero, reading out of bounds, or hanging forever.',
     steps: [
       'Prepare a spare small FAT16 SD card containing a valid UPDATE.HEX. On Windows, open HxD as Administrator > Extras > Open disk > select the physical SD partition (uncheck Read-only). Locate the volume boot sector (ends with 55 AA and contains "FAT16").',
       'Note original byte 13 (offset 0x0D, sectors per cluster), overwrite it with 00, save, eject safely, and test SETTINGS > UPDATE FIRMWARE on Seedmate. Repeat with 03 at offset 0x0D, then restore the original byte.',
       'Note byte 16 (offset 0x10, number of FATs, normally 02), test 00 and 03 at offset 0x10, then restore 02.',
       'Note bytes 11-12 (offset 0x0B, bytes per sector, normally 00 02 = 512), write 00 04 (1024), test on Seedmate, then restore 00 02.',
-      'Note bytes 19-20 (offset 0x13) and 32-35 (offset 0x20, total sectors), write 01 00 at 0x13 and 00 00 00 00 at 0x20 (making total volume smaller than system area), test on Seedmate, then restore the original bytes and run SETTINGS > UPDATE FIRMWARE once more.'
+      'Note bytes 19-20 (offset 0x13) and 32-35 (offset 0x20, total sectors), write 01 00 at 0x13 and 00 00 00 00 at 0x20 (making total volume smaller than system area), test on Seedmate, then restore the original bytes and run SETTINGS > UPDATE FIRMWARE once more.',
+      'On a FAT32 card (boot sector with "FAT32"): write 00 00 00 00 at offset 0x2C (root directory cluster), test, then 01 00 00 00, test, and restore; write 00 00 00 00 at offset 0x24 (FAT size), test, and restore (audits Neon AUD-L1, Carbon SM-NEW-08).'
     ],
     expect: [
       'Every corrupted header case immediately displays red "NOT FAT16 OR FAT32" and "APP NOT TOUCHED" (never freezing on "READING SD CARD", audit P1/IND-M7, SR-BL-002), and pressing OK boots the installed firmware.',
@@ -983,17 +984,19 @@ const TESTS = [
       'Swapping in an uninitialized/FAT card before the final write confirmation is caught by the sector-2047 marker re-check and refused without writing anything to the swapped card (SR-BAK-007).',
       'With the card out, the row of slot 3 says red "READ ERROR" (not "CARD NOT INIT": the card could not be read) and nothing is written.'
     ] },
-  { id: 'BAK-03', sec: 'BAK', rev: 5, req: 'SR-BAK-005', title: 'Encrypted backup (KEF): QR, SD, overwrite and 300,000 iterations',
+  { id: 'BAK-03', sec: 'BAK', rev: 6, req: 'SR-BAK-005', title: 'Encrypted backup (KEF): QR, SD, overwrite and 300,000 iterations',
     about: 'Verifies Krux Encrypted Format (KEF v20, PBKDF2-HMAC-SHA256 + AES-256-GCM) backups: works even with UNENCRYPTED SD SAVE off, adds a small deterministic 0-10% iteration delta, self-verifies by decrypting the envelope in RAM before displaying/writing it, protects occupied SD slots, and scales cleanly from 10,000 up to the maximum 300,000 iterations.',
     steps: [
       'Ensure SETTINGS > SEED SETTINGS > UNENCRYPTED SD SAVE is OFF and set KEF ITERATIONS to 10000. Load the 12-word test seed and open LEFT (SEED BACKUP) > ENCRYPTED (KEF).',
       'Enter an encryption key (for example "test key"), review the confirmation screen, wait for PBKDF2, open SHOW QR, then choose SAVE TO SD CARD to a free slot on an initialized Seeds card, and choose SAVE TO SD CARD a second time to that same occupied slot.',
-      'Change SETTINGS > SEED SETTINGS > KEF ITERATIONS to 300000, export a KEF backup of the 12-word test seed to another SD slot and QR while timing PBKDF2 with a stopwatch, then unload and run LOAD SEED WORDS > FROM SD on that 300,000-iteration slot, comparing the on-screen estimated time against your stopwatch (record both in the note). Restore KEF ITERATIONS to 100000 (the default).'
+      'Change SETTINGS > SEED SETTINGS > KEF ITERATIONS to 300000, export a KEF backup of the 12-word test seed to another SD slot and QR while timing PBKDF2 with a stopwatch, then unload and run LOAD SEED WORDS > FROM SD on that 300,000-iteration slot, comparing the on-screen estimated time against your stopwatch (record both in the note). Restore KEF ITERATIONS to 100000 (the default).',
+      'Load the 12-word test seed again, WALLET > PASSPHRASE > FROM KEYBOARD "TREZOR" (the wallet shows B4E3F5ED), BACK (LIST) to the words, then SEED BACKUP > ENCRYPTED (KEF) with any key up to its confirmation.'
     ],
     expect: [
       'The flow displays a security notice, key editor, confirmation showing seed length, lowercase fingerprint ID ("73c5da0a"), exact iteration count (base setting + up to 10% delta), and PBKDF2 progress bar, followed by an internal decrypt-and-compare self-check before offering SHOW QR / SAVE TO SD CARD.',
       'SAVE TO SD CARD works even when UNENCRYPTED SD SAVE is OFF, warns with the slot number before overwriting an occupied slot (SR-BAK-006, SR-BAK-010), and shows "KEF" in the slot list.',
-      'At 300,000 iterations, both encryption and decryption complete cleanly and the estimated wait time shown before decryption closely matches actual elapsed seconds.'
+      'At 300,000 iterations, both encryption and decryption complete cleanly and the estimated wait time shown before decryption closely matches actual elapsed seconds.',
+      'With the passphrase TREZOR loaded the confirmation still says "ID: 73c5da0a", the fingerprint of the seed alone, never b4e3f5ed: the envelope holds the seed without the passphrase (audit Neon AUD-M3, decided on 2026-12-17).'
     ] },
   { id: 'BAK-04', sec: 'BAK', rev: 1, req: 'SR-BAK-005 SR-IF-002', title: 'KEF interoperability with Krux', need: 'Krux device',
     about: 'Checks real two-way encrypted-QR compatibility between Seedmate and a Krux hardware signer using the shared KEF standard.',
@@ -1014,7 +1017,7 @@ const TESTS = [
     ] },
 
   // ---------------------------------------------------------------- OPS
-  { id: 'OPS-01', sec: 'OPS', rev: 4, title: 'Shamir split and merge (2 of 3, 6 of 9, QR/SD entropy)',
+  { id: 'OPS-01', sec: 'OPS', rev: 5, title: 'Shamir split and merge (2 of 3, 6 of 9, QR/SD entropy)',
     about: 'Verifies Shamir Secret Sharing over GF(256): splitting a 12- or 24-word seed into N mnemonic shares such that ANY K shares reconstruct the exact secret while K-1 shares reveal zero mathematical information about it, enforcing 2 <= K <= N <= 9 and collecting fresh button-timing entropy when splitting a seed loaded from QR or SD.',
     steps: [
       'Open OPSEC > SHAMIR SECRET SHARE > SPLIT, load the 12-word test seed FROM KEYBOARD, choose K = 2 of N = 3, write down or photograph shares 1 and 3 (or save one to SD and one as QR), then run OPSEC > SHAMIR SECRET SHARE > MERGE with shares 1 and 3 (testing keyboard, SD, and QR inputs).',
@@ -1037,7 +1040,8 @@ const TESTS = [
     expect: [
       'Entering a share whose SHARE ID was already entered is immediately refused in red with "ID REPEATED" (SR-SSS-003); from an SD slot the text is next to the slot and goes away when the ID is changed with ID-- / ID++; a slot that keeps its share ID is refused the second time whatever ID is on screen, since its own ID is the one used (SR-SSS-007).',
       'Entering a 24-word share after a 12-word share is refused with "SIZE DIFFERS FROM 1ST" or "WRONG SIZE".',
-      'Merging two shares from different random splits produces a different (random) 12-word seed cleanly with no hang or crash.'
+      'Merging two shares from different random splits produces a different (random) 12-word seed cleanly with no hang or crash.',
+      'On the words of each share the down arrow of the grid shows while DOWN goes to a next share: on share N (share 3 of 2-of-3, share 9 of 6-of-9) it is not drawn, and DOWN does nothing.'
     ] },
   { id: 'OPS-03', sec: 'OPS', rev: 2, title: 'Seed word XOR (2 to 4 inputs, mixed sources and size check)',
     about: 'Verifies deterministic bitwise XOR across 2, 3, or 4 BIP39 seeds\' raw entropy bytes (and recalculating the BIP39 checksum): XOR is self-inverse (if A XOR B = C, then C XOR B = A), allowing a seed to be split across multiple locations without storing any share metadata.',
@@ -1254,7 +1258,7 @@ const TESTS = [
       'The editor opens with the cursor on the first key (holding YES does not move it). The second config screen shows NATIVE SEGWIT and yellow TESTNET; it is found after 3 checks; the wallet menu is titled "TESTNET (PASSPHRASE)" and its receive 0 is the tb1q address scanned.'
     ],
     data: 'Address QRs:\nReceive 0 of abandon x23 art, taproot (m/86h/0h/0h/0/0):\n  bc1p68a8a3vuv2cxzs7e2gjc5v3qy3zdnfaxwftyqe9k9nquvm6r4w2ssldtzp\nReceive 0 of abandon x11 about with passphrase SEEDMATE TEST, testnet (m/84h/1h/0h/0/0):\n  tb1qwu6k22l0ksx5tjszc2t7wvzfqtadddg759yc92' },
-  { id: 'TOOL-11', sec: 'TOOL', rev: 2, req: 'SR-TOOL-004 SR-TOOL-005', title: 'SEED RECOVERY: refusals, STOP and the way back',
+  { id: 'TOOL-11', sec: 'TOOL', rev: 3, req: 'SR-TOOL-004 SR-TOOL-005 SR-SEC-008', title: 'SEED RECOVERY: refusals, STOP and the way back',
     about: 'Checks that refused addresses say why, that BACK stops a search at once with EDIT and EXIT, and that BACK goes back step by step and leaves nothing loaded.',
     steps: [
       'TOOLS > SEED RECOVERY, 12 WORDS, type "zoo" x11 and "abandon". PASSPHRASE: NO. Scan each refused QR in turn.',
@@ -1263,12 +1267,12 @@ const TESTS = [
       'From the size menu of a new SEED RECOVERY press BACK; from word 1 of a new one press BACK with no letter typed.'
     ],
     expect: [
-      'Red "MULTISIG NOT SUPPORTED", "NOT A BITCOIN ADDRESS" for the text and for the changed address; OK (SCAN) scans again.',
+      'Red "MULTISIG NOT SUPPORTED", "NOT A BITCOIN ADDRESS" for the text and for the changed address, "TYPE NOT SUPPORTED" for the 40-byte bc1p address and "NOT A BITCOIN ADDRESS" for the 40-byte bc1q one, and the screens after them work as before (audit Neon AUD-H1: these wrote 8 bytes past their buffer); OK (SCAN) scans again.',
       'BACK stops the search within one PBKDF2 (a few seconds at most): "SEARCH STOPPED", "AFTER n CHECKS", grid EXIT / EDIT.',
       'EDIT returns to the config screen with the values kept; the payment URI (over 100 characters) is taken as its address; each BACK goes back one step (config, scan, passphrase question) and the last one returns to TOOLS, which stays on screen with SEED RECOVERY selected (the same press does not also leave TOOLS), with nothing loaded (LOAD SEED WORDS shows no seed and the main menu is reached without UNLOAD).',
       'BACK from the size menu returns to TOOLS; BACK on an empty word 1 returns to the size menu.'
     ],
-    data: 'QRs:\nP2WSH address (from SW/test/recovery/recovery_vectors.h):\n  bc1q0yjnqzs0nxzpesqmzfv006q9fwgu833xme5kuu60tuan72n77j8q6z6l4x\nText:\n  HELLO\nAddress with its 12th character changed (make it from the next one):\n  bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu\nPayment URI (over 100 characters):\n  bitcoin:bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu?amount=0.00100000&label=SEEDMATE%20RECOVERY%20TEST&message=LONGER%20THAN%20ONE%20HUNDRED' },
+    data: 'QRs:\nP2WSH address (from SW/test/recovery/recovery_vectors.h):\n  bc1q0yjnqzs0nxzpesqmzfv006q9fwgu833xme5kuu60tuan72n77j8q6z6l4x\nText:\n  HELLO\nAddress with its 12th character changed (make it from the next one):\n  bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu\nPayment URI (over 100 characters):\n  bitcoin:bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu?amount=0.00100000&label=SEEDMATE%20RECOVERY%20TEST&message=LONGER%20THAN%20ONE%20HUNDRED\nWitness programs of 40 bytes (audit Neon AUD-H1):\n  bc1pgfpyysjzgfpyysjzgfpyysjzgfpyysjzgfpyysjzgfpyysjzgfpyysjzgfpyysjzmtkyu6\n  bc1q2424242424242424242424242424242424242424242424242424242424242424ucp43e' },
   // ---------------------------------------------------------------- SD
   { id: 'SD-01', sec: 'SD', rev: 2, title: 'INITIALIZE CARD and file card protection',
     about: 'Checks preparing a raw microSD card as a Seedmate Seeds card (writing the sector-2047 "SEEDMATE" marker and empty Vault header): it scans sectors 0..2046 first to warn exactly how many existing plain/KEF seeds would be wiped, and requires explicit confirmation at a red warning so a user who accidentally inserted their FAT Files card can back out safely.',
@@ -1387,6 +1391,20 @@ const TESTS = [
       'Everything works as with an SDHC card: the seed and the note come back, the PSBT is read and "abandon high r-signed.psbt" is written and verified.',
       'CARD SIZE is the size of the card in MB (about 1,900 for one of 2 GB); the wipe says where it stopped.'
     ] },
+  { id: 'SD-11', sec: 'SD', rev: 1, req: 'SR-SD-003 SR-BAK-007', title: 'Card changed at the erase and overwrite questions', need: 'A seed card with a seed in slot 2, and a FAT32 file card with a few files',
+    about: 'ERASE SECTOR and the overwrite of a slot in use ask first; the card in the slot may be changed while the question is shown. A file card is refused instead of being written, as it would be damaged and, for an overwrite, would take the seed to a PC (audit Neon AUD-M2).',
+    steps: [
+      'With the file card in, SD CARD > ERASE SECTOR, SLOT 2, OK.',
+      'Put the seed card in, OK on SLOT 2: at "ERASE SLOT 2?" put the file card in and press DEL.',
+      'UNENCRYPTED SD SAVE on, load the 12-word test seed, SEED BACKUP > UNENCRYPTED SD with the seed card, OK on SLOT 2: at "SLOT 2 IS IN USE" put the file card in and press OVER.',
+      'Open the file card on a PC.'
+    ],
+    expect: [
+      'Step 1: red "NOT A SEED CARD" on the row of slot 2, no question asked.',
+      'Step 2: the question is shown for the seed card; after DEL with the file card, red "NOT A SEED CARD" and nothing is erased.',
+      'Step 3: red "CARD NOT INIT" on the row of slot 2; nothing is written.',
+      'Step 4: the PC opens the file card and its files as before.'
+    ] },
 
   // ---------------------------------------------------------------- WAL
   { id: 'WAL-01', sec: 'WAL', rev: 1, req: 'SR-WAL-001', title: 'Load the wallet keys',
@@ -1463,14 +1481,14 @@ const TESTS = [
     expect: [
       'Both the key-origin text QR ("[73c5da0a/84h/0h/0h]xpub...") and UR crypto-account QR import cleanly into Sparrow with fingerprint 73c5da0a and the exact Receive 0 addresses from WAL-02..WAL-05.'
     ] },
-  { id: 'WAL-08', sec: 'WAL', rev: 1, req: 'SR-WAL-004 SR-IF-004', title: 'EXPORT DESCRIPTOR to SD',
+  { id: 'WAL-08', sec: 'WAL', rev: 2, req: 'SR-WAL-004 SR-IF-004', title: 'EXPORT DESCRIPTOR to SD',
     about: 'Checks exporting standard BIP380/BIP386 output descriptors with 8-character checksums to a FAT Files card so desktop wallets know the exact script type, fingerprint, derivation path, and xpub with zero manual configuration.',
     steps: [
-      'Insert a FAT Files card. For each single-sig script type (NATIVE, NESTED, TAPROOT, LEGACY), open the XPUB page, press RIGHT (SD), and press SAVE; save a second time on one of them to verify "-2" numbering; also try once with the Seeds card inserted.',
+      'Insert a FAT Files card. For each single-sig script type (NATIVE, NESTED, TAPROOT, LEGACY), open the XPUB page, press RIGHT (SD), and press SAVE; save a second time on one of them to verify "-2" numbering; also try once with the Seeds card inserted. In NATIVE and NESTED save once more from the ZPUB / YPUB page (LEFT first).',
       'On a PC, open Sparrow Wallet > File > Import Wallet > Output Descriptor and select each exported .txt file.'
     ],
     expect: [
-      'Screen title reads "EXPORT DESCRIPTOR" and writes "73c5da0a-wpkh-acc0.txt", "73c5da0a-sh-wpkh-acc0.txt", "73c5da0a-tr-acc0.txt", and "73c5da0a-pkh-acc0.txt" (a second save writes "-2.txt"); a Seeds card is refused.',
+      'Screen title reads "EXPORT DESCRIPTOR" and writes "73c5da0a-wpkh-acc0.txt", "73c5da0a-sh-wpkh-acc0.txt", "73c5da0a-tr-acc0.txt", and "73c5da0a-pkh-acc0.txt" (a second save writes "-2.txt"); a Seeds card is refused. The file saved from the ZPUB or YPUB page holds the same xpub as the others, never a zpub or ypub, which BIP380 does not allow in a descriptor (audit Neon AUD-L3).',
       'Sparrow imports all four descriptors automatically with no script prompt and displays the exact Receive 0 addresses from WAL-02..WAL-05.'
     ] },
   { id: 'WAL-09', sec: 'WAL', rev: 1, req: 'SR-WAL-002', title: 'Another account',
@@ -1636,7 +1654,7 @@ const TESTS = [
     expect: [
       'All three QR formats decode cleanly, display "CHECKING THE DESCRIPTOR", and present the exact same multisig review screen as the SD file.'
     ] },
-  { id: 'MS-07', sec: 'MS', rev: 9, req: 'SR-MS-004 SR-MS-005', title: 'Descriptor refusals and switches',
+  { id: 'MS-07', sec: 'MS', rev: 10, req: 'SR-MS-001 SR-MS-004 SR-MS-005', title: 'Descriptor refusals and switches',
     about: 'Verifies strict validation of hostile or mismatched multisig descriptors: combining script/account/network changes into a single confirmation prompt when no descriptor is loaded yet, rolling back cleanly (including account number) if derivation is cancelled, rejecting foreign or overflow descriptors BEFORE offering any config switch, and catching mismatched xpub prefixes, duplicate Coldcard headers, and overlong BIP32 key-origin paths (audits IND-H5, IND-H6, IND-M9).',
     steps: [
       'Unload and reload the 12-word test seed, set MULTI SIG + NATIVE SEGWIT (no descriptor loaded). Import SW/test/psbt/MSNDESC.TXT (Nested): press BACK on "SWITCH WALLET CONFIG", then import it again and press SET.',
@@ -1645,7 +1663,8 @@ const TESTS = [
       'Unload and reload in MULTI SIG + NESTED SEGWIT + ACCOUNT 1 (no descriptor loaded): import MSDESC.TXT (which requires both NATIVE SEGWIT and ACCOUNT 0).',
       'Attempt to import: (a) a descriptor without our key 73c5da0a (test both same script/network and another script/network), (b) a copy of MSDESC.TXT with one character altered in its #rkn9x0sf checksum, and (c) a descriptor mixing a mainnet xpub with a testnet tpub.',
       'Import SW/test/psbt/MSACCBIG.TXT (account 2147483647, audit IND-H5; test also in NESTED or TESTNET) and SW/test/psbt/MSTHRBIG.TXT (threshold 4294967298, audit IND-H6).',
-      'On a PC prepare and import three malformed files: (a) a copy of MSCOLD.TXT edited to say "Format: P2SH-P2WSH" while keeping its Native Zpub keys; (b) MSCOLD.TXT with a duplicate second "Format: P2WSH" line; and (c) MSDESC.TXT with a 5-step origin "[73c5da0a/48h/0h/0h/2h/0h]" and its #checksum removed.'
+      'On a PC prepare and import three malformed files: (a) a copy of MSCOLD.TXT edited to say "Format: P2SH-P2WSH" while keeping its Native Zpub keys; (b) MSCOLD.TXT with a duplicate second "Format: P2WSH" line; and (c) MSDESC.TXT with a 5-step origin "[73c5da0a/48h/0h/0h/2h/0h]" and its #checksum removed.',
+      'Import three more copies of the first line of MSDESC.TXT, each with its #checksum removed: (d) only the first key ending in /0/* instead of /<0;1>/*, (e) every key ending in /1/*, and (f) every key ending in /0/* (audit Carbon SM-KNOWN-01).'
     ],
     expect: [
       'Importing MSNDESC.TXT with no descriptor active offers "SWITCH WALLET CONFIG / THIS DESCRIPTOR IS FOR MULTI SIG, NESTED SEGWIT, m/48\'/0\'/0\'/1\'": BACK keeps NATIVE untouched, SET switches and opens the review (Receive 0: 36he8x...).',
@@ -1654,7 +1673,8 @@ const TESTS = [
       'From NESTED + ACCOUNT 1, importing MSDESC.TXT shows ONE combined "SWITCH WALLET CONFIG" screen for both NATIVE SEGWIT and ACCOUNT 0 together (NOW m/48\'/0\'/1\'/1\', NEW m/48\'/0\'/0\'/2\'), never two prompts in a row.',
       'Descriptors without our key (even if for another script/network) are refused immediately with "MY KEY IS NOT IN IT" (or "MY KEY DOES NOT MATCH") without offering a switch first and without changing CONFIG (SR-MS-002); bad checksum gives "BAD CHECKSUM"; xpub + tpub gives "MIXED NETWORKS".',
       'MSACCBIG.TXT fails immediately with "ACCOUNT OVER 255" (no switch offered in any mode/network), and MSTHRBIG.TXT fails with "UNKNOWN FORMAT" (a number of 2^31 or more is not read at all, audit IND-H6; "BAD M-OF-N" is for a threshold of 0 or over the number of keys).',
-      'Zpub keys with Format P2SH-P2WSH fail with "XPUB TYPE MISMATCH"; duplicate Format line fails with "UNKNOWN FORMAT"; 5-step key origin fails with "KEY PATH TOO LONG" (audit IND-M9).'
+      'Zpub keys with Format P2SH-P2WSH fail with "XPUB TYPE MISMATCH"; duplicate Format line fails with "UNKNOWN FORMAT"; 5-step key origin fails with "KEY PATH TOO LONG" (audit IND-M9).',
+      '(d) and (e) fail with "KEY PATHS NOT /<0;1>/*"; (f) is taken, with the same review as MSDESC.TXT (Receive 0 the same address).'
     ] },
   { id: 'MS-08', sec: 'MS', rev: 2, title: 'Descriptor in the vault',
     about: 'Checks storing a multisig descriptor encrypted inside the seed\'s Vault on the Seeds card so the user does not need a separate FAT card to verify change and receive addresses in future sessions.',
@@ -2142,6 +2162,19 @@ const TESTS = [
       'Out of the box the sensor\'s LED/aiming beam is on continuously and accepts the two setup barcodes; right after scanning POS Mode the beam turns off.',
       'After power-cycling, Seedmate communicates at 115,200 bps on the first try and automatically locks configuration barcodes against future tampering (QR-07).'
     ] },
+  { id: 'QR-11', sec: 'QR', rev: 1, req: 'SR-QR-004 SR-SET-005', title: 'Line errors from the scanner', need: 'A GM861 sensor still at its factory 9600 bps (or a spare one set to 9600 bps)',
+    about: 'A sensor at 9600 bps while the UART runs at 115200 gives framing errors on every byte it sends. Before the fix of audit Carbon SM-NEW-01 such an error could be taken as a good byte and leave the error interrupt running without end: the device stopped with the seed loaded, no key or AUTO UNLOAD working until power off. Each code must now be refused and the device stay in control.',
+    steps: [
+      'Fit the sensor at 9600 bps, load the 12-word test seed, set AUTO UNLOAD to 5 MINUTES.',
+      'WALLET > SIGN > FROM QR and hold a code (any QR, or an animated UR PSBT) in front of the sensor for 30 s, then press BACK.',
+      'TOOLS > QR READER, hold a code in front, then press BACK.',
+      'Start SIGN > FROM QR again, keep a code in front of the sensor and leave the device untouched for 6 minutes.'
+    ],
+    expect: [
+      'While the code is in front: yellow "CODE READ WITH ERRORS" (or nothing read), never a PSBT; BACK leaves at once and the scanner is restored.',
+      'QR READER shows no code read from the garbled bytes; BACK leaves at once.',
+      'AUTO UNLOAD wipes the seed and says so after 5 minutes: the device never stops answering.'
+    ] },
 
   // ---------------------------------------------------------------- VLT
   { id: 'VLT-01', sec: 'VLT', rev: 2, req: 'SR-VLT-004', title: 'Create and open the vault',
@@ -2166,15 +2199,17 @@ const TESTS = [
       'Attempting to save without a title warns "TITLE NEEDED"; valid entries ask "SAVE TO VAULT" confirmation and appear sorted alphabetically.',
       'LOAD displays the decrypted fields cleanly, EDIT updates the encrypted record on SD, DEL asks for red confirmation before erasing the sector, and the entry count at the bottom left updates accurately after every add/delete.'
     ] },
-  { id: 'VLT-03', sec: 'VLT', rev: 2, req: 'SR-VLT-001 SR-QR-007 SR-VLT-007', title: 'Entry QR and seed warning',
+  { id: 'VLT-03', sec: 'VLT', rev: 3, req: 'SR-VLT-001 SR-QR-007 SR-VLT-007', title: 'Entry QR and seed warning',
     about: 'Checks displaying a Vault entry as a QR code (omitting the entry title on PASSPHRASE entries so scanning into another device transfers only the raw passphrase) and warning in red if the body text happens to be a valid BIP39 mnemonic.',
     steps: [
       'In WALLET > VAULT, open a normal NOTE/LOGIN entry and press OK to view and scan its QR; open a PASSPHRASE entry and press OK to scan its QR.',
-      'Create a NOTE entry whose body text is the 12-word test seed ("abandon" x11 + "about"), save it, open it, and press OK for its QR.'
+      'Create a NOTE entry whose body text is the 12-word test seed ("abandon" x11 + "about"), save it, open it, and press OK for its QR.',
+      'Create a NOTE entry titled "long" whose text is 330 characters (for example "0123456789" 33 times), save it, open it and press OK.'
     ],
     expect: [
       'Normal entry QRs include title + text, whereas PASSPHRASE entry QRs contain ONLY the passphrase string.',
-      'When an entry\'s text is a valid BIP39 seed, pressing OK intercepts QR display with a red plaintext-seed warning first, whatever the title of the entry (title "s"), and also when the title is the first word and the text the other eleven (title "abandon", text "abandon" x10 + "about"): the QR holds the title and the text, twelve words in all.'
+      'When an entry\'s text is a valid BIP39 seed, pressing OK intercepts QR display with a red plaintext-seed warning first, whatever the title of the entry (title "s"), and also when the title is the first word and the text the other eleven (title "abandon", text "abandon" x10 + "about"): the QR holds the title and the text, twelve words in all.',
+      'The 330 character note: a black screen titled "QR CODE" with red "TOO LONG FOR A QR" / "UP TO 321 CHARACTERS FIT" and the BACK key in the grid; BACK returns to the text of the entry (audit Carbon SM-NEW-07).'
     ] },
   { id: 'VLT-04', sec: 'VLT', rev: 1, req: 'SR-VLT-005', title: 'Entries of another seed or passphrase',
     about: 'Verifies cryptographic multi-tenant isolation on the same physical Seeds card: AES-256-GCM authentication tags ensure records encrypted under Seed A (no passphrase) are completely invisible and uncounted when the Vault is opened under Seed A + passphrase or Seed B — giving plausible deniability across wallets sharing one card.',
@@ -2444,7 +2479,7 @@ const TESTS = [
     expect: [
       'Prints "0 problems" across the full attack corpus, rejects all 20 invalid BIP174 specification vectors, matches malicious_expected.txt with zero regressions, and every documented entry in malicious_gaps.txt remains valid (record vector and gap counts in the note).'
     ] },
-  { id: 'HOST-03', sec: 'HOST', rev: 5, req: 'SR-BL-004', title: 'Signature of the release', need: 'Release signing key',
+  { id: 'HOST-03', sec: 'HOST', rev: 6, req: 'SR-BL-004', title: 'Signature of the release', need: 'Release signing key',
     about: 'Verifies the stateful post-quantum LMS (RFC 8554) release signing ceremony on the air-gapped signing machine: because LMS is a stateful hash-based signature scheme where each leaf index MUST sign at most one message ever, lms_sign.html enforces 24-word-only keys (256-bit security), monotonic index tracking against SIGNATURES.md, and HEX validation before consuming an index (audits IND-H16, IND-M2, IND-M5).',
     steps: [
       'Append the new release row (next LMS leaf index, date, version, language, SHA-256 of UPDATE.HEX) to SW/signatures/SIGNATURES.md and commit it.',
@@ -2452,13 +2487,15 @@ const TESTS = [
       'Copy signatures/ to the signing computer, open lms_sign.html, click "Open the signatures folder" and select it, drop UPDATE.HEX, sign with the row index, and click Save into signatures/.',
       'Test negative key/index cases in lms_sign.html: (a) select an older already-used row index, (b) select the next index after the last row (not in SIGNATURES.md), (c) enter 24 words of a different seed, and (d) enter 12 valid BIP39 words.',
       'Drop bad HEX files that the bootloader would reject: SW/test/bootfiles/out/BOOT06_bootloader_area.hex, BOOT06_no_reset_block.hex, and BOOT06_bad_checksum.hex.',
-      'Bring the updated signatures/ folder back to the repository and run node SW/test/lms/test_lms.js and python SW/test/lms/verify_lms.py with the public key of SIGNATURES.md, UPDATE.HEX, and UPDATE.SIG.'
+      'Bring the updated signatures/ folder back to the repository and run node SW/test/lms/test_lms.js and python SW/test/lms/verify_lms.py with the public key of SIGNATURES.md, UPDATE.HEX, and UPDATE.SIG.',
+      'After git add of the new folder: git ls-files --eol SW/signatures/<idx>_*/ and git show :SW/signatures/<idx>_*/UPDATE.HEX | sha256sum (audit Carbon SM-NEW-02).'
     ],
     expect: [
       'lms_sign.html proposes the next free index, confirms it matches the recorded SHA-256/date/version, outputs VERIFIED, and writes the new signatures/<idx>_* folder with UPDATE.HEX + UPDATE.SIG; git status shows only that new folder and test_lms.js passes.',
       'An older index is refused ("ALREADY SIGNED ANOTHER FILE"), an unrecorded index is refused ("IS NOT IN SIGNATURES.md", SIGN stays disabled; audit IND-H16), wrong 24 words give "THESE WORDS ARE NOT THE KEY OF SIGNATURES.md", and a 12-word mnemonic is refused with "12 WORDS: 24 ARE NEEDED" (only 24-word keys may sign; audit IND-M5).',
       'Each malformed/out-of-range HEX file is refused ("DATA OUTSIDE THE APP AREA", "NO PROGRAM AT THE RESET BLOCK", "A RECORD WITH A BAD CHECKSUM") before any LMS index is spent (audit IND-M2).',
-      'verify_lms.py prints "VERIFIED" with the same index, and that index appears exactly once in SIGNATURES.md.'
+      'verify_lms.py prints "VERIFIED" with the same index, and that index appears exactly once in SIGNATURES.md.',
+      'git shows attr/-text for UPDATE.HEX and UPDATE.SIG, and the hash of the staged UPDATE.HEX is the one recorded in SIGNATURES.md (the CRLF line ends kept).'
     ] },
   { id: 'HOST-04', sec: 'HOST', rev: 1, req: 'SR-ENT-010 SR-SSS-006 SR-OBF-003 SR-CRD-004 SR-XOR-003', title: 'Backup tool page against the firmware', need: 'PC tools (Python + gcc + Node)',
     about: 'Runs the automated cross-language equivalence test (SW/test/backup/build_test.bat) comparing the firmware\'s C implementations directly against Seedmate_HTML_backup/index.html\'s JavaScript and an independent specification-only Python checker (check_spec.py).',
@@ -2483,14 +2520,14 @@ const TESTS = [
       'Bootloader and app flash regions match the release .hex byte-for-byte, and the settings page 0x1D03F800..0x1D03FFFF contains only 8-byte preference records with zero seed, passphrase, key, or vault bytes (SR-SEC-001).',
       'Zero real wallet data or personal paths/metadata appear anywhere in the release (SR-SEC-007).'
     ] },
-  { id: 'HOST-06', sec: 'HOST', rev: 23, req: 'SR-QR-004 SR-DAT-001', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
+  { id: 'HOST-06', sec: 'HOST', rev: 25, req: 'SR-QR-004 SR-DAT-001', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
     about: 'Runs the firmware sources, unchanged, on a simulated device (display, keys, timers, SD card, QR scanner, settings, battery) and compares a screenshot of every screen of its scripts with a reference the owner looked at; PSBTs signed in those flows are compared with the independent Python signer. It checks screens and flows on the code of the PC compiler: it supports the device tests, it does not replace them.',
     steps: [
       'From SW/test/sim run build_sim.bat on the commit of the release.',
       'If a screenshot differs, open it in out and decide whether the change is wanted; only then run build_sim.bat accept and look at git status of ref.'
     ],
     expect: [
-      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (691 in 144 scripts at rev 23), five check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, six check_vault lines (the vaults of the card images opened with the Python reference, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) and the wipe line (the wiped card image is all 0xAA).',
+      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (702 in 147 scripts at rev 25), five check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, six check_vault lines (the vaults of the card images opened with the Python reference, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) and the wipe line (the wiped card image is all 0xAA).',
       'git status shows no changed file in SW/test/sim/ref.'
     ] },
   { id: 'HOST-07', sec: 'HOST', rev: 2, req: 'SR-SEC-002 SR-SEC-003 SR-SET-005', title: 'Secrets left in RAM after unloading', need: 'PC tools (gcc + Python); MPLAB X for step 2',

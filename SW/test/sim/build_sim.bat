@@ -150,14 +150,14 @@ rem first Seedmate: from sector 0, no marker, no vault, no share ID
 python legacy_card.py out\sd_card_ids.img out\sd_card_legacy.img 4 5 2
 if errorlevel 1 set FAILED=1
 for %%s in (load_checks addresses passphrase seed24_backup xor_size card_full many_files vault_full ^
-            scan_refusals ms_attack ms_other kef_qr vault_other shamir_ids_merge legacy_shares vault_seed_note ^
+            scan_refusals ms_attack ms_other kef_qr kef_passphrase vault_other shamir_ids_merge legacy_shares vault_seed_note ^
             setting_failed shamir_kn scan_error load_words_qr ms_refusals warnings text_qr text_qr_seed ^
-            card_swap coins_mixed ms_big ms_big_load ms_big_del scan_ms sign_b64 bip85_wallet xor_sd ^
+            card_swap card_swap_erase coins_mixed ms_big ms_big_load ms_big_del scan_ms sign_b64 bip85_wallet xor_sd ^
             ms_pages review_ms dice_del cards_del ms_account sign_tap_all settings_reset bip85_back idle_scan ^
             sdsc sdsc_read sdsc_large sdsc_sign confirm_pages review_mix review_large review_long_path bad_files ^
             no_free_name scan_types scan_ms_nested ur_scan desc_ur ur_fallback password_rows vault_pick_ms ^
             vault_map opsec_sd opsec_slots opsec_kbd cards_kbd shamir_kbd xor_slots kef_15 recovery_swap ^
-            recovery_right recovery_stop obfus_right editor_full xor_three scan_lossy) do (
+            recovery_right recovery_stop obfus_right editor_full xor_three scan_lossy bbqr_line_error) do (
   if "%1"=="accept" (
     .\seedmate_sim.exe %%s.txt out 1
   ) else (
@@ -165,6 +165,9 @@ for %%s in (load_checks addresses passphrase seed24_backup xor_size card_full ma
   )
   if errorlevel 1 set FAILED=1
 )
+rem The KEF of kef_passphrase.txt: with a passphrase loaded the ID is the fingerprint of the seed alone
+python check_kef.py --qr out\1113_kef_qr_with_passphrase.png a 00000000000000000000000000000000 --id 73c5da0a
+if errorlevel 1 set FAILED=1
 rem Receive addresses against the Python derivation of test\recovery: every single sig script
 rem type, account 1 and a passphrase
 python check_address.py out\663_taproot_receive_0_qr.png taproot 0 0
@@ -187,6 +190,11 @@ rem The cards card_swap.txt changed at the question: not one byte written
 fc /b out\sd_card.img out\sd_card_swapped.img >nul
 if errorlevel 1 set FAILED=1
 fc /b out\fat_card.img out\fat_card_swapped.img >nul
+if errorlevel 1 set FAILED=1
+rem The file card card_swap_erase.txt put in for an erase and an overwrite: not one byte written
+fc /b out\fat_card.img out\fat_card_erase.img >nul
+if errorlevel 1 set FAILED=1
+fc /b out\fat_card.img out\fat_card_overwrite.img >nul
 if errorlevel 1 set FAILED=1
 rem The text of text_qr.txt (300 characters) in its QR, and the seed of coins_mixed.txt
 python -c "import re; print(re.search('scan text (.*)', open('text_qr.txt').read())[1], end='')" > out\text_300.txt

@@ -475,6 +475,30 @@ static void test_edges(void) {
         CHECK(t != NULL && t[0] != 0, "every result has a text");
         for (unsigned j = 0; j < i; j++) CHECK(strcmp(t, desc_error_text(codes[j])) != 0, "and they differ");
     }
+    {
+        // Branches: every key /<0;1>/* or every key /0/*; mixed, or /1/*, refused
+        // (audit Carbon SM-KNOWN-01). The checksum is left out, it would fail first
+        static char t[1400], u[1400];
+        const char *start = strstr(desc_text, "wsh(");          // The BIP389 line, after its comment
+        const char *hash = strchr(start, '#');
+        size_t body = (size_t)(hash - start);
+        memcpy(t, start, body); t[body] = 0;
+        int keys = 0;
+        for (char *p = strstr(t, "/<0;1>/*"); p; p = strstr(p + 1, "/<0;1>/*")) keys++;
+        CHECK(keys >= 2, "the test descriptor has /<0;1>/* keys");
+        for (int form = 0; form < 3; form++) {
+            // 0: the first key /0/*, 1: every key /0/*, 2: every key /1/*
+            char *o = u; const char *p = t; int k = 0;
+            for (const char *q; (q = strstr(p, "/<0;1>/*")) != NULL; p = q + 8, k++) {
+                memcpy(o, p, (size_t)(q - p)); o += q - p;
+                const char *rep = (form == 0 && k > 0) ? "/<0;1>/*" : (form == 2) ? "/1/*" : "/0/*";
+                strcpy(o, rep); o += strlen(rep);
+            }
+            strcpy(o, p);
+            desc_result_t want = (form == 1) ? DESC_OK : DESC_ERR_PATH;
+            CHECK(desc_parse(u, (uint32_t)strlen(u), &w) == want, form == 0 ? "mixed branches refused" : form == 1 ? "every key /0/* taken" : "/1/* refused");
+        }
+    }
     CHECK(desc_parse(desc_text, (uint32_t)n, &w) == DESC_OK, "parse for desc_format");
     CHECK(desc_format(&w, out, 100, b58check) == 0, "desc_format: buffer under DESC_FORMAT_CAP refused");
     {

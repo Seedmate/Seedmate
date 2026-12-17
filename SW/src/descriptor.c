@@ -202,14 +202,20 @@ bool desc_checksum(const char *s, uint32_t n, char out[8]) {
     return true;
 }
 
-// One key: optional [fingerprint/path] origin, the xpub, then the branches
-static desc_result_t parse_desc_key(cursor_t *c, desc_key_t *k) {
+// One key: optional [fingerprint/path] origin, the xpub, then the branches:
+// /<0;1>/* (receive and change, BIP389), or /0/* (the receive line of a
+// two-line export), *branches 1 or 2. Never /1/*, and never the two forms
+// in one descriptor: BIP389 would then derive the change of a /0/* key on
+// branch 0, while this firmware derives every key on 0 and 1 (audit Carbon
+// SM-KNOWN-01, 2026-12-17)
+static desc_result_t parse_desc_key(cursor_t *c, desc_key_t *k, uint8_t *branches) {
     if (accept(c, '[')) {
         if (!read_fingerprint(c, k->fingerprint) || !read_path(c, k) || !accept(c, ']')) { return DESC_ERR_FORMAT; }
     }
     desc_result_t r = read_xpub(c, k);
     if (r != DESC_OK) { return r; }
-    if (accept_str(c, "/<0;1>/*") || accept_str(c, "/0/*") || accept_str(c, "/1/*")) { return DESC_OK; }
+    if (accept_str(c, "/<0;1>/*")) { *branches = 1u; return DESC_OK; }
+    if (accept_str(c, "/0/*")) { *branches = 2u; return DESC_OK; }
     return DESC_ERR_PATH;
 }
 
@@ -240,11 +246,15 @@ static desc_result_t parse_descriptor(const char *s, uint32_t len, desc_wallet_t
         return DESC_ERR_SCRIPT;
     }
     uint32_t m;
+    uint8_t branches = 0;                   // Of the first key: every other the same
     if (!read_uint(&c, &m)) { return DESC_ERR_FORMAT; }
     while (accept(&c, ',')) {
         if (w->key_count == DESC_MAX_KEYS) { return DESC_ERR_TOO_MANY; }
-        desc_result_t r = parse_desc_key(&c, &w->keys[w->key_count]);
+        uint8_t these = 0;
+        desc_result_t r = parse_desc_key(&c, &w->keys[w->key_count], &these);
         if (r != DESC_OK) { return r; }
+        if (branches != 0u && these != branches) { return DESC_ERR_PATH; }
+        branches = these;
         if (xpub_kind != 0 && xpub_kind != (w->nested ? 1 : 2)) { return DESC_ERR_KEY_TYPE; }
         w->key_count++;
     }
@@ -627,7 +637,7 @@ const char *desc_error_text(desc_result_t r) {
         case DESC_ERR_NETWORK:   return "MIXED NETWORKS";
         case DESC_ERR_TOO_MANY:  return "MAX " DESC_STR(DESC_MAX_KEYS) " COSIGNERS";
         case DESC_ERR_THRESHOLD: return "BAD M-OF-N";
-        case DESC_ERR_PATH:      return "KEY PATH NOT /0/*";
+        case DESC_ERR_PATH:      return "KEY PATHS NOT /<0;1>/*";
         case DESC_ERR_DUPLICATE: return "DUPLICATE KEY";
         case DESC_ERR_KEY_TYPE:  return "XPUB TYPE MISMATCH";
         case DESC_ERR_ORIGIN:    return "KEY PATH TOO LONG";

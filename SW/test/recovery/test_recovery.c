@@ -97,6 +97,18 @@ static void test_parse(void) {
     }
     sprintf(text, "1%s", rec_addr[0]);          // An extra leading 1
     CHECK(recovery_parse_address(text, &t, &err) == NULL);
+    // Witness programs of 40 bytes, a valid version 1 bech32m and a version 0
+    // that segwit_addr_decode() refuses only after decoding it: nothing may be
+    // written past the 32 bytes of prog (audit Neon AUD-H1)
+    const char *long_prog[] = {"bc1pgfpyysjzgfpyysjzgfpyysjzgfpyysjzgfpyysjzgfpyysjzgfpyysjzgfpyysjzmtkyu6",
+                               "bc1q2424242424242424242424242424242424242424242424242424242424242424ucp43e"};
+    for (int i = 0; i < 2; i++) {
+        struct { rec_target_t t; uint8_t guard[8]; } g;
+        memset(g.guard, 0xAA, sizeof(g.guard));
+        strcpy(text, long_prog[i]);
+        CHECK(recovery_parse_address(text, &g.t, &err) == NULL && err == (i == 0 ? REC_ERR_TYPE : REC_ERR_NOT_ADDRESS));
+        for (int k = 0; k < 8; k++) CHECK(g.guard[k] == 0xAA);
+    }
     const char *bad[] = {"", "hello world", "bc1", "1111111111111111111111111", "37VucYSaXLCAsxYyAPfbSi9eh4iEcbShg0"};
     for (unsigned i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
         strcpy(text, bad[i]);

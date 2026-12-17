@@ -249,6 +249,7 @@ int obfuscation_pointer =0;
 int sss_pointer = 0;
 int resource_pointer = 0;
 uint8_t  selected_share_id = 1;
+static uint8_t split_n = 9;             // N of the Shamir split, for the arrow of the words screen
 int shares_loaded = 0;
 int SSS_K = 2;                  // Shamir threshold k
 
@@ -2210,7 +2211,7 @@ static HDNode wallet_root;
 static uint8_t wallet_root_tag[8];
 static bool wallet_root_ok;
 static void bip84_seed_tag_now(uint8_t tag[8]);
-static bool derive_root_pbkdf2(HDNode *root, bool cancellable);
+static bool derive_root_pbkdf2(HDNode *root, bool cancellable, const char *passphrase);
 
 static bool derive_root_with_progress(HDNode *root, bool cancellable) {
     if (wallet_root_ok) {
@@ -2225,7 +2226,7 @@ static bool derive_root_with_progress(HDNode *root, bool cancellable) {
         memzero(&wallet_root, sizeof(wallet_root));     // Another seed or passphrase
         wallet_root_ok = false;
     }
-    bool ok = derive_root_pbkdf2(root, cancellable);
+    bool ok = derive_root_pbkdf2(root, cancellable, bip84_passphrase);
     if (ok) {
         wallet_root = *root;
         bip84_seed_tag_now(wallet_root_tag);
@@ -2234,13 +2235,15 @@ static bool derive_root_with_progress(HDNode *root, bool cancellable) {
     return ok;
 }
 
-static bool derive_root_pbkdf2(HDNode *root, bool cancellable) {
+// The BIP32 root of the seed on screen with the BIP39 passphrase given (""
+// for the seed alone)
+static bool derive_root_pbkdf2(HDNode *root, bool cancellable, const char *passphrase) {
     char mnemonic_str[250];
     char bip39_salt[250] = "mnemonic";
     uint8_t seed[64];
 
     get_mnemonic_string(mnemonic_str);
-    (void)strcat(bip39_salt, bip84_passphrase);
+    (void)strcat(bip39_salt, passphrase);
 
     key_progress_phase("1/2 SEED (PBKDF2)", 0);
     bool ok = PBKDF2_HMAC_SHA512(mnemonic_str, bip39_salt, 2048, seed, 64,
@@ -2577,7 +2580,9 @@ static void sd_save_file(const uint8_t *data, uint32_t len, const char *stem, co
 static void account_file_text(char *out, char *stem) {
     static const char *const kind[4] = {"pkh", "sh-wpkh", "wpkh", "tr"};
     char key[140];
-    account_key_text(bip84_extended_key_page != 0, key);
+    // A descriptor takes only xpub / tpub (BIP380): the zpub or ypub page
+    // gives its key to the multisig file only (audit Neon AUD-L3, 2026-12-17)
+    account_key_text(bip84_multisig_mode && bip84_extended_key_page != 0, key);
     (void)memcpy(stem, &key[1], 8);                   // The fingerprint
     stem[8] = '\0';
     (void)strcat(stem, bip84_multisig_mode ? (single_nested() ? "-ms-sh-wsh" : "-ms-wsh") : "-");
@@ -3703,7 +3708,7 @@ void extract_11bit_groups(BYTE *data, size_t size) {
         text_at(145,30, "ID", ST7735_CYAN);
         drawtext(146,40, shareid_text, ST7735_CYAN, ST7735_BLACK, 2);
         if (selected_share_id>1) {print_up_arrow(76,123, ST7735_WHITE); }
-        if (selected_share_id<cN_MAX) {print_down_arrow(84,123,ST7735_WHITE); }
+        if (selected_share_id < split_n) { print_down_arrow(84, 123, ST7735_WHITE); }   // DOWN stops at share N
     }
     if (main_pointer == cMAIN_create && seed_pointer == cSEED_triple) {
          if (triple_view_state > 0) { print_up_arrow(76,123, ST7735_WHITE); }
@@ -6708,7 +6713,10 @@ static bool descriptor_check(const desc_wallet_t *w, const char *ok_label, bool 
         const desc_key_t *k = &w->keys[i];
         if (desc_key_fingerprint(k) != bip84_master_fingerprint) { continue; }
         ours = true;
-        if (k->origin_len == 4 && k->origin[0] == (48 | 0x80000000u)) { its_account = k->origin[2] & 0x7FFFFFFFu; }
+        // Only a hardened account step: m/48'/coin'/n/.. is no account this seed has (audit Carbon SM-NEW-06)
+        if (k->origin_len == 4 && k->origin[0] == (48 | 0x80000000u) && (k->origin[2] & 0x80000000u) != 0u) {
+            its_account = k->origin[2] & 0x7FFFFFFFu;
+        }
     }
     if (!ours || its_account > BIP84_ACCOUNT_MAX) {     // The account: up to 10 digits (audit IND-H5)
         psbt_sd_message("DESCRIPTOR REFUSED", ours ? ACCOUNT_OVER_TEXT : "MY KEY IS NOT IN IT");
@@ -6746,7 +6754,7 @@ static bool descriptor_check(const desc_wallet_t *w, const char *ok_label, bool 
         const desc_key_t *k = (mine_fp >= 0) ? &w->keys[mine_fp] : NULL;
         if (k != NULL && k->origin_len == 4 && k->origin[0] == (48 | 0x80000000u) &&
             k->origin[1] == (coin_type() | 0x80000000u) && k->origin[3] == (ms_script_index() | 0x80000000u) &&
-            (k->origin[2] & 0x7FFFFFFFu) != bip84_account_index) {
+            (k->origin[2] & 0x80000000u) != 0u && (k->origin[2] & 0x7FFFFFFFu) != bip84_account_index) {
             // The account comes from the descriptor: up to 10 digits (audit IND-H5)
             uint32_t account = k->origin[2] & 0x7FFFFFFFu;
             if (account > BIP84_ACCOUNT_MAX) {
@@ -7165,7 +7173,9 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
     // unknown, the fee shown would be a guess. After the outputs, so a wrong
     // change key is named first. SIGN WITHOUT PREV TX in SETTINGS (off from the
     // factory) signs anyway, with "AMOUNTS NOT VERIFIED" on the confirmation;
-    // legacy inputs were refused above in any case
+    // the legacy inputs this device signs were refused above in any case, and
+    // an input of another party (or one already signed) is treated as in the
+    // other modes (audit Neon AUD-M4, decided by the user on 2026-12-17)
     if (plan->amounts_unverified && !prevtx_optional) {
         plan->refuse = "PREVIOUS TX MISSING";
         return;
@@ -7997,8 +8007,14 @@ static void scan_rx_callback(uintptr_t context) {
     scan_rx_store(scan_rx_byte);
     // The driver takes one byte per request and has already cleared the
     // interrupt flag: drain whatever else is waiting in the hardware FIFO,
-    // or the last bytes of a frame (its CR) could stay there until more come
-    while (U2STAbits.URXDA) { scan_rx_store((uint8_t)U2RXREG); }
+    // or the last bytes of a frame (its CR) could stay there until more come.
+    // A byte with a framing or parity error is dropped and the read marked
+    // bad (audit Carbon SM-NEW-01: reading it clears the error bits)
+    while (U2STAbits.URXDA) {
+        bool bad = U2STAbits.FERR || U2STAbits.PERR;
+        uint8_t b = (uint8_t)U2RXREG;
+        if (bad) { scan_rx_overflow = true; } else { scan_rx_store(b); }
+    }
     UART2_Read(&scan_rx_byte, 1);
 }
 
@@ -8141,15 +8157,18 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
     bool psbt_recovered = false;
     uint32_t expected_msg_len = 0;
     uint32_t single_len = 0;                    // A single part UR: the whole message in one code
+    int drop_codes = 0;                         // Codes still to drop after bytes were lost
 
     while (BT1 == 1 && !idle_expired()) {       // AUTO UNLOAD leaves like BACK: the scanner is restored
         SYS_Tasks(); // Keep MCU watchdog alive in the main loop
 
-        // Bytes were lost: the ring buffer filled up (frames are then
-        // rejected by their CRC, so this is only a warning)
+        // Bytes were lost (the ring buffer filled up, or the line reported
+        // an error): the code being read and the next one may miss bytes, and
+        // a BBQr part has no checksum, so both are dropped, never decoded
+        // (audit Carbon SM-NEW-03, 2026-12-17)
         if (scan_rx_overflow) {
             scan_rx_overflow = false;
-            text_at(10, 20, "UART BUFFER FULL", ST7735_YELLOW);
+            drop_codes = 2;
         }
 
         uint8_t rx;
@@ -8191,13 +8210,26 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
             // scanner, and AUTO UNLOAD never fired here (found by the monkey)
             if (burst_idx > 0) { idle_touch(); }
 
+            // Bytes lost while this code was read: it is dropped, and so is
+            // the next one, which may have lost its first bytes
+            if (scan_rx_overflow) {
+                scan_rx_overflow = false;
+                drop_codes = 2;
+            }
+            bool damaged = false;
+            if (drop_codes > 0 && (burst_idx > 0 || too_long)) {
+                drop_codes--;
+                damaged = true;
+                scan_notice("CODE READ WITH ERRORS");
+            }
+
             // A code longer than the buffer is from too dense a QR (BBQr:
             // Sparrow low and medium fit; UR: low)
-            if (too_long) { scan_notice("LOWER THE QR DENSITY"); }
+            if (too_long && !damaged) { scan_notice("LOWER THE QR DENSITY"); }
 
             // BBQr: each part goes to its place
-            bool is_bbqr = !too_long && bbqr_is_part(burst_buffer, (uint32_t)burst_idx);
-            bool ur_ok = !too_long && !is_bbqr && bbqr_total() == 0;
+            bool is_bbqr = !too_long && !damaged && bbqr_is_part(burst_buffer, (uint32_t)burst_idx);
+            bool ur_ok = !too_long && !damaged && !is_bbqr && bbqr_total() == 0;
             if (is_bbqr) {
                 if (fountain_get_rank() > 0) {
                     scan_notice("MIXED UR AND BBQR");
@@ -8215,7 +8247,7 @@ static bool scan_ur_message(const char *target, const char *title, uint8_t **msg
                         if (fill > 0) { rectan(10, 93, 10 + fill, 96, ST7735_GREEN); }
                     }
                 }
-            } else if (!too_long && !ur_ok && burst_idx > 15) {
+            } else if (!too_long && !damaged && !ur_ok && burst_idx > 15) {
                 scan_notice("MIXED UR AND BBQR");
             }
 
@@ -11267,13 +11299,16 @@ static uint8_t pwd_len = 21;                    // The length Coldcard and Krux 
 static uint32_t pwd_index = 0;
 static uint8_t pwd_cursor = 0;                  // 0 format, 1 length, 2 index
 
-// "DERIVING FROM THE KEY ON SCREEN" and the seed PBKDF2 (BACK cancels it)
-static bool derive_root_screen(const char *title, HDNode *root) {
+// "DERIVING FROM THE KEY ON SCREEN" and the seed PBKDF2 (BACK cancels it).
+// seed_only: the root of the seed without the passphrase loaded, never kept
+// as the wallet root (the KEF ID)
+static bool derive_root_screen(const char *title, HDNode *root, bool seed_only) {
     black_screen();
     draw_title((char *)title, ST7735_LIGHTGREY);
     text_lines(5, 25, 10, "DERIVING FROM THE KEY\nON SCREEN", ST7735_CYAN);
     grid_back_only();
-    bool ok = derive_root_with_progress(root, true);
+    bool ok = (seed_only && bip84_passphrase[0] != '\0') ? derive_root_pbkdf2(root, true, "")
+                                                         : derive_root_with_progress(root, true);
     if (!ok) { memzero(root, sizeof(*root)); }
     wait_keys_released();
     return ok;
@@ -11365,7 +11400,7 @@ static void bip85_password_show(void) {
     char text[40];
     HDNode root;
 
-    if (!derive_root_screen(menu_derive[cDERIVE_PASSWORD], &root)) { return; }
+    if (!derive_root_screen(menu_derive[cDERIVE_PASSWORD], &root, false)) { return; }
     key_progress_phase("2/2 BIP85 PASSWORD", 4);
     bool ok = bip85_password(root.private_key, root.chain_code, pwd_format, pwd_len, pwd_index, pwd,
                              key_progress_step);
@@ -11468,7 +11503,7 @@ static void nostr_keys_run(void) {
     char path[26];
     HDNode node;
 
-    if (!derive_root_screen(menu_derive[cDERIVE_NOSTR], &node)) { return; }
+    if (!derive_root_screen(menu_derive[cDERIVE_NOSTR], &node, false)) { return; }
     uint32_t fp = hdnode_fingerprint(&node);
     key_progress_phase("2/2 NOSTR KEY", 5);
     // Every step checked: a key that failed is never shown (audit IND-L2)
@@ -11784,6 +11819,20 @@ static int sd_marker_state(void) {
     ok = sd_marker_valid(buffer);
     memzero(buffer, sizeof(buffer));
     return ok ? 0 : 1;
+}
+
+// Why ERASE SECTOR may not zero a slot of the card in the slot now, or NULL.
+// A card without the marker may be a seed card of older firmware, whose slots
+// can still be erased, but not one whose sector 0 is a boot sector or a
+// partition table (0x55 0xAA at its end): that is a file card, which the erase
+// would damage (audit Neon AUD-M2, 2026-12-17)
+static const char *sd_erase_refusal(void) {
+    int marker = sd_marker_state();
+    if (marker == 0) { return NULL; }
+    if (marker == 2 || !sd_read_block(0, buffer)) { return "READ ERROR"; }
+    bool file_card = buffer[510] == 0x55u && buffer[511] == 0xAAu;
+    memzero(buffer, sizeof(buffer));
+    return file_card ? "NOT A SEED CARD" : NULL;
 }
 
 // New vault_id and first write_counter for INITIALIZE CARD: SHA256 of the key
@@ -12212,8 +12261,12 @@ static __attribute__((noinline)) bool kef_export_run(void) {
     wait_keys_released();
     if (bt == BACK_BT) { return false; }
 
-    // The ID, which is also the salt, is the fingerprint in lower case, as Krux
-    if (!derive_root_screen(KEF_TITLE, &root)) { return false; }
+    // The ID, which is also the salt, is the fingerprint in lower case, as
+    // Krux, but always of the seed alone, which is what the envelope holds:
+    // with the passphrase loaded it would say that one exists and let it be
+    // tested against the ID (audit Neon AUD-M3, decided by the user on
+    // 2026-12-17; Krux takes the wallet loaded, passphrase included)
+    if (!derive_root_screen(KEF_TITLE, &root, true)) { return false; }
     uint32_t fp = hdnode_fingerprint(&root);
     memzero(&root, sizeof(root));
     for (int i = 0; i < 8; i++) { id[i] = hex_lower[(fp >> (28 - 4 * i)) & 0xF]; }
@@ -12535,6 +12588,7 @@ int SSS_N = 9;
         // 7.13.2.1): every one gets its start value again (audit A7)
         repeat_t = repeat_wait = 0;
         SSS_N = 9;
+        split_n = 9;
         sel_K_N = 0;
         SDblock_pointer = 0;
         selinput_pointer = 0;
@@ -13397,6 +13451,13 @@ int SSS_N = 9;
                                 slot_row_text(SDblock_pointer, "NOT A SEED", ST7735_RED);
                                 break;
                             }
+                            {
+                                const char *refusal = sd_erase_refusal();      // Said before the question
+                                if (refusal != NULL) {
+                                    slot_row_text(SDblock_pointer, refusal, ST7735_RED);
+                                    break;
+                                }
+                            }
                             // Asked first (rule 4): the slot is erased in CONFIRM_SD_OVERWRITE
                             print_slot_in_use(SDblock_pointer + SD_page * cSDBLOCK_n_opt + 1, true);
                             estado = CONFIRM_SD_OVERWRITE;
@@ -13603,8 +13664,11 @@ int SSS_N = 9;
                     if (main_pointer == cMAIN_ERASESD) {
                         // Erased before the list is drawn again, so its row no
                         // longer says what the slot held (12W, 24W, KEF)
+                        // Checked again after the question: the card may have
+                        // been changed meanwhile
                         bool erased = false;
-                        if (pulsed_bt == OK_BT) {
+                        const char *refusal = (pulsed_bt == OK_BT) ? sd_erase_refusal() : NULL;
+                        if (pulsed_bt == OK_BT && refusal == NULL) {
                             (void)memset(buffer, 0, sizeof(buffer));
                             erased = sd_write_block(sector, buffer);
                         }
@@ -13612,6 +13676,7 @@ int SSS_N = 9;
                         sel_sd_block_screen_generic(SDblock_pointer);
                         estado = SEL_SD_BLOCK;
                         if (erased) { slot_row_text(SDblock_pointer, "ERASE SUCCESS", ST7735_GREEN); }
+                        else if (refusal != NULL) { slot_row_text(SDblock_pointer, refusal, ST7735_RED); }
                         else if (pulsed_bt == OK_BT) { slot_row_text(SDblock_pointer, sd_row_error("ERASE ERROR"), ST7735_RED); }
                         break;
                     }
@@ -13619,8 +13684,17 @@ int SSS_N = 9;
                     sel_sd_block_screen_wr(SDblock_pointer);
                     estado = SEL_SD_BLOCK_WR;
                     if (pulsed_bt == OK_BT) {
-                        if (kef_sd_mode) { sd_write_kef(sector, SDblock_pointer); }
-                        else { sd_write_seed(sector, SDblock_pointer); }
+                        // The marker again after the question, as before the
+                        // first write: the card may have been changed for a file
+                        // card meanwhile (audit Neon AUD-M2, 2026-12-17)
+                        int marker = sd_marker_state();
+                        if (marker != 0) {
+                            slot_row_text(SDblock_pointer, marker == 1 ? "CARD NOT INIT" : "READ ERROR", ST7735_RED);
+                        } else if (kef_sd_mode) {
+                            sd_write_kef(sector, SDblock_pointer);
+                        } else {
+                            sd_write_seed(sector, SDblock_pointer);
+                        }
                     }
                 }
                 break;
@@ -13987,6 +14061,7 @@ int SSS_N = 9;
                     case UP_BT:
                     case DOWN_BT:
                         sss_kn_step(&SSS_K, &SSS_N, sel_K_N == 1, pulsed_bt == UP_BT);
+                        split_n = (uint8_t)SSS_N;
                         print_selkn_screen(SSS_K, SSS_N, sel_K_N);
                         break;
                     case LEFT_BT:

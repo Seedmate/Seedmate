@@ -2,7 +2,9 @@
 // audit IND-M7) on the cards of gen_cards.c: FAT16 and FAT32 mount and
 // UPDATE.HEX reads back exactly; a boot sector with any field out of range
 // (sectors per cluster 0 or not a power of two, 0 or 3 FATs, sectors of 1024
-// bytes, a system area larger than the volume, a FAT size that would wrap)
+// bytes, a system area larger than the volume, a FAT size that would wrap or
+// is 0, a system area whose sum wraps, a FAT32 root directory cluster 0, 1 or
+// past the volume)
 // is refused as no file system, and an error code of disk_initialize() other
 // than bit 0 is no longer taken for success (SR-BL-002, SR-BL-009).
 //   gcc -std=c99 -Wall -O1 -I../src test_pff.c ../src/pff.c -o test_pff
@@ -103,8 +105,27 @@ static void run(const char *path, bool fat32) {
     uint32_t reserved = rd16(&b[14]);
     if (rd16(&b[19]) != 0) refused("system area larger than the volume", 19, 2, reserved + 1);
     else refused("system area larger than the volume", 32, 4, reserved + 1);
-    if (fat32) refused("FAT size that would wrap", 36, 4, 0x80000000u);
-    else refused("FAT size that would wrap", 22, 2, 0xFFFF);   // 16 bit: wraps nothing, larger than the volume
+    if (fat32) {
+        refused("FAT size that would wrap", 36, 4, 0x80000000u);
+        // Audits Neon AUD-L1 and Carbon SM-NEW-08 (2026-12-17): a FAT size
+        // whose sum with the reserved sectors wrapped past 32 bits, no FAT
+        // size at all, and a root directory cluster outside the volume
+        refused("FAT size of 2^30 sectors", 36, 4, 0x40000000u);
+        refused("FAT size 0", 36, 4, 0);
+        refused("root directory cluster 0", 44, 4, 0);
+        refused("root directory cluster 1", 44, 4, 1);
+        refused("root directory cluster past the volume", 44, 4, 0x0FFFFFF0u);
+        uint8_t keep[6];
+        memcpy(keep, &b[14], 2);
+        memcpy(keep + 2, &b[36], 4);
+        wr16(&b[14], 0x0300);
+        wr32(&b[36], 0x7FFFFF00u);          // 2 x 0x7FFFFF00 + 0x300 wraps to 0x100
+        CHECK(pf_mount(&fs) == FR_NO_FILESYSTEM, "system area that wrapped past 32 bits");
+        memcpy(&b[14], keep, 2);
+        memcpy(&b[36], keep + 2, 4);
+    } else {
+        refused("FAT size that would wrap", 22, 2, 0xFFFF);   // 16 bit: wraps nothing, larger than the volume
+    }
     CHECK(reads_update_hex(), "every field put back: reads again");
 
     init_result = 6;                // ACMD41 timeout: bit 0 clear

@@ -1,0 +1,34 @@
+# Requirements (SRS): SR-BAK-005
+# ENCRYPTED (KEF) with a passphrase loaded ("TREZOR", fingerprint b4e3f5ed):
+# the ID in clear is the fingerprint of the seed alone, 73c5da0a, since the
+# envelope holds the seed without the passphrase (audit Neon AUD-M3, decided by
+# the user on 2026-12-17). build_sim.bat opens the QR with the Python
+# reference of test/kef and checks the ID.
+key OK
+include load_abandon.txt
+key OK
+key DOWN
+key OK
+key DOWN
+key OK
+scan text TREZOR
+key OK
+key OK
+shot 1110_wallet_with_passphrase
+key BACK
+key LEFT
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+key OK
+key LEFT
+key DOWN
+key OK
+key OK
+shot 1111_kef_with_passphrase
+key OK
+shot 1112_kef_encrypted
+key OK
+shot 1113_kef_qr_with_passphrase

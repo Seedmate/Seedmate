@@ -70,8 +70,8 @@ HW/Assembly/3D/old/**
 !SW/docs/templates/*.svg
 !SW/tools/*.txt
 !SW/signatures/.gitattributes
-!SW/signatures/*/UPDATE.HEX
-!SW/signatures/*/UPDATE.SIG
+!SW/signatures/**/UPDATE.HEX
+!SW/signatures/**/UPDATE.SIG
 !**/*.X/Makefile
 !bootloader/Makefile
 !HW/**/bom/*.xlsx
@@ -91,5 +91,10 @@ SW/test/**/backup_vectors.json
 *.FCBak
 SW/docs/qa/*-changes-*.html
 **/nbproject/private/
+# MPLAB X writes the host id and the project folder here whenever it opens
+# the project; prjMakefilesGenerator makes it again (audit Carbon SM-NEW-08)
+**/nbproject/Makefile-genesis.properties
+# Analyzer outputs (cppcheck, gcc -fanalyzer)
+*.ctu-info
 HW/Assembly/3D/old/
 HW/Assembly/3D/old/**

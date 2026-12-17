@@ -1421,7 +1421,12 @@ int draw_text_qr_view(const char *text, int tile) {
             }
         }
     }
-    drawtext(1, 50, "TEXT TOO LONG", ST7735_RED, ST7735_WHITE, 1);
+    // Seedmate: a black screen with the reason and the key that works (rules
+    // 6 and 7; audit Carbon SM-NEW-07: a vault entry may hold 421 characters)
+    black_screen();
+    draw_title("QR CODE", ST7735_LIGHTGREY);
+    text_lines(5, 30, 10, "TOO LONG FOR A QR\nUP TO 321 CHARACTERS FIT", ST7735_RED);
+    grid_back_only();
     return 0;
 }
 

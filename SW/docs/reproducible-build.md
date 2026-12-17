@@ -44,6 +44,12 @@ Build Tools"). A generator that does not know it falls back to another
 installed version and writes its folder in `nbproject/Makefile-local-v2.mk`;
 check that file names `xc32/v6.00`.
 
+The HEX file ends its lines with CR LF, as XC32 writes it on Windows, and
+the hash (the one signed, and the one the bootloader shows) is of those
+bytes: a copy whose line ends were changed, by a tool or by a git checkout,
+gives another hash. Git keeps the signed files in `SW/signatures/` as they
+are (`SW/signatures/.gitattributes`, audit Carbon SM-NEW-02).
+
 The hash must be the one published for that release (table below, and the
 release notes, `docs/release-notes.md`), which is also the SHA-256 the
 bootloader shows before it installs `UPDATE.HEX` (`certutil -hashfile
@@ -100,13 +106,14 @@ application since 2026-11-28 (one generated file, `plib_evic.c`, adds
 `-Wno-array-bounds`: its register arithmetic is a false positive at `-O2`).
 `bootloader/Makefile` must be in git: without it a clone cannot build.
 
-Checked on 2026-12-16 after the new release key went into `boot_lms.c`
-(working tree, not a release; before, 2026-12-13, the check of the flash pages
+Checked on 2026-12-17 after the `pf_mount()` checks of audits Neon AUD-L1
+and Carbon SM-NEW-08 (working tree, not a release; before, 2026-12-16, the
+new release key, 2f08a95d...464e; 2026-12-13, the check of the flash pages
 read at start, 8fcf168d...4a4d, and 2026-12-09, the change to XC32 v6.00):
 two copies, one in a folder whose path has a space, gave the same file:
 
 ```
-2f08a95d3bc9c8e775afc51b83885b2c574b24a7ede8a1a63e1925da9ed9464e  bootloader.production.hex  (45,130 bytes)
+e19cc1bb584bb76aeebcc2ed4bee3e1a57d098e83d68649c4cfb085075fdd7c9  bootloader.production.hex  (45,220 bytes)
 ```
 
 The bootloader and the application of a release come from the same commit

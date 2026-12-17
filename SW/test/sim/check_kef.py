@@ -8,11 +8,18 @@ firmware, and compares the entropy.
 
 Usage: python check_kef.py IMAGE SLOT KEY ENTROPY_HEX
        python check_kef.py --qr SCREENSHOT.png KEY ENTROPY_HEX   (the envelope shown as a QR code)
+       ... --id ID    the ID in clear must also be this one (a passphrase loaded
+                      must not give its fingerprint: audit Neon AUD-M3)
 """
 import hashlib
 import os
 import sys
 
+want_id = None
+if '--id' in sys.argv:
+    at = sys.argv.index('--id')
+    want_id = sys.argv[at + 1].encode()
+    del sys.argv[at:at + 2]
 from_qr = sys.argv[1] == '--qr'
 image, slot, key, want = sys.argv[2 if from_qr else 1], 0 if from_qr else int(sys.argv[2]), sys.argv[3].encode(), bytes.fromhex(sys.argv[4])
 
@@ -45,6 +52,8 @@ if version != 20:
 plain, tag = ref['gcm'](hashlib.pbkdf2_hmac('sha256', key, id_, iterations, 32), iv, body[:-4], decrypt=True)
 if tag[:4] != body[-4:]:
     sys.exit('check_kef: the tag does NOT match: wrong key or damaged envelope')
+if want_id is not None and id_ != want_id:
+    sys.exit('check_kef: the ID is %s, not %s' % (id_.decode(), want_id.decode()))
 if plain != want:
     sys.exit('check_kef: %s holds %s, not %s' % (where, plain.hex(), want.hex()))
 print('check_kef: %s opens with the reference: ID %s, %d iterations, entropy %s' %

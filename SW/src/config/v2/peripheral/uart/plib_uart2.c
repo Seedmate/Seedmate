@@ -79,6 +79,11 @@ static void UART2_ErrorClear( void )
         IFS1CLR = _IFS1_U2RXIF_MASK;
     }
 
+    /* Seedmate: the error flag is cleared even when U2STA shows no error any
+       more (the receive handler may have taken the byte), or the error
+       interrupt would be entered again without end (audit Carbon SM-NEW-01) */
+    IFS1CLR = _IFS1_U2EIF_MASK;
+
     // Ignore the warning
     (void)dummyData;
 }
@@ -407,6 +412,16 @@ void __attribute__((used)) UART2_RX_InterruptHandler (void)
 
         while((_U2STA_URXDA_MASK == (U2STA & _U2STA_URXDA_MASK)) && (rxSize > rxProcessedSize) )
         {
+            /* Seedmate: FERR and PERR describe the byte at the top of the FIFO
+               and reading it clears them: a byte with an error is left to the
+               error handler, which drops it and reports it (audit Carbon
+               SM-NEW-01) */
+            if ((U2STA & (_U2STA_OERR_MASK | _U2STA_FERR_MASK | _U2STA_PERR_MASK)) != 0U)
+            {
+                IFS1CLR = _IFS1_U2RXIF_MASK;
+                UART2_ERR_InterruptHandler();
+                return;
+            }
             if (( U2MODE & (_U2MODE_PDSEL0_MASK | _U2MODE_PDSEL1_MASK)) == (_U2MODE_PDSEL0_MASK | _U2MODE_PDSEL1_MASK))
             {
                 /* 9-bit mode */

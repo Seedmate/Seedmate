@@ -855,8 +855,10 @@ FRESULT pf_mount (
 	if (!fsize) fsize = ld_dword(buf+BPB_FATSz32-11);
 
 	/* Seedmate (audit IND-M7): 1 or 2 FATs and a FAT size that cannot wrap
-	   around when multiplied, checked against the volume size below */
-	if (buf[BPB_NumFATs-11] == 0 || buf[BPB_NumFATs-11] > 2 || fsize >= 0x80000000UL) return FR_NO_FILESYSTEM;
+	   around when multiplied, checked against the volume size below; under
+	   2^30 sectors, so the sum of the system area below cannot wrap either,
+	   and not zero (audits Neon AUD-L1, Carbon SM-NEW-08, 2026-12-17) */
+	if (buf[BPB_NumFATs-11] == 0 || buf[BPB_NumFATs-11] > 2 || fsize == 0 || fsize >= 0x40000000UL) return FR_NO_FILESYSTEM;
 	fsize *= buf[BPB_NumFATs-11];						/* Number of sectors in FAT area */
 	fs->fatbase = bsect + ld_word(buf+BPB_RsvdSecCnt-11); /* FAT start sector (lba) */
 	fs->csize = buf[BPB_SecPerClus-11];					/* Number of sectors per cluster */
@@ -881,6 +883,9 @@ FRESULT pf_mount (
 
 	if (_FS_32ONLY || (PF_FS_FAT32 && fmt == FS_FAT32)) {
 		fs->dirbase = ld_dword(buf+(BPB_RootClus-11));	/* Root directory start cluster */
+		/* Seedmate: a cluster of the volume (0 or 1 would read sector 0 as
+		   the directory; audits Neon AUD-L1, Carbon SM-NEW-08) */
+		if (fs->dirbase < 2 || fs->dirbase >= mclst) return FR_NO_FILESYSTEM;
 	} else {
 		fs->dirbase = fs->fatbase + fsize;				/* Root directory start sector (lba) */
 	}

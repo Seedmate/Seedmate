@@ -59,8 +59,12 @@ char *recovery_parse_address(char *text, rec_target_t *t, int *err) {
     *err = REC_ERR_NOT_ADDRESS;
     int ver = -1;
     size_t len = 0;
+    // segwit_addr_decode() writes up to 40 bytes (a witness program of any
+    // version) before it checks the length: never straight into t->prog, of
+    // 32 (audit Neon AUD-H1, 2026-12-17)
+    uint8_t prog[40];
     for (int net = 0; net < 2; net++) {
-        if (segwit_addr_decode(&ver, t->prog, &len, net ? "tb" : "bc", addr)) {
+        if (segwit_addr_decode(&ver, prog, &len, net ? "tb" : "bc", addr)) {
             t->testnet = net;
             t->len = (uint8_t)len;
             if (ver == 0 && len == 20) { t->type = REC_P2WPKH; }
@@ -69,6 +73,7 @@ char *recovery_parse_address(char *text, rec_target_t *t, int *err) {
                 *err = (ver == 0 && len == 32) ? REC_ERR_MULTISIG : REC_ERR_TYPE;
                 return NULL;
             }
+            (void)memcpy(t->prog, prog, len);
             *err = 0;
             return addr;
         }

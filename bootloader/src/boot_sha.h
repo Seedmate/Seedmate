@@ -6,9 +6,9 @@
     anything is erased so it can be compared with the published one.
 
   Description:
-    The app's sha256.c (shared, not copied) in a small wrapper with one
-    context. Use boot_sha_init(), then boot_sha_update() on every chunk of
-    the file and boot_sha_final() for the 32 byte digest.
+    A compact implementation of its own (boot_sha.c), not the app's
+    sha256.c, with one context. Use boot_sha_init(), then boot_sha_update()
+    on every chunk of the file and boot_sha_final() for the 32 byte digest.
  *******************************************************************************/
 
 #ifndef BOOT_SHA_H

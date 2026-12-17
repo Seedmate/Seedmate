@@ -1,0 +1,17 @@
+# Requirements (SRS): SR-QR-004
+# SIGN > FROM QR, a BBQr series read on a noisy line: a byte of every code
+# arrives with a parity error, so every part is dropped with "CODE READ WITH
+# ERRORS" (a BBQr part has no checksum and is never taken with a byte missing:
+# audit Carbon SM-NEW-03). With the line good again the series is read.
+card file out/fat_card.img
+key OK
+include load_abandon.txt
+key OK
+key OK
+scan bad
+scan frames out/bbqr_taproot.txt 200
+key OK
+snap 1108_bbqr_line_error 3000
+scan good
+wait 8000
+shot 1109_bbqr_line_good

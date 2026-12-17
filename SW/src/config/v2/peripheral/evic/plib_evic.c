@@ -58,7 +58,9 @@ void EVIC_Initialize( void )
     /* Set up priority and subpriority of enabled interrupts */
     IPC14SET = 0x4U | 0x0U;  /* UART2_RX:  Priority 1 / Subpriority 0 */
     IPC14SET = 0x400U | 0x0U;  /* UART2_TX:  Priority 1 / Subpriority 0 */
-    IPC14SET = 0x40000U | 0x0U;  /* UART2_ERR:  Priority 1 / Subpriority 0 */
+    /* Seedmate: subpriority 1, so the error interrupt is taken before the
+       receive one of the same byte (audit Carbon SM-NEW-01) */
+    IPC14SET = 0x40000U | 0x10000U;  /* UART2_ERR:  Priority 1 / Subpriority 1 */
 
 
 

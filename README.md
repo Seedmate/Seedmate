@@ -141,10 +141,10 @@ reference for every value the device shows.
 | What | How much | Where |
 |---|---|---|
 | Requirements | 186, each with its verification and validation method | [SRS](SW/docs/qa/software-requirements-specification.md) |
-| Device tests | 176 on real units, plus 6 with other wallets | [catalogue](SW/docs/validation/firmware_validation.html) |
+| Device tests | 178 on real units, plus 6 with other wallets | [catalogue](SW/docs/validation/firmware_validation.html) |
 | Host benches | 52 on a PC, each against published vectors or an independent implementation | [index](SW/docs/validation/host_benches.md) |
 | Hostile PSBTs | 177 crafted attacks and the 20 invalid BIP174 vectors, in 11 wallet modes | `SW/test/psbt/test_malicious.c` |
-| Firmware simulator | 144 scripts, 691 screens compared; card, scanner, power and battery faults injected | `SW/test/sim/` |
+| Firmware simulator | 147 scripts, 702 screens compared; card, scanner, power and battery faults injected | `SW/test/sim/` |
 | Fuzzing | Every reader of outside data, with undefined behaviour as traps | `SW/test/fuzz/` |
 | Mutation tests | 3,899 mutants of the signing code, 84 % detected, every survivor classified | [record](SW/docs/validation/mutation_tests.md) |
 | Code coverage | 96.8 % of the lines of the device binary | `SW/test/coverage/` |

@@ -84,7 +84,7 @@ typedef enum {
     DESC_ERR_NETWORK,           // Mainnet and testnet keys mixed
     DESC_ERR_TOO_MANY,          // More than DESC_MAX_KEYS cosigners
     DESC_ERR_THRESHOLD,         // m is 0, larger than n, or Policy disagrees
-    DESC_ERR_PATH,              // Key derivation is not /<0;1>/*, /0/* or /1/*
+    DESC_ERR_PATH,              // Key derivation not /<0;1>/* on every key, nor /0/* on every key
     DESC_ERR_DUPLICATE,         // The same key twice
     DESC_ERR_KEY_TYPE,          // A Ypub / Upub key in a native wallet, or Zpub / Vpub in a nested one
     DESC_ERR_ORIGIN,            // A key origin of more than DESC_ORIGIN_MAX steps

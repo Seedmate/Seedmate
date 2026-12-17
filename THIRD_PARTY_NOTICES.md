@@ -55,8 +55,8 @@ SOFTWARE.
 - **Directory:** `SW/src/crypto/aes/`
 - **Upstream:** https://github.com/BrianGladman/AES (copied from trezor-crypto's `crypto/aes/`)
 - **Files built:** `aescrypt.c`, `aeskey.c`, `aestab.c`, `aesgcm.c`, `gf128mul.c`, `aes.h`, `aesopt.h`, `aestab.h`, `aesgcm.h`, `gf128mul.h`, `gf_mul_lo.h`, `mode_hdr.h`, `brg_endian.h`
-- **Used for:** AES-256-GCM encryption of the vault records on the SD card (`SW/src/vault.c`)
-- **Local changes:** `aes.h` enables only the 256-bit key schedule (no tables in any option); `gcm_init_and_key()` in `aesgcm.c` calls `aes_encrypt_key256()` when variable key sizes are disabled; `aesgcm.c` authenticates the header and the data with one GHASH function instead of two identical copies; `aestab.c` undefines the project's `v2` macro before its own `v2()`. Each change is marked "Seedmate" in the source.
+- **Used for:** AES-256-GCM encryption of the vault records on the SD card (`SW/src/vault.c`) and of the KEF encrypted seed backups (`SW/src/kef.c`)
+- **Local changes:** `aes.h` enables only the 256-bit key schedule (no tables in any option); `gcm_init_and_key()` in `aesgcm.c` calls `aes_encrypt_key256()` when variable key sizes are disabled; `aesgcm.c` authenticates the header and the data with one GHASH function instead of two identical copies; `aestab.c` undefines the project's `v2` macro before its own `v2()`; `aesgcm.c` takes a tag length of 1 to 16 bytes and wipes the buffer when the tag does not match (audit IND-H10), and puts the high bits of the GHASH length block in their right bytes (IND-M10). Each change is marked "Seedmate" in the source.
 - **License:** Brian Gladman's BSD-style license (in each file header)
 - **Copyright:** (c) 1998-2014, Brian Gladman, Worcester, UK. All rights reserved.
 

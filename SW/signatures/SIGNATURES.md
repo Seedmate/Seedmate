@@ -123,7 +123,7 @@ SHA-256 of lms_sign.html, as committed (the reference to check against an
 independent copy, not the copy on the stick):
 
 ```
-71237ABB726C1A7DB1689CFCC7AE6199ECC01F65A1A48FFB592E06D33D161A62
+AE5715DEF148DCC8EBC08A9AD79534AD0CB92EDF360DF6682FEE94A2C55A7771
 ```
 
 The hash changes with every change to the page: it is updated here in the same

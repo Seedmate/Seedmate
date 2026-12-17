@@ -1,0 +1,42 @@
+# Requirements (SRS): SR-SD-003, SR-BAK-007
+# ERASE SECTOR and the overwrite of a seed slot check the card again after
+# their question (audit Neon AUD-M2, 2026-12-17). A file card (its sector 0
+# ends in 55 AA) is refused before the erase question, and when it is put in
+# while the question is shown; a file card put in at the overwrite question is
+# refused as not initialized. build_sim.bat checks that it is not changed.
+card file out/fat_card.img
+key OK
+key UP
+key UP
+key UP
+key OK
+key OK
+key DOWN
+key OK
+shot 1103_erase_file_card_refused
+card file out/sd_card.img
+key OK
+shot 1104_erase_question
+card file out/fat_card.img
+key OK
+shot 1105_erase_card_changed
+card save out/fat_card_erase.img
+key BACK
+key BACK
+key UP
+key UP
+key UP
+key UP
+key UP
+card file out/sd_card.img
+include sd_setting_on.txt
+include load_abandon.txt
+key LEFT
+key OK
+key OK
+key OK
+shot 1106_overwrite_question
+card file out/fat_card.img
+key OK
+shot 1107_overwrite_card_changed
+card save out/fat_card_overwrite.img

@@ -54,7 +54,7 @@ there), and checks them against independent references.
 | `bootloader/test/test_boot_sha.c` | `boot_sha.c` | Python `hashlib` | SR-BL-003 | header |
 | `bootloader/test/test_hex_flash.c` | `hex_flash.c` | The application hex | SR-BL-002, SR-BL-005 | header |
 | `bootloader/test/test_boot_lms.c` | `boot_lms.c` | Signatures made by the page's script (`gen_lms_vectors.js`) | SR-BL-004 | header |
-| `bootloader/test/test_pff.c`, `gen_cards.c` | `pff.c` | FAT16 and FAT32 cards made by the application's FatFs; bad boot sectors | SR-BL-001, SR-BL-009 | header |
+| `bootloader/test/test_pff.c`, `gen_cards.c` | `pff.c` | FAT16 and FAT32 cards made by the application's FatFs; bad boot sectors (FAT size 0, a system area that wraps, the FAT32 root cluster since 2026-12-17) | SR-BL-001, SR-BL-002, SR-BL-009 | header |
 | `test/bootfiles/` | First pass of `hex_flash.c` | Bad update files from `gen_bad_hex.py`, `out/expected.txt` | SR-BL-002 | `build_test.bat` |
 | `test/bootflow/test_boot_flow.c` | The bootloader's `main.c`, `hex_flash.c`, `boot_sha.c`, `boot_lms.c` | A mock flash, card and screen; a release of `signatures/` signed with the key in use (none yet since the key of 2026-12-16: its two checks of an official update fail until the first signing); power cuts | SR-BL-002..008, 012, 013 | `build_test.bat FOLDER` |
 | `test/mplab/run_boot.py` | The bootloader binary on the MPLAB X simulator | The newest release signature of the key in use (none yet since the key of 2026-12-16: the script stops and says so) | SR-BL-004 | HOST-08 |
@@ -72,7 +72,7 @@ requirements in its first line.
 
 | Run | What | Requirements (main) | Run | Test |
 |---|---|---|---|---|
-| `build_sim.bat` | 144 scripts, every flow of the firmware | most areas (see the scripts) | `test/sim/build_sim.bat` | HOST-06 |
+| `build_sim.bat` | 147 scripts, every flow of the firmware | most areas (see the scripts) | `test/sim/build_sim.bat` | HOST-06 |
 | `ram_flows.py`, `idle_sweep.py`, `check_ram.py` | No secret in RAM after each flow and after AUTO UNLOAD at every screen | SR-SEC-002, SR-SEC-003, SR-SET-005 | after `build_sim.bat` | HOST-07 |
 | `sd_faults.py`, `scan_faults.py` | Every card operation with each failure; the scanner off and with line errors | SR-SD-007, SR-SD-008, SR-SD-009, SR-REL-001, SR-QR-003 | after `build_sim.bat` | HOST-09 |
 | `power_cuts.py` | A power cut at every write of each operation | SR-REL-001, SR-SD-008 | after `build_sim.bat` | HOST-11 |

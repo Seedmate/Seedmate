@@ -245,15 +245,22 @@ function bip39Entropy(text, wordlist) {
   return { entropy };
 }
 
+// The copies of the entropy and of the seed that concat() makes are wiped
+// once hashed (audit Neon, section 5)
 function deriveKey(entropy) {
-  return {
-    seed: sha256(concat(ascii("Seedmate firmware signing seed v1"), entropy)),
-    id: sha256(concat(ascii("Seedmate firmware signing id v1"), entropy)).slice(0, 16)
-  };
+  const a = concat(ascii("Seedmate firmware signing seed v1"), entropy);
+  const b = concat(ascii("Seedmate firmware signing id v1"), entropy);
+  const key = { seed: sha256(a), id: sha256(b).slice(0, 16) };
+  a.fill(0);
+  b.fill(0);
+  return key;
 }
 
 function deriveC(seed, q, message) {
-  return sha256(concat(ascii("Seedmate firmware signing C v1"), seed, u32(q), message));
+  const m = concat(ascii("Seedmate firmware signing C v1"), seed, u32(q), message);
+  const c = sha256(m);
+  m.fill(0);
+  return c;
 }
 
 // --- LMS (RFC 8554) --------------------------------------------------------
@@ -429,7 +436,11 @@ function hexProblem(bytes) {
   const text = new TextDecoder("latin1").decode(bytes);
   const lines = text.split(/\r?\n|\r/).filter(l => l.length > 0);
   if (lines.length === 0) return "THE FILE IS EMPTY";
-  let ext = 0, reset = false, end = false;
+  // The double word of the reset block, as the bootloader's app_missing()
+  // reads it: a word left erased means no app that can start (audit Carbon
+  // SM-NEW-05)
+  let ext = 0, end = false;
+  const resetBytes = new Uint8Array(8).fill(0xFF);
   for (const l of lines) {
     if (end) return "RECORDS AFTER THE END RECORD";
     if (!/^:([0-9A-Fa-f]{2})+$/.test(l)) return "NOT AN INTEL HEX FILE";
@@ -445,9 +456,10 @@ function hexProblem(bytes) {
       const first = (((r[1] << 8) | r[2]) + ext) % 0x20000000;
       const last = first + r[0] - 1;
       if (first < APP_BASE || last >= APP_END) return "DATA OUTSIDE THE APP AREA: NOT FOR THIS DEVICE";
-      if (first <= APP_RESET && last >= APP_RESET) reset = true;
+      for (let a = Math.max(first, APP_RESET); a <= Math.min(last, APP_RESET + 7); a++) resetBytes[a - APP_RESET] = r[4 + a - first];
     } else if (type === 1) {
-      if (!reset) return "NO PROGRAM AT THE RESET BLOCK";
+      const word = i => resetBytes[i] & resetBytes[i + 1] & resetBytes[i + 2] & resetBytes[i + 3];
+      if (word(0) === 0xFF || word(4) === 0xFF) return "NO PROGRAM AT THE RESET BLOCK";
       end = true;
     }
   }

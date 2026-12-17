@@ -80,10 +80,14 @@ const test = (name) => console.log("  ok: " + name);
   const tree = await buildTree(key.id, key.seed, PARAM_FIRMWARE);
   console.log("  tree of 1024 leaves: " + (Date.now() - t0) + " ms");
   const pub = publicKey(key.id, tree, PARAM_FIRMWARE);
-  // The smallest file the bootloader takes: one data record at the app's reset block
-  const hex = ":020000041D00DD\n:0438000000000000C4\n:00000001FF\n";
+  // The smallest file the page takes: one data record with both words of the
+  // app's reset block (four bytes alone leave the second word erased, which the
+  // bootloader reads as no app: audit Carbon SM-NEW-05)
+  const hex = ":020000041D00DD\n:083800000000000000000000C0\n:00000001FF\n";
   const hexBytes = new Uint8Array(Buffer.from(hex));
   assert.strictEqual(hexProblem(hexBytes), null);
+  assert.strictEqual(hexProblem(new Uint8Array(Buffer.from(":020000041D00DD\n:0438000000000000C4\n:00000001FF\n"))),
+                     "NO PROGRAM AT THE RESET BLOCK", "four bytes leave the second reset word erased");
   const msg = sha256(hexBytes);
   const sig = lmsSign(key.id, key.seed, tree, PARAM_FIRMWARE, 7, deriveC(key.seed, 7, msg), msg);
   assert.strictEqual(sig.length, 1452);
@@ -176,6 +180,14 @@ const test = (name) => console.log("  ok: " + name);
   assert.strictEqual(toHex(realRec.pub), bootKey, "SIGNATURES.md key = bootloader key");
   assert(realRec.used.every(r => r.hash !== null), "every recorded index has its hash");
   test("index record: reuse refused, next free index, the real record");
+
+  // git keeps the signed files byte for byte: UPDATE.HEX is signed with its
+  // CRLF line endings (audit Carbon SM-NEW-02)
+  const attrs = fs.readFileSync(path.join(__dirname, "../../signatures/.gitattributes"), "utf8");
+  for (const pat of ["lms_sign.html", "*.HEX", "*.hex", "*.SIG", "*.sig"]) {
+    assert(new RegExp("^" + pat.replace(/[.*]/g, c => "\\" + c) + "\\s+-text\\s*$", "m").test(attrs), pat + " -text in signatures/.gitattributes");
+  }
+  test("signatures/.gitattributes keeps the signed files as they are");
 
   // A folder of signatures matches its record: every row has its folder, named
   // from the row, whose signature verifies with the key of that record (and its
