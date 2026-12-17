@@ -505,10 +505,10 @@ const TESTS = [
       'The older signed release shows its SHA-256 and signature status and installs cleanly without any version-downgrade refusal (audit IND-H3, SR-BL-011).',
       'Upgrading back to the current version succeeds cleanly.'
     ] },
-  { id: 'BOOT-20', sec: 'BOOT', rev: 1, title: 'Distributed unit: only official releases are official', need: 'Distributed unit',
-    about: 'Checks key separation on production units shipped to end users: their bootloader trusts only the production release LMS public key, rejecting internal development/test signatures in SW/signatures/000_* or 001_*.',
+  { id: 'BOOT-20', sec: 'BOOT', rev: 2, title: 'Distributed unit: only official releases are official', need: 'Distributed unit',
+    about: 'Checks key separation on production units shipped to end users: their bootloader trusts only the production release LMS public key, rejecting internal development/test signatures, such as those of the retired key in SW/signatures/old_keys/2026-11-11/.',
     steps: [
-      'On a production unit flashed with the distributed-units bootloader public key, copy a test-key build (from SW/signatures/000_* or 001_*) to the Files card as UPDATE.HEX + UPDATE.SIG and start SETTINGS > UPDATE FIRMWARE (press BACK at confirmation).',
+      'On a production unit flashed with the distributed-units bootloader public key, copy a test-key build (from SW/signatures/old_keys/2026-11-11/000_* or 001_*) to the Files card as UPDATE.HEX + UPDATE.SIG and start SETTINGS > UPDATE FIRMWARE (press BACK at confirmation).',
       'Copy the official production release UPDATE.HEX + UPDATE.SIG to the card and run SETTINGS > UPDATE FIRMWARE.'
     ],
     expect: [
@@ -569,11 +569,11 @@ const TESTS = [
     ] },
 
   // ---------------------------------------------------------------- SET
-  { id: 'SET-01', sec: 'SET', rev: 6, title: 'Factory defaults and older settings records',
+  { id: 'SET-01', sec: 'SET', rev: 7, title: 'Factory defaults and older settings records',
     about: 'Checks that a brand-new device starts with safe conservative defaults (risky export/signing features OFF, 10-minute auto-wipe, 100,000 KEF iterations — raised in audit IND-H13) and that a settings record of a firmware before 2026-12-06, which has no complements for all its bytes, is ignored and gives those same defaults (since 2026-12-13: a record cut half way could look like one).',
     steps: [
       'On a device with factory/blank settings (new, or after programming with a PICkit), open SETTINGS from the main menu, read every item, then open SEED SETTINGS and read every item.',
-      '(If an older signed build from before 2026-12-01 is available in SW/signatures/001_*) Install it, change KEF ITERATIONS to 50000 and AUTO UNLOAD to 20 MINUTES, update back to the version under test via OK + BACK at power-on, and inspect SETTINGS and SEED SETTINGS.',
+      '(If an older signed build from before 2026-12-01 is available, as SW/signatures/old_keys/2026-11-11/001_*, which this bootloader installs as unofficial) Install it, change KEF ITERATIONS to 50000 and AUTO UNLOAD to 20 MINUTES, update back to the version under test via OK + BACK at power-on, and inspect SETTINGS and SEED SETTINGS.',
       '(Same older build) With the version under test change KEF ITERATIONS to 30000, install the older build again and open SEED SETTINGS; then update back.'
     ],
     expect: [
@@ -592,7 +592,7 @@ const TESTS = [
       'Every setting change presents a confirmation screen stating the change is permanent; pressing BACK aborts and leaves the previous value active.',
       'Confirmed settings remain active after switching power off and back on, and every other setting of both lists keeps the value it had.'
     ] },
-  { id: 'SET-03', sec: 'SET', rev: 2, title: 'Warnings before risky settings',
+  { id: 'SET-03', sec: 'SET', rev: 2, req: 'SR-SET-003 SR-SIG-005', title: 'Warnings before risky settings',
     about: 'Verifies that features carrying security trade-offs explain the risk in plain language before enabling: SeedQR exposes plaintext seed bits to cameras, unencrypted SD slots are obfuscated rather than password-encrypted, stopwatch entropy cannot be mathematically audited afterwards, and signing SegWit v0 inputs without their full previous transaction trusts input amounts reported by the wallet (CVE-2020-14199).',
     steps: [
       'Open SETTINGS > SEED SETTINGS > SEEDQR and turn it ON (read the screen), then turn it OFF or keep as needed.',
@@ -633,13 +633,13 @@ const TESTS = [
       'KEF ITERATIONS opens at 100000 on a blank page; after saving 10000, changing AUTO UNLOAD to 5 MINUTES, and power-cycling, KEF ITERATIONS still reads 10000 and AUTO UNLOAD reads 5 MINUTES — changing one setting keeps the other.',
       'Saving 100000 restores the standard default.'
     ] },
-  { id: 'SET-06', sec: 'SET', rev: 3, req: 'SR-CFG-004', title: 'MCU serial number, stack peak, flash lock and battery',
+  { id: 'SET-06', sec: 'SET', rev: 4, req: 'SR-CFG-004', title: 'MCU serial number, stack peak, flash lock and battery',
     about: 'Verifies the built-in hardware & memory health screen: unique PIC32 silicon ID, peak RAM stack watermark since boot, hardware flash write-lock status, and live battery rail voltage.',
     steps: [
       'Open SETTINGS, move the cursor onto MCU SERIAL NUMBER and read the bottom help line, then press OK to open the screen.'
     ],
     expect: [
-      'In SETTINGS, the cyan help line at the bottom left reads "ID, STACK, LOCK, BATTERY".',
+      'In SETTINGS, the cyan help line at the bottom left reads "ID, STACK, LOCK, BATTERY", and below it, in cyan, "FW" with the firmware version and "BOOT 1.0" (the bootloader version; "BOOT ?" would mean a bootloader without its tag).',
       'Inside MCU SERIAL NUMBER, the screen shows the unique hex MCU ID and "STACK PEAK used/size B" (white/cyan in normal operation, turning yellow only if peak usage ever exceeds 7/8 of total stack).',
       'Below that it shows green "FLASH LOCK OK" and cyan "BATTERY x.xx V".'
     ] },
@@ -1315,7 +1315,7 @@ const TESTS = [
       'When the Seeds card is swapped in at the confirmation screen, Seedmate re-checks the card after SAVE, refuses with "THIS IS A SEED CARD / USE ANOTHER CARD", writes nothing, and leaves all seed slots and Vault entries intact (audit IND-H14).',
       'When swapped at the confirmation to a second FAT Files card, that second card is mounted, the file is written and verified by read-back, and green "SAVED TO SD CARD" appears.'
     ] },
-  { id: 'SD-05', sec: 'SD', rev: 1, req: 'SR-SD-007', title: 'File list and card removal',
+  { id: 'SD-05', sec: 'SD', rev: 1, req: 'SR-SD-007 SR-SD-009', title: 'File list and card removal',
     about: 'Checks case-insensitive alphabetical sorting, long-filename truncation (".."), and live card-removal detection in the FAT file browser.',
     steps: [
       'Put several files with mixed upper/lower-case names and long names on a FAT32 Files card, load the 12-word test seed, and open WALLET > SIGN > FROM SD.',
@@ -1376,7 +1376,7 @@ const TESTS = [
       'On the nearly full card, saving fails cleanly with red "WRITE FAILED / THE CARD IS FULL" and leaves no truncated/corrupt partial file behind in the directory (SR-SD-008).',
       'Both files appear in the list, with the accented character shown as "?" ("env?o.psbt"); selecting "env?o.psbt" shows red "UNSUPPORTED FILE NAME" explaining that non-ASCII characters (shown as ?) must be renamed on a PC using only A-Z, 0-9 and standard symbols, and pressing OK or BACK returns to the list where "abandon send.psbt" opens as usual.'
     ] },
-  { id: 'SD-10', sec: 'SD', rev: 1, req: 'SR-SD-001 SR-SEED-001 SR-SIG-010', title: 'Standard capacity card (2 GB or less)', need: 'An SD card of 2 GB or less (SDSC)',
+  { id: 'SD-10', sec: 'SD', rev: 1, req: 'SR-SD-001 SR-SEED-001 SR-SIG-010 SR-SD-009', title: 'Standard capacity card (2 GB or less)', need: 'An SD card of 2 GB or less (SDSC)',
     about: 'Cards of 2 GB or less address their data in bytes, not in sectors, and describe their size in another way. The simulator has such a card; this checks a real one, which a PC shows with a capacity of 2 GB or less.',
     steps: [
       'SD CARD > INITIALIZE CARD on it, save the 12-word test seed in slot 2 (UNENCRYPTED SD SAVE on) and a note in the VAULT. Switch off and on, load the seed from slot 2 and open the note.',
@@ -1919,6 +1919,24 @@ const TESTS = [
       'E: "MINE 1/7" in yellow under the diagram; inputs 2 to 5 say MY FP, OTHER ACCOUNT / OTHER SCRIPT TYPE / MULTISIG MODE OFF / PATH NOT CHECKED; input 6 is FINAL, input 7 OTHER FP 28645006; DETAILS has "XPUBS: 1 (MINE IN)" and the red "WARNING: SIGHASH NOT ALL".',
       'F: MULTISIG 3-OF-5, three fingerprints and "+2 MORE".'
     ] },
+  { id: 'SIG-20', sec: 'SIG', rev: 1, req: 'SR-SIG-016', title: 'Input of another multisig wallet',
+    about: 'A multisig wallet that shares our key with other cosigners is another wallet: with a descriptor loaded, an input whose script is not built from its keys must not be signed as if it were ours. MSNOTHER.PSB spends from a wallet of our key and two others, one of them pretending to be cosigner B (its fingerprint and path).',
+    steps: [
+      'Load the 12-word test seed in MULTI SIG, NESTED SEGWIT, import MSNDESC.TXT, then WALLET > SIGN > FROM SD: SW/test/psbt/MSNOTHER.PSB (written by gen_ms_nested.py).'
+    ],
+    expect: [
+      'Red "CANNOT SIGN" / "INPUT NOT IN WALLET"; nothing is signed.'
+    ] },
+  { id: 'SIG-21', sec: 'SIG', rev: 1, req: 'SR-SIG-017', title: 'PSBT size limit', need: 'File card with 5BIGB64.TXT, 6TOOBIG.psbt and BIGDESC.TXT, which python review_psbts.py out/review writes (run from SW/test/sim)',
+    about: 'A PSBT must fit the 8,750 bytes of the buffer it is read into; a larger file is refused by name, never cut or read past the buffer.',
+    steps: [
+      'Load the 12-word test seed (SINGLE SIG, NATIVE SEGWIT). WALLET > SIGN > FROM SD: 5BIGB64.TXT (base64, 12,488 B), then 6TOOBIG.psbt (binary, 9,364 B).',
+      'In MULTI SIG, WALLET > ADDRESSES > IMPORT DESCRIPTOR > FROM SD: BIGDESC.TXT (9,004 B).'
+    ],
+    expect: [
+      'Both PSBT files: red "LOAD ERROR" / "PSBT TOO BIG".',
+      'BIGDESC.TXT: red "LOAD ERROR" / "FILE TOO BIG".'
+    ] },
   // ---------------------------------------------------------------- NET
   { id: 'NET-01', sec: 'NET', rev: 1, req: 'SR-WAL-009 SR-WAL-010', title: 'CONFIG: NETWORK row',
     about: 'Checks switching between MAINNET (coin type 0\') and TESTNET/SIGNET (coin type 1\'): displays prominent yellow TESTNET markers everywhere so worthless test coins can never be confused with mainnet BTC, locks NETWORK while a multisig descriptor sets it, and resets to MAINNET on unload.',
@@ -2055,7 +2073,7 @@ const TESTS = [
       'SIGN > FROM QR reports "MIXED UR AND BBQR", "BBQR IS NOT A PSBT", and "NOT A UR:CRYPTO-PSBT QR"; IMPORT DESCRIPTOR reports "BBQR IS NOT TEXT".',
       'Malformed/oversized BBQr inputs fail safely with "BBQR ENCODING UNKNOWN", "BBQR FILE TOO BIG", and "BBQR DATA DAMAGED" (SR-QR-002, SR-QR-003).'
     ] },
-  { id: 'QR-05', sec: 'QR', rev: 3, req: 'SR-QR-001', title: 'Single part UR and BACK',
+  { id: 'QR-05', sec: 'QR', rev: 4, req: 'SR-QR-001 SR-QR-009', title: 'Single part UR and BACK',
     about: 'Checks single-frame UR PSBTs, clean UART/scanner restoration on BACK, and stream-isolation resilience if frames from a different single-part OR multi-part UR message (even with the exact same fragment length) briefly flash in front of the lens mid-scan (audits R4, IND-H18).',
     steps: [
       'Display a small PSBT that fits in a single-frame UR ("ur:crypto-psbt/...") and scan it via SIGN > FROM QR.',
@@ -2065,7 +2083,7 @@ const TESTS = [
     ],
     expect: [
       'Single-part UR opens the PSBT immediately.',
-      'Pressing BACK restores scanner state cleanly so QR READER works right away.',
+      'Pressing BACK restores scanner state cleanly so QR READER works right away; no red "SCANNER RESET FAILED" appears, and outside a scan the scanner does not read codes on its own (no beep when a code is shown to it on the main menu).',
       'Flashing the unrelated single-part UR mid-stream warns "UR OF ANOTHER MESSAGE" without wiping the already collected fountain parts, and returning to the animated UR finishes assembling the larger PSBT (audit R4).',
       'Frames of the second multi-part PSBT (even at the same fragment size) also warn "UR OF ANOTHER MESSAGE" and are ignored by the fountain decoder, so returning to the first PSBT finishes and opens the first PSBT cleanly (audit IND-H18).'
     ] },
@@ -2148,7 +2166,7 @@ const TESTS = [
       'Attempting to save without a title warns "TITLE NEEDED"; valid entries ask "SAVE TO VAULT" confirmation and appear sorted alphabetically.',
       'LOAD displays the decrypted fields cleanly, EDIT updates the encrypted record on SD, DEL asks for red confirmation before erasing the sector, and the entry count at the bottom left updates accurately after every add/delete.'
     ] },
-  { id: 'VLT-03', sec: 'VLT', rev: 2, req: 'SR-VLT-001 SR-QR-007', title: 'Entry QR and seed warning',
+  { id: 'VLT-03', sec: 'VLT', rev: 2, req: 'SR-VLT-001 SR-QR-007 SR-VLT-007', title: 'Entry QR and seed warning',
     about: 'Checks displaying a Vault entry as a QR code (omitting the entry title on PASSPHRASE entries so scanning into another device transfers only the raw passphrase) and warning in red if the body text happens to be a valid BIP39 mnemonic.',
     steps: [
       'In WALLET > VAULT, open a normal NOTE/LOGIN entry and press OK to view and scan its QR; open a PASSPHRASE entry and press OK to scan its QR.',
@@ -2244,15 +2262,17 @@ const TESTS = [
     expect: [
       'Every operation taking more than ~1 second renders a white-outlined, green-filled progress bar above the key grid with a cyan status description, while blinking the LED every 150 ms; as soon as the device waits for a key press, the LED stays completely OFF (SR-PERF-002).'
     ] },
-  { id: 'UI-04', sec: 'UI', rev: 1, req: 'SR-HF-003', title: 'Key repeat',
+  { id: 'UI-04', sec: 'UI', rev: 2, req: 'SR-HF-003', title: 'Key repeat',
     about: 'Checks that holding navigation keys speeds up long lists without risking biased physical randomness: UP/DOWN auto-repeat in menus and address pages, but NEVER auto-repeat on coin/dice/card/stopwatch entropy entry screens.',
     steps: [
       'Press and hold UP or DOWN inside a multi-item menu and inside WALLET > ADDRESSES > RECEIVE ADDRESS.',
-      'Open CREATE NEW SEED WORDS > THROW COINS (and ROLL DICE / STOPWATCH) and hold down an entropy input button.'
+      'Open CREATE NEW SEED WORDS > THROW COINS (and ROLL DICE / STOPWATCH) and hold down an entropy input button.',
+      'Hold OK for 3 s on a menu entry that opens a submenu (SETTINGS > SEED SETTINGS), then hold BACK for 3 s in that submenu; on the XPUB page of the wallet hold LEFT, and in WALLET > CONFIG hold RIGHT on the MODE row.'
     ],
     expect: [
       'In menus and address browsers, holding UP/DOWN starts repeating after 500 ms at ~120 ms intervals.',
-      'On entropy collection screens, holding a button registers at most one press — never auto-repeating identical bits.'
+      'On entropy collection screens, holding a button registers at most one press — never auto-repeating identical bits.',
+      'OK, BACK, LEFT and RIGHT held act once: one submenu opened, one step back, one switch of the key shown, one change of the MODE row. (The numbers of a row, such as ACCOUNT in CONFIG, do repeat with LEFT and RIGHT held, as does BACK as DEL in the text editor and on the raw dice screen.)'
     ] },
   { id: 'UI-05', sec: 'UI', rev: 1, req: 'SR-OPR-001 SR-OPR-002', title: 'BACK before every irreversible step',
     about: 'Verifies that every flow that signs a transaction, writes/erases an SD sector, displays a plaintext secret QR, or alters a permanent setting provides a clean BACK escape right up to the final confirmation.',
@@ -2303,8 +2323,8 @@ const TESTS = [
       'After UNLOAD SEED, zero state from the previous session survives: no passphrase is active, no descriptor is loaded, no Vault stays unlocked, and the new seed displays strictly its own fingerprint and xpub.',
       'Entering and backing out of OPSEC flows leaves clean state and produces identical deterministic card output on repeat.'
     ] },
-  { id: 'SEC-02', sec: 'SEC', rev: 5, req: 'SR-RES-002', title: 'Stack peak after the heaviest flows',
-    about: 'Verifies RAM safety margin on the PIC32MM0256 (32 KB SRAM, no heap/malloc): exercises the deepest call chains in a single boot session (multisig P2WSH signing, Taproot Schnorr signing, zlib inflate of BBQr Z PSBTs and descriptors) and reads the hardware stack watermark.',
+  { id: 'SEC-02', sec: 'SEC', rev: 6, req: 'SR-RES-002', title: 'Stack peak after the heaviest flows',
+    about: 'Run at every release, whatever changed (dependability analysis DR-REC-01: the stack of the call graph is an estimate, this is the measurement). Verifies RAM safety margin on the PIC32MM0256 (32 KB SRAM, no heap/malloc): exercises the deepest call chains in a single boot session (multisig P2WSH signing, Taproot Schnorr signing, zlib inflate of BBQr Z PSBTs and descriptors) and reads the hardware stack watermark.',
     steps: [
       'Switch Seedmate off and back on. Load the 12-word test seed, import MSDESC.TXT in MULTI SIG, and sign SW/test/psbt/abandon multisig.psbt; switch to SINGLE SIG + TAPROOT and sign SW/test/psbt/abandon taproot.psbt.',
       'Run WALLET > SIGN > FROM QR scanning a zlib-compressed BBQr Z PSBT from SW/tools/ur_psbt_animator.html.',
@@ -2312,7 +2332,7 @@ const TESTS = [
       'Open SETTINGS > MCU SERIAL NUMBER and record the exact "STACK PEAK used/size B" numbers in the test note.'
     ],
     expect: [
-      'The size after the slash is 8752 B (the whole stack: the device has no heap since 2026-12-12; it was 8240 before).',
+      'The size after the slash is 8792 B (the whole stack: the device has no heap since 2026-12-12, and the arrays sized at run time removed on 2026-12-15 left it 40 B more; it was 8240, then 8752).',
       'STACK PEAK remains comfortably below 7/8 of total allocated stack (displayed in normal white/cyan, never turning yellow).',
       'No "STACK OVERFLOW" halt occurs at any point.'
     ] },
@@ -2463,14 +2483,14 @@ const TESTS = [
       'Bootloader and app flash regions match the release .hex byte-for-byte, and the settings page 0x1D03F800..0x1D03FFFF contains only 8-byte preference records with zero seed, passphrase, key, or vault bytes (SR-SEC-001).',
       'Zero real wallet data or personal paths/metadata appear anywhere in the release (SR-SEC-007).'
     ] },
-  { id: 'HOST-06', sec: 'HOST', rev: 22, req: 'SR-QR-004 SR-DAT-001', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
+  { id: 'HOST-06', sec: 'HOST', rev: 23, req: 'SR-QR-004 SR-DAT-001', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
     about: 'Runs the firmware sources, unchanged, on a simulated device (display, keys, timers, SD card, QR scanner, settings, battery) and compares a screenshot of every screen of its scripts with a reference the owner looked at; PSBTs signed in those flows are compared with the independent Python signer. It checks screens and flows on the code of the PC compiler: it supports the device tests, it does not replace them.',
     steps: [
       'From SW/test/sim run build_sim.bat on the commit of the release.',
       'If a screenshot differs, open it in out and decide whether the change is wanted; only then run build_sim.bat accept and look at git status of ref.'
     ],
     expect: [
-      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (688 in 143 scripts at rev 22), five check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, six check_vault lines (the vaults of the card images opened with the Python reference, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) and the wipe line (the wiped card image is all 0xAA).',
+      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (691 in 144 scripts at rev 23), five check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, six check_vault lines (the vaults of the card images opened with the Python reference, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) and the wipe line (the wiped card image is all 0xAA).',
       'git status shows no changed file in SW/test/sim/ref.'
     ] },
   { id: 'HOST-07', sec: 'HOST', rev: 2, req: 'SR-SEC-002 SR-SEC-003 SR-SET-005', title: 'Secrets left in RAM after unloading', need: 'PC tools (gcc + Python); MPLAB X for step 2',

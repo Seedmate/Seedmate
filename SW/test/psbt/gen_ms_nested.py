@@ -9,6 +9,9 @@ and the attacker X), at m/48'/0'/0'/1'. Writes:
                                    with their previous transactions, a send and
                                    change 1/3, for the device
   MSNATTACK.PSB                  - 1 input; the "change" has X's key instead of B
+  MSNOTHER.PSB                   - 1 input of another wallet (A, X and C, X with
+                                   B's fingerprint and path) and the real change:
+                                   refused "INPUT NOT IN WALLET" (SR-SIG-016)
   ms_nested_vectors.h            - texts, CBOR, keys, change script, and the
                                    review PSBT unsigned and signed by A on
                                    input 0 (test_descriptor.c, test_sign.c)
@@ -81,16 +84,17 @@ for co in cosigners:
                           8: int.from_bytes(co.parent, 'big')}))
 output_cbor = cbor(Tag(400, Tag(401, Tag(407, {1: 2, 2: keys}))))
 
-def input_map(ch, ix, amount, n):
-    ws = ws_at(cosigners, ch, ix)
+def input_map(ch, ix, amount, n, input_cos):
+    ws = ws_at(input_cos, ch, ix)
     redeem, spk = p2sh_p2wsh(ws)
     prev = (struct.pack('<I', 2) + b'\x01' + sha256(b'ms nested funding %d' % n) + struct.pack('<I', 0) +
             b'\x00' + struct.pack('<I', 0xffffffff) + b'\x01' +
             struct.pack('<Q', amount) + varint(len(spk)) + spk + struct.pack('<I', 0))
     m = (kv(b'\x00', prev) + kv(b'\x01', struct.pack('<Q', amount) + varint(len(spk)) + spk) +
          kv(b'\x04', redeem) + kv(b'\x05', ws))
-    for co in cosigners:
-        m += kv(b'\x06' + co.child(ch, ix)[1], keypath(co.fp, *MS1, ch, ix))
+    # Another wallet's X keeps B's fingerprint and path, as the fake change does
+    for co, real in zip(input_cos, cosigners):
+        m += kv(b'\x06' + co.child(ch, ix)[1], keypath(real.fp, *MS1, ch, ix))
     return dsha(prev), m, ws, amount
 
 def change_map(change_cos):
@@ -102,10 +106,10 @@ def change_map(change_cos):
         m += kv(b'\x02' + co.child(CHANGE, INDEX)[1], keypath(real.fp, *MS1, CHANGE, INDEX))
     return spk, m
 
-def build(spends, change_cos, send, change_amount):
+def build(spends, change_cos, send, change_amount, input_cos=cosigners):
     ins, maps, wss = b'', b'', []
     for n, ((ch, ix), amount) in enumerate(spends):
-        txid, m, ws, _ = input_map(ch, ix, amount, n)
+        txid, m, ws, _ = input_map(ch, ix, amount, n, input_cos)
         ins += txid + struct.pack('<I', 0) + b'\x00' + struct.pack('<I', 0xfffffffd)
         maps += m + b'\x00'
         wss.append((ws, amount))
@@ -120,6 +124,7 @@ def build(spends, change_cos, send, change_amount):
 # Review PSBT: 300,000 + 120,000 in, 250,000 sent, 168,000 change, fee 2,000
 review, review_tx, review_ws = build([((0, 0), 300000), ((1, 0), 120000)], cosigners, 250000, 168000)
 attack, _, _ = build([((0, 0), 300000)], [A, X, C], 150000, 148000)
+other, _, _ = build([((0, 0), 300000)], cosigners, 150000, 148000, [A, X, C])
 
 # A signs input 0 of the review PSBT: BIP143 with the witness script as scriptCode
 ws0, amount0 = review_ws[0]
@@ -135,6 +140,7 @@ open('MSNDESC.TXT', 'w', newline='\n').write(desc_text)
 open('MSNCOLD.TXT', 'w', newline='\n').write(cold_text)
 open('abandon nested multisig.psbt', 'wb').write(review)
 open('MSNATTACK.PSB', 'wb').write(attack)
+open('MSNOTHER.PSB', 'wb').write(other)
 
 def c_str(t):
     return '"' + t.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n') + '"'

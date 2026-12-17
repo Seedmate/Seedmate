@@ -1,4 +1,4 @@
-# Requirements (SRS): SR-SIG-002
+# Requirements (SRS): SR-SIG-002, SR-SIG-017
 # SIGN > FROM SD with files that are not a usable PSBT, each refused by name:
 # base64 with a wrong character, an empty file, a text, a base64 and a binary
 # file over the limit, and a name that is not ASCII. A base64 PSBT after a byte

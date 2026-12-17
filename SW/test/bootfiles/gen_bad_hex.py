@@ -14,7 +14,7 @@ import random
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BASE = os.path.join(HERE, "..", "..", "signatures", "001_2026-11-17_v2.0-beta17112026_test", "UPDATE.HEX")
+BASE = os.path.join(HERE, "..", "..", "signatures", "old_keys", "2026-11-11", "001_2026-11-17_v2.0-beta17112026_test", "UPDATE.HEX")
 OUT = os.path.join(HERE, "out")
 
 APP_BASE, APP_RESET, APP_END = 0x1D003000, 0x1D003800, 0x1D03F800

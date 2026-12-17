@@ -4,7 +4,8 @@ These files come from trezor-crypto (`crypto/` of
 https://github.com/trezor/trezor-firmware), MIT License, see `LICENSE`. The
 AES / GCM files of `aes/` are Brian Gladman's (https://github.com/BrianGladman/aes),
 as vendored by trezor-crypto, with their own license in their headers;
-RIPEMD-160 comes from mbed TLS through trezor-crypto.
+RIPEMD-160 came to trezor-crypto from Dwayne C. Litzenberger's public domain
+code, adapted by Pieter Wuille (see the header of `ripemd160.c`).
 
 Only what the firmware and its host tests use is kept; the rest of the
 library (BIP39, Ed25519, SHA-3, Base58, the random source, signing...) was

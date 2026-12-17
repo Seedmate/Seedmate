@@ -1,133 +1,267 @@
-# SeedMate
+<p align="center">
+  <img src="assets/readme/lynx-front.jpg" alt="Seedmate Lynx" width="560">
+</p>
 
-SeedMate is a PIC32MM-based offline device for generating, loading, transforming, splitting, merging, displaying, and exporting BIP39-compatible seed data.
+<h1 align="center">Seedmate Lynx</h1>
 
-www.seedmate.net
+<p align="center">
+  <b>An offline, stateless device for Bitcoin seeds and transaction signing.</b><br>
+  No radio. No USB. No secrets stored. Open hardware, open firmware, reproducible builds.
+</p>
 
-Status: Tested and production-ready. However, unexpected bugs may still occur.
+<p align="center">
+  <a href="https://www.seedmate.net">www.seedmate.net</a> ·
+  <a href="https://www.seedmate.net/lynx_um.html">User manual</a> ·
+  <a href="SW/docs/release-notes.md">Release notes</a> ·
+  <a href="AUDIT.md">Audit the project</a> ·
+  <a href="SECURITY.md">Report a problem</a>
+</p>
 
-## Features
+---
 
-- Offline seed handling
-- Entropy capture from multiple sources and multiple conversion methods
-- BIP39 word-based workflows
-- SeedXOR operations
-- Shamir Secret Sharing over BIP39
-- BIP85 derivation
-- QR export
-- SD card storage/export
-- TFT display and button-driven interface
+Seedmate Lynx creates, loads, backs up, splits and transforms BIP39 seeds,
+and signs Bitcoin transactions (PSBT), single sig and multisig. It talks to
+the outside world only through QR codes and an SD card, and it forgets
+everything when the seed is unloaded: the seed is entered from your own
+backup each session, and nothing secret is ever written to the device.
 
-## Typical build flow and reproducibility
+> **Status: release candidate `v2.0rc1`. No unit has shipped yet.**
+> The first release waits until the device validation is complete and the
+> design has been verified independently. Every known risk and every problem
+> found is public, and new reviewers are welcome: see [AUDIT.md](AUDIT.md).
 
-1. Install [MPLAB X IDE 6.35](https://www.microchip.com/en-us/tools-resources/develop/mplab-x-ide), ensuring the **32-bit MCUs** box is checked during installation.
-2. When prompted afterwards, install the **XC32 compiler** (select the free version).
-3. Download the source code `.zip` and the pre-compiled `.hex` file from the Seedmate Releases page(https://github.com/Seedmate/Seedmate/releases).
-4. Extract the `.zip` file to any local folder.
-5. Open MPLAB X IDE 6.35, go to **File > Open Project**, and select the project located at: `[unzipped_folder]\seedmate_release\SW\BIP39_MCC.X`
-6. In the top menu, go to **Production > Build Project (Seedmate)**.
-7. Once finished, locate your generated `.hex` file here: `\SW\BIP39_MCC.X\dist\default\production\BIP39_MCC.X.production.hex`
-8. Use WinMerge or any other diff tool to compare your generated `.hex` file against the one downloaded from GitHub.
-9. Compare the SHA256 hash of your generated file against the SHA256 hash provided on the GitHub release page to verify a perfect match.
+## Why Seedmate
 
-## Hardware target - See HW folder
+- **Stateless by design.** No seed, key or passphrase is ever stored on the
+  device: not in flash, not on a hidden chip. A lost or stolen device holds
+  nothing to extract. Everything secret is wiped from RAM when you unload the
+  seed, at every return to the main menu and after an idle time.
+- **Air gapped.** No radio, no antenna, no USB, not even a charging port: it
+  runs on three replaceable AAA cells. Data comes in by QR code or SD card
+  and goes out the same way, and every byte from outside is treated as
+  hostile.
+- **Nothing hidden.** Transparent covers on both sides: every part of the
+  board can be seen and compared with the published photographs and design
+  files without opening the device.
+- **No intermediaries.** Each unit is shipped directly by the maker, with no
+  reseller or warehouse in between.
+- **Your entropy.** Seeds come from coins, dice or cards you control, with
+  statistical checks of the input; every method can be reproduced with
+  other tools, so you never have to take the device's word for it.
+- **You see what you sign.** Every input and output is checked against the
+  seed first; change is called change only when its key is verified; every
+  destination must be shown before SIGN appears; refusals say why in plain
+  words, and verified facts and unverified claims never share a colour.
+- **Verifiable firmware.** Updates are signed with a post-quantum hash based
+  signature (LMS, RFC 8554). The bootloader shows the SHA-256 of the file
+  before it installs, checks the app at every boot and locks the flash
+  before starting it. The build is reproducible, and the flash is left
+  readable on purpose, so anyone can compare a unit with the published build.
+- **Open.** Firmware, bootloader, schematics, PCB, enclosure, the test
+  benches and the quality records are all in this repository.
 
-This project targets a PIC32MM-based device with:
+## A look at the screens
 
-- TFT display
-- Physical buttons
-- SD card interface
-- LED blinking
+<table>
+  <tr>
+    <td align="center"><img src="assets/readme/screen-psbt-flow.png" width="320" alt="Transaction flow"><br><sub><b>Transaction flow.</b> Inputs, outputs and fee in proportion, before anything else.</sub></td>
+    <td align="center"><img src="assets/readme/screen-multisig-confirm.png" width="320" alt="Multisig signing confirmation"><br><sub><b>Confirm what you sign.</b> Destination, fee rate, change verified against every cosigner.</sub></td>
+    <td align="center"><img src="assets/readme/screen-warnings.png" width="320" alt="Warnings page"><br><sub><b>Warnings first.</b> Unverified amounts, change that is not yours, burned coins.</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="assets/readme/screen-descriptor-review.png" width="320" alt="Multisig descriptor review"><br><sub><b>Multisig wallets.</b> Descriptor checked, our key found, address 0 to compare.</sub></td>
+    <td align="center"><img src="assets/readme/screen-seed-recovery.png" width="320" alt="Seed recovery"><br><sub><b>Seed recovery.</b> Finds a wrong or swapped word from one known address.</sub></td>
+    <td align="center"><img src="assets/readme/screen-entropy-check.png" width="320" alt="Entropy check"><br><sub><b>Entropy check.</b> Loaded dice or a badly shuffled deck are caught.</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="assets/readme/screen-kef-backup.png" width="320" alt="Encrypted backup"><br><sub><b>Encrypted backup (KEF).</b> Krux compatible, decrypted again before it is offered.</sub></td>
+    <td align="center"><img src="assets/readme/screen-transcript.png" width="320" alt="Transcript verified"><br><sub><b>Verify your paper copy.</b> Word by word, before the wallet opens.</sub></td>
+    <td align="center"><img src="assets/readme/screen-vault.png" width="320" alt="Vault"><br><sub><b>Encrypted vault.</b> Notes, logins, passphrases and multisig wallets on the seed card.</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="assets/readme/screen-main-menu.png" width="320" alt="Main menu"><br><sub><b>Main menu.</b> A help line names what each entry does.</sub></td>
+    <td align="center"><img src="assets/readme/screen-nostr.png" width="320" alt="Nostr keys"><br><sub><b>Nostr keys (NIP-06).</b> Derived from your seed; the npub is safe to share.</sub></td>
+    <td align="center"><img src="assets/readme/screen-initialize-card.png" width="320" alt="Initialize card warning"><br><sub><b>Nothing destructive by surprise.</b> What is erased is named, seeds counted first.</sub></td>
+  </tr>
+</table>
 
-MCU and tools:
+<sub>Screens from the firmware simulator (`SW/test/sim/`), which runs the
+unchanged firmware sources on a PC; each one is a reference image of the
+test battery. The test seed is the public "abandon ... about".</sub>
 
-- MCU: `PIC32MM0064GPL028`
-- Toolchain: `XC32 v5.10`
-- IDE / generated files: `MPLAB X / Harmony`
+## What it does
 
-## Project structure
+**Create and load seeds**
+- 12 or 24 words from coins, dice (raw bits or a dice string hash), poker
+  cards, words picked at random, a stopwatch (optional), or the XOR of 2 to 4
+  seeds (MIX ENTROPY); TRIPLE MNEMONIC (a 24 word seed whose two halves are
+  also valid 12 word seeds).
+- Statistical checks of coins, dice and cards before the seed is used.
+- Load from the keyboard, a QR code (SeedQR, Compact SeedQR, words, Krux KEF)
+  or an SD card slot; verify the paper transcript word by word.
+
+**Back up**
+- SeedQR and Compact SeedQR with zoomable tiles to copy by hand, encrypted
+  KEF envelopes compatible with Krux (QR or SD card), unencrypted SD slots
+  (off unless you turn them on).
+- Shamir Secret Sharing over BIP39 (k of n), Seed XOR, obfuscations and
+  mnemonic to playing cards; all of them can be recovered without the
+  device with the [offline backup page](https://seedmate.github.io/Seedmate_HTML_backup/),
+  which also publishes the specification of every format with test vectors.
+
+**Wallet and signing**
+- Single sig Native SegWit (BIP84), Nested SegWit (BIP49), Taproot key path
+  (BIP86) and Legacy (BIP44); accounts 0 to 255; mainnet and testnet / signet.
+- Multisig P2WSH and P2SH-P2WSH with up to 7 cosigners, from output
+  descriptors, Coldcard setup files or UR crypto-output; every multisig input
+  and change output is checked against the script built from all cosigner
+  keys.
+- PSBT (BIP174) from animated QR (UR crypto-psbt, BBQr) or the SD card; the
+  signed PSBT goes out as an animated QR or a file, for Sparrow and other
+  coordinators.
+- Addresses with QR, on-device address check (SCAN ADDRESS), xpub export as
+  text, UR crypto-account or a wallet descriptor file.
+
+**More**
+- BIP85 child seeds and passwords, Nostr keys (NIP-06), EFF dice passwords.
+- An encrypted vault on the seed card (AES-256-GCM, key derived from the seed
+  and passphrase) for notes, logins, passphrases and multisig wallets.
+- SEED RECOVERY: finds a seed with a wrong, similar or swapped word from an
+  address it is known to have received to.
+- A QR reader, QR from text, and a PSBT review without a seed.
+- An optional decoy game at power on.
+
+## How it is verified
+
+The firmware follows a quality programme after the European space standards
+ECSS-E-ST-40C and ECSS-Q-ST-80C (criticality B): requirements with a test
+for each, analyses of what can fail or be attacked, and an independent
+reference for every value the device shows.
+
+| What | How much | Where |
+|---|---|---|
+| Requirements | 186, each with its verification and validation method | [SRS](SW/docs/qa/software-requirements-specification.md) |
+| Device tests | 176 on real units, plus 6 with other wallets | [catalogue](SW/docs/validation/firmware_validation.html) |
+| Host benches | 52 on a PC, each against published vectors or an independent implementation | [index](SW/docs/validation/host_benches.md) |
+| Hostile PSBTs | 177 crafted attacks and the 20 invalid BIP174 vectors, in 11 wallet modes | `SW/test/psbt/test_malicious.c` |
+| Firmware simulator | 144 scripts, 691 screens compared; card, scanner, power and battery faults injected | `SW/test/sim/` |
+| Fuzzing | Every reader of outside data, with undefined behaviour as traps | `SW/test/fuzz/` |
+| Mutation tests | 3,899 mutants of the signing code, 84 % detected, every survivor classified | [record](SW/docs/validation/mutation_tests.md) |
+| Code coverage | 96.8 % of the lines of the device binary | `SW/test/coverage/` |
+| Static analysis | MISRA C:2012 compliance record, risky rules reviewed one by one | [misra.md](SW/docs/misra.md) |
+| Secrets in RAM | Searched for after about 40 flows and 1,500 interrupted screens | HOST-07 in the catalogue |
+| Analyses | Security (assets, attackers, 26 risks) and dependability (31 failure modes, hardware faults) | [security](SW/docs/qa/security-analysis.md), [dependability](SW/docs/qa/dependability-analysis.md) |
+| Audits | Two security audits and their decisions | [audit](SW/docs/security-audit.md), [LLM audit](SW/docs/security-audit-independent_LLM.md) |
+| Reproducible build | The same `UPDATE.HEX` from any clone | [procedure](SW/docs/reproducible-build.md) |
+
+The reviews so far were made with AI models (Carbon, Fable 5.2, Neon 4, Argon
+and Opus 5.5) and by the project owner. An independent review is what is
+missing, and you can help: [AUDIT.md](AUDIT.md).
+
+## Hardware
+
+<p align="center">
+  <img src="assets/readme/lynx-back.jpg" alt="Seedmate Lynx, back: three AAA cells and the QR scanner" width="480">
+</p>
+
+- MCU `PIC32MM0256GPM036` (256 KB flash, 32 KB RAM), no secure element:
+  nothing secret is kept, so nothing needs one.
+- 160 x 128 colour display, six buttons, activity LED and power LED.
+- QR scanner module on a UART, treated as untrusted (it is set before every
+  scan so that a QR code cannot reconfigure it).
+- SD card slot.
+- Three replaceable AAA cells; the supply is measured, and SD writes are
+  refused before the cells get too low.
+- A transparent case, so the board can be compared with the published
+  photographs and design files.
+
+Schematics, BOM, PCB and enclosure: [`HW/`](HW/).
+
+## Build it yourself
+
+The same sources and tools always give the same `UPDATE.HEX`. Tools: MPLAB X
+v6.35 (only its command line parts), XC32 v6.00 (free, no licence needed) and
+the device pack PIC32MM-GPM-0XX_DFP 1.6.166. From a clean clone of a release
+tag, in Git Bash on Windows:
+
+```bash
+cd SW
+"/c/Program Files/Microchip/MPLABX/v6.35/mplab_platform/bin/prjMakefilesGenerator.bat" "BIP39_MCC.X@v2"
+cd BIP39_MCC.X
+export PATH="/c/Program Files/Microchip/MPLABX/v6.35/gnuBins/GnuWin32/bin:/c/Program Files/Microchip/xc32/v6.00/bin:$PATH"
+make -B -f nbproject/Makefile-v2.mk SUBPROJECTS= .build-conf
+sha256sum dist/v2/production/BIP39_MCC.X.production.hex
+```
+
+The hash must match the one in the release notes and the one the bootloader
+shows before installing. The bootloader, and how to compare the flash of a
+unit with the build, are in [`SW/docs/reproducible-build.md`](SW/docs/reproducible-build.md).
+
+## Firmware update
+
+Copy `UPDATE.HEX` and `UPDATE.SIG` of a release to a FAT16 or FAT32 card
+(4 to 32 GB cards come FAT32; bigger ones come exFAT and need FAT32 first) and
+choose SETTINGS > UPDATE FIRMWARE, or hold OK + BACK at power on. Compare the
+SHA-256 shown with the release notes, and look for the green "OFFICIAL
+FIRMWARE" before you confirm. Guide: https://www.seedmate.net/FW_update.html.
+
+## Using it safely
+
+- Keep one SD card only for seeds and never put it in a computer; use another
+  card for PSBTs, descriptors and firmware.
+- Read every address and amount on the device, not on the computer.
+- Restore a backup once with another tool to be sure it works.
+- Unload the seed when you leave the device.
+- Test with small amounts first.
+
+More in the user manual, section "Staying safe", and at
+https://www.seedmate.net/security.html.
+
+## Repository
 
 ```text
-src/
-  main.c
-  SPI.*
-  TFT.*
-  SHA256.*
-  SHA512.*
-  words.h
-  SSS/
-  SD/
-  QRCode-master/
-  WjCryptLib-master/
-  config/default/    
-  
-  
-  ## Build
+SW/
+  src/            firmware sources (main.c, psbt*, descriptor, vault, kef,
+                  bbqr, fountain, sd_files, settings, screens ...)
+    crypto/       trezor-crypto, trimmed (see crypto/README.md)
+    fatfs/        FatFs R0.16
+    tinf/         tinf 1.2.1 (inflate for BBQr)
+    SSS/          Shamir
+    QRCode-master/
+    config/v2/    generated MCC / Harmony code and linker script
+  BIP39_MCC.X/    MPLAB X project (configuration v2)
+  test/           host benches, the firmware simulator, fuzzing, mutation,
+                  coverage, MISRA, traceability
+  tools/          offline UR / BBQr PSBT animator page
+  signatures/     signing page (lms_sign.html) and the record of signatures
+  docs/           design notes, audits, QA documents, validation, release notes
+bootloader/       the 12 KB bootloader (update, signature check, app check)
+HW/               hardware design files
+assets/           images of this page
+```
 
+Key documents: [requirements](SW/docs/qa/software-requirements-specification.md) ·
+[product assurance plan](SW/docs/qa/software-product-assurance-plan.md) ·
+[security analysis](SW/docs/qa/security-analysis.md) ·
+[dependability analysis](SW/docs/qa/dependability-analysis.md) ·
+[reuse file](SW/docs/qa/software-reuse-file.md) ·
+[tailoring matrix](SW/docs/qa/tailoring-matrix.md) ·
+[open work](SW/docs/pending.md).
 
-This project is intended to be built with Microchip tools.
-
-
-### Requirements
-
-- MPLAB X
-
-- XC32 compiler
-
-- PIC32MM device pack
-
-- Any project-generated files required by Harmony / MPLAB
-
-
-
-## Programming instructions / firmware update
-See https://www.seedmate.net/FW_update.html
-
-
-## Usage notes
-
-
-- This device is designed to work offline 
-
-- Do not use phones, cloud notes, or networked systems to store sensitive seed material.
-
-- Review the full workflow yourself before trusting it with real funds.
-
-- Treat QR and SD export paths as sensitive.
-
-- See Security Risks & Guidelines https://www.seedmate.net/security.html
-
-
-
-## Security warning
-
-
-This project handles highly sensitive cryptographic material.
-
-
-
-This repository is provided for development, educational, and commercial applications unless explicitly stated otherwise.
-
+The firmware of the first Seedmate (PIC32MM0064, no signing) is on the
+branch [`maintenance-v1`](https://github.com/Seedmate/Seedmate/tree/maintenance-v1).
+Its SD seed slots and Shamir shares still load on the Lynx.
 
 ## Third-party components
 
-
-This project includes or references third-party code. See:
-
-
-
-- THIRD_PARTY_NOTICES.md
-
-
-
-## Roadmap / pending cleanup
-
-
-
+See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md): trezor-crypto with
+Brian Gladman's AES / GCM, Shamir Secret Sharing, QRCode, SHA-256 and SHA-512,
+Petit FatFs, FatFs, tinf, the generated Microchip code and the word lists.
+How each is checked: [reuse file](SW/docs/qa/software-reuse-file.md).
 
 ## License
 
-This project is licensed under the MIT License.
+MIT, see below (third-party components keep their own licences).
 
 MIT License
 
@@ -151,14 +285,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-
-## Author
-
-
-Seedmate
-
-
 ## Disclaimer
 
-
-Use at your own risk. The authors provide no warranty of correctness, fitness, or security.
+Use at your own risk. The authors provide no warranty of correctness, fitness
+or security.

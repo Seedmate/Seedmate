@@ -1,4 +1,4 @@
-# Requirements (SRS): SR-SD-001, SR-SD-002, SR-SD-008, SR-REL-001
+# Requirements (SRS): SR-SD-001, SR-SD-002, SR-SD-008, SR-SD-009, SR-REL-001
 """SD card failures at every read and write of the operations that use the card.
 
   python sd_faults.py [OPERATION...]

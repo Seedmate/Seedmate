@@ -779,7 +779,8 @@ accepted will install.
 ## 10. Bootloader: Petit FatFs and the SD layer (2026-11-16)
 
 The part section 9 left out: `pff.c` (Petit FatFs R0.03a, built read only,
-FAT16 only, no seek, no write) and `diskio.c`, read in full with a card whose
+FAT16 only at the time of this review, FAT32 too since 2026-12-02, no seek,
+no write) and `diskio.c`, read in full with a card whose
 contents are chosen by an attacker in mind. Nothing was changed.
 
 No way was found for a card to write outside a buffer or to make the
@@ -1132,7 +1133,7 @@ Of section 14: the HTML recovery page of the vault, the HTML tools, `tinf/tinfla
 
 ## 16. Independent audit: side channels (IND-H9), decided 2026-11-23
 
-`docs/security-audit-independent.md` (2026-11-20, a separate review) found four side channels: the GHASH of the vault branches on its key H (`crypto/aes/gf128mul.c`); the elliptic curve multiplication has no projective blinding and reads its table by the secret window (`crypto/ecdsa.c`, removed on purpose, section 11.2, C1 / C2); the modular inverse of the ECDSA nonce takes a time that depends on it (`USE_INVERSE_FAST`); and BIP340 signs with 32 zero bytes of aux randomness.
+`docs/security-audit-independent_LLM.md` (2026-11-20, a separate review) found four side channels: the GHASH of the vault branches on its key H (`crypto/aes/gf128mul.c`); the elliptic curve multiplication has no projective blinding and reads its table by the secret window (`crypto/ecdsa.c`, removed on purpose, section 11.2, C1 / C2); the modular inverse of the ECDSA nonce takes a time that depends on it (`USE_INVERSE_FAST`); and BIP340 signs with 32 zero bytes of aux randomness.
 
 **Decision: closed, not fixed**, except the nonce inverse, made constant time on 2026-11-20 because it cost nothing (`USE_INVERSE_FAST` 0 in `crypto/options.h`, 700 B less flash). The reason:
 
@@ -1145,4 +1146,4 @@ The missing hardware random generator is **not** part of the reason: the timing 
 
 **Measured on the device binary (2026-12-15, `test/mplab/run_binary.py ct`, HOST-15).** The functions of the XC32 build, run alone on the MPLAB X simulator with 16 secrets each (small and large values, single bits, all bits, random), every result checked against Python: the curve multiplication k.G (15,766,717 core timer ticks, 1.3 s, every time), the inverse modulo n (902,656), the product modulo n, the AES-256 key schedule and block, `consteq()` of 32 bytes (the byte that differs anywhere, or none) and HMAC-SHA512 take the same number of cycles whatever the secret (one tick apart at most, the core timer counting every second cycle). The GHASH multiplication varies with its key H, from 684 to 2,002 ticks, as the audit said. None of the code that handles secrets has a divide instruction, which stops early on many MIPS cores; the 64 bit divisions of libgcc are used for amounts and texts only. What the simulator cannot show: it counts instructions, so a latency of the hardware that depends on the data (the multiplier with small operands, the flash reads of the AES tables, which this chip, without a data cache, should read in the same time) would only be seen on a device.
 
-**Assumption this decision depends on: the device keeps no secrets.** If one day it stores one (a seed, a vault key, a PIN), IND-H9 is reopened as a whole. The plan for that case: randomness from the key press pool (`sss_entropy_pool`, hashed with the core timer and a counter per operation, never shown on screen nor reused, as audit IND-C3 asks), for the projective blinding of the curve, for `point_select()` back from upstream, and for the aux of BIP340 (safe even if weak, since the nonce still depends on the key and the message; the signing tests would then inject the aux).
+**What this decision rests on: the device keeps no secrets.** That is the design of this device, not an option of it: the seed is entered each time from the user's own backup and wiped when it is unloaded or the device is turned off, and nothing secret is ever written to its flash.

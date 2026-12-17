@@ -1,0 +1,32 @@
+# Requirements (SRS): SR-SIG-016
+# A multisig PSBT whose input is of another wallet that holds our key
+# (MSNOTHER.PSB of gen_ms_nested.py: A, X and C, X with B's fingerprint and
+# path): with the nested descriptor loaded it is refused, "INPUT NOT IN WALLET".
+card file out/fat_ms_other.img
+key OK
+include load_abandon.txt
+key OK
+include ms_config.txt
+key UP
+key OK
+key OK
+key DOWN
+key OK
+key OK
+shot 766_other_descriptor_review
+key OK
+key OK
+key BACK
+key BACK
+key UP
+key UP
+key UP
+key UP
+key UP
+key OK
+key DOWN
+key OK
+shot 767_other_file_list
+key DOWN
+key OK
+shot 768_input_not_in_wallet

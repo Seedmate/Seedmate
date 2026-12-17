@@ -8,11 +8,17 @@ The bootloader checks it against the public key built into it
 
 ## Public key
 
-Release key, in the bootloader since 2026-11-11 (BOOT 1.0):
+Release key, made on 2026-12-16 for the units that are delivered, in the
+bootloader since 2026-12-16 (BOOT 1.0):
 
 ```
-0000000600000004c0f2a217123bd1f49d67a61a35ede5c5c19fa602d5efe757c443eba79a86b148b31978c21f87fdb7906bc1879394d473
+000000060000000431d1f5d6053adbba65bfc5a75d90079d6c0e8ad60a92e80fef262370b84c8c6d2984fcd0b4d82f445280e4cd503d0b66
 ```
+
+It replaces the key of 2026-11-11, which signed only test builds (indexes 0
+and 1): its record and its signatures are kept in `old_keys/2026-11-11/` as
+history. They do not verify with this key, so no test build of that key is
+taken as official by a delivered unit (audit IND-H3, SR-CFG-005).
 
 Anyone can check a firmware file against it: the SHA-256 of `UPDATE.HEX` is the
 message signed, and `test/lms/verify_lms.py` is an independent verifier.
@@ -71,8 +77,9 @@ one subfolder per index with the file it signed:
 signatures/
   SIGNATURES.md
   lms_sign.html                 the signing page
-  000_2026-11-11_v2.0b1_test/   UPDATE.HEX  UPDATE.SIG
+  000_<date>_<version>/         UPDATE.HEX  UPDATE.SIG
   001_<date>_<version>/         UPDATE.HEX  UPDATE.SIG
+  old_keys/2026-11-11/          the retired key: its SIGNATURES.md and folders
 ```
 
 The name starts with the index in three digits, so the folders sort in index
@@ -83,7 +90,10 @@ that the key signed that file. Keep the `UPDATE.HEX` next to it, since
 without it the signature cannot be checked again.
 `test/lms/test_lms.js` checks that every row has its folder, named from the
 row, with a signature that verifies for the hash of the row (and the
-`UPDATE.HEX` of that hash when it is there), and that no folder lacks a row.
+`UPDATE.HEX` of that hash when it is there), and that no folder lacks a row;
+it checks each folder of `old_keys/` the same way against its own record and
+key. The page reads only the folders at the first level, so `old_keys/` never
+counts as an earlier signature of this key.
 
 Its `.SIG` and `.HEX` files are ignored by the whitelist `.gitignore`, so a
 local pre-commit hook adds the whole folder to every commit. It is not part of
@@ -130,7 +140,8 @@ nothing of the session is left once it is shut down.
 
 ## Indexes used
 
+No index of this key is used yet: the first row is the first release
+candidate signed with it.
+
 | Index | Date | Version | Language | SHA-256 of UPDATE.HEX | Notes |
 |---|---|---|---|---|---|
-| 0 | 2026-11-11 | v2.0b1 | English | 5D9FE6CCA9624610872E4C8806CE6FEF9EE97BFA406C67D705F0FDB5C32CDB7A | Bootloader test only, not a release: build with the temporary BOOT_LOCK_TEST |
-| 1 | 2026-11-17 | v2.0-beta17112026 | English | 78E90D1B2F0218FA89110619F8CCFE094A12C7B8ED6ADFD38456331FE748D1C8 | Test signature, not a release |

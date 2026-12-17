@@ -82,7 +82,7 @@ and fitness for purpose.
 - **Directory:** `SW/src/SSS/` (`shamir.c/.h`, `memzero.c/.h`)
 - **Upstream:** https://github.com/trezor/trezor-firmware/tree/main/crypto (based on https://github.com/dsprenkels/sss)
 - **Used for:** Shamir split/merge arithmetic over GF(256); secure wiping of secrets (`memzero`)
-- **Local changes:** the GF(256) helpers of `shamir.c` (`bitslice()`, `gf256_mul()`...) are no longer `static`, so the split in `SW/src/main.c` can use them, and `shamir_interpolate()` takes `uint8_t **` instead of `const uint8_t **`; the arithmetic is upstream's (compared on 2026-11-19)
+- **Local changes:** the GF(256) helpers of `shamir.c` (`bitslice()`, `gf256_mul()`...) are no longer `static`, so the split in `SW/src/main.c` can use them, `shamir_interpolate()` takes `uint8_t **` instead of `const uint8_t **`, and its two work arrays have the fixed size `SHAMIR_MAX_SHARE_COUNT` instead of a size decided at run time, with the count checked first (independent audit IND-M10); the arithmetic is upstream's (compared on 2026-11-19 and 2026-12-16); `memzero.c` is identical
 - **License:** MIT
 - **Copyright:** (c) 2017 Daan Sprenkels <hello@dsprenkels.com>, (c) 2019 SatoshiLabs
 
@@ -144,6 +144,7 @@ THE SOFTWARE.
 - **File:** `SW/src/sha256.c/.h`
 - **Upstream:** https://github.com/B-Con/crypto-algorithms
 - **Used for:** BIP39 checksums, key fingerprints, txids and BIP143 sighashes, UR fountain PRNG seeding, RFC6979 HMAC-SHA256
+- **Local changes:** the word type is named `WORDSHA256` (the project has its own `WORD`), and each message byte is cast to 32 bits before it is shifted by 24 (upstream shifts an `int`, undefined for a byte of 0x80 or more); the algorithm is unchanged (compared with upstream commit 02b66ec on 2026-12-16)
 - **License:** Public domain (released by the author into the public domain)
 - **Author:** Brad Conte
 
@@ -154,6 +155,7 @@ THE SOFTWARE.
 - **File:** `SW/src/sha512.c/.h`
 - **Upstream:** https://github.com/WaterJuice/WjCryptLib
 - **Used for:** HMAC-SHA512 and PBKDF2 (`SW/src/kdf.c`): BIP39 seed, BIP32 derivation, BIP85
+- **Local changes:** the block function (`TransformFunction()`) is written as one loop over a ring of 16 schedule words instead of 80 words and an unrolled round macro (less stack); the header is named `sha512.h`; the other functions are upstream's (compared with upstream commit ea5d188 on 2026-12-16)
 - **License:** Public domain (Unlicense)
 - **Author:** WaterJuice, based on LibTomCrypt by Tom St Denis (public domain)
 
@@ -164,7 +166,7 @@ THE SOFTWARE.
 - **Files:** `bootloader/src/pff.c`, `pff.h`, `pffconf.h`, `diskio.h`
 - **Upstream:** http://elm-chan.org/fsw/ff/00index_p.html (R0.03a)
 - **Used for:** reading `UPDATE.HEX` in the bootloader (the firmware uses FatFs, section 6a)
-- **Local changes:** `pffconf.h` configuration (FAT16, directory functions enabled); `pf_mount()` refuses a cluster size that is not a power of two (marked "Seedmate", audit P1); the linker script of the bootloader places `pf_read()` and `check_fs()` in free boot flash (no source change)
+- **Local changes:** `pffconf.h` configuration (FAT16 and FAT32, only `pf_open()` and `pf_read()`: no directory, seek or write functions); `pf_mount()` refuses a cluster size that is not a power of two (audit P1), sectors of other than 512 bytes, 0 or more than 2 FATs, a FAT size that could wrap, a system area larger than the volume and any error code of `disk_initialize()`, and `disk_readp()` refuses a read past the sector (independent audit IND-M7), all marked "Seedmate"; the linker script of the bootloader places `pf_read()` and `pf_mount()` in free boot flash (no source change)
 - **License:** BSD-style 1-clause license
 - **Copyright:** (C) 2019, ChaN, all right reserved.
 

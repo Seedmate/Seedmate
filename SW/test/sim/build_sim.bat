@@ -70,6 +70,8 @@ if errorlevel 1 exit /b 1
 if errorlevel 1 exit /b 1
 .\fat_card.exe make out\fat_ms_attack.img 16 "%P%\MSNDESC.TXT" "%P%\MSNATTACK.PSB"
 if errorlevel 1 exit /b 1
+.\fat_card.exe make out\fat_ms_other.img 16 "%P%\MSNDESC.TXT" "%P%\MSNOTHER.PSB"
+if errorlevel 1 exit /b 1
 rem Descriptors that must be refused, and the PSBT with most warnings with and without its previous tx
 python ms_refusals.py out\msref
 if errorlevel 1 exit /b 1
@@ -148,7 +150,7 @@ rem first Seedmate: from sector 0, no marker, no vault, no share ID
 python legacy_card.py out\sd_card_ids.img out\sd_card_legacy.img 4 5 2
 if errorlevel 1 set FAILED=1
 for %%s in (load_checks addresses passphrase seed24_backup xor_size card_full many_files vault_full ^
-            scan_refusals ms_attack kef_qr vault_other shamir_ids_merge legacy_shares vault_seed_note ^
+            scan_refusals ms_attack ms_other kef_qr vault_other shamir_ids_merge legacy_shares vault_seed_note ^
             setting_failed shamir_kn scan_error load_words_qr ms_refusals warnings text_qr text_qr_seed ^
             card_swap coins_mixed ms_big ms_big_load ms_big_del scan_ms sign_b64 bip85_wallet xor_sd ^
             ms_pages review_ms dice_del cards_del ms_account sign_tap_all settings_reset bip85_back idle_scan ^

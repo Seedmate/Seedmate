@@ -1,4 +1,4 @@
-# Requirements (SRS): SR-SIG-005, SR-SIG-010, SR-SIG-014, SR-WAL-002, SR-VLT-001, SR-BAK-005
+# Requirements (SRS): SR-SIG-005, SR-SIG-010, SR-SIG-014, SR-WAL-002, SR-VLT-001, SR-BAK-005, SR-SEC-009
 """The application as XC32 built it, on the MPLAB X simulator.
 
   python run_binary.py            (from any folder; the application must be built)

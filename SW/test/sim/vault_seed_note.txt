@@ -1,3 +1,4 @@
+# Requirements (SRS): SR-VLT-007
 # A vault NOTE whose text is a seed (the twelve words, put in with the QR
 # key of the editor, title "s"): OK on the entry warns in red before the QR,
 # which holds the title and the words (read back by build_sim.bat).

@@ -121,5 +121,5 @@ it finds goes into the next candidate.
 - Flash 214,687 B of 243,712 (88.1 %), RAM 23,916 B of 32,768 (73.0 %), no heap, stack 8,792 B.
 - Bootloader (programmed at manufacturing; FAT32 and the boot check of the app):
   SHA-256 of `bootloader.production.hex`
-  `8fcf168dce88418388695f2b580f94adabd04e2916f4d480c3c7c07b81664a4d`.
+  `2f08a95d3bc9c8e775afc51b83885b2c574b24a7ede8a1a63e1925da9ed9464e`, with the release key of 2026-12-16 (`signatures/SIGNATURES.md`; the key of 2026-11-11, which signed only test builds, is retired to `signatures/old_keys/`).
 - Signature: not signed yet (to be recorded in `signatures/SIGNATURES.md`).

@@ -174,30 +174,47 @@ const test = (name) => console.log("  ok: " + name);
   const bootKey = fs.readFileSync(path.join(__dirname, "../../../bootloader/src/boot_lms.c"), "utf8")
     .match(/boot_lms_public_key\[[^\]]*\] = \{([^}]*)\}/)[1].match(/0x[0-9a-f]{2}/g).map(b => b.slice(2)).join("");
   assert.strictEqual(toHex(realRec.pub), bootKey, "SIGNATURES.md key = bootloader key");
-  assert(realRec.used.length >= 1 && realRec.used.every(r => r.hash !== null), "every recorded index has its hash");
+  assert(realRec.used.every(r => r.hash !== null), "every recorded index has its hash");
   test("index record: reuse refused, next free index, the real record");
 
-  // signatures/: every row has its folder, and its files are those of the row
-  const sigDir = path.join(__dirname, "../../signatures");
-  for (const r of realRec.used) {
-    const f = rowFields(r.line);
-    const name = folderName(r.index, f.date, f.version, f.test).name;
-    assert(name, "row " + r.index + " gives a folder name");
-    const sigFile = path.join(sigDir, name, "UPDATE.SIG");
-    assert(fs.existsSync(sigFile), "signatures/" + name + "/UPDATE.SIG is there");
-    const s = new Uint8Array(fs.readFileSync(sigFile));
-    assert.strictEqual(sigIndex(s), r.index, name + ": index of the signature");
-    assert(lmsVerify(realRec.pub, fromHex(r.hash), s), name + ": the signature verifies for the hash of its row");
-    const hexFile = path.join(sigDir, name, "UPDATE.HEX");
-    if (fs.existsSync(hexFile)) {
-      assert.strictEqual(crypto.createHash("sha256").update(fs.readFileSync(hexFile)).digest("hex"), r.hash, name + ": UPDATE.HEX of the row");
+  // A folder of signatures matches its record: every row has its folder, named
+  // from the row, whose signature verifies with the key of that record (and its
+  // UPDATE.HEX is the file of the row), and no folder lacks a row. skip: the
+  // subfolders that are not signatures (old_keys/ in the folder of the key in use)
+  function checkFolder(dir, rec, skip) {
+    for (const r of rec.used) {
+      const f = rowFields(r.line);
+      const name = folderName(r.index, f.date, f.version, f.test).name;
+      assert(name, "row " + r.index + " gives a folder name");
+      const sigFile = path.join(dir, name, "UPDATE.SIG");
+      assert(fs.existsSync(sigFile), dir + "/" + name + "/UPDATE.SIG is there");
+      const s = new Uint8Array(fs.readFileSync(sigFile));
+      assert.strictEqual(sigIndex(s), r.index, name + ": index of the signature");
+      assert(lmsVerify(rec.pub, fromHex(r.hash), s), name + ": the signature verifies for the hash of its row");
+      const hexFile = path.join(dir, name, "UPDATE.HEX");
+      if (fs.existsSync(hexFile)) {
+        assert.strictEqual(crypto.createHash("sha256").update(fs.readFileSync(hexFile)).digest("hex"), r.hash, name + ": UPDATE.HEX of the row");
+      }
+    }
+    for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (!d.isDirectory() || d.name === skip) continue;
+      assert(rec.used.some(r => {
+        const f = rowFields(r.line);
+        return folderName(r.index, f.date, f.version, f.test).name === d.name;
+      }), dir + "/" + d.name + " has its row in its SIGNATURES.md");
     }
   }
-  for (const d of fs.readdirSync(sigDir, { withFileTypes: true })) {
-    if (d.isDirectory()) assert(realRec.used.some(r => {
-      const f = rowFields(r.line);
-      return folderName(r.index, f.date, f.version, f.test).name === d.name;
-    }), "signatures/" + d.name + " has its row in SIGNATURES.md");
+  const sigDir = path.join(__dirname, "../../signatures");
+  checkFolder(sigDir, realRec, "old_keys");
+  // The retired keys: each folder of old_keys/ with its own record and key, never the key in use
+  const oldDir = path.join(sigDir, "old_keys");
+  if (fs.existsSync(oldDir)) {
+    for (const d of fs.readdirSync(oldDir, { withFileTypes: true })) {
+      if (!d.isDirectory()) continue;
+      const rec = parseRecord(fs.readFileSync(path.join(oldDir, d.name, "SIGNATURES.md"), "utf8"));
+      assert(rec.pub && toHex(rec.pub) !== bootKey, "old_keys/" + d.name + ": a key other than the bootloader's");
+      checkFolder(path.join(oldDir, d.name), rec, null);
+    }
   }
   test("signatures folder matches the record");
 

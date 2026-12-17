@@ -100,12 +100,13 @@ application since 2026-11-28 (one generated file, `plib_evic.c`, adds
 `-Wno-array-bounds`: its register arithmetic is a false positive at `-O2`).
 `bootloader/Makefile` must be in git: without it a clone cannot build.
 
-Checked on 2026-12-13 after the check of the flash pages read at start
-(working tree, not a release; before, 2026-12-09, the change to XC32 v6.00):
+Checked on 2026-12-16 after the new release key went into `boot_lms.c`
+(working tree, not a release; before, 2026-12-13, the check of the flash pages
+read at start, 8fcf168d...4a4d, and 2026-12-09, the change to XC32 v6.00):
 two copies, one in a folder whose path has a space, gave the same file:
 
 ```
-8fcf168dce88418388695f2b580f94adabd04e2916f4d480c3c7c07b81664a4d  bootloader.production.hex  (45,130 bytes)
+2f08a95d3bc9c8e775afc51b83885b2c574b24a7ede8a1a63e1925da9ed9464e  bootloader.production.hex  (45,130 bytes)
 ```
 
 The bootloader and the application of a release come from the same commit

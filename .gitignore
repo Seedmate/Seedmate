@@ -11,6 +11,9 @@
 !*.md
 !LICENSE
 !ThirdPartyNotices.txt
+# Images of the README
+!assets/readme/*.png
+!assets/readme/*.jpg
 
 # 4. Código fuente y cabeceras (Firmware)
 !*.c

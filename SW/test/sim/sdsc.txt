@@ -1,4 +1,4 @@
-# Requirements (SRS): SR-SD-001, SR-SEED-001
+# Requirements (SRS): SR-SD-001, SR-SEED-001, SR-SD-009
 # Standard capacity cards (2 GB or less), whose addresses are in bytes and whose
 # CSD is of version 1: one from before CMD8 is initialized, takes the abandon
 # seed in slot 2 and a vault; sdsc_read.txt reads the image it leaves as a high

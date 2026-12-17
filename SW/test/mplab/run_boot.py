@@ -4,9 +4,10 @@
   python run_boot.py          (build the application first, then the bootloader)
 
 Calls the binary's own SHA-256 (one block, many blocks, several calls) and
-checks with it, and with the public key in the binary, the release signature
-of ../../signatures/001_* by the algorithm of boot_lms.c compiled here, and
-one with a bit changed.
+checks with it, and with the public key in the binary, the newest release
+signature of ../../signatures (the folder of the highest index of the key in
+use; none yet after the key of 2026-12-16 until the first signing) by the
+algorithm of boot_lms.c compiled here, and one with a bit changed.
 
 What the simulator cannot judge (found on 2026-12-11):
 - boot_lms_verify() as compiled: it copies each chain value with unaligned
@@ -29,7 +30,12 @@ MPLAB = 'C:/Program Files/Microchip/MPLABX/v6.35'
 XC32 = 'C:/Program Files/Microchip/xc32/v6.00/bin/'
 DFP = MPLAB + '/packs/Microchip/PIC32MM-GPM-0XX_DFP/1.6.166'
 BOOT = os.path.join(SW, '..', 'bootloader', 'dist', 'default', 'production', 'bootloader.production')
-SIGNED = os.path.join(SW, 'signatures', '001_2026-11-17_v2.0-beta17112026_test')
+SIGDIR = os.path.join(SW, 'signatures')
+_signed = sorted(d for d in os.listdir(SIGDIR) if re.match(r'\d{3}_', d) and
+                 os.path.exists(os.path.join(SIGDIR, d, 'UPDATE.SIG')))
+if not _signed:
+    sys.exit('No signature of the key in use in signatures/ yet: sign a release with it first (HOST-08 waits for it)')
+SIGNED = os.path.join(SIGDIR, _signed[-1])
 os.makedirs(OUT, exist_ok=True)
 
 

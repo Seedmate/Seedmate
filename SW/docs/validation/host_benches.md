@@ -34,8 +34,8 @@ there), and checks them against independent references.
 | `test/kef/test_kef.c` | `kef.c` | `gen_kef.py` (pure Python AES/GCM), Krux v26.09.0 vectors | SR-BAK-005, SR-BAK-009 | header |
 | `test/kdf/test_kdf.c` | `kdf.c` | `gen_kdf_vectors.py` (hashlib), RFC 4231, BIP39 | SR-IF-002 | `build_test.bat` |
 | `test/derive/test_derive.c` | BIP85 passwords, `nostr.c` | `gen_derive.py`, BIP85 and NIP-06 vectors | SR-B85-002, SR-B85-004 | header |
-| `test/words/test_wordlists.c` | `words_opt.h`, `wordpack.h`, word functions of `main.c` (`extract_words.py`), `validate_and_load_qr()` | The official BIP39 list (SHA-256), a plain search | SR-SEED-002, SR-SEED-003, SR-ENT-006 | header |
-| `test/eff/test_eff.c` | `EFF_short.c` | The official EFF list (SHA-256) | SR-TOOL-001 | header |
+| `test/words/test_wordlists.c` | `words_opt.h`, `wordpack.h`, word functions of `main.c` (`extract_words.py`), `validate_and_load_qr()` | The official BIP39 list (SHA-256), a plain search | SR-SEED-002, SR-SEED-003, SR-ENT-006, SR-DAT-003 | header |
+| `test/eff/test_eff.c` | `EFF_short.c` | The official EFF list (SHA-256) | SR-TOOL-001, SR-DAT-003 | header |
 | `test/entropy/test_entropy_check.c` | `entropy_check_ok()` of `main.c` (`extract_check.py`) | Statistical rates of fair and rigged sources | SR-ENT-003, SR-ENT-008 | header |
 | `test/opsec/test_opsec.c` | XOR, triple, SD slot format of `main.c` (`extract_opsec.py`) | An independent search and the slot format built by hand | SR-XOR-001, SR-BAK-004, SR-ENT-012 | `build_test.bat` |
 | `test/backup/` | Obfuscations, cards, Shamir of `main.c` (`extract_backup.py`) | The backup tool page (`check_page.js`) and an implementation written from its specification alone (`check_spec.py`) | SR-ENT-010, SR-SSS-006, SR-OBF-003, SR-CRD-004, SR-XOR-003 | `build_test.bat` (HOST-04) |
@@ -45,7 +45,7 @@ there), and checks them against independent references.
 | `test/ur_anim/test_ur_anim.c` | `ur_encode.c`, `fountain.c`, `qrcode.c` | The animator page's own script (`gen_frames.js`) | SR-QR-001 | `build_test.bat` |
 | `test/recovery/test_recovery.c` | `recovery.c` | `gen_recovery.py` (independent derivation, published BIP44/49/84/86 addresses) | SR-TOOL-003, SR-TOOL-004 | `build_test.bat` |
 | `test/qr/test_qr.c` | `qrcode.c` capacity | The QR standard's capacity table | SR-QR-007, SR-QR-008 | header |
-| `test/lms/test_lms.js`, `verify_lms.py` | The signing page `signatures/lms_sign.html`, `SIGNATURES.md` | RFC 8554 test case 2, an independent Python verifier | SR-BL-004, SR-IF-002 | `node test_lms.js` (HOST-03) |
+| `test/lms/test_lms.js`, `verify_lms.py` | The signing page `signatures/lms_sign.html`, `SIGNATURES.md` (the key in use and the bootloader's are the same; every row has its signature; the retired keys of `old_keys/` against their own records) | RFC 8554 test case 2, an independent Python verifier | SR-BL-004, SR-IF-002 | `node test_lms.js` (HOST-03) |
 
 ## 2. Bootloader benches (HOST-01, HOST-08)
 
@@ -56,8 +56,8 @@ there), and checks them against independent references.
 | `bootloader/test/test_boot_lms.c` | `boot_lms.c` | Signatures made by the page's script (`gen_lms_vectors.js`) | SR-BL-004 | header |
 | `bootloader/test/test_pff.c`, `gen_cards.c` | `pff.c` | FAT16 and FAT32 cards made by the application's FatFs; bad boot sectors | SR-BL-001, SR-BL-009 | header |
 | `test/bootfiles/` | First pass of `hex_flash.c` | Bad update files from `gen_bad_hex.py`, `out/expected.txt` | SR-BL-002 | `build_test.bat` |
-| `test/bootflow/test_boot_flow.c` | The bootloader's `main.c`, `hex_flash.c`, `boot_sha.c`, `boot_lms.c` | A mock flash, card and screen; a release of `signatures/`; power cuts | SR-BL-002..008, 012, 013 | `build_test.bat FOLDER` |
-| `test/mplab/run_boot.py` | The bootloader binary on the MPLAB X simulator | A real release signature | SR-BL-004 | HOST-08 |
+| `test/bootflow/test_boot_flow.c` | The bootloader's `main.c`, `hex_flash.c`, `boot_sha.c`, `boot_lms.c` | A mock flash, card and screen; a release of `signatures/` signed with the key in use (none yet since the key of 2026-12-16: its two checks of an official update fail until the first signing); power cuts | SR-BL-002..008, 012, 013 | `build_test.bat FOLDER` |
+| `test/mplab/run_boot.py` | The bootloader binary on the MPLAB X simulator | The newest release signature of the key in use (none yet since the key of 2026-12-16: the script stops and says so) | SR-BL-004 | HOST-08 |
 
 ## 3. The firmware simulator (HOST-06 and the runs on it)
 
@@ -72,9 +72,9 @@ requirements in its first line.
 
 | Run | What | Requirements (main) | Run | Test |
 |---|---|---|---|---|
-| `build_sim.bat` | 143+ scripts, every flow of the firmware | most areas (see the scripts) | `test/sim/build_sim.bat` | HOST-06 |
+| `build_sim.bat` | 144 scripts, every flow of the firmware | most areas (see the scripts) | `test/sim/build_sim.bat` | HOST-06 |
 | `ram_flows.py`, `idle_sweep.py`, `check_ram.py` | No secret in RAM after each flow and after AUTO UNLOAD at every screen | SR-SEC-002, SR-SEC-003, SR-SET-005 | after `build_sim.bat` | HOST-07 |
-| `sd_faults.py`, `scan_faults.py` | Every card operation with each failure; the scanner off and with line errors | SR-SD-007, SR-SD-008, SR-REL-001, SR-QR-003 | after `build_sim.bat` | HOST-09 |
+| `sd_faults.py`, `scan_faults.py` | Every card operation with each failure; the scanner off and with line errors | SR-SD-007, SR-SD-008, SR-SD-009, SR-REL-001, SR-QR-003 | after `build_sim.bat` | HOST-09 |
 | `power_cuts.py` | A power cut at every write of each operation | SR-REL-001, SR-SD-008 | after `build_sim.bat` | HOST-11 |
 | `screen_rules.py`, `../ui/text_fit.py` | Rules 6 and 7 on every screenshot; texts that would not fit, from the sources | SR-IF-003, SR-OPR-005, SR-HF-001 | `python screen_rules.py` | HOST-12 |
 | `monkey_faults.py` (on `sim_ub.exe`) | Random keys with the card, scanner and battery failing; undefined behaviour as traps | SR-SEC-002, SR-SET-005, SR-REL-003 | after `dryrun/build_ub.sh` | HOST-13 |
@@ -105,5 +105,5 @@ requirements in its first line.
 | `docs/validation/mutation_tests.md` | Mutation tests: method, results, the tests they added, what survives |
 | `docs/misra.md` | MISRA compliance record, deviations, gcc analyzer |
 | `test/coverage/justified.txt` | Code not reached by any bench, with the reason |
-| `docs/security-audit.md`, `docs/security-audit-independent.md` | Security reviews; each finding names the bench or test that checks its fix |
+| `docs/security-audit.md`, `docs/security-audit-independent_LLM.md` | Security reviews; each finding names the bench or test that checks its fix |
 | `docs/qa/security-analysis.md`, `docs/qa/dependability-analysis.md` | Analyses whose measures are verified by the benches named here |
