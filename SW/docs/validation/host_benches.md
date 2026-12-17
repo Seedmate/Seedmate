@@ -72,7 +72,7 @@ requirements in its first line.
 
 | Run | What | Requirements (main) | Run | Test |
 |---|---|---|---|---|
-| `build_sim.bat` | 147 scripts, every flow of the firmware | most areas (see the scripts) | `test/sim/build_sim.bat` | HOST-06 |
+| `build_sim.bat` | 148 scripts, every flow of the firmware | most areas (see the scripts) | `test/sim/build_sim.bat` | HOST-06 |
 | `ram_flows.py`, `idle_sweep.py`, `check_ram.py` | No secret in RAM after each flow and after AUTO UNLOAD at every screen | SR-SEC-002, SR-SEC-003, SR-SET-005 | after `build_sim.bat` | HOST-07 |
 | `sd_faults.py`, `scan_faults.py` | Every card operation with each failure; the scanner off and with line errors | SR-SD-007, SR-SD-008, SR-SD-009, SR-REL-001, SR-QR-003 | after `build_sim.bat` | HOST-09 |
 | `power_cuts.py` | A power cut at every write of each operation | SR-REL-001, SR-SD-008 | after `build_sim.bat` | HOST-11 |

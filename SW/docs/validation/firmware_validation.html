@@ -1958,17 +1958,19 @@ const TESTS = [
       'BIGDESC.TXT: red "LOAD ERROR" / "FILE TOO BIG".'
     ] },
   // ---------------------------------------------------------------- NET
-  { id: 'NET-01', sec: 'NET', rev: 1, req: 'SR-WAL-009 SR-WAL-010', title: 'CONFIG: NETWORK row',
+  { id: 'NET-01', sec: 'NET', rev: 2, req: 'SR-WAL-009 SR-WAL-010', title: 'CONFIG: NETWORK row',
     about: 'Checks switching between MAINNET (coin type 0\') and TESTNET/SIGNET (coin type 1\'): displays prominent yellow TESTNET markers everywhere so worthless test coins can never be confused with mainnet BTC, locks NETWORK while a multisig descriptor sets it, and resets to MAINNET on unload.',
     steps: [
       'Load the 12-word test seed, open WALLET > CONFIG, move down to NETWORK, press RIGHT (TEST), read the screen, and press SAVE.',
       'Inspect the WALLET menu title both without and with a passphrase; also import MSTDESC.TXT in MULTI SIG and open CONFIG to check SCRIPT and NETWORK.',
+      'With MSNDESC.TXT loaded (MULTI SIG, NESTED SEGWIT, MAINNET, ACCOUNT 0), in CONFIG set MODE to SINGLE SIG, NETWORK to TESTNET, then MODE back to MULTI SIG; then ACCOUNT to 1.',
       'UNLOAD SEED, reload the 12-word test seed, and open WALLET > CONFIG.'
     ],
     expect: [
       'In CONFIG, toggling NETWORK from MAINNET to TESTNET updates the path preview to m/84\'/1\'/0\', shows "TB1Q... RECOMMENDED" and yellow "TESTNET AND SIGNET", and SAVE derives keys immediately with no PBKDF2 wait.',
       'The wallet menu title shows "TESTNET WALLET" (with TESTNET in yellow) or "TESTNET (PASSPHRASE)".',
       'While a multisig descriptor is loaded, SCRIPT and NETWORK are dark gray ("SET BY THE DESCRIPTOR") and cannot be toggled.',
+      'Back in MULTI SIG the screen shows NESTED SEGWIT and MAINNET again, the ones of the descriptor, gray with "SET BY THE DESCRIPTOR", never the TESTNET chosen in SINGLE SIG; under ACCOUNT 1 SCRIPT and NETWORK are white and can be changed (audit Neon AUD-L2).',
       'Unloading resets the network preference back to MAINNET (testnet is session-only).'
     ] },
   { id: 'NET-02', sec: 'NET', rev: 3, req: 'SR-WAL-002 SR-WAL-009', title: 'Testnet keys and addresses of every script type',
@@ -2520,14 +2522,14 @@ const TESTS = [
       'Bootloader and app flash regions match the release .hex byte-for-byte, and the settings page 0x1D03F800..0x1D03FFFF contains only 8-byte preference records with zero seed, passphrase, key, or vault bytes (SR-SEC-001).',
       'Zero real wallet data or personal paths/metadata appear anywhere in the release (SR-SEC-007).'
     ] },
-  { id: 'HOST-06', sec: 'HOST', rev: 25, req: 'SR-QR-004 SR-DAT-001', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
+  { id: 'HOST-06', sec: 'HOST', rev: 26, req: 'SR-QR-004 SR-DAT-001', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
     about: 'Runs the firmware sources, unchanged, on a simulated device (display, keys, timers, SD card, QR scanner, settings, battery) and compares a screenshot of every screen of its scripts with a reference the owner looked at; PSBTs signed in those flows are compared with the independent Python signer. It checks screens and flows on the code of the PC compiler: it supports the device tests, it does not replace them.',
     steps: [
       'From SW/test/sim run build_sim.bat on the commit of the release.',
       'If a screenshot differs, open it in out and decide whether the change is wanted; only then run build_sim.bat accept and look at git status of ref.'
     ],
     expect: [
-      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (702 in 147 scripts at rev 25), five check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, six check_vault lines (the vaults of the card images opened with the Python reference, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) and the wipe line (the wiped card image is all 0xAA).',
+      'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (706 in 148 scripts at rev 26), five check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, six check_vault lines (the vaults of the card images opened with the Python reference, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) and the wipe line (the wiped card image is all 0xAA).',
       'git status shows no changed file in SW/test/sim/ref.'
     ] },
   { id: 'HOST-07', sec: 'HOST', rev: 2, req: 'SR-SEC-002 SR-SEC-003 SR-SET-005', title: 'Secrets left in RAM after unloading', need: 'PC tools (gcc + Python); MPLAB X for step 2',

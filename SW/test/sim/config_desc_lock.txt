@@ -1,0 +1,41 @@
+# Requirements (SRS): SR-WAL-010, SR-MS-007
+# WALLET CONFIG with a nested multisig descriptor loaded (MSNDESC.TXT): to
+# SINGLE SIG, then TESTNET, then back to MULTI SIG. The descriptor sets the
+# script type and the network again (NESTED SEGWIT, MAINNET, "SET BY THE
+# DESCRIPTOR"), never the testnet chosen meanwhile, which it locked before
+# (audit Neon AUD-L2, 2026-12-17). Under ACCOUNT 1 it sets nothing.
+card file out/fat_ms_other.img
+key OK
+include load_abandon.txt
+key OK
+include ms_config.txt
+key UP
+key OK
+key OK
+key DOWN
+key OK
+key OK
+key OK
+key OK
+key BACK
+key BACK
+key DOWN
+key OK
+shot 1114_config_with_descriptor
+key DOWN
+key LEFT
+key DOWN
+key DOWN
+key RIGHT
+shot 1115_single_sig_testnet
+key UP
+key UP
+key RIGHT
+shot 1116_multi_sig_set_by_descriptor
+key UP
+key RIGHT
+key DOWN
+key DOWN
+key DOWN
+key LEFT
+shot 1117_account_1_not_set

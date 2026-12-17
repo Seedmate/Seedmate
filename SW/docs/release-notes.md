@@ -115,10 +115,10 @@ it finds goes into the next candidate.
 
 - SHA-256 of `UPDATE.HEX` (`BIP39_MCC.X.production.hex`) built from the
   sources of this release:
-  `f9388cc6d7b2170d91dea3c644f37f45c1ecdb0ae18dc36c9ee7616449f3f40f`.
+  `dca4272fa2cbcd635e7156477113bbb29430e7a9b6544f74b6d9fe897ae05cd1`.
 - Built with XC32 v6.00, `-Os` and link time optimization (the bootloader
   `-O2`).
-- Flash 215,171 B of 243,712 (88.3 %), RAM 23,916 B of 32,768 (73.0 %), no heap, stack 8,792 B.
+- Flash 215,335 B of 243,712 (88.3 %), RAM 23,916 B of 32,768 (73.0 %), no heap, stack 8,792 B.
 - Bootloader (programmed at manufacturing; FAT32 and the boot check of the app):
   SHA-256 of `bootloader.production.hex`
   `e19cc1bb584bb76aeebcc2ed4bee3e1a57d098e83d68649c4cfb085075fdd7c9`, with the release key of 2026-12-16 (`signatures/SIGNATURES.md`; the key of 2026-11-11, which signed only test builds, is retired to `signatures/old_keys/`).

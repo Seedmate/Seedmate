@@ -150,7 +150,7 @@ rem first Seedmate: from sector 0, no marker, no vault, no share ID
 python legacy_card.py out\sd_card_ids.img out\sd_card_legacy.img 4 5 2
 if errorlevel 1 set FAILED=1
 for %%s in (load_checks addresses passphrase seed24_backup xor_size card_full many_files vault_full ^
-            scan_refusals ms_attack ms_other kef_qr kef_passphrase vault_other shamir_ids_merge legacy_shares vault_seed_note ^
+            scan_refusals ms_attack ms_other config_desc_lock kef_qr kef_passphrase vault_other shamir_ids_merge legacy_shares vault_seed_note ^
             setting_failed shamir_kn scan_error load_words_qr ms_refusals warnings text_qr text_qr_seed ^
             card_swap card_swap_erase coins_mixed ms_big ms_big_load ms_big_del scan_ms sign_b64 bip85_wallet xor_sd ^
             ms_pages review_ms dice_del cards_del ms_account sign_tap_all settings_reset bip85_back idle_scan ^

@@ -5493,6 +5493,14 @@ static bool ms_wallet_active(void) {
            memcmp(ms_wallet_seed_tag, bip84_seed_tag, sizeof(ms_wallet_seed_tag)) == 0;
 }
 
+// A loaded multisig descriptor sets the script type and the network of
+// multisig for the seed on screen and its account only: under another account
+// it is inactive (MS-09) and sets nothing (audit Neon AUD-L2, 2026-12-17)
+static bool ms_wallet_sets_config(uint32_t account) {
+    return ms_wallet_loaded && ms_wallet_account == account &&
+           memcmp(ms_wallet_seed_tag, bip84_seed_tag, sizeof(ms_wallet_seed_tag)) == 0;
+}
+
 // Witness script of wallet 'w' at change/index: every cosigner key derived
 // from its xpub (two public derivations each). Returns 0 on a bad key.
 static uint32_t ms_wallet_script(const desc_wallet_t *w, uint32_t change, uint32_t index, uint8_t *script) {
@@ -6727,7 +6735,7 @@ static bool descriptor_check(const desc_wallet_t *w, const char *ok_label, bool 
         bool can_switch = may_switch && bip84_multisig_mode && n < 3;
         // The network and the script type of the descriptor must be the ones chosen in CONFIG
         if (w->testnet != bip84_testnet || w->nested != single_nested()) {
-            if (can_switch && !ms_wallet_loaded) {
+            if (can_switch && !ms_wallet_sets_config(bip84_account_index)) {     // Not while one sets them (AUD-L2)
                 if (descriptor_switch(its_account, w->nested ? SCRIPT_NESTED : SCRIPT_NATIVE, w->testnet)) { continue; }
                 return false;
             }
@@ -9324,7 +9332,7 @@ static void config_pad(char *text) {
 
 static void config_draw(bool full, uint8_t row, uint32_t account, bool multi, uint8_t script, bool testnet) {
     char text[28];
-    bool locked = multi && ms_wallet_loaded;        // The descriptor sets the script and the network
+    bool locked = multi && ms_wallet_sets_config(account);     // The descriptor sets the script and the network
     if (full) {
         black_screen();
         draw_title("WALLET CONFIG", ST7735_LIGHTGREY);
@@ -9381,7 +9389,7 @@ static void config_draw(bool full, uint8_t row, uint32_t account, bool multi, ui
 // LEFT / RIGHT on a row. Returns false when the value cannot move that way.
 static bool config_step(uint8_t row, bool right, uint32_t *account, bool *multi, uint8_t *script, bool *testnet) {
     if (row == 3) {
-        if ((*multi && ms_wallet_loaded) || *testnet == right) { return false; }
+        if ((*multi && ms_wallet_sets_config(*account)) || *testnet == right) { return false; }
         *testnet = right;
         return true;
     }
@@ -9394,9 +9402,16 @@ static bool config_step(uint8_t row, bool right, uint32_t *account, bool *multi,
         if (*script < config_script_min(*multi)) { *script = config_script_min(*multi); }
         if (*script > config_script_max(*multi)) { *script = config_script_max(*multi); }
     } else {
-        if (*multi && ms_wallet_loaded) { return false; }
+        if (*multi && ms_wallet_sets_config(*account)) { return false; }
         if (right ? (*script >= config_script_max(*multi)) : (*script <= config_script_min(*multi))) { return false; }
         *script = right ? *script + 1 : *script - 1;
+    }
+    // Back to multisig, or to the account of the descriptor: its script type
+    // and network, never the ones chosen meanwhile in single sig, which it
+    // would then lock (audit Neon AUD-L2)
+    if (*multi && ms_wallet_sets_config(*account)) {
+        *script = ms_wallet.nested ? SCRIPT_NESTED : SCRIPT_NATIVE;
+        *testnet = ms_wallet.testnet;
     }
     return true;
 }
@@ -9407,6 +9422,10 @@ static void config_run(void) {
     uint8_t script = bip84_script;
     bool testnet = bip84_testnet;
     uint8_t row = 0;
+    if (multi && ms_wallet_sets_config(account)) {     // What the screen shows as set by it
+        script = ms_wallet.nested ? SCRIPT_NESTED : SCRIPT_NATIVE;
+        testnet = ms_wallet.testnet;
+    }
 
     config_draw(true, row, account, multi, script, testnet);
     while (1) {

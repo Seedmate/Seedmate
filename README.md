@@ -36,18 +36,24 @@ backup each session, and nothing secret is ever written to the device.
   device: not in flash, not on a hidden chip. A lost or stolen device holds
   nothing to extract. Everything secret is wiped from RAM when you unload the
   seed, at every return to the main menu and after an idle time.
-- **Air gapped.** No radio, no antenna, no USB, not even a charging port: it
-  runs on three replaceable AAA cells. Data comes in by QR code or SD card
-  and goes out the same way, and every byte from outside is treated as
-  hostile.
-- **Nothing hidden.** Transparent covers on both sides: every part of the
-  board can be seen and compared with the published photographs and design
-  files without opening the device.
+- **Air gapped.** No radio, no antenna, no USB. Data comes in by QR code or
+  SD card and goes out the same way, and every byte from outside is treated
+  as hostile.
+- **Runs on AAA cells.** Three replaceable AAA batteries give at least 15
+  hours of use. Nothing to charge and no charging port, so there is never a
+  reason to plug it into anything.
+- **See inside.** Transparent covers on both sides show every part of the
+  board: tampering can be spotted at a glance, and the board compared with
+  the published photographs and design files without opening the device.
 - **No intermediaries.** Each unit is shipped directly by the maker, with no
   reseller or warehouse in between.
-- **Your entropy.** Seeds come from coins, dice or cards you control, with
-  statistical checks of the input; every method can be reproduced with
-  other tools, so you never have to take the device's word for it.
+- **Your entropy.** Seeds come from coins, dice, cards or words you pick
+  yourself, with statistical checks of the input; every method can be
+  reproduced with other tools, so you never have to take the device's word
+  for it. With coins, raw dice and cards the bits are shown as you enter
+  them and map straight to the words, so you can check the seed by hand
+  with a printed word list, no other device or tool needed (only the
+  checksum bits of the last word take a SHA-256).
 - **You see what you sign.** Every input and output is checked against the
   seed first; change is called change only when its key is verified; every
   destination must be shown before SIGN appears; refusals say why in plain
@@ -144,7 +150,7 @@ reference for every value the device shows.
 | Device tests | 178 on real units, plus 6 with other wallets | [catalogue](SW/docs/validation/firmware_validation.html) |
 | Host benches | 52 on a PC, each against published vectors or an independent implementation | [index](SW/docs/validation/host_benches.md) |
 | Hostile PSBTs | 177 crafted attacks and the 20 invalid BIP174 vectors, in 11 wallet modes | `SW/test/psbt/test_malicious.c` |
-| Firmware simulator | 147 scripts, 702 screens compared; card, scanner, power and battery faults injected | `SW/test/sim/` |
+| Firmware simulator | 148 scripts, 706 screens compared; card, scanner, power and battery faults injected | `SW/test/sim/` |
 | Fuzzing | Every reader of outside data, with undefined behaviour as traps | `SW/test/fuzz/` |
 | Mutation tests | 3,899 mutants of the signing code, 84 % detected, every survivor classified | [record](SW/docs/validation/mutation_tests.md) |
 | Code coverage | 96.8 % of the lines of the device binary | `SW/test/coverage/` |
