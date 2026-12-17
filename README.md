@@ -63,6 +63,13 @@ backup each session, and nothing secret is ever written to the device.
   before it installs, checks the app at every boot and locks the flash
   before starting it. The build is reproducible, and the flash is left
   readable on purpose, so anyone can compare a unit with the published build.
+- **Verified like flight software.** Developed under a quality programme
+  after the ECSS space software standards (criticality B): a written
+  specification of 186 requirements, each with how it is verified and
+  validated; 178 formal device tests; benches that compare every result with
+  published test vectors or an independent implementation; security and
+  dependability analyses; and an open call for independent review, with a
+  reward ([AUDIT.md](AUDIT.md)). Details in [How it is verified](#how-it-is-verified).
 - **Open.** Firmware, bootloader, schematics, PCB, enclosure, the test
   benches and the quality records are all in this repository.
 
@@ -126,7 +133,10 @@ test battery. The test seed is the public "abandon ... about".</sub>
   signed PSBT goes out as an animated QR or a file, for Sparrow and other
   coordinators.
 - Addresses with QR, on-device address check (SCAN ADDRESS), xpub export as
-  text, UR crypto-account or a wallet descriptor file.
+  text, UR crypto-account or a wallet descriptor file, and the multisig
+  descriptor exported again as an animated UR QR or a file.
+- For Sparrow, Electrum, Nunchuk, BlueWallet, Specter Desktop, Cove and
+  Krux, each with its compatibility test in the device catalogue.
 
 **More**
 - BIP85 child seeds and passwords, Nostr keys (NIP-06), EFF dice passwords.
@@ -148,7 +158,7 @@ reference for every value the device shows.
 |---|---|---|
 | Requirements | 186, each with its verification and validation method | [SRS](SW/docs/qa/software-requirements-specification.md) |
 | Device tests | 178 on real units, plus 6 with other wallets | [catalogue](SW/docs/validation/firmware_validation.html) |
-| Host benches | 52 on a PC, each against published vectors or an independent implementation | [index](SW/docs/validation/host_benches.md) |
+| Host benches | 45 on a PC, each against published vectors or an independent implementation | [index](SW/docs/validation/host_benches.md) |
 | Hostile PSBTs | 177 crafted attacks and the 20 invalid BIP174 vectors, in 11 wallet modes | `SW/test/psbt/test_malicious.c` |
 | Firmware simulator | 148 scripts, 706 screens compared; card, scanner, power and battery faults injected | `SW/test/sim/` |
 | Fuzzing | Every reader of outside data, with undefined behaviour as traps | `SW/test/fuzz/` |
@@ -157,7 +167,7 @@ reference for every value the device shows.
 | Static analysis | MISRA C:2012 compliance record, risky rules reviewed one by one | [misra.md](SW/docs/misra.md) |
 | Secrets in RAM | Searched for after about 40 flows and 1,500 interrupted screens | HOST-07 in the catalogue |
 | Analyses | Security (assets, attackers, 26 risks) and dependability (31 failure modes, hardware faults) | [security](SW/docs/qa/security-analysis.md), [dependability](SW/docs/qa/dependability-analysis.md) |
-| Audits | Two security audits and their decisions | [audit](SW/docs/security-audit.md), [LLM audit](SW/docs/security-audit-independent_LLM.md) |
+| Audits | The project's own security passes and three AI audits, every finding with its decision | [record](SW/docs/security-audit.md), [independent LLM](SW/docs/security-audit-independent_LLM.md), [Neon](SW/docs/security-audit-Neon-2026-12-16.md), [Carbon](SW/docs/security-audit_carbon.md) |
 | Reproducible build | The same `UPDATE.HEX` from any clone | [procedure](SW/docs/reproducible-build.md) |
 
 The reviews so far were made with AI models (Carbon, Fable 5.2, Neon 4, Argon
@@ -183,7 +193,7 @@ missing, and you can help: [AUDIT.md](AUDIT.md).
 
 Schematics, BOM, PCB and enclosure: [`HW/`](HW/).
 
-## Build it yourself
+## Build the firmware yourself
 
 The same sources and tools always give the same `UPDATE.HEX`. Tools: MPLAB X
 v6.35 (only its command line parts), XC32 v6.00 (free, no licence needed) and
@@ -247,6 +257,7 @@ assets/           images of this page
 ```
 
 Key documents: [requirements](SW/docs/qa/software-requirements-specification.md) ·
+[hardware requirements](SW/docs/qa/hardware-requirements-specification.md) ·
 [product assurance plan](SW/docs/qa/software-product-assurance-plan.md) ·
 [security analysis](SW/docs/qa/security-analysis.md) ·
 [dependability analysis](SW/docs/qa/dependability-analysis.md) ·

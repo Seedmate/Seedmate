@@ -105,5 +105,5 @@ requirements in its first line.
 | `docs/validation/mutation_tests.md` | Mutation tests: method, results, the tests they added, what survives |
 | `docs/misra.md` | MISRA compliance record, deviations, gcc analyzer |
 | `test/coverage/justified.txt` | Code not reached by any bench, with the reason |
-| `docs/security-audit.md`, `docs/security-audit-independent_LLM.md` | Security reviews; each finding names the bench or test that checks its fix |
+| `docs/security-audit.md`, `docs/security-audit-independent_LLM.md`, `docs/security-audit-Neon-2026-12-16.md`, `docs/security-audit_carbon.md` | Security reviews; each finding names the bench or test that checks its fix |
 | `docs/qa/security-analysis.md`, `docs/qa/dependability-analysis.md` | Analyses whose measures are verified by the benches named here |
