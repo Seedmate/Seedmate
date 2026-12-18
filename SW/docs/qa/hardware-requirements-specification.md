@@ -2,7 +2,7 @@
 
 | Document | SM-HWRS |
 |---|---|
-| Issue | 1.2 (approved) |
+| Issue | 1.3 (approved) |
 | Date | 2026-12-18 |
 | Hardware item | Seedmate Lynx: the device as delivered (electronics, display, QR scanner, case) |
 | Criticality category | B (`software-product-assurance-plan.md`, section 4) |
@@ -129,7 +129,7 @@ the validation method and the reason or source.
 | HR-ARC-002 | The device shall have no external connector for data or power. | R | I | Air gap |
 | HR-ARC-003 | The SD card, the QR scanner, the buttons and the display shall be the only data paths into and out of the device. | R | I | Air gap, SR-IF-001 |
 | HR-ARC-004 | The device shall have no non-volatile memory besides the MCU program memory and the SD card, and no part able to keep data with the power off besides them. | R | I | SR-SEC |
-| HR-ARC-005 | The programming port shall be reachable only with the case open, and no programming connector shall be fitted on delivered units. | R | I | Air gap |
+| HR-ARC-005 | No programming connector shall be fitted on delivered units, and with the case closed a programmer shall not reach the programming port: its test pads shall be reachable only with the test fixture of HR-PCB-007 or with the case open. | R | I | Air gap |
 | HR-ARC-006 | Every electronic part shall be visible through the closed case without opening it, with no potting, opaque coating, label or shield over it; a part that the display, the scanner or the cell holder hides shall be visible once the case is opened. | R | I | Tamper evidence |
 | HR-ARC-007 | High resolution photographs of both sides of the reference board and of the open device shall be published, so a user can compare a unit with them. | R | I | Tamper evidence |
 | HR-ARC-008 | The markings of every IC shall be readable through the closed case, or, for an IC hidden as HR-ARC-006 allows, once the case is opened. | R | I | Tamper evidence |
@@ -242,6 +242,7 @@ name these requirements, as the device tests of the FW do. `SW/test/qa/check_srs
 | Project owner | Approved, issue 1.0 | 2026-11-25 |
 | Project owner | Approved, issue 1.1 (v1.0 documentation baseline) | 2026-12-17 |
 | Project owner | Approved, issue 1.2 (corrections of the documentation review) | 2026-12-18 |
+| Project owner | Approved, issue 1.3 (HR-ARC-005) | 2026-12-18 |
 
 A change raises the issue (1.1, 1.2...). The values once open (storage and
 humidity ranges, drop height, cover hardness, ESD levels, button life) were
@@ -255,3 +256,4 @@ accepted as written.
 | 1.1 | 2026-11-28 | After the independent QA review (`qa-documents-review.md`, findings QA-04, QA-09, QA-13): hardware item named Seedmate Lynx; parts hidden by the display, scanner or cell holder visible once the case is opened (HR-ARC-006, HR-ARC-008); 5 % accuracy of the supply measurement (HR-PWR-006); rechargeable cells not supported, NiMH removed from the acronyms (HR-PWR-001); supply measurement and power LED in the interface (4.2); light level (HR-HMI-003); the no layer change rule limited to clock and serial lines, other vias with a ground via (HR-PCB-002); rise time and impedance values (HR-PCB-003); decoupling values (HR-PCB-004); temperature test durations and references HD13, HD14 (HR-ENV-001, HR-ENV-002); qualification list completed (HR-MFG-008); configuration words recorded and checked (new HR-MFG-009). After the owner's decision on QA-02 (2026-11-28): no product name, logo or reference to Bitcoin in view, the legal identification of the manufacturer only on the serial label and in the documents (HR-ARC-009), reference HD15 (GPSR). At the owner's request (2026-11-28): no dust inside the closed device, IP5X (new HR-ENV-007, reference HD16, added to the qualification list). The new values (5 %, 300 to 500 lux, 5 ns, 50 ohm, 100 nF, 2 h and 16 h, IP5X) are to be confirmed by the project owner. On 2026-12-16: section 7 names the draft procedure of the acceptance test (`manufacturing-acceptance-procedure.md`). |
 | 1.1 (approved) | 2026-12-17 | Approved by the project owner on 2026-12-17 as part of the v1.0 documentation baseline, published ahead of the device tests for the audit campaign of `AUDIT.md`; what the device tests change raises the issue. |
 | 1.2 | 2026-12-18 | After the documentation review (`SW/docs/documentation-review-2026-12-17.md`, DOC-19; dispositions in `SW/docs/documentation-review-dispositions.md`), approved by the project owner on 2026-12-18: the use profile of the 15 hours (HR-PWR-002) and the module size and quiet zone of the QR codes (HR-HMI-002); the approval table brought up to date. |
+| 1.3 | 2026-12-18 | HR-ARC-005 as the case is (owner, 2026-12-18): the test pads are reached from the bottom of the closed case by the test fixture, where a programmer does not fit; no connector fitted. How the delivered units are sealed is decided before the first delivery (`SW/docs/pending.md`, row "Seal of the delivered units"). |

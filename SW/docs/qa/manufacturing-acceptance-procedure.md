@@ -57,7 +57,7 @@ section 5.
 | 10 | SD card: SETTINGS > SEED SETTINGS > UNENCRYPTED SD SAVE on; SD CARD > INITIALIZE CARD on the test card, then SEED BACKUP > UNENCRYPTED SD to slot 2 | "CARD INITIALIZED", then "WRITE SUCCESS" (the slot is read back) | HR-MFG-003 |
 | 11 | Scanner: TOOLS > QR READER, show the reference QR | The address of the reference QR is shown, labelled as a bitcoin address | HR-MFG-003 |
 | 12 | SETTINGS, then SETTINGS > MCU SERIAL NUMBER | SETTINGS shows the firmware and bootloader versions of the release at its bottom left; MCU SERIAL NUMBER shows "FLASH LOCK OK" in green and the battery voltage in white; write the serial number down | HR-MFG-004, HR-MFG-005 |
-| 13 | Look at the outside of the closed unit | The label with the hardware revision and the serial number of step 12; no programming connector fitted; no product name, logo or reference to Bitcoin in view | HR-REG-002, HR-ARC-005, HR-ARC-009 |
+| 13 | Look at the outside of the closed unit | The label with the hardware revision and the serial number of step 12; no programming connector fitted and the programming port out of reach of a programmer (only the fixture reaches its pads); no product name, logo or reference to Bitcoin in view | HR-REG-002, HR-ARC-005, HR-ARC-009 |
 | 14 | Unload the seed; WIPE ALL CARD on the test card (so it is blank for the next unit); turn the setting of step 10 off again; switch off | The unit is back to its factory settings | Delivery state |
 
 ## 4. Record
