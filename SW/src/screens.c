@@ -1346,6 +1346,20 @@ static int draw_qr_view(QRCode *qr, int tile) {
                 }
             }
         }
+        // Where the zoom is (OK or RIGHT): "ZOOM" down the right margin and an
+        // arrow, as far from the code as the margin allows (asked by the user on
+        // 2026-12-18: nothing said that the code could be zoomed)
+        int edge = x0 + n * scale;
+        if (per > 1 && SCREEN_WIDTH - edge >= 9) {
+            int x = SCREEN_WIDTH - 7;
+            static const char zoom[] = "ZOOM";
+            char c[2] = {0, 0};
+            for (int i = 0; i < 4; i++) {
+                c[0] = zoom[i];
+                drawtext(x, 44 + 10 * i, c, ST7735_BLACK, ST7735_WHITE, 1);
+            }
+            print_rigth_arrow(x, 90, ST7735_BLACK);
+        }
         return per;
     }
 
@@ -1379,6 +1393,22 @@ static int draw_qr_view(QRCode *qr, int tile) {
             drawtext(1, y0 + k * scale + (scale - 7) / 2, num, ST7735_BLACK, ST7735_WHITE, 1);
         }
     }
+    // The arrows move between the tiles: four keys drawn as on a keyboard,
+    // bottom right, beside the tile (asked by the user on 2026-12-18)
+    if (x0 + t * scale <= 133) {
+        static const uint8_t key_x[4] = {143, 135, 143, 151};      // Up, left, down, right
+        static const uint8_t key_y[4] = {102, 111, 111, 111};
+        for (int k = 0; k < 4; k++) {
+            drawFastHLine(key_x[k], key_y[k], 9, ST7735_DARKGREY);
+            drawFastHLine(key_x[k], key_y[k] + 8, 9, ST7735_DARKGREY);
+            drawFastVLine(key_x[k], key_y[k], 9, ST7735_DARKGREY);
+            drawFastVLine(key_x[k] + 8, key_y[k], 9, ST7735_DARKGREY);
+        }
+        print_up_arrow(145, 109, ST7735_BLACK);
+        print_left_arrow(136, 118, ST7735_BLACK);
+        print_down_arrow(145, 118, ST7735_BLACK);
+        print_rigth_arrow(153, 118, ST7735_BLACK);
+    }
     return per;
 }
 
@@ -1397,8 +1427,8 @@ int draw_seed_qr_view(const unsigned char *data, size_t size, bool compact, int 
     if (tile < 0) {
         print_camera(2, 50, cNOTSAFE);
         print_camera(2, 80, cNOTSAFE);
-        print_camera(145, 50, cNOTSAFE);
-        print_camera(145, 80, cNOTSAFE);
+        print_camera(145, 20, cNOTSAFE);    // The middle of the right margin says ZOOM
+        print_camera(145, 120, cNOTSAFE);
     }
     return per;
 }

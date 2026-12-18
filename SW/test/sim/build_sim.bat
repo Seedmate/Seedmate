@@ -19,7 +19,8 @@ gcc -std=gnu99 -O1 -Wall -I. -I%S% -c -o sim.o sim.c
 if errorlevel 1 exit /b 1
 rem main() of the firmware becomes firmware_main()
 gcc -std=gnu99 -O1 -w -Dmain=firmware_main -DNDEBUG -I. -I%S% -I%S%\SSS -I%S%\crypto ^
-  -Wl,--image-base,0x10000000 -Wl,--disable-dynamicbase -o seedmate_sim.exe ^
+  -Wl,--image-base,0x10000000 -Wl,--disable-dynamicbase ^
+  -Wl,--wrap=point_multiply -Wl,--wrap=scalar_multiply -Wl,--wrap=ecdsa_get_public_key33 -o seedmate_sim.exe ^
   sim.o %S%\main.c %S%\screens.c %S%\TFT.c %S%\snake.c %S%\EFF_short.c ^
   %S%\psbt.c %S%\psbt_sign.c %S%\descriptor.c %S%\ur_encode.c %S%\recovery.c %S%\vault.c %S%\kef.c ^
   %S%\bip85.c %S%\nostr.c %S%\kdf.c %S%\sha256.c %S%\sha512.c %S%\fountain.c %S%\sampler.c %S%\prng.c ^

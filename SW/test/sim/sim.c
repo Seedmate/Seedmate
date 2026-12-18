@@ -529,6 +529,62 @@ static bool save_png(const char *path, int scale) {
 // Keys and the script
 // ---------------------------------------------------------------------------
 static sim_porta_t porta = {0, 1};
+
+// Work the user cannot see (rule 4). A curve multiplication takes about 1.3 s
+// on the device (HOST-15) but nothing here, where time only advances on a pin
+// or timer read: a screen that derives a key without saying so passes every
+// screenshot. The three entry points of ecdsa.c that the other files call are
+// wrapped (-Wl,--wrap) and counted; one met before the activity LED was seen
+// lit since the last key (led_busy() of a progress bar or a message, sampled
+// at every access to port A) is reported with that key, and fails the run. Found on
+// the device on 2026-12-17: a single sig address took a second with nothing
+// on screen.
+#include "crypto/ecdsa.h"
+static unsigned slow_hidden;                // Since the last key, before the LED
+static bool slow_led_seen;
+static char slow_key[160];
+static char last_shot[48] = "power on";      // The last screenshot, to place a report
+static int slow_reports;
+static void slow_op(void *caller) {
+    if (porta.RA2) slow_led_seen = true;
+    if (!slow_led_seen) {
+        slow_hidden++;
+        // SIM_SLOW_TRACE: the caller, for addr2line -f -e seedmate_sim.exe
+        if (getenv("SIM_SLOW_TRACE") != NULL) {
+            void *frames[8];
+            USHORT n = CaptureStackBackTrace(1, 8, frames, NULL);
+            printf("sim: hidden multiplication from %p", caller);
+            for (USHORT i = 0; i < n; i++) printf(" %p", frames[i]);
+            printf("\n");
+        }
+    }
+}
+int __real_point_multiply(const ecdsa_curve *curve, const bignum256 *k, const curve_point *p, curve_point *res);
+int __real_scalar_multiply(const ecdsa_curve *curve, const bignum256 *k, curve_point *res);
+int __real_ecdsa_get_public_key33(const ecdsa_curve *curve, const uint8_t *priv_key, uint8_t *pub_key);
+int __wrap_point_multiply(const ecdsa_curve *curve, const bignum256 *k, const curve_point *p, curve_point *res) {
+    slow_op(__builtin_return_address(0));
+    return __real_point_multiply(curve, k, p, res);
+}
+int __wrap_scalar_multiply(const ecdsa_curve *curve, const bignum256 *k, curve_point *res) {
+    slow_op(__builtin_return_address(0));
+    return __real_scalar_multiply(curve, k, res);
+}
+int __wrap_ecdsa_get_public_key33(const ecdsa_curve *curve, const uint8_t *priv_key, uint8_t *pub_key) {
+    slow_op(__builtin_return_address(0));
+    return __real_ecdsa_get_public_key33(curve, priv_key, pub_key);
+}
+// Before the next key, and at the end: what the last one started
+static void slow_check(void) {
+    if (slow_hidden > 0) {
+        printf("sim: %u curve multiplication%s (about %u.%u s on the device) with nothing shown, after: %s",
+               slow_hidden, slow_hidden > 1 ? "s" : "", (slow_hidden * 13u) / 10u, (slow_hidden * 13u) % 10u,
+               slow_key[0] ? slow_key : "power on\n");
+        slow_reports++;
+    }
+    slow_hidden = 0;
+    slow_led_seen = false;
+}
 static sim_portb_t portb = {1, 1, 1, 1, 1, 1};
 static sim_portc_t portc = {1, 1, 1, 1};
 
@@ -876,6 +932,8 @@ static const char *ref_dir;
 static uint64_t settle_max = SETTLE_MAX, run_max_us = RUN_MAX_US;
 
 static void finish(const char *why, int code) {
+    slow_check();
+    if (slow_reports > 0 && code == 0) code = 5;
     printf("sim: %s after %llu ms simulated, %d screenshots", why, (unsigned long long)(now_us / 1000u), shots);
     if (ref_dir != NULL) printf(", %d differ from the references", differences);
     printf("\n");
@@ -900,6 +958,7 @@ static bool same_file(const char *path, const char *name) {
 
 static void take_shot(const char *name) {
     char path[400];
+    snprintf(last_shot, sizeof(last_shot), "%.47s", name);
     snprintf(path, sizeof(path), "%s/%s.png", out_dir, name);
     if (!save_png(path, png_scale)) { printf("sim: cannot write %s\n", path); exit(3); }
     shots++;
@@ -981,6 +1040,8 @@ static void script_step(void) {
                     for (int i = 0; i < K_COUNT; i++) if (strcmp(arg, key_name[i]) == 0) key = i;
                     if (key < 0) { printf("sim: unknown key in: %s", line); exit(3); }
                     sscanf(line, "%*s %*s %u", &ms);
+                    slow_check();
+                    snprintf(slow_key, sizeof(slow_key), "%.*s (after shot %.40s)\n", (int)strcspn(line, "\r\n") > 100 ? 100 : (int)strcspn(line, "\r\n"), line, last_shot);
                     set_key(key, true);
                     held_key = key;
                     release_at = now_us + ms * 1000ull;
@@ -1031,7 +1092,7 @@ static void script_step(void) {
     in_step = false;
 }
 
-sim_porta_t *sim_porta(void) { advance(READ_US); return &porta; }
+sim_porta_t *sim_porta(void) { advance(READ_US); if (porta.RA2) slow_led_seen = true; return &porta; }   // The LED lit since the last key
 sim_portb_t *sim_portb(void) { advance(READ_US); return &portb; }
 sim_portc_t *sim_portc(void) { advance(READ_US); return &portc; }
 

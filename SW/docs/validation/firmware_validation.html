@@ -954,7 +954,7 @@ const TESTS = [
     ] },
 
   // ---------------------------------------------------------------- BAK
-  { id: 'BAK-01', sec: 'BAK', rev: 4, req: 'SR-BAK-002', title: 'SeedQR and Compact SeedQR (12 and 24 words)',
+  { id: 'BAK-01', sec: 'BAK', rev: 5, req: 'SR-BAK-002', title: 'SeedQR and Compact SeedQR (12 and 24 words)',
     about: 'Checks SeedSigner-compatible SeedQR (4-digit decimal indices 0000..2047 per word) and Compact SeedQR (raw 128/256-bit binary entropy without checksum), including the mandatory safety opt-in in SEED SETTINGS and the zoomed 15x15 hand-transcribing grid.',
     steps: [
       'Ensure SETTINGS > SEED SETTINGS > SEEDQR is OFF. Load the 12-word test seed, press LEFT on the word list to open SEED BACKUP, and select SEEDQR.',
@@ -982,7 +982,8 @@ const TESTS = [
       'An uninitialized card is refused with "CARD NOT INITIALIZED / USE SD CARD > INITIALIZE CARD".',
       'Selecting an already occupied slot warns "SLOT 2 IS IN USE" (offering BACK or OVER) before overwriting (SR-BAK-006).', 'Each save says "WRITE SUCCESS" only after the slot was read back and gave the same seed (audit IND-M13); LOAD > FROM SD of slot 2 gives the abandon words.',
       'Swapping in an uninitialized/FAT card before the final write confirmation is caught by the sector-2047 marker re-check and refused without writing anything to the swapped card (SR-BAK-007).',
-      'With the card out, the row of slot 3 says red "READ ERROR" (not "CARD NOT INIT": the card could not be read) and nothing is written.'
+      'With the card out, the row of slot 3 says red "READ ERROR" (not "CARD NOT INIT": the card could not be read) and nothing is written.',
+      'The whole code shows "ZOOM" down its right margin with an arrow; OK or RIGHT opens the zoom, which draws four arrow keys as on a keyboard at the bottom right; the arrows move between the tiles, BACK or OK return to the whole code; the code is still read by a phone or another wallet (asked by the user on 2026-12-18).'
     ] },
   { id: 'BAK-03', sec: 'BAK', rev: 6, req: 'SR-BAK-005', title: 'Encrypted backup (KEF): QR, SD, overwrite and 300,000 iterations',
     about: 'Verifies Krux Encrypted Format (KEF v20, PBKDF2-HMAC-SHA256 + AES-256-GCM) backups: works even with UNENCRYPTED SD SAVE off, adds a small deterministic 0-10% iteration delta, self-verifies by decrypting the envelope in RAM before displaying/writing it, protects occupied SD slots, and scales cleanly from 10,000 up to the maximum 300,000 iterations.',
@@ -2291,13 +2292,14 @@ const TESTS = [
     expect: [
       'Screen titles are light gray and centered; the active selection/cursor is orange; warnings and unverified data are yellow; verified ownership and completed checks are green; errors and destructive confirmations are red; running steps and informational subtitles are cyan.'
     ] },
-  { id: 'UI-03', sec: 'UI', rev: 2, title: 'Progress bar, running step and activity LED',
+  { id: 'UI-03', sec: 'UI', rev: 4, title: 'Progress bar, running step and activity LED',
     about: 'Verifies that the device never appears frozen during heavy cryptography or SD card scans (> 1 second): a progress bar, cyan phase label, and 150 ms LED blink always show active work, and the LED turns strictly OFF whenever waiting for the user.',
     steps: [
-      'Observe both the TFT screen and the physical activity LED during: (a) entering WALLET (PBKDF2 + key derivation), (b) KEF backup/restore, (c) PSBT check and signing, (d) multisig address derivation and SCAN ADDRESS, (e) VAULT open/save, (f) INITIALIZE CARD and WIPE ALL CARD, and (g) opening a 99-file FAT directory (SD-06), then observe the LED once each screen finishes and waits for a button.'
+      'Observe both the TFT screen and the physical activity LED during: (a) entering WALLET (PBKDF2 + key derivation), (b) KEF backup/restore, (c) PSBT check and signing, (d) a receive address in single sig (native and taproot: about one and two seconds) and in multisig (UP / DOWN to a new index each time), the descriptor review after an import, and SCAN ADDRESS, (e) VAULT open/save, (f) INITIALIZE CARD and WIPE ALL CARD, and (g) opening a 99-file FAT directory (SD-06), then observe the LED once each screen finishes and waits for a button.'
     ],
     expect: [
-      'Every operation taking more than ~1 second renders a white-outlined, green-filled progress bar above the key grid with a cyan status description, while blinking the LED every 150 ms; as soon as the device waits for a key press, the LED stays completely OFF (SR-PERF-002).'
+      'Every operation taking more than ~1 second renders a white-outlined, green-filled progress bar above the key grid with a cyan status description, while blinking the LED every 150 ms; as soon as the device waits for a key press, the LED stays completely OFF (SR-PERF-002).',
+      'A new address shows cyan "DERIVING THE ADDRESS" and the LED lights: in single sig (one curve multiplication, about 1.3 s) the text alone, in taproot and multisig (two per cosigner) above a bar that moves after each multiplication; the address returned to from its QR is not derived again. Opening the wallet now takes two more steps of its bar (the receive and change branch keys, computed once), and every new address and every input signed is about 1.3 s faster than before. SIGN shows "CHECKING THE KEY" with the input number while it checks each input, before "DERIVING KEY"; NOSTR KEYS keeps its bar from its first step (simulator check of 2026-12-18).'
     ] },
   { id: 'UI-04', sec: 'UI', rev: 2, req: 'SR-HF-003', title: 'Key repeat',
     about: 'Checks that holding navigation keys speeds up long lists without risking biased physical randomness: UP/DOWN auto-repeat in menus and address pages, but NEVER auto-repeat on coin/dice/card/stopwatch entropy entry screens.',
@@ -2522,7 +2524,7 @@ const TESTS = [
       'Bootloader and app flash regions match the release .hex byte-for-byte, and the settings page 0x1D03F800..0x1D03FFFF contains only 8-byte preference records with zero seed, passphrase, key, or vault bytes (SR-SEC-001).',
       'Zero real wallet data or personal paths/metadata appear anywhere in the release (SR-SEC-007).'
     ] },
-  { id: 'HOST-06', sec: 'HOST', rev: 26, req: 'SR-QR-004 SR-DAT-001', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
+  { id: 'HOST-06', sec: 'HOST', rev: 27, req: 'SR-QR-004 SR-DAT-001', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
     about: 'Runs the firmware sources, unchanged, on a simulated device (display, keys, timers, SD card, QR scanner, settings, battery) and compares a screenshot of every screen of its scripts with a reference the owner looked at; PSBTs signed in those flows are compared with the independent Python signer. It checks screens and flows on the code of the PC compiler: it supports the device tests, it does not replace them.',
     steps: [
       'From SW/test/sim run build_sim.bat on the commit of the release.',
@@ -2530,7 +2532,8 @@ const TESTS = [
     ],
     expect: [
       'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (706 in 148 scripts at rev 26), five check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, six check_vault lines (the vaults of the card images opened with the Python reference, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) and the wipe line (the wiped card image is all 0xAA).',
-      'git status shows no changed file in SW/test/sim/ref.'
+      'git status shows no changed file in SW/test/sim/ref.',
+      'No line "curve multiplication(s) with nothing shown": every curve multiplication after a key happens with the activity LED lit since that key (the check of sim.c, 2026-12-18; SIM_SLOW_TRACE=1 names the caller).'
     ] },
   { id: 'HOST-07', sec: 'HOST', rev: 2, req: 'SR-SEC-002 SR-SEC-003 SR-SET-005', title: 'Secrets left in RAM after unloading', need: 'PC tools (gcc + Python); MPLAB X for step 2',
     about: 'Searches the whole RAM, variables and stack, for anything of the seed after it is unloaded: the entropy (also XORed with one byte), the words, their indexes, the SeedQR digits, the BIP39 seed, every private key and chain code of the paths the device derives (also reversed and as the 29 bit numbers of the curve code), the BIP85 and vault keys, the passphrase and texts given (a password, an nsec, a KEF key). A secret must be found while the flow runs (the search works) and nowhere once the main menu is back.',

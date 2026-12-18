@@ -609,6 +609,10 @@ static void led_done(void) {
     LED = 0;
 }
 
+// Called after each curve multiplication of an address on screen, to move
+// its progress bar (NULL otherwise, as during SCAN ADDRESS, which has its own)
+static void (*address_step)(void);
+
 // ============================================================================
 // HMAC-SHA512 and PBKDF2 live in kdf.c. This callback keeps the MCU tasks
 // running during the 2048 BIP39 iterations and fills the green progress bar
@@ -2194,6 +2198,7 @@ static void key_progress_phase(const char *label, uint8_t total_steps) {
     rectan(9, 92, 151, 97, WHITE);
     key_steps_done = 0;
     key_steps_total = total_steps;
+    led_busy();                     // Lit from the start of the phase, not from its first step
 }
 
 static void key_progress_step(void) {
@@ -2273,6 +2278,10 @@ static void derive_multisig_from_coin(void) {
     hdnode_private_ckd(&ms_receive_node_cache, 0);
     ms_change_node_cache = ms_account_node;
     hdnode_private_ckd(&ms_change_node_cache, 1);
+    hdnode_fill_public_key(&ms_receive_node_cache);     // Once, as the single sig branches
+    key_progress_step();
+    hdnode_fill_public_key(&ms_change_node_cache);
+    key_progress_step();
     ms_account_cached = true;
 }
 
@@ -2305,6 +2314,13 @@ static void derive_bip84_account(void) {
     hdnode_private_ckd(&bip84_receive_node_cache, 0);
     bip84_change_node_cache = bip84_account_node;
     hdnode_private_ckd(&bip84_change_node_cache, 1);
+    // Their public keys now, once: every address and every input signed derives
+    // from them, and without it each would compute the branch key again (a curve
+    // multiplication, 1.3 s; found by the simulator check of 2026-12-18)
+    hdnode_fill_public_key(&bip84_receive_node_cache);
+    key_progress_step();
+    hdnode_fill_public_key(&bip84_change_node_cache);
+    key_progress_step();
 }
 
 // m/purpose'/0' of the single sig script in use, from the root
@@ -2354,7 +2370,7 @@ static bool bip84_derive_keys(bool cancellable) {
     }
 
     // Three public keys and the vault key here, two more for the multisig account
-    key_progress_phase("2/2 PUBLIC KEYS", bip84_multisig_mode ? 6 : 4);
+    key_progress_phase("2/2 PUBLIC KEYS", bip84_multisig_mode ? 10 : 6);
 
     // Store Master Fingerprint
     bip84_master_fingerprint = hdnode_fingerprint(&root);
@@ -2432,7 +2448,7 @@ static bool precompute_multisig_account(bool cancellable) {
     HDNode root;
     bool ok = derive_root_with_progress(&root, cancellable);
     if (ok) {
-        key_progress_phase("2/2 PUBLIC KEYS", 2);
+        key_progress_phase("2/2 PUBLIC KEYS", 4);
         derive_multisig_account(&root);
     }
     memzero(&root, sizeof(root));
@@ -2481,7 +2497,7 @@ static void single_purpose_refresh(void) {
 
     HDNode root;
     if (derive_root_with_progress(&root, false)) {
-        key_progress_phase("2/2 PUBLIC KEYS", 2);
+        key_progress_phase("2/2 PUBLIC KEYS", 4);
         derive_single_coin(&root);
         key_progress_step();
         derive_bip84_account();
@@ -2494,7 +2510,7 @@ static void ms_script_refresh(void) {
     if (!ms_account_cached || ms_coin_script == ms_script_index()) { return; }
     black_screen();
     draw_title("LOADING MULTISIG", ST7735_LIGHTGREY);
-    key_progress_phase("PUBLIC KEYS", 2);
+    key_progress_phase("PUBLIC KEYS", 4);
     derive_multisig_from_coin();
 }
 
@@ -2508,7 +2524,7 @@ static void set_account_index(uint32_t index) {
     black_screen();
     (void)fmt(text, "ACCOUNT %u", (uint32_t)index);
     draw_title(text, ST7735_LIGHTGREY);
-    key_progress_phase("PUBLIC KEYS", ms_account_cached ? 3 : 1);
+    key_progress_phase("PUBLIC KEYS", ms_account_cached ? 7 : 3);
     derive_bip84_account();
     if (ms_account_cached) { derive_multisig_from_coin(); }
 }
@@ -2639,13 +2655,15 @@ static bool get_current_bip84_result(uint32_t chain, uint32_t address_index, Bit
     // This is computationally intensive but unavoidable for each new address
     hdnode_fill_public_key(&node);
     memzero(node.private_key, sizeof(node.private_key));   // Only the public key is needed now
+    if (address_step != NULL) { address_step(); }
 
     // 4. HASHING & ENCODING: bc1q... (P2WPKH), 3... (P2SH-P2WPKH), bc1p... (P2TR, BIP86)
     //    or 1... (P2PKH, BIP44)
     if (single_taproot()) {
         uint8_t qx[32];
-        return psbt_taproot_output_key(node.public_key, qx) &&
-               segwit_addr_encode(result->address, net_hrp(bip84_testnet), 1, qx, 32) != 0;
+        bool ok = psbt_taproot_output_key(node.public_key, qx);
+        if (address_step != NULL) { address_step(); }          // The tweak is a second multiplication
+        return ok && segwit_addr_encode(result->address, net_hrp(bip84_testnet), 1, qx, 32) != 0;
     }
     uint8_t payload[21];
     single_script_hash(node.public_key, single_nested(), &payload[1]);
@@ -2662,12 +2680,17 @@ static bool get_current_bip84_result(uint32_t chain, uint32_t address_index, Bit
 // derive_bip84_account() and transition_to_main() drop it. Public data.
 // In multisig it is the address of the loaded descriptor (one public
 // derivation per cosigner and step), kept for the same wallet load.
+static bool shown_address_kept(uint32_t chain, uint32_t index) {
+    uint8_t script = (uint8_t)(bip84_script | (bip84_multisig_mode ? 0x80 : 0));
+    return bip84_account_cached && shown_addr_valid && shown_addr_chain == chain &&
+           shown_addr_index == index && shown_addr_script == script &&
+           (!bip84_multisig_mode || shown_addr_loads == ms_wallet_loads);
+}
+
 static const char *shown_address(uint32_t chain, uint32_t index)
 {
     uint8_t script = (uint8_t)(bip84_script | (bip84_multisig_mode ? 0x80 : 0));
-    if (!(bip84_account_cached && shown_addr_valid && shown_addr_chain == chain &&
-          shown_addr_index == index && shown_addr_script == script &&
-          (!bip84_multisig_mode || shown_addr_loads == ms_wallet_loads))) {
+    if (!shown_address_kept(chain, index)) {
         shown_addr_valid = false;
         if (bip84_multisig_mode) {
             if (!ms_wallet_active() || !ms_wallet_address(&ms_wallet, chain, index, shown_addr, sizeof(shown_addr))) {
@@ -2882,12 +2905,27 @@ static void print_bip84_info_screen(void)
         uint32_t chain = (uint32_t)address_menu_pointer;      // 0 receive, 1 change
         title = menu_addresses[chain];
         draw_net_title(title, bip84_testnet);
-        if (bip84_multisig_mode) {          // Every cosigner key is derived: say so (rule 4)
-            text_at(1, 30, "DERIVING...", ST7735_CYAN);
+        // The address is derived (a curve multiplication of about 1.3 s each:
+        // one in single sig, two for taproot, two per cosigner in multisig):
+        // the step and the LED, and a bar that moves with each when there is
+        // more than one; one alone would only flash full (rule 4; found on the
+        // device on 2026-12-17: single sig showed nothing, then a still bar)
+        bool derive = !shown_address_kept(chain, bip84_address_index);
+        if (derive) {
+            uint8_t steps = (uint8_t)(bip84_multisig_mode ? 2u * ms_wallet.key_count : single_taproot() ? 2u : 1u);
+            if (steps > 1u) {
+                key_progress_phase("DERIVING THE ADDRESS", steps);
+                address_step = key_progress_step;
+            } else {
+                rectan(0, 80, 159, 98, BLACK);
+                text_at(10, 82, "DERIVING THE ADDRESS", ST7735_CYAN);
+            }
             led_busy();
         }
         const char *address = shown_address(chain, bip84_address_index);
+        address_step = NULL;
         led_done();
+        if (derive) { rectan(0, 80, 159, 98, BLACK); }
         text_at(1, 15, "INDEX:", ST7735_WHITE);
         
         (void)u16_to_str((unsigned int)bip84_address_index, index_text);
@@ -5503,14 +5541,15 @@ static bool ms_wallet_sets_config(uint32_t account) {
 
 // Witness script of wallet 'w' at change/index: every cosigner key derived
 // from its xpub (two public derivations each). Returns 0 on a bad key.
+static void (*address_step)(void);          // Progress of an address on screen (declared above too)
 static uint32_t ms_wallet_script(const desc_wallet_t *w, uint32_t change, uint32_t index, uint8_t *script) {
     uint8_t keys[DESC_MAX_KEYS][33];
     uint8_t chain[32];
     for (uint8_t i = 0; i < w->key_count; i++) {
-        if (!psbt_public_ckd(w->keys[i].chain_code, w->keys[i].public_key, change, chain, keys[i]) ||
-            !psbt_public_ckd(chain, keys[i], index, chain, keys[i])) {
-            return 0;
-        }
+        if (!psbt_public_ckd(w->keys[i].chain_code, w->keys[i].public_key, change, chain, keys[i])) { return 0; }
+        if (address_step != NULL) { address_step(); }
+        if (!psbt_public_ckd(chain, keys[i], index, chain, keys[i])) { return 0; }
+        if (address_step != NULL) { address_step(); }
     }
     return desc_witness_script((const uint8_t (*)[33])keys, w->key_count, w->threshold, w->sorted, script);
 }
@@ -6589,7 +6628,12 @@ static bool desc_review(const desc_wallet_t *w, int mine, const char *ok_label) 
     black_screen();
     draw_net_title("MULTISIG WALLET", w->testnet);
     text_at(5, 17, "DERIVING ADDRESS...", ST7735_CYAN);
+    key_progress_phase("RECEIVE ADDRESS 0", (uint8_t)(2u * w->key_count));     // Rule 4: bar and LED
+    led_busy();
+    address_step = key_progress_step;
     bool addr_ok = ms_wallet_address(w, 0, 0, addr, sizeof(addr));
+    address_step = NULL;
+    led_done();
     rectan(0, 15, 159, 127, ST7735_BLACK);
 
     fast_itoa(w->threshold, line);
@@ -7398,6 +7442,10 @@ static uint32_t psbt_sign_inputs(uint8_t *buf, uint32_t len, uint32_t capacity, 
         if (i >= psbt.input_count) { break; }
         if (!psbt_get_input(&psbt, i, &in)) { return 0; }
         if (in.finalized) { continue; }
+        // Checking its key derives it (and every cosigner key with a descriptor):
+        // said on screen first, with the LED (simulator check of 2026-12-18)
+        psbt_count_label("INPUT ", i, psbt.input_count, label);
+        psbt_progress_step(label, NULL, "CHECKING THE KEY", step, total);
         psbt_owner_t owner = psbt_check_owner(&psbt, true, i, in.script, in.script_len,
                                               in.witness_script, in.witness_script_len, &kp);
         bool multi = owner == PSBT_OWNER_VERIFIED_MULTI;
@@ -10610,8 +10658,8 @@ static void vault_qr_view(void) {
         if (bt == BACK_BT) {
             if (tile < 0) { break; }
             tile = -1;
-        } else if (bt == OK_BT && tiles > 0) {
-            tile = (tile < 0) ? 0 : -1;
+        } else if ((bt == OK_BT && tiles > 0) || (bt == RIGHT_BT && tile < 0 && tiles > 1)) {
+            tile = (tile < 0) ? 0 : -1;             // OK, or RIGHT on the whole code, zooms
         } else if (tile >= 0 && tiles > 0) {
             int tx = tile % tiles, ty = tile / tiles, moved = tile;
             if (bt == LEFT_BT && tx > 0) { tx--; }
@@ -11523,8 +11571,9 @@ static void nostr_keys_run(void) {
     HDNode node;
 
     if (!derive_root_screen(menu_derive[cDERIVE_NOSTR], &node, false)) { return; }
-    uint32_t fp = hdnode_fingerprint(&node);
-    key_progress_phase("2/2 NOSTR KEY", 5);
+    key_progress_phase("2/2 NOSTR KEY", 6);
+    uint32_t fp = hdnode_fingerprint(&node);    // A curve multiplication too: inside the phase
+    key_progress_step();
     // Every step checked: a key that failed is never shown (audit IND-L2)
     bool derived = hdnode_private_ckd(&node, 0x80000000u | NOSTR_ACCOUNT_PURPOSE);
     key_progress_step();
@@ -15320,7 +15369,10 @@ int SSS_N = 9;
                     case RIGHT_BT:
                     case UP_BT:
                     case DOWN_BT:
-                        if (qr_tile >= 0 && qr_tiles > 0) {
+                        if (qr_tile < 0 && pulsed_bt == RIGHT_BT && qr_tiles > 1) {
+                            qr_tile = 0;            // RIGHT zooms too, as OK (the screen says "ZOOM" with an arrow)
+                            redraw_qr();
+                        } else if (qr_tile >= 0 && qr_tiles > 0) {
                             int tx = qr_tile % qr_tiles, ty = qr_tile / qr_tiles;
                             int moved = qr_tile;
                             if (pulsed_bt == LEFT_BT && tx > 0) { tx--; }
