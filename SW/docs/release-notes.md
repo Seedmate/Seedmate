@@ -1,6 +1,6 @@
 # Seedmate firmware - release notes
 
-## v2.0rc1 (release candidate 1, 2026-12-02)
+## v2.0rc1 (release candidate 1, first built on 2026-12-02; this build of 2026-12-18)
 
 The first release candidate of the firmware for Seedmate Lynx (v2 hardware,
 PIC32MM0256GPM036). It turns the offline seed calculator into an offline

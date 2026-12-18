@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Item | Seedmate Lynx firmware: application and bootloader, on the Lynx board |
-| Issue | 1.0 (approved) |
-| Date | 2026-12-17 |
+| Issue | 1.1 (approved) |
+| Date | 2026-12-18 |
 | Status | Approved |
 
 ## 1. Purpose and scope
@@ -96,10 +96,10 @@ words: why the failure matters and why the provision is enough.
 |---|---|---|---|---|---|---|---|
 | FM-01 | Seed creation | The seed is not the one the user's coins, dice or cards give | Defect in the bit mapping or the hash | The user cannot rebuild the seed from the same input elsewhere | II | Every source reproducible by the backup page and other tools (SR-ENT-010, SR-ENT-011, SR-ENT-013) | Backup bench, `check_spec.py`; device tests NEW-01, NEW-03, NEW-05, NEW-06, NEW-07, NEW-09, NEW-12 |
 | FM-02 | Seed creation | Low entropy accepted | Unfair dice, cards not shuffled | Predictable seed | II | Entropy check warns (SR-ENT-008) | `test_entropy_check.c`; NEW-04 |
-| FM-03 | Seed creation | Bits of a previous flow mixed in | Counter not reset | Wrong seed or memory overrun | II | Count reset before drawing; wipes on entry | Monkey on the undefined behaviour build, `dice.txt`; NEW-13 |
+| FM-03 | Seed creation | Bits of a previous flow mixed in | Counter not reset | Wrong seed or memory overrun | II | Count and history reset before drawing, wipes on entry (SR-ENT-015) | Monkey on the undefined behaviour build, `dice.txt`; NEW-13 |
 | FM-04 | Transcript | The user copies a word wrongly | User error | The backup does not restore | II | VERIFY TRANSCRIPT asked before the wallet (SR-SEED-006, SR-SEED-007) | `transcript*.txt`; NEW-11 |
 | FM-05 | Seed load | A QR loads another seed than the one printed | Scanner changing bytes | Wrong wallet in use | II | RAW OUTPUT set and checked, bytes over 0x7F refused otherwise (SR-QR-005); Compact SeedQR only with its end (SR-SEED-003) | `faults.txt`, QR tests; LOAD-05 |
-| FM-06 | Backup to SD slot | Slot written wrong, success shown | Card fault, write lost | Backup unusable | II | Read back and decoded before "WRITE SUCCESS" | `sd_faults.py` (HOST-09); BAK-02 |
+| FM-06 | Backup to SD slot | Slot written wrong, success shown | Card fault, write lost | Backup unusable | II | Read back and decoded before "WRITE SUCCESS" (SR-BAK-004) | `sd_faults.py` (HOST-09); BAK-02 |
 | FM-07 | Backup to SD slot | Another seed overwritten | The user picks a used slot | Seed lost if it was the only copy | II | "SLOT n IS IN USE" asked first (SR-BAK-006) | `sd.txt` |
 | FM-08 | KEF backup | Encrypted backup cannot be opened | Defect, card fault | Backup unusable | II | Opened again and compared before it is offered (SR-BAK-005); slot read back | `test_kef.c` against Krux vectors, `kef*.txt` |
 | FM-09 | Shamir split | Shares do not recombine | Defect, k over n | Seed not recoverable from the shares | II | k <= n (SR-SSS-002); shares readable by the backup page (SR-SSS-006); merge checked in Python | Backup bench, `shamir*.txt`, `check_shamir.py`; OPS-01, OPS-02 |
@@ -111,7 +111,7 @@ words: why the failure matters and why the provision is enough.
 | FM-15 | Signing | Signature leaks the key | Defect in the nonce (RFC 6979) | Key computable from two signatures | II | Deterministic nonces, byte-identical to an independent signer (SR-SIG-010, SR-SIG-015) | `test_sign.c` vectors |
 | FM-16 | Multisig | Change sent to a script we cannot spend | Wrong descriptor | Funds lost | II | Change checked against the script of every cosigner (SR-MS-007); address 0 shown for review (SR-MS-003) | `ms_attack.txt`, hostile suite with descriptor |
 | FM-17 | Vault | Entry unreadable after a power cut | Write cut | Entry lost (the seed is not) | III | Header copy, nonces recorded first, read back (SR-REL-001, SR-VLT-003) | `power_cuts.py` (HOST-11) |
-| FM-18 | Vault | Entry of another passphrase overwritten | Shared map of used records | That entry lost | III | The map is common to every key, so a record in use is never reused | `test_vault.c` |
+| FM-18 | Vault | Entry of another passphrase overwritten | Shared map of used records | That entry lost | III | The map is common to every key, so a record in use is never reused (SR-VLT-008) | `test_vault.c` |
 | FM-19 | SD file save | Signed PSBT written wrong | Card fault | Wallet refuses it; sign again | IV | Read back and compared, removed if wrong (SR-SD-008) | `sd_faults.py` |
 | FM-20 | SD writes | Seed card treated as a file card, or the other way | Card changed between check and write | Seeds erased | II | Card marker checked again after the confirmation (SR-SEC-004, SR-BAK-007) | `card_swap.txt`; SD-04 |
 | FM-21 | INITIALIZE / WIPE | Seeds erased by mistake | User error | Seeds lost if no other copy | II | Seeds counted and named in red, explicit confirmation with its own key, BACK cancels (SR-SD-001, SR-SD-002) | `init_card.txt`, `wipe.txt`; SD-01, SD-02 |
@@ -449,7 +449,7 @@ checked against an implementation written apart from the firmware.
 | Id | Recommendation | Status |
 |---|---|---|
 | DR-REC-01 | Measure the deepest stack on the device (SEC-02) at every release, since the call graph is an estimate | Closed: SEC-02 is part of the validation of every release (`firmware_validation.html`, SEC-02 rev 6) |
-| DR-REC-02 | Check the display, the activity LED and the power LED in the acceptance test of every unit (HS-15 to HS-18) | Closed: in the acceptance procedure (`manufacturing-acceptance-procedure.md`, steps 4 to 6) |
+| DR-REC-02 | Check the display, the activity LED and the power LED in the acceptance test of every unit (HS-15 to HS-18) | Closed: in the acceptance procedure (`manufacturing-acceptance-procedure.md`, steps 4, 5, 7 and 9) |
 | DR-REC-03 | Ask users in the manual to check a backup once by restoring it with another tool (FM-01, FM-06..FM-10) | Closed: user manual, section "Staying safe" |
 | DR-REC-04 | If the vault ever had a separate map of used records per key, a record of another key could be reused (FM-18) | Closed: the map is common to every key by design (`docs/vault.md`), and `test_vault.c` checks it |
 
@@ -468,7 +468,8 @@ checked against an implementation written apart from the firmware.
 
 | Role | Decision | Date |
 |---|---|---|
-| Project owner | Issue 0.2: draft, to approve | |
+| Project owner | Approved, issue 1.0 (v1.0 documentation baseline) | 2026-12-17 |
+| Project owner | Approved, issue 1.1 (corrections of the documentation review) | 2026-12-18 |
 
 ## 9. Change record
 
@@ -477,3 +478,4 @@ checked against an implementation written apart from the firmware.
 | 0.1 | 2026-12-15 | First draft. |
 | 0.2 | 2026-12-16 | After the owner's review: written for readers outside the project (sections 1 and 2, how to read the tables, an explanation of every failure mode in 3.3, with the reasoning that FM-11 cannot happen); the device tests named (FM-01 and others); FM-10 for Shamir, obfuscation and cards (Seed XOR is a standard operation); FM-21 names the explicit confirmation; FM-24 and FM-26 list every test; HS-17 power LED and HS-18 clock failure added; the four recommendations closed. |
 | 1.0 | 2026-12-17 | Approved by the project owner on 2026-12-17 as part of the v1.0 documentation baseline, published ahead of the device tests for the audit campaign of `AUDIT.md`; what the device tests change raises the issue. |
+| 1.1 | 2026-12-18 | After the documentation review (`SW/docs/documentation-review-2026-12-17.md`; dispositions in `SW/docs/documentation-review-dispositions.md`), approved by the project owner on 2026-12-18: the approval table brought up to date; DR-REC-02 names steps 4, 5, 7 and 9 of the acceptance procedure; FM-03, FM-06 and FM-18 name their requirements (SR-ENT-015, SR-BAK-004, SR-VLT-008, the first and last new in SRS 1.1) (DOC-18). |

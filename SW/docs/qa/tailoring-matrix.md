@@ -2,9 +2,9 @@
 
 | Document | SM-TAILOR |
 |---|---|
-| Issue | 1.0 (approved) |
-| Date | 2026-12-17 |
-| Applies to | `software-product-assurance-plan.md` (SPAP), issue 1.1, section 9 |
+| Issue | 1.1 (approved) |
+| Date | 2026-12-18 |
+| Applies to | `software-product-assurance-plan.md` (SPAP), issue 1.2, section 9 |
 | Standards | AD1 ECSS-E-ST-40C Rev.1 and AD2 ECSS-Q-ST-80C Rev.2 (30 April 2025), category B |
 
 ## 1. Purpose
@@ -73,10 +73,8 @@ rows explicit.
 
 | Status | ECSS-Q-ST-80C Rev.2 | ECSS-E-ST-40C Rev.1 | Total |
 |---|---|---|---|
-| Applied | 156 | 149 | 305 |
-| Planned, phase 1 | 2 | 6 | 8 |
-| Planned, phase 2 | 10 | 2 | 12 |
-| Planned, phase 3 | 19 | 3 | 22 |
+| Applied | 168 | 158 | 326 |
+| Planned, phase 3 | 19 | 2 | 21 |
 | Planned, HW test spec | 1 | 0 | 1 |
 | Tailored, D1 | 6 | 4 | 10 |
 | Tailored, D2 | 2 | 0 | 2 |
@@ -247,15 +245,15 @@ rows.
 | 6.2.3.3a | 0720095 | Application of those measures verified | Y | Planned, phase 3 | Verification report per release (phase 3) |
 | 6.2.3.4a | 0720096 | Regression testing of critical software after changes | Y | Applied | SPAP 7.4, project rule 9 |
 | 6.2.3.5a | 0720097 | Need for more V&V analysed after changes | Y | Applied | SPAP 7.4, project rule 9 |
-| 6.2.3.6a | 0720098 | Unreachable code removed | Y | Planned, phase 2 | Found by code coverage (phase 2); the linker drops unused functions |
-| 6.2.3.7a | 0720099 | Unit and integration tests on non-instrumented code | Y | Planned, phase 2 | Coverage builds apart from the normal bench builds (phase 2) |
+| 6.2.3.6a | 0720098 | Unreachable code removed | Y | Applied | Coverage of the device binary (`SW/test/coverage/`): every line no bench runs is listed, and each one kept is justified in `coverage/justified.txt`; the linker drops unused functions (`--gc-sections`) |
+| 6.2.3.7a | 0720099 | Unit and integration tests on non-instrumented code | Y | Applied | The benches and the simulator run normal builds; coverage is measured in builds of its own (`SW/test/coverage/`), and the device binary itself runs on the MPLAB X simulator (`SW/test/mplab/run_binary.py`) |
 | 6.2.3.8a | 0720100 | Validation on non-instrumented code | Y | Applied | Device tests on the release binary (SPAP 3) |
 | 6.2.4.1a | 0720101 | Configuration management per ECSS-M-ST-40 | Y | Proposed D8 | SPAP 6.4 (git, reproducible build, signed delivery); no separate configuration management plan |
 | 6.2.4.2a | 0720102 | Any reference version can be rebuilt | Y | Applied | git and the reproducible build (SW/docs/reproducible-build.md) |
 | 6.2.4.3a | 0720103 | Configuration file and release document with each delivery | Y | Planned, phase 3 | Release report (phase 3); today SIGNATURES.md and the release tag |
 | 6.2.4.4a | 0720104 | Configuration file current at each milestone | Y | Planned, phase 3 | As 0720103 |
 | 6.2.4.5a | 0720105 | Customisable parts of code generation tools under control | Y | Applied | MCC generated setup code and manifests in git (src/config/v2) |
-| 6.2.4.5b | 0720106 | Change control for those parts | Y | Applied | Generated files are not hand edited (SW/CLAUDE.md) |
+| 6.2.4.5b | 0720106 | Change control for those parts | Y | Applied | Generated files are edited by hand only where marked "Seedmate", each edit listed with its reason in `software-reuse-file.md` and applied again after any regeneration |
 | 6.2.4.6a | 0720107 | Authorised changes per the configuration plan | Y | Applied | Every change committed by the project owner (SPAP 6.4) |
 | 6.2.4.7a | 0720108 | Documents under control | Y | Applied | git (SPAP 6.2) |
 | 6.2.4.8a | 0720109 | Supplied software protected against corruption | Y | Applied | SHA-256 of UPDATE.HEX and LMS signature checked by the bootloader |
@@ -275,14 +273,14 @@ rows.
 | 6.2.6.2b | 0720120 | Only verified outputs used further | Y | Applied | Project rule 9; release freeze (SPAP 6.1) |
 | 6.2.6.3a | 0720121 | Verification summary in the PA reports | Y | Planned, phase 3 | Verification report (phase 3) |
 | 6.2.6.4a | 0720122 | Problem report actions verified and recorded | Y | Applied | SPAP 6.5 (each NCR closed by its test) |
-| 6.2.6.5a | 0720123 | Deactivated code cannot be activated | Y | Planned, phase 2 | Build options (example: DECOY_SNAKE) to be covered by the static analysis (phase 2) |
+| 6.2.6.5a | 0720123 | Deactivated code cannot be activated | Y | Applied | The build options that add or remove code (`DECOY_SNAKE`, `SETTINGS_ECC_TEST`, `GM861_SETUP_TEST`, `BOOT_ECC_TEST`) are fixed in the release build, which is reproducible (`SW/docs/reproducible-build.md`): the hex of a release is the one its tag builds |
 | 6.2.6.6a | 0720124 | Configurable code verified | Y | Applied | Settings covered by the SET device tests and their host benches |
 | 6.2.6.7a | 0720125 | Verification adequate for each phase | Y | Applied | SPAP 7 |
 | 6.2.6.8a | 0720126 | Reviews with defined criteria and independence | Y | Tailored, D2 | SPAP 5, 5.1 |
 | 6.2.6.9a | 0720127 | Each review follows a written plan or procedure | Y | Applied | SPAP 5.1, 5.2; project rule 9 for the owner's review of each change |
 | 6.2.6.10a | 0720128 | Contents of a review plan (items, people, schedule) | Y | Planned, phase 3 | Review record template with the release reports (phase 3) |
 | 6.2.6.11a | 0720129 | Contents of a review report | Y | Applied | SPAP 5.1 point 2, 5.2 point 5 |
-| 6.2.6.12a | 0720130 | Traceability matrices verified at each milestone | Y | Planned, phase 1 | Traceability (phase 1, next step) |
+| 6.2.6.12a | 0720130 | Traceability matrices verified at each milestone | Y | Applied | `SW/test/qa/trace.py` builds the matrices from the SRS, the benches and the device tests and fails on gaps (SRS 7); run with every change of a requirement and at each release |
 | 6.2.6.13a | 0720131 | Independent verification by a third party | Y | Tailored, D1 | SPAP 5.2 |
 | 6.2.6.13b | 0720132 | ISVV by reviews, inspections, analyses... | Y | Tailored, D1 | SPAP 5.2 point 4 |
 | 6.2.6.13c | 0720321 | ISVV in addition to the project's verification | Y | Tailored, D1 | SPAP 5.2 |
@@ -343,21 +341,21 @@ rows.
 | 6.3.3.7a | 0720166 | Design documentation adequate for maintenance | Y | Applied | SW/CLAUDE.md kept current with every change (D5) |
 | 6.3.4.1a | 0720167 | Coding standards specified and observed | Y | Applied | Project rules (SW/CLAUDE.md); MISRA C:2012 from phase 2 (SPAP 7.3) |
 | 6.3.4.2a | 0720168 | Coding standards consistent with quality requirements | Y | Applied | SPAP 7.3 |
-| 6.3.4.3a | 0720169 | Coding standard tools named in the SPAP before coding | Y | Planned, phase 2 | Static analyser chosen in phase 2 |
+| 6.3.4.3a | 0720169 | Coding standard tools named in the SPAP before coding | Y | Applied | cppcheck with its MISRA C:2012 addon, `gcc -Wvla` and `gcc -fanalyzer` (`SW/docs/misra.md`, SR-QUA-003), named in phase 2; the code written before was analysed whole then |
 | 6.3.4.4a | 0720170 | Coding standards reviewed with the customer | Y | Tailored, D4 | No customer |
 | 6.3.4.5a | 0720171 | Low level languages justified | Y | Applied | C only; no assembly beyond the compiler's start-up code |
-| 6.3.4.6a | 0720172 | Measures, criteria and tools for code quality and security | Y | Planned, phase 2 | Static analysis and coverage (phase 2) |
-| 6.3.4.6b | 0720173 | Code evaluation in parallel with coding | Y | Planned, phase 2 | Static analysis on every build (phase 2) |
+| 6.3.4.6a | 0720172 | Measures, criteria and tools for code quality and security | Y | Applied | MISRA C:2012 (`SW/test/misra/run_misra.py`, HOST-16), coverage (`SW/test/coverage/`), mutation tests (HOST-17), fuzzing (HOST-10) |
+| 6.3.4.6b | 0720173 | Code evaluation in parallel with coding | Y | Applied | `run_misra.py` is run with the benches after a change: a new finding of a risky rule in a critical file without its reason fails it (HOST-16) |
 | 6.3.4.7a | 0720174 | Code analysis results in the PA reports | Y | Planned, phase 3 | Per release report (phase 3) |
 | 6.3.4.8a | 0720175 | Code under configuration control after unit testing | Y | Applied | git |
 | 6.3.5.1a | 0720176 | Test strategy for each level | Y | Applied | SPAP 3, 7: host benches (unit, integration), device tests (validation); HR-MFG (acceptance of units) |
 | 6.3.5.2a | 0720177 | Coverage goals for each level | Y | Applied | SPAP 7.2 |
 | 6.3.5.3a | 0720178 | Test procedures and data reviewed | Y | Applied | Project rule 8; test readiness review (SPAP 6.1) |
 | 6.3.5.4a | 0720179 | Test readiness reviews | Y | Applied | SPAP 6.1, step 3 |
-| 6.3.5.5a | 0720180 | Coverage checked against the goals | Y | Planned, phase 2 | Phase 2 |
-| 6.3.5.5b | 0720181 | Coverage results fed back to the developer | Y | Planned, phase 2 | Phase 2 |
+| 6.3.5.5a | 0720180 | Coverage checked against the goals | Y | Applied | `SW/test/coverage/`: 96.8 % of the lines and 86.5 % of the decision outcomes taken or justified, against the goals of the SPAP (100 %); `report.py --outcomes` lists the gap |
+| 6.3.5.5b | 0720181 | Coverage results fed back to the developer | Y | Applied | `report.py` by function and file; the outcomes not taken and the mutation survivors become new tests or justified entries (`SW/docs/validation/mutation_tests.md`) |
 | 6.3.5.6a | 0720182 | Problems found in tests documented | Y | Applied | SPAP 6.5 |
-| 6.3.5.7a | 0720183 | Coverage of configurable code per configuration | Y | Planned, phase 2 | Device tests per setting today; host coverage per configuration in phase 2 |
+| 6.3.5.7a | 0720183 | Coverage of configurable code per configuration | Y | Applied | Device tests per setting; the simulator runs each setting (`settings_*.txt`, `seedqr.txt`, `stopwatch.txt`...) and the hostile PSBT test suite each wallet mode (single sig, multisig with and without descriptor, nested, legacy, taproot, testnet) |
 | 6.3.5.8a | 0720184 | Problem report actions verified | Y | Applied | SPAP 6.5 |
 | 6.3.5.9a | 0720185 | Customer can witness tests | Y | Tailored, D4 | No customer |
 | 6.3.5.10a | 0720186 | Independent people can witness tests | Y | Applied | Public procedures; anyone may repeat them (SPAP 5, 5.2) |
@@ -382,13 +380,13 @@ rows.
 | 6.3.5.28a | 0720204 | Independent validation by a third party | Y | Tailored, D1 | SPAP 5.2 |
 | 6.3.5.28b | 0720339 | ISVal in addition to the project's validation | Y | Tailored, D1 | SPAP 5.2 |
 | 6.3.5.29a | 0720205 | Validation in the possible configurations | Y | Applied | Device tests per script type, network, mode and setting |
-| 6.3.5.30a | 0720206 | Deactivated code cannot be activated (validation) | Y | Planned, phase 2 | As 0720123 |
+| 6.3.5.30a | 0720206 | Deactivated code cannot be activated (validation) | Y | Applied | As 0720123 |
 | 6.3.5.31a | 0720207 | Configurable code validated | Y | Applied | SET device tests |
 | 6.3.5.32a | 0720208 | Validation of the quality requirements in the specification | Y | Applied | Validation catalogue (SVS); traceability in phase 1 |
 | 6.3.5.33a | 0720340 | Validation control information reviewed and available | Y | Applied | SW/docs/validation/validation_results.json, public |
 | 6.3.6.1a | 0720341 | Delivery review board with a PA member | Y | Tailored, D4 | Release review by the project owner (D4) |
 | 6.3.6.1b | 0720342 | PA reporting to the delivery review board | Y | Planned, phase 3 | Release report (phase 3) |
-| 6.3.6.2a | 0720209 | Roles during installation | Y | Applied | User manual (SW/docs/manual); the user installs signed updates |
+| 6.3.6.2a | 0720209 | Roles during installation | Y | Applied | User manual (`lynx_um.html` on the web site and the quick guide `SW/docs/manual/quick_guide.html`, SPAP 6.1); the user installs signed updates |
 | 6.3.6.3a | 0720343 | Executable regenerated from controlled source | Y | Applied | Anyone can rebuild and compare the hash (SW/docs/reproducible-build.md) |
 | 6.3.6.4a | 0720210 | Installation per the procedure | Y | Applied | User manual; the bootloader shows the hash and checks the signature |
 | 6.3.7.1a | 0720211 | Customer acceptance test plan | Y | Tailored, D4 | No customer; the validation catalogue and the acceptance test of every unit (HR-MFG-003) |
@@ -428,7 +426,7 @@ rows.
 | Clause | ECSS-Q-ST-80_ | Subject | Cat. B | Status | Where, or why |
 |---|---|---|---|---|---|
 | 7.2.1.1a | 0720236 | Quality requirements in the requirements documents | Y | Applied | SRS |
-| 7.2.1.2a | 0720237 | Requirements correct, unambiguous, complete, consistent, verifiable, traceable | Y | Planned, phase 1 | check_srs.py checks the form; the project owner reviewed the SRS on 2026-11-28 and the independent QA review followed; its approval as issue 1.0 is pending |
+| 7.2.1.2a | 0720237 | Requirements correct, unambiguous, complete, consistent, verifiable, traceable | Y | Applied | `check_srs.py` checks the form; the SRS was reviewed by the project owner (2026-11-28) and the independent QA review, and approved as issue 1.0 on 2026-12-17 |
 | 7.2.1.3a | 0720238 | V&V method for each requirement | Y | Applied | SRS, checked by check_srs.py |
 | 7.2.2.1a | 0720239 | Design meets the non-functional requirements | Y | Applied | Review of each change against the SRS and project rules |
 | 7.2.2.2a | 0720240 | Designed for testing | Y | Applied | Host benches compile the firmware's own sources or extract them from main.c |
@@ -489,7 +487,7 @@ rows.
 | 5.2.3.2a | 0860005 | Validation requirements | Y | Applied | SPAP 7; validation catalogue |
 | 5.2.3.3a | 0860006 | Installation and acceptance requirements | Y | Applied | SRS areas BL, INS; HR-MFG |
 | 5.2.3.3b | 0860722 | Secure installation and acceptance criteria | Y | Applied | LMS signature, flash write protection (SR-BL) |
-| 5.2.4.1a | 0860007 | Versions and requirements per version | Y | Planned, phase 1 | Traceability (phase 1) |
+| 5.2.4.1a | 0860007 | Versions and requirements per version | Y | Applied | The change record of the SRS lists the requirements of each issue; `SW/test/qa/trace.py` gives their tests for each release |
 | 5.2.4.1b | 0860008 | Content and media of the delivery | Y | Applied | UPDATE.HEX and UPDATE.SIG on an SD card; SIGNATURES.md |
 | 5.2.4.2a | 0860009 | Support to system integration | Y | Not applicable | No integration by others |
 | 5.2.4.3a | 0860010 | External interfaces | Y | Applied | SRS area IF; HWRS 4.2 (D6) |
@@ -591,13 +589,13 @@ rows.
 | 5.5.2.5e | 0860080 | Protection against dynamic allocation problems | Y | Applied | No dynamic allocation |
 | 5.5.2.6a | 0860081 | Behavioural design by automata | Y | Tailored, D5 | State machine in main.c |
 | 5.5.2.7a | 0860082 | Methods consistent between items | Y | Tailored, D5 | As 0860070 |
-| 5.5.2.8a | 0860083 | User manual | Y | Applied | SW/docs/manual |
+| 5.5.2.8a | 0860083 | User manual | Y | Applied | User manual (`lynx_um.html` on the web site and the quick guide `SW/docs/manual/quick_guide.html`, SPAP 6.1) |
 | 5.5.2.9a | 0860084 | Unit test plan | Y | Applied | Host benches with their build files (SPAP 6.2) |
 | 5.5.2.10a | 0860085 | DDR | Y | Tailored, D4 | No customer |
 | 5.5.3.1a | 0860086 | Code and build procedures | Y | Applied | SW/CLAUDE.md, SW/docs/reproducible-build.md |
 | 5.5.3.2a | 0860087 | Unit test procedures and data | Y | Applied | Host benches |
 | 5.5.3.2b | 0860088 | Unit tests run and results documented | Y | Planned, phase 3 | Benches pass on every change; results recorded in the verification report (phase 3) |
-| 5.5.3.2c | 0860089 | Boundaries and paths exercised by unit tests | Y | Planned, phase 2 | In part (hostile vectors, size limits); measured by coverage in phase 2 |
+| 5.5.3.2c | 0860089 | Boundaries and paths exercised by unit tests | Y | Applied | Hostile vectors and size limits, measured by coverage (`SW/test/coverage/`) and mutation tests (HOST-17) |
 | 5.5.4.1a | 0860090 | Integration test plan | Y | Applied | Benches that link several modules (example: psbt with descriptor) |
 | 5.5.4.2a | 0860091 | Integration and test as aggregates grow | Y | Applied | Benches run on every change |
 
@@ -611,18 +609,18 @@ rows.
 | 5.6.2.1d | 0860734 | Validation per organisational policies | Y | Applied | SPAP |
 | 5.6.2.2a | 0860095 | Independent validation organisation | Y | Tailored, D1 | SPAP 5.2 |
 | 5.6.2.2b | 0860096 | Independence of that organisation | Y | Tailored, D1 | SPAP 5.2 |
-| 5.6.3.1a | 0860097 | Tests for each requirement of the technical specification | Y | Planned, phase 1 | Traceability (phase 1) |
-| 5.6.3.1b | 0860098 | Validation by test | Y | Applied | SRS: 138 of 169 validation methods are T |
+| 5.6.3.1a | 0860097 | Tests for each requirement of the technical specification | Y | Applied | `SW/test/qa/trace.py` (SRS 7): every requirement of validation method T has its device test |
+| 5.6.3.1b | 0860098 | Validation by test | Y | Applied | SRS: 150 of 186 validation methods are T |
 | 5.6.3.1c | 0860099 | Other methods justified | Y | Applied | SPAP 7.1 |
 | 5.6.3.2a | 0860100 | Validation as specified | Y | Applied | Validation catalogue |
-| 5.6.3.3a | 0860101 | User manual updated from validation | Y | Applied | SW/docs/manual |
+| 5.6.3.3a | 0860101 | User manual updated from validation | Y | Applied | User manual (`lynx_um.html` on the web site and the quick guide `SW/docs/manual/quick_guide.html`, SPAP 6.1) |
 | 5.6.3.4a | 0860102 | CDR | Y | Tailored, D4 | No customer |
-| 5.6.4.1a | 0860103 | Tests for each requirement of the requirements baseline | Y | Planned, phase 1 | Traceability (phase 1) |
+| 5.6.4.1a | 0860103 | Tests for each requirement of the requirements baseline | Y | Applied | As 0860097 |
 | 5.6.4.1b | 0860104 | Validation by test | Y | Applied | As 0860098 |
 | 5.6.4.1c | 0860105 | Other methods justified | Y | Applied | SPAP 7.1 |
 | 5.6.4.2a | 0860106 | Validation as specified | Y | Applied | Validation catalogue |
 | 5.6.4.2b | 0860107 | Black box tests on the final product | Y | Applied | Device tests on the release binary |
-| 5.6.4.3a | 0860108 | User manual updated | Y | Applied | SW/docs/manual |
+| 5.6.4.3a | 0860108 | User manual updated | Y | Applied | User manual (`lynx_um.html` on the web site and the quick guide `SW/docs/manual/quick_guide.html`, SPAP 6.1) |
 | 5.6.4.4a | 0860109 | QR | Y | Tailored, D4 | No customer |
 | 5.6.5a | 0860735 | Validation control information kept current | Y | Applied | validation_results.json |
 
@@ -632,7 +630,7 @@ rows.
 |---|---|---|---|---|---|
 | 5.7.2.1a | 0860110 | Product prepared for installation | Y | Applied | UPDATE.HEX and UPDATE.SIG |
 | 5.7.2.1b | 0860736 | Secure delivery | Y | Applied | LMS signature |
-| 5.7.2.2a | 0860111 | Training and support to the customer | Y | Not applicable | No customer and no training required; the user manual (`SW/docs/manual`) supports the user |
+| 5.7.2.2a | 0860111 | Training and support to the customer | Y | Not applicable | No customer and no training required; the user manual (`lynx_um.html` and the quick guide) supports the user |
 | 5.7.2.3a | 0860112 | Installation procedures | Y | Applied | User manual; bootloader screens |
 | 5.7.2.3b | 0860737 | Secure installation | Y | Applied | Signature and hash checked by the bootloader |
 | 5.7.2.4a | 0860113 | Resources and information to install | Y | Applied | User manual |
@@ -644,7 +642,7 @@ rows.
 | 5.7.3.3a | 0860119 | Acceptance rebuilds the executable from controlled source | Y | Applied | Reproducible build |
 | 5.7.3.4a | 0860120 | Support to customer acceptance | Y | Tailored, D4 | No customer |
 | 5.7.3.4b | 0860121 | Acceptance results documented | Y | Planned, phase 3 | Validation report (phase 3) |
-| 5.7.3.5a | 0860122 | Acceptance tests traced to the requirements | Y | Planned, phase 1 | Traceability (phase 1) |
+| 5.7.3.5a | 0860122 | Acceptance tests traced to the requirements | Y | Applied | `SW/test/qa/trace.py`: each device test names its requirements |
 | 5.7.3.6a | 0860123 | AR | Y | Tailored, D4 | No customer |
 
 #### 5.8 Verification
@@ -658,13 +656,13 @@ rows.
 | 5.8.2.1e | 0860738 | Verification per security policies | Y | Applied | SPAP 6.3 |
 | 5.8.2.2a | 0860128 | Independent verification organisation | Y | Tailored, D1 | SPAP 5.2 |
 | 5.8.2.2b | 0860129 | Independence of that organisation | Y | Tailored, D1 | SPAP 5.2 |
-| 5.8.3.1a | 0860130 | Requirements baseline verified | Y | Planned, phase 1 | Reviewed by the project owner (2026-11-28) and the independent QA review; approval of the SRS as issue 1.0 pending (phase 1) |
-| 5.8.3.2a | 0860131 | Technical specification verified | Y | Planned, phase 1 | As 0860130 |
+| 5.8.3.1a | 0860130 | Requirements baseline verified | Y | Applied | Reviewed by the project owner (2026-11-28) and the independent QA review; SRS approved as issue 1.0 on 2026-12-17 |
+| 5.8.3.2a | 0860131 | Technical specification verified | Y | Applied | As 0860130 |
 | 5.8.3.3a | 0860132 | Architecture and interface design verified | Y | Tailored, D5 | Reviewed with each change; no separate design document |
 | 5.8.3.4a | 0860133 | Detailed design verified | Y | Tailored, D5 | As 0860132 |
 | 5.8.3.5a | 0860134 | Code verified | Y | Applied | Review of each change, host benches; static analysis from phase 2 |
 | 5.8.3.5b | 0860135 | 100 % statement and decision coverage | Y (table of the clause) | Tailored, D3 | Measured on the host from phase 2 (D3) |
-| 5.8.3.5c | 0860137 | Coverage measured from test execution | Y | Planned, phase 2 | Phase 2 |
+| 5.8.3.5c | 0860137 | Coverage measured from test execution | Y | Applied | `SW/test/coverage/coverage.py`, from the execution of the benches and the simulator |
 | 5.8.3.5d | 0860138 | Analysis or review where tests cannot reach | Y | Tailored, D3 | SPAP 7.2 (D3) |
 | 5.8.3.5e | 0860139 | Object code coverage | Y (table of the clause) | Not applicable | Not required for category B (table of the clause) |
 | 5.8.3.5f | 0860141 | Source code robustness | Y | Applied | Hostile PSBT suite, random deflate inputs, overflow tests |
@@ -793,7 +791,7 @@ rows.
 | 5.11.5.5c | 0860783 | Security analysis at AR | Y | Tailored, D4 | No customer |
 | 5.11.5.6a | 0860784 | Analysis reviewed periodically during use | Y | Applied | SSA 11 |
 | 5.11.5.6b | 0860785 | Analysis reviewed after incidents or new threats | Y | Applied | SSA 11 |
-| 5.11.5.6c | 0860786 | Trends of security events reviewed | Y | Planned, phase 3 | SSA 11 and REC-03: a register of field security reports from the first units shipped |
+| 5.11.5.6c | 0860786 | Trends of security events reviewed | Y | Applied | Register of field security reports (`field-security-reports.md`, SSA 11 and REC-03), its trends reviewed at each release |
 | 5.11.5.6d | 0860787 | Analysis updated with changes | Y | Applied | SSA 11 |
 | 5.11.5.6e | 0860788 | Analysis updated for migration | Y | Not applicable | No migration planned |
 | 5.11.5.6f | 0860789 | Analysis updated before retirement | Y | Not applicable | No retirement planned |
@@ -801,10 +799,18 @@ rows.
 | 5.11.5.6h | 0860791 | Software, systems and media sanitised | Y | Open, analyses | SSA 9; the procedure to add to SIGNATURES.md, SSA REC-04 |
 | 5.11.5.6i | 0860792 | Records of sanitisation | Y | Open, analyses | SSA 9; a record per signing session, SSA REC-04 |
 
-## 8. Change record
+## 8. Approval
+
+| Role | Decision | Date |
+|---|---|---|
+| Project owner | Approved, issue 1.0 (v1.0 documentation baseline) | 2026-12-17 |
+| Project owner | Approved, issue 1.1 (corrections of the documentation review) | 2026-12-18 |
+
+## 9. Change record
 
 | Issue | Date | Changes |
 |---|---|---|
 | 0.1 | 2026-11-28 | First issue, every requirement of category B with its status. |
 | 0.1 (draft changes) | 2026-12-14 to 2026-12-16 | Phase 2 rows (static analysis, coverage) brought up to date; 43 of the 46 "Open, analyses" rows Applied with the security and dependability analyses (2026-12-15); the 8 "Open, reuse file" and 11 "Open, user support" rows Applied with `software-reuse-file.md`, `SECURITY.md` and `field-security-reports.md` (2026-12-16). |
 | 1.0 | 2026-12-17 | Approved by the project owner on 2026-12-17 as part of the v1.0 documentation baseline, published ahead of the device tests for the audit campaign of `AUDIT.md`; what the device tests change raises the issue. The rows "Proposed D7" and "Proposed D8" and the rows "Open" are approved as what they say: proposals and open points still to decide, not deviations granted. |
+| 1.1 | 2026-12-18 | After the documentation review (`SW/docs/documentation-review-2026-12-17.md`; dispositions in `SW/docs/documentation-review-dispositions.md`), approved by the project owner on 2026-12-18: the 8 rows "Planned, phase 1" (traceability by `SW/test/qa/trace.py`, the SRS approved) and the 12 rows "Planned, phase 2" (MISRA, coverage) Applied with their evidence, and row 0860786 with the register of field security reports (DOC-07, DOC-18); row 0720106 says how the generated files are edited (DOC-06); row 0860098 150 of 186 validation methods T; the user manual named as SPAP 6.1 names it; approval table added. |

@@ -1,6 +1,6 @@
 # Seedmate KEF - encrypted mnemonic QR compatible with Krux
 
-Status: done on 2026-11-08: the core (`src/kef.c`, host tested in `test/kef/`, 2.5 KB) and the screens (`kef_export_run()`, `kef_load_from_qr()` in `main.c`, 3.2 KB). Tried with a Krux on 2026-11-08 in both directions, AES-GCM and AES-CTR, and with a wrong key. Differences with sections 4 and 5: on export the ID is always the fingerprint (no option: decided on 2026-11-08, few would understand it), and since 2026-12-17 the fingerprint of the seed alone, also with a passphrase loaded (decided by the user after audit Neon AUD-M3: the envelope holds the seed without the passphrase, and the fingerprint with it would show that one exists and let guesses be tested against it; Krux takes the wallet loaded, passphrase included, but lets the user type another ID; the ID travels in the envelope, so both read either) and the iterations come from the permanent setting KEF ITERATIONS (10,000 by default until 2026-12-05, 100,000 since, as Krux, audit IND-H13; up to 300,000, added on 2026-11-11; import still accepts any ID and count from the QR, the ID shown up to 20 characters), the estimated time is shown in the setting and on the import screen (44 s per 100,000 iterations measured with XC32 v5.10, 49 s since XC32 v6.00 on 2026-12-09, `kef_time_text()`), and the delta is added before the confirmation, so it shows the real count.
+Status: done on 2026-11-08: the core (`src/kef.c`, host tested in `test/kef/`, 2.5 KB) and the screens (`kef_export_run()`, `kef_load_from_qr()` in `main.c`, 3.2 KB). Tried with a Krux on 2026-11-08 in both directions, AES-GCM and AES-CTR, and with a wrong key. Sections 4 and 5 describe the screens as built; against the first proposal: on export the ID is always the fingerprint (no option: decided on 2026-11-08, few would understand it), and since 2026-12-17 the fingerprint of the seed alone, also with a passphrase loaded (decided by the user after audit Neon AUD-M3: the envelope holds the seed without the passphrase, and the fingerprint with it would show that one exists and let guesses be tested against it; Krux takes the wallet loaded, passphrase included, but lets the user type another ID; the ID travels in the envelope, so both read either) and the iterations come from the permanent setting KEF ITERATIONS (10,000 by default until 2026-12-05, 100,000 since, as Krux, audit IND-H13; up to 300,000, added on 2026-11-11; import still accepts any ID and count from the QR, the ID shown up to 20 characters), the estimated time is shown in the setting and on the import screen (44 s per 100,000 iterations measured with XC32 v5.10, 49 s since XC32 v6.00 on 2026-12-09, `kef_time_text()`), and the delta is added before the confirmation, so it shows the real count.
 
 Goal: export the seed on screen as an encrypted QR that a Krux can load, and
 load the encrypted mnemonic QRs that Krux exports. Only the current Krux
@@ -84,32 +84,35 @@ one in `tests/test_kef.py` is for other tests and does not open with "test key".
 - Input encoding for import: base43 (what Krux exports). Hex and base64 could
   be added later for envelopes copied from a `seeds.json`.
 
-## 4. Generating (SEED BACKUP > ENCRYPTED QR (KEF))
+## 4. Generating (SEED BACKUP > ENCRYPTED (KEF))
 
-New entry in `menu_backup[]`, not blocked by the SEEDQR setting.
+As built (`kef_export_run()` in `main.c`, title `KEF_TITLE` "ENCRYPTED (KEF)");
+the proposal of 2026-11-08 had an editable ID and an iterations picker, both
+left out (see the status at the top).
 
-1. **Yellow notice**: "ENCRYPTED FOR KRUX (KEF)", "AS STRONG AS ITS KEY",
-   "THE ID IS SHOWN IN CLEAR".
-2. **Key**: the single line editor (passphrase mode: counter, review screen),
-   up to 200 characters, QR and die keys available (an EFF dice password is a
-   good key). Refused if empty.
-3. **ID**: editor with the default master fingerprint of the seed and
-   passphrase on screen, 8 lower case hex characters as Krux makes it (if the
-   wallet keys are not derived yet, the fingerprint needs the seed PBKDF2:
-   shown with its progress), editable, 0..252 bytes (limit it to the 20 of a
-   vault title for the screen?).
-4. **Iterations**: default 100,000, UP / DOWN in steps of 10,000 from 10,000
-   to 500,000, with the estimated time on screen; a delta like Krux's
-   (`timer % (iterations / 10)`) is added when sealing.
-5. **Confirmation**: words (12/24), id, iterations, "AES-GCM (KEF V20)";
-   OK = ENCRYPT.
-6. **Progress**: "DERIVING THE KEY" with a bar and the iteration count
-   (PBKDF2), then "ENCRYPTING", then "VERIFYING": the envelope is decrypted
-   again with the derived key and compared with the entropy before it is shown.
-7. **QR**: the base43 text in the zoomable text QR viewer
-   (`draw_text_qr_view()`: alphanumeric mode, version 4-5). BACK returns to the
-   SEED BACKUP menu. Key, derived key and plaintext are wiped right after
-   sealing; the envelope is public.
+1. **Notice**: "READ BY SEEDMATE AND KRUX" in white, then in yellow "AS
+   STRONG AS ITS KEY: / USE A LONG RANDOM ONE" and "LOSE KEY = BACKUP
+   USELESS / PASSPHRASE NOT INCLUDED".
+2. **Key**: the editor in passphrase mode (counter, review screen named by
+   `editor_review_title`), QR and die keys available (an EFF dice password is
+   a good key). Refused if empty.
+3. **ID**: always the master fingerprint of the seed alone, 8 lower case hex
+   characters as Krux writes it, derived without the passphrase loaded
+   (`derive_root_screen(..., true)`, with its progress; audit Neon AUD-M3).
+   Not editable.
+4. **Iterations**: those of the permanent setting KEF ITERATIONS (10,000 to
+   300,000, 100,000 by default), plus a delta like Krux's (up to 10 %), added
+   before the confirmation so it shows the real count.
+5. **Confirmation** "ENCRYPT THE SEED?": the seed size, the ID with "FINGERPRINT
+   LEFT VISIBLE" in yellow, the iterations.
+6. **Progress**: the PBKDF2 with its bar, then "ENCRYPTING AND VERIFYING": the
+   envelope is opened again with the derived key and compared with the
+   entropy before it is offered.
+7. **Output** (`KEF_OUTPUT`): SHOW QR (the base43 text in the zoomable QR
+   viewer of QR FROM TEXT; BACK returns to this menu) and SAVE TO SD CARD (a
+   "SEEDMATE KEF" slot of a seed card, read back and compared, SR-BAK-010).
+   BACK wipes the text and returns to SEED BACKUP. Key, derived key and
+   plaintext are wiped right after sealing; the envelope is public.
 
 IV (12 bytes): SHA256(key press pool `sss_entropy_pool` || TMR1 || core timer
 || a counter || "KEF IV")[:12]. The key typed in the editor feeds the pool
@@ -118,21 +121,22 @@ with the same key, id and iterations, and the counter keeps two IVs of the
 same session apart. Krux uses camera entropy here; GCM needs a unique IV per
 derived key, not a secret one.
 
-## 5. Loading (LOAD > FROM QR, and QR READER)
+## 5. Loading (every seed read by QR, and encrypted SD slots)
 
-- The existing QR load path tries, before SeedQR / Compact SeedQR: decode
-  base43, parse a KEF envelope (version known, iterations >= 10,000, payload
-  long enough). If it parses:
-  1. **Public info**: "KRUX ENCRYPTED (KEF)", id (as text, or hex if not
-     printable), version name, iterations, estimated time.
+- Every seed read by QR passes first through `kef_load_from_qr()` (LOAD,
+  XOR, Shamir, BIP85, cards, obfuscation), and every load from an SD slot
+  opens a "SEEDMATE KEF" slot the same way. `kef_parse_text()` decides
+  whether the text is an envelope (base43, not all digits, a 12 to 24 word
+  size). If it is:
+  1. **Public info**: the ID (up to 20 characters), the iterations and the
+     estimated time (`kef_time_text()`).
   2. **Key**: the editor (QR key available); BACK leaves.
-  3. **Progress**: "DERIVING THE KEY" bar, "DECRYPTING".
-  4. Failure for any reason: "NOT DECRYPTED", "WRONG KEY OR DAMAGED QR"
-     (vague on purpose, as the spec asks); OK tries another key.
-  5. Success: 16/32 bytes -> the seed on screen as with any other source
-     (words screen); other sizes say why.
-- QR READER labels such a code "KRUX ENCRYPTED (KEF)" with its id (it never
-  decrypts).
+  3. **Progress**: the PBKDF2 bar, then the decryption.
+  4. Failure for any reason: "NOT DECRYPTED" / "WRONG KEY OR DAMAGED DATA"
+     (vague on purpose, as the spec asks); another key can be tried.
+  5. Success: the entropy goes on as a Compact SeedQR would (16 or 32 bytes);
+     other sizes say why.
+- QR READER labels such a code "ENCRYPTED SEED (KEF)" (it never decrypts).
 
 ## 6. Time
 
@@ -142,8 +146,9 @@ PBKDF2 (`kdf.c`) now precomputes its pads too: 2 SHA512 compressions per
 iteration, 4,096 for 2,048 iterations, each about 3-4 times a SHA256
 compression. Estimate: KEF at 100,000 iterations takes about **12 times the
 "1/2 SEED (PBKDF2)" phase** of LOADING WALLET (as measured after that
-change). To be measured on the device before the defaults are fixed. A Krux
-QR made with 500,000 has to be derived with 500,000.
+change). Measured on the device: 49 s per 100,000 iterations (XC32 v6.00). A Krux QR
+made with more than the 300,000 of the setting is still read: the count is
+the envelope's.
 
 Side finding, done: precomputing the pads made the BIP39 PBKDF2 (wallet
 loading, BIP85 child, any seed derivation) about twice as fast (1.9x on the
@@ -156,8 +161,9 @@ host).
   (in place in a small buffer, no big numbers: repeated division of the byte
   array), `kef_unwrap()` (strict parse), `kef_seal_v20()`, `kef_open()` (v20,
   v15, optionally v10 / v5), all in the caller's buffer.
-- HMAC-SHA256 with a key of any length (the one in `psbt_sign.c` takes a 32
-  byte key): own small version in `kef.c` on `sha256.c`.
+- HMAC-SHA256 with a key of any length: the shared `hmac_sha256_keys()` /
+  `hmac_sha256_finish()` of `kdf.c` (flash audit A10; first a private copy in
+  `kef.c`).
 - Screens in `main.c`: SEED BACKUP entry, the load path, QR READER label.
 - RAM: the envelope and its base43 text fit in `buffer` (90 + 61 bytes for 24
   words); the key is edited in a local like the passphrase copy.

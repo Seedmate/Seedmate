@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Item | Seedmate Lynx firmware: application and bootloader |
-| Issue | 1.0 (approved) |
-| Date | 2026-12-17 |
+| Issue | 1.1 (approved) |
+| Date | 2026-12-18 |
 | Status | Approved |
 
 ## 1. Purpose and scope
@@ -163,7 +163,7 @@ what stays after it, and is accepted by the project owner's decision named.
 | R-01 | A PSBT makes the device sign a payment other than the one shown (change to a foreign key, hidden output, fee inflated) | T-1, EP-1 | A / 1 | Every key claimed ours derived again (SR-SIG-006); change only when ours in the mode signed (SR-SIG-007); every destination, the fee and warnings shown before SIGN (SR-SIG-008, SR-SIG-009); multisig change and inputs checked against the descriptor (SR-MS-007, SR-SIG-016) | Hostile PSBT test suite, 177 hostile PSBTs and the 20 invalid BIP174 vectors in 11 modes, frozen outcomes (SR-SIG-013); simulator `hostile.txt`, `ms_attack.txt`, `ms_other.txt` | None known. The user must read the address on screen (E-3) |
 | R-02 | Fee attack on segwit v0 inputs without their previous tx | T-1, EP-1 | A / 1 | Previous tx required except taproot (SR-SIG-005, IND-H7); with the setting SIGN WITHOUT PREV TX on, "AMOUNTS NOT VERIFIED" in yellow | `OWN-segwit_no_prev_tx`, `single+prevtx` mode | With the setting on, the user accepts unverified amounts (owner, 2026-12-01) |
 | R-03 | Malformed input overflows a buffer or loops (code execution, crash, stack overflow) | T-1, EP-1..EP-7 | A / 1 | Bounds before every copy (SR-SEC-008); CompactSize and CBOR counts checked (SR-MS-004, SR-SIG-002); sector budgets (SR-SD-007); stack guard (SR-RES-002); no dynamic memory, no recursion, no VLA (SR-RES-003, SR-QUA-003) | Fuzz HOST-10 with undefined behaviour traps; `scan_fuzz.py`; monkey HOST-13; MISRA HOST-16; call graph stack 7,320 of 8,792 B | None known; the stack guard stops the device before memory below the stack is written |
-| R-04 | A QR code reconfigures the scanner (e.g. to transcode bytes, change the output) | T-1, EP-5 | A / 1 (a Compact SeedQR read as another seed) | Setting codes closed before every scan, RAW OUTPUT set and read back (SR-QR-005); seed QR with bytes over 0x7F refused while RAW is not confirmed | `faults.txt` (`scan noraw`), QR-xx device tests | An older sensor without RAW OUTPUT: refusal on screen |
+| R-04 | A QR code reconfigures the scanner (e.g. to transcode bytes, change the output) | T-1, EP-5 | A / 1 (a Compact SeedQR read as another seed) | Setting codes closed before every scan, RAW OUTPUT set and read back (SR-QR-005); seed QR with bytes over 0x7F refused while RAW is not confirmed | `faults.txt` (`scan noraw`), device test QR-07 | An older sensor without RAW OUTPUT: refusal on screen |
 | R-05 | A descriptor with a foreign key makes change go to another wallet | T-1, EP-3 | A / 1 | Our key must be in it (SR-MS-002); review with fingerprints and receive address 0 (SR-MS-003) | `test_descriptor.c`, `ms_refusals.txt` | The user compares address 0 with the coordinator |
 | R-06 | A secret stays in RAM after UNLOAD, AUTO UNLOAD or a return to the main menu | T-3, T-6 | A / 2 | Wipes of every copy (SR-SEC-002, SR-SEC-003); stack wipe at every return to the main menu; AUTO UNLOAD (SR-SET-005) | `ram_flows.py`, `idle_sweep.py`, `run_binary.py ram` (HOST-07) | Data remanence in SRAM after power off is not addressed (no secret is kept by design, E-2) |
 | R-07 | Seed or key read from flash | T-2 | A / 2 | No secret ever written to flash (SR-SEC-001); settings only (SR-SET-001) | Review; `check_ram.py` finds no secret in the settings file | None: there is nothing to read |
@@ -265,26 +265,32 @@ to a risk here:
 | SR-SEC-007 | R-26 |
 | SR-SEC-008 | R-03 |
 | SR-SEC-009 | R-09 |
-| SR-SIG-002..009, SR-SIG-013, SR-SIG-014 | R-01, R-02, R-03 |
+| SR-SIG-002..009, SR-SIG-013, SR-SIG-014, SR-SIG-016 | R-01, R-02, R-03 |
+| SR-SIG-010, SR-SIG-015 | R-09 (nonces: a key computable from two signatures) |
 | SR-MS-002..005, SR-MS-007 | R-01, R-03, R-05 |
 | SR-QR-001..005 | R-03, R-04 |
+| SR-QR-007 | R-22 |
 | SR-VLT-002..004 | R-14, R-15 |
 | SR-BAK-002, SR-BAK-004, SR-BAK-005, SR-BAK-007 | R-16, R-17, R-18, R-22 |
 | SR-SSS-004 | R-21 |
-| SR-ENT-008, SR-ENT-010, SR-ENT-011, SR-ENT-013 | R-20 |
+| SR-ENT-008, SR-ENT-010, SR-ENT-011, SR-ENT-013, SR-ENT-014, SR-ENT-015 | R-20 |
 | SR-BL-002..007, SR-BL-011, SR-BL-012, SR-CFG-001, SR-CFG-005 | R-10, R-11, R-12 |
 | SR-SET-004..006 | R-08, R-24 |
+| SR-REL-001 | R-15, R-24 |
 | SR-REL-002 | R-09 |
 | SR-RES-002, SR-RES-003 | R-03 |
 | SR-IF-001 | R-23 |
 | SR-DEC-001 | R-25 |
 | SR-SD-002 | R-19 |
+| SR-SD-007 | R-03 |
+| SR-QUA-003 | R-03 |
 
 ## 14. Approval
 
 | Role | Decision | Date |
 |---|---|---|
-| Project owner | Issue 0.1: draft, to approve | |
+| Project owner | Approved, issue 1.0 (v1.0 documentation baseline) | 2026-12-17 |
+| Project owner | Approved, issue 1.1 (corrections of the documentation review) | 2026-12-18 |
 
 ## 15. Change record
 
@@ -293,3 +299,4 @@ to a risk here:
 | 0.1 | 2026-12-15 | First draft, from the audits of RD5 and their decisions. |
 | 0.2 | 2026-12-16 | After the owner's review: the tables of sections 3, 5.1 and 5.2 explained; no conditional wording on secrets stored (E-2, R-09, section 11): this device never stores one; test data listed as used; REC-02 closed, REC-03 started; the independent audit file named `security-audit-independent_LLM.md`; hostile suite counts. |
 | 1.0 | 2026-12-17 | Approved by the project owner on 2026-12-17 as part of the v1.0 documentation baseline, published ahead of the device tests for the audit campaign of `AUDIT.md`; what the device tests change raises the issue. |
+| 1.1 | 2026-12-18 | After the documentation review (`SW/docs/documentation-review-2026-12-17.md`; dispositions in `SW/docs/documentation-review-dispositions.md`), approved by the project owner on 2026-12-18: the approval table brought up to date; device test QR-07 named in R-04; section 13 traces SR-SIG-010, SR-SIG-015, SR-SIG-016, SR-QR-007, SR-ENT-014, SR-ENT-015, SR-REL-001, SR-SD-007 and SR-QUA-003 (DOC-18). |

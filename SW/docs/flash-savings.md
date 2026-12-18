@@ -242,7 +242,9 @@ fixes. No source files were modified.
 - **Bootloader (`bootloader.production.map`):**
   `kseg0_program_mem` (`0x9D000000..0x9D0027EF`) is at **10,208 B of 10,224 B
   (99.8%, only 16 B free)**, while `kseg1_boot_mem` (`0xBFC00000..0xBFC016FF`)
-  uses only **384 B of 5,888 B (6.5%, 5,504 B free)**.
+  uses only **384 B of 5,888 B (6.5%, 5,504 B free)**. (Corrected in the results of
+  this audit below: those 5.5 KB are counted twice, that boot flash is
+  nearly full.)
 
 | Part (`kseg0_program_mem`) | 2026-11-08 | 2026-12-06 | Delta |
 |---|---:|---:|---:|

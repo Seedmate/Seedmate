@@ -94,6 +94,7 @@ application must be built first:
 
 ```bash
 cd seedmate
+export PATH="/c/Program Files/Microchip/MPLABX/v6.35/gnuBins/GnuWin32/bin:/c/Program Files/Microchip/xc32/v6.00/bin:$PATH"
 "/c/Program Files/Microchip/MPLABX/v6.35/mplab_platform/bin/prjMakefilesGenerator.bat" "bootloader@default"
 # the application first, as above, then:
 cd bootloader

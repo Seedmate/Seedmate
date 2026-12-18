@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Item | Seedmate Lynx firmware and bootloader |
-| Issue | 1.0 (approved) |
-| Date | 2026-12-17 |
+| Issue | 1.1 (approved) |
+| Date | 2026-12-18 |
 | Status | Approved; checked again at every release |
 
 ## 1. Purpose
@@ -250,9 +250,17 @@ audits (IND-H5, IND-H10, IND-M7, IND-M10, P1).
 This file is checked at every release with section 4, and updated when a
 component is added, removed, changed or moved to another upstream version.
 
-## 8. Change record
+## 8. Approval
+
+| Role | Decision | Date |
+|---|---|---|
+| Project owner | Approved, issue 1.0 (v1.0 documentation baseline) | 2026-12-17 |
+| Project owner | Approved, issue 1.1 (approval table) | 2026-12-18 |
+
+## 9. Change record
 
 | Issue | Date | Changes |
 |---|---|---|
 | 0.1 | 2026-12-16 | First issue: the components of SPAP 6.6, the compiler, the data; comparison with upstream; advisories procedure. |
 | 1.0 | 2026-12-17 | Approved by the project owner on 2026-12-17 as part of the v1.0 documentation baseline, published ahead of the device tests for the audit campaign of `AUDIT.md`; what the device tests change raises the issue. It is checked again at every release (SPAP 6.6). |
+| 1.1 | 2026-12-18 | After the documentation review (`SW/docs/documentation-review-2026-12-17.md`; dispositions in `SW/docs/documentation-review-dispositions.md`), approved by the project owner on 2026-12-18: approval table added (DOC-17). |

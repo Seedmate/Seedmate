@@ -872,7 +872,7 @@ const TESTS = [
       'The independent reference tool produces the exact same 12 words as Seedmate for each recorded physical sequence.',
       'Entering 128 zeros in Binary mode in Ian Coleman\'s tool also produces "abandon" x11 + "about" (matching NEW-01).'
     ] },
-  { id: 'NEW-13', sec: 'NEW', rev: 1, req: 'SR-ENT-002 SR-ENT-003', title: 'Coins and dice start empty after another entropy flow',
+  { id: 'NEW-13', sec: 'NEW', rev: 1, req: 'SR-ENT-002 SR-ENT-003 SR-ENT-015', title: 'Coins and dice start empty after another entropy flow',
     about: 'The bit counter is shared by coins, raw dice, cards, the stopwatch and the dice string, and is not cleared on the way back to the main menu. Until 2026-12-08 the coin and dice screen was drawn before the counter was cleared, so a count left by a 24 word flow could list words past a 12 word seed and overrun a small buffer on the stack (simulator dry run H3, found with random keys on a build with the undefined behaviour checks of the compiler).',
     steps: [
       'CREATE NEW SEED WORDS > ROLL DICE > STRING HASH > 24 WORDS: enter 99 rolls or more and finish to the 24 words; UNLOAD (WIPE).',
@@ -2292,13 +2292,13 @@ const TESTS = [
     expect: [
       'Screen titles are light gray and centered; the active selection/cursor is orange; warnings and unverified data are yellow; verified ownership and completed checks are green; errors and destructive confirmations are red; running steps and informational subtitles are cyan.'
     ] },
-  { id: 'UI-03', sec: 'UI', rev: 4, title: 'Progress bar, running step and activity LED',
-    about: 'Verifies that the device never appears frozen during heavy cryptography or SD card scans (> 1 second): a progress bar, cyan phase label, and 150 ms LED blink always show active work, and the LED turns strictly OFF whenever waiting for the user.',
+  { id: 'UI-03', sec: 'UI', rev: 5, title: 'Progress bar, running step and activity LED',
+    about: 'Verifies that the device never appears frozen during heavy cryptography or SD card scans (0.5 s or more): a progress bar, cyan phase label, and 150 ms LED blink always show active work, and the LED turns strictly OFF whenever waiting for the user.',
     steps: [
       'Observe both the TFT screen and the physical activity LED during: (a) entering WALLET (PBKDF2 + key derivation), (b) KEF backup/restore, (c) PSBT check and signing, (d) a receive address in single sig (native and taproot: about one and two seconds) and in multisig (UP / DOWN to a new index each time), the descriptor review after an import, and SCAN ADDRESS, (e) VAULT open/save, (f) INITIALIZE CARD and WIPE ALL CARD, and (g) opening a 99-file FAT directory (SD-06), then observe the LED once each screen finishes and waits for a button.'
     ],
     expect: [
-      'Every operation taking more than ~1 second renders a white-outlined, green-filled progress bar above the key grid with a cyan status description, while blinking the LED every 150 ms; as soon as the device waits for a key press, the LED stays completely OFF (SR-PERF-002).',
+      'Every operation that can take 0.5 s or more first shows a cyan status description, with a white-outlined, green-filled progress bar above the key grid when it has more than one step, while blinking the LED every 150 ms; as soon as the device waits for a key press, the LED stays completely OFF (SR-PERF-002).',
       'A new address shows cyan "DERIVING THE ADDRESS" and the LED lights: in single sig (one curve multiplication, about 1.3 s) the text alone, in taproot and multisig (two per cosigner) above a bar that moves after each multiplication; the address returned to from its QR is not derived again. Opening the wallet now takes two more steps of its bar (the receive and change branch keys, computed once), and every new address and every input signed is about 1.3 s faster than before. SIGN shows "CHECKING THE KEY" with the input number while it checks each input, before "DERIVING KEY"; NOSTR KEYS keeps its bar from its first step (simulator check of 2026-12-18).'
     ] },
   { id: 'UI-04', sec: 'UI', rev: 2, req: 'SR-HF-003', title: 'Key repeat',

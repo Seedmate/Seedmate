@@ -2,8 +2,8 @@
 
 | Document | SM-SRS |
 |---|---|
-| Issue | 1.0 (approved) |
-| Date | 2026-12-17 |
+| Issue | 1.1 (approved) |
+| Date | 2026-12-18 |
 | Software item | Seedmate Lynx application firmware (`SW/src`) and bootloader (`bootloader/src`) |
 | Criticality category | B (`software-product-assurance-plan.md`, section 4) |
 
@@ -111,6 +111,7 @@ system specification above it).
 | SR-ENT-012 | TRIPLE MNEMONIC shall take 24 words (typed, from a QR code or an SD slot) and search, changing only the second half, for a 24 word seed whose two halves are also valid 12 word seeds, and show the three seeds. | T | T | Feature |
 | SR-ENT-013 | A seed made by the dice string hash shall be the one that another tool gives from the same string: the SHA-256 of the faces as typed, its first 16 or 32 bytes taken as the BIP39 entropy (for example a SHA-256 tool and Ian Coleman's BIP39 tool with hex entropy), so the user can check it without trusting Seedmate. | T | T | Independent check |
 | SR-ENT-014 | The firmware shall create no seed entropy of its own: a seed shall come only from the user's input (SR-ENT-001; the stopwatch samples are hashed, SR-ENT-007), and the Shamir coefficients as SR-SSS-004 says. Values that only need to be unique (the IV of a KEF envelope, the vault ID and the first counter of a vault) shall be the SHA-256 of the key press timing pool, the timers and a counter or a label, so that two of them never repeat. | R | R | Security analysis R-20, R-21, audit IND-C3 |
+| SR-ENT-015 | Every entropy screen shall start from an empty count and an empty history, whatever an earlier flow left, and no input shall be counted past the size chosen. | T | T | Dry run H3 |
 
 #### 5.2.2 Seed loading and display (SEED)
 
@@ -205,7 +206,7 @@ system specification above it).
 
 | ID | Requirement | Ver. | Val. | Src. |
 |---|---|---|---|---|
-| SR-WAL-001 | The firmware shall derive the wallet keys of the seed on screen and its passphrase only when the wallet is opened, showing each phase of the derivation process, and BACK shall cancel the PBKDF2 of that opening (the only cancellable derivation: see SR-WAL-008 and the last requirement of this area). | R | T | Rule 4 |
+| SR-WAL-001 | The firmware shall derive the wallet keys of the seed on screen and its passphrase only when the wallet is opened, showing each phase of the derivation process, and BACK shall cancel the PBKDF2 of that opening (the only cancellable derivation: see SR-WAL-008 and SR-WAL-011). | R | T | Rule 4 |
 | SR-WAL-002 | The wallet shall offer single sig legacy (m/44'), nested segwit (m/49'), native segwit (m/84') and taproot (m/86'), and multisig nested and native (m/48'/../1' and 2'), for accounts 0..255, on mainnet or testnet (coin type 0' or 1'). | T | T | BIP44/48/49/84/86 |
 | SR-WAL-003 | The key cache shall be bound to the seed, its size and the passphrase, so the keys of another seed are never shown. | R | T | Feature |
 | SR-WAL-004 | The extended public key shall be shown with its origin, as text and as QR (text, or UR crypto-account), and saved to a file card as a descriptor with its BIP380 checksum (single sig: always with the xpub or tpub, from whichever key page). | T | T | BIP380, BCR-2020-015 |
@@ -276,6 +277,7 @@ system specification above it).
 | SR-VLT-005 | Records of other seeds or passphrases on the same card shall not be shown nor counted. | T | T | Feature |
 | SR-VLT-006 | Deleting an entry shall ask for a red confirmation. | R | T | Rule 4 |
 | SR-VLT-007 | The QR code of a vault entry whose text is a seed shall be preceded by the red seed warning of SR-QR-007, the text tested with and without its title. | T | T | Rule 4 |
+| SR-VLT-008 | A record sector in use by any seed or passphrase shall never be given to a new entry: the map of used records in the header is common to every vault key on the card. | T | R | Feature |
 
 #### 5.2.15 Tools (TOOL)
 
@@ -329,7 +331,7 @@ system specification above it).
 | ID | Requirement | Ver. | Val. | Src. |
 |---|---|---|---|---|
 | SR-PERF-001 | The firmware shall answer a button press within 200 ms on every screen that waits for one. | A | T | Rule 4 |
-| SR-PERF-002 | Every operation longer than about one second shall show a progress bar with the step running and blink the activity LED every 150 ms. | R | T | Rule 4 |
+| SR-PERF-002 | Every operation that can take 0.5 s or more on the device (a PBKDF2, a curve multiplication, which takes about 1.3 s, a signature, a pass over SD card sectors, a file read or written) shall show on screen what it is doing before it starts, with a progress bar and the step running when it has more than one step, and blink the activity LED every 150 ms while it runs. | T | T | Rule 4 |
 
 ### 5.4 Interface requirements (IF)
 
@@ -346,7 +348,7 @@ system specification above it).
 |---|---|---|---|---|
 | SR-OPR-001 | Every flow shall be cancellable with BACK before any irreversible step. | R | T | Rule 4 |
 | SR-OPR-002 | The firmware shall never sign, write to the SD card, export or change a setting without a confirmation that shows what will happen. | R | T | Rule 4 |
-| SR-OPR-003 | Every refusal or failure shall name its specific cause on screen in a short text. | R | T | Rule 4 |
+| SR-OPR-003 | Every refusal or failure shall name its specific cause on screen, in lines of at most 26 characters that fit the screen whole. | R | T | Rule 4 |
 | SR-OPR-004 | Verified facts and unverified claims shall be shown apart, by colour and label. | R | T | Rule 4 |
 | SR-OPR-005 | Every screen that waits for a button press shall show the grid with only the buttons that act, labelled with their action, except the screens where the grid does not fit or would hide what they show (full screen QR codes, the start screen, the decoy game); a button that also acts when held may be explained by a short note next to the grid. | R | I | Rule 6 |
 
@@ -484,10 +486,18 @@ None. The points the project owner decided in the review of issue 0.2
 independent QA review and what was done with each are in
 `qa-documents-review-dispositions.md`.
 
-## 10. Change record
+## 10. Approval
+
+| Role | Decision | Date |
+|---|---|---|
+| Project owner | Approved, issue 1.0 (v1.0 documentation baseline) | 2026-12-17 |
+| Project owner | Approved, issue 1.1 (corrections of the documentation review) | 2026-12-18 |
+
+## 11. Change record
 
 | Issue | Date | Changes |
 |---|---|---|
 | 0.3 | 2026-11-28 | After the owner's review of issue 0.2 and the independent QA review (`qa-documents-review-dispositions.md`). |
 | 0.3 (draft changes) | 2026-11-29 to 2026-12-16 | The requirements changed with the firmware since issue 0.3 (the full list goes in issue 1.0, the v1.0 baseline), among them: the bootloader reads FAT32 too (file card term, SR-BL-001, SR-BL-009, 2026-12-02); the fountain decoder keeps every frame that adds information (SR-QR-001, 2026-12-15); the vault header copy in sector 500 (SR-DAT-001); the MISRA compliance record (SR-QUA-003); the links of RESOURCES (new SR-TOOL-007); on 2026-12-16 which data keeps its case (SR-HF-001), TYPE NOT SUPPORTED for a plain P2SH (SR-SIG-006) and SR-BAK-004 verified by test; on 2026-12-17, after a review for requirements missing against the security and dependability analyses, new SR-ENT-014 (the device's own random values), SR-SD-009 (time bounds, card removed, SDSC), SR-SIG-016 (input of another multisig wallet), SR-SIG-017 (PSBT size limit), SR-QR-009 (scanner restored), SR-VLT-007 (seed warning before a vault QR) and SR-DAT-003 (official word lists), and SR-SET-003 (warnings before risky settings), SR-SET-005 (what restarts AUTO UNLOAD), SR-HF-003 (keys that never repeat), SR-SEC-009 (every function that handles secrets, verified by test), SR-WAL-006 (multisig) and SR-CFG-004 (the bootloader version) extended; on 2026-12-17, after the Neon and Carbon AI audits (`SW/docs/security-audit.md` section 17), SR-SIG-005 (legacy inputs of another party), SR-QR-004 (codes dropped after lost bytes), SR-BAK-007 (the marker after the overwrite question), SR-SD-003 (a file card refused, verified by test) and SR-MS-001 (key branches). |
 | 1.0 | 2026-12-17 | Approved by the project owner on 2026-12-17 as part of the v1.0 documentation baseline, published ahead of the device tests for the audit campaign of `AUDIT.md`; what the device tests change raises the issue. Its content is issue 0.3 with the draft changes listed above. |
+| 1.1 | 2026-12-18 | After the documentation review (`SW/docs/documentation-review-2026-12-17.md`, DOC-17, DOC-19; dispositions in `SW/docs/documentation-review-dispositions.md`), approved by the project owner on 2026-12-18: SR-PERF-002 bounded at 0.5 s on the device, named examples, the bar only for operations of several steps, verified by the simulator's check of curve multiplications with nothing shown (HOST-06); SR-OPR-003 bounded by the screen (26 characters a line); SR-WAL-001 names SR-WAL-011; new SR-ENT-015 (entropy screens start empty, DSA FM-03) and SR-VLT-008 (the map of used records shared by every key, DSA FM-18); approval table added. |

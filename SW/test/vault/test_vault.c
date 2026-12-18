@@ -1,4 +1,4 @@
-// Requirements (SRS): SR-B85-001, SR-VLT-001, SR-VLT-002, SR-VLT-003, SR-VLT-004, SR-VLT-005, SR-REL-001, SR-DAT-002
+// Requirements (SRS): SR-B85-001, SR-VLT-001, SR-VLT-002, SR-VLT-003, SR-VLT-004, SR-VLT-005, SR-VLT-008, SR-REL-001, SR-DAT-002
 // Host test of the vault module, crypto and format on a mock SD card, (../../src/vault.c, ../../src/bip85.c)
 // against the independent Python reference gen_vault.py (vault_vectors.h).
 //

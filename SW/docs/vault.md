@@ -1,7 +1,8 @@
 # Seedmate vault - specification
 
 Implemented (section 12); this document describes the firmware as it is
-(brought up to date on 2026-12-06, audit IND-L5). Device tests VLT-* and MS-08.
+(brought up to date on 2026-12-06, audit IND-L5; the header copy of
+2026-12-12 and the corrections of the documentation review of 2026-12-18). Device tests VLT-* and MS-08.
 
 The vault keeps small secrets on the seed SD card (notes, logins, card data,
 passphrases, multisig wallets), encrypted with a key that only the loaded seed
@@ -202,9 +203,13 @@ reserved bytes of the record header leave room for it.
 Robustness:
 
 - **Damaged map**: the SD controller handles physical sectors (wear leveling,
-  bad block replacement, ECC); we only see logical sectors, so a damaged header
-  is not a design case. If its CRC fails anyway, the vault refuses to write (it
-  would otherwise think the card is empty and overwrite entries).
+  bad block replacement, ECC), so a header damaged on the card itself was
+  first taken as no design case; a power cut while it is written is one
+  (found by the power cut bench on 2026-12-12). Since then the header has its
+  copy in sector 500, each written and read back up to three times, and the
+  copy is read when the header is not valid (section 4). With both bad, the
+  vault refuses to write ("VAULT MAP DAMAGED"): it would otherwise think the
+  card is empty and overwrite entries.
 - **Card swapped**: the vault remembers `vault_id` and `write_counter` from the
   header it opened. Before every write (and every delete) it reads the marker
   and the header again; if the marker is gone, or the id or the counter differ,
@@ -397,7 +402,8 @@ written from it.
 ## 11. Cost estimate
 
 - Flash: AES + GCM from trezor-crypto, the vault screens and the format, around
-  10-14 KB (today 169.4 KB of 238 KB used). Measured with step 7: about 16 KB
+  10-14 KB (169.4 KB of 238 KB used when this was written; 216 KB today).
+  Measured with step 7: about 16 KB
   (AES-GCM 6.5 KB, format 2 KB, screens 6 KB, the rest editor and EFF keys).
 - RAM: none new (see 8).
 

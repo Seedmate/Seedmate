@@ -33,8 +33,9 @@ backup each session, and nothing secret is ever written to the device.
 ## Why Seedmate
 
 - **Stateless by design.** No seed, key or passphrase is ever stored on the
-  device: not in flash, not on a hidden chip. A lost or stolen device holds
-  nothing to extract. Everything secret is wiped from RAM when you unload the
+  device: not in flash, not on a hidden chip; the flash keeps only your
+  preferences (the settings). A lost or stolen device holds nothing to
+  extract. Everything secret is wiped from RAM when you unload the
   seed, at every return to the main menu and after an idle time.
 - **Air gapped.** No radio, no antenna, no USB. Data comes in by QR code or
   SD card and goes out the same way, and every byte from outside is treated
@@ -65,7 +66,7 @@ backup each session, and nothing secret is ever written to the device.
   readable on purpose, so anyone can compare a unit with the published build.
 - **Verified like flight software.** Developed under a quality programme
   after the ECSS space software standards (criticality B): a written
-  specification of 186 requirements, each with how it is verified and
+  specification of 188 requirements, each with how it is verified and
   validated; 178 formal device tests; benches that compare every result with
   published test vectors or an independent implementation; security and
   dependability analyses; and an open call for independent review, with a

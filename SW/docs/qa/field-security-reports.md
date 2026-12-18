@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Item | Seedmate Lynx firmware, bootloader and hardware, in use |
-| Issue | 0.1 |
-| Date | 2026-12-16 |
+| Issue | 0.2 |
+| Date | 2026-12-18 |
 | Status | Started; no units in the field yet |
 
 ## 1. Purpose
@@ -26,7 +26,8 @@ released, so that this public file does not reveal it early (E-40 5.9.2.3b).
 |---|---|---|---|---|---|---|
 | — | — | — | No event recorded yet | — | — | — |
 
-Sources: U = a user, R = a reviewer or researcher, A = an advisory of reused
+Ids are FSR-nnn, numbered from FSR-001 in the order the events are
+recorded. Sources: U = a user, R = a reviewer or researcher, A = an advisory of reused
 code, P = a public report on another device or on a format.
 
 ## 3. Trend
@@ -50,3 +51,4 @@ PSBT signers (attacks published, advisories of the libraries of
 | Issue | Date | Changes |
 |---|---|---|
 | 0.1 | 2026-12-16 | Register started (REC-03). |
+| 0.2 | 2026-12-18 | Id format FSR-nnn (documentation review DOC-26). |

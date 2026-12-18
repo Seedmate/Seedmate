@@ -10,7 +10,7 @@ Write to **support@seedmate.net**.
 
 - Use the subject "SECURITY:" followed by a short title for a security
   problem, and "SUPPORT:" for any other problem or question.
-- Say which firmware and bootloader you have (SETTINGS > MCU SERIAL NUMBER
+- Say which firmware and bootloader you have (the bottom left of SETTINGS
   shows both, and the screen of the bootloader its version), and the
   hardware revision printed on the board if you know it.
 - Describe what you did, what you expected and what the device did. Steps

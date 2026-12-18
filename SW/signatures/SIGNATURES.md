@@ -65,7 +65,7 @@ How to sign a release:
    browsers read the folder but give the new one as a .zip to extract here).
 6. Bring the folder back and copy it over this one: `git status` must show the
    new subfolder only. Any other change (this file, the page) is a reason to
-   stop and look. The pre-commit hook adds `signatures/` to the next commit;
+   stop and look. Add it with `git add SW/signatures` and commit it;
    publish `UPDATE.HEX` and `UPDATE.SIG` together.
 
 ## This folder
@@ -95,15 +95,10 @@ it checks each folder of `old_keys/` the same way against its own record and
 key. The page reads only the folders at the first level, so `old_keys/` never
 counts as an earlier signature of this key.
 
-Its `.SIG` and `.HEX` files are ignored by the whitelist `.gitignore`, so a
-local pre-commit hook adds the whole folder to every commit. It is not part of
-the repository; in a new clone, create `.git/hooks/pre-commit` with:
-
-```
-#!/bin/sh
-cd "$(git rev-parse --show-toplevel)" || exit 1
-git add -f -- SW/signatures || exit 1
-```
+The root `.gitignore` lets every `UPDATE.HEX` and `UPDATE.SIG` of this folder
+through (and `.gitattributes` here keeps git from changing their line
+endings), so a plain `git add` takes them; no hook is needed (until 2026-12-17
+they were ignored and a local pre-commit hook added them).
 
 ## The signing page
 

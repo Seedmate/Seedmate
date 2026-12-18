@@ -2,8 +2,8 @@
 
 | Document | SM-HWRS |
 |---|---|
-| Issue | 1.1 (approved) |
-| Date | 2026-12-17 |
+| Issue | 1.2 (approved) |
+| Date | 2026-12-18 |
 | Hardware item | Seedmate Lynx: the device as delivered (electronics, display, QR scanner, case) |
 | Criticality category | B (`software-product-assurance-plan.md`, section 4) |
 
@@ -140,7 +140,7 @@ the validation method and the reason or source.
 | Id | Requirement | Ver | Val | Src |
 |---|---|---|---|---|
 | HR-PWR-001 | The device shall be powered by alkaline cells of a standard size sold in ordinary shops, and by nothing else; the manual shall say that rechargeable cells are not supported. | R | I | Usability, air gap |
-| HR-PWR-002 | With new cells the device shall work at least 15 hours of normal use. | A | T | Autonomy |
+| HR-PWR-002 | With three new alkaline AAA cells at 20 C the device shall work at least 15 hours of this use: the display on all the time, the scanner reading for 10 s every 5 minutes, and an SD card read or written for 10 s every 15 minutes; the end is the first SD write refused for a low battery (HR-PWR-006). | A | T | Autonomy |
 | HR-PWR-003 | The user shall be able to replace the cells without tools other than an Allen key, in under one minute, with the polarity marked at the holder. | R | T | Usability |
 | HR-PWR-004 | A physical power switch shall disconnect the cells from every circuit, so that the device draws no current from them when off. | R | T | Battery life in storage |
 | HR-PWR-005 | Cells inserted in any orientation, one or all reversed, shall not damage the device, and the device shall work normally once they are inserted correctly. | A | T | Robustness |
@@ -153,7 +153,7 @@ the validation method and the reason or source.
 | Id | Requirement | Ver | Val | Src |
 |---|---|---|---|---|
 | HR-HMI-001 | The display shall be a colour screen of at least 160 x 128 pixels, enough for every screen of the FW without overlap. | R | T | Usability |
-| HR-HMI-002 | The display shall show the QR codes of the FW at a size that the phones and wallets of the COMP tests read. | A | T | Interoperability |
+| HR-HMI-002 | The display shall show every QR code of the FW (up to version 11, 61 modules) with each module at least 2 x 2 pixels and a quiet zone of at least one module, and the phones and wallets of the COMP tests shall read them. | A | T | Interoperability |
 | HR-HMI-003 | The display shall be readable at 30 cm under indoor light of 300 to 500 lux. | R | T | Usability |
 | HR-HMI-004 | The device shall have six push buttons placed as the grid of the FW: BACK, UP, OK on the top row, LEFT, DOWN, RIGHT on the bottom row. | R | I | Usability, SR-HF |
 | HR-HMI-005 | The buttons shall be rated for at least 100,000 presses and give a tactile click. | R | R | Reliability |
@@ -240,7 +240,8 @@ name these requirements, as the device tests of the FW do. `SW/test/qa/check_srs
 | Role | Decision | Date |
 |---|---|---|
 | Project owner | Approved, issue 1.0 | 2026-11-25 |
-| Project owner | Issue 1.1: draft, to approve | |
+| Project owner | Approved, issue 1.1 (v1.0 documentation baseline) | 2026-12-17 |
+| Project owner | Approved, issue 1.2 (corrections of the documentation review) | 2026-12-18 |
 
 A change raises the issue (1.1, 1.2...). The values once open (storage and
 humidity ranges, drop height, cover hardness, ESD levels, button life) were
@@ -253,3 +254,4 @@ accepted as written.
 | 1.0 | 2026-11-25 | First approved issue. |
 | 1.1 | 2026-11-28 | After the independent QA review (`qa-documents-review.md`, findings QA-04, QA-09, QA-13): hardware item named Seedmate Lynx; parts hidden by the display, scanner or cell holder visible once the case is opened (HR-ARC-006, HR-ARC-008); 5 % accuracy of the supply measurement (HR-PWR-006); rechargeable cells not supported, NiMH removed from the acronyms (HR-PWR-001); supply measurement and power LED in the interface (4.2); light level (HR-HMI-003); the no layer change rule limited to clock and serial lines, other vias with a ground via (HR-PCB-002); rise time and impedance values (HR-PCB-003); decoupling values (HR-PCB-004); temperature test durations and references HD13, HD14 (HR-ENV-001, HR-ENV-002); qualification list completed (HR-MFG-008); configuration words recorded and checked (new HR-MFG-009). After the owner's decision on QA-02 (2026-11-28): no product name, logo or reference to Bitcoin in view, the legal identification of the manufacturer only on the serial label and in the documents (HR-ARC-009), reference HD15 (GPSR). At the owner's request (2026-11-28): no dust inside the closed device, IP5X (new HR-ENV-007, reference HD16, added to the qualification list). The new values (5 %, 300 to 500 lux, 5 ns, 50 ohm, 100 nF, 2 h and 16 h, IP5X) are to be confirmed by the project owner. On 2026-12-16: section 7 names the draft procedure of the acceptance test (`manufacturing-acceptance-procedure.md`). |
 | 1.1 (approved) | 2026-12-17 | Approved by the project owner on 2026-12-17 as part of the v1.0 documentation baseline, published ahead of the device tests for the audit campaign of `AUDIT.md`; what the device tests change raises the issue. |
+| 1.2 | 2026-12-18 | After the documentation review (`SW/docs/documentation-review-2026-12-17.md`, DOC-19; dispositions in `SW/docs/documentation-review-dispositions.md`), approved by the project owner on 2026-12-18: the use profile of the 15 hours (HR-PWR-002) and the module size and quiet zone of the QR codes (HR-HMI-002); the approval table brought up to date. |

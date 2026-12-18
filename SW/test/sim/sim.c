@@ -1,3 +1,4 @@
+// Requirements (SRS): SR-PERF-002 (the check of curve multiplications with nothing shown, below)
 // Seedmate simulator: the hardware under the firmware, on the PC.
 //
 // The firmware (main.c, screens.c, TFT.c and the rest of ../../src) is built

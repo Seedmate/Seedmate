@@ -24,8 +24,9 @@ The files: `psbt.c`, `psbt_sign.c`, `descriptor.c`, the signing decision of
 (`test_psbt`, `test_ur`, `test_sign`, `test_descriptor`, `test_malicious`, the
 hostile PSBT test suite, `test_vault`, `test_kef`). Then:
 
-1. `simpass.py`: the survivors of `main.c` through 20 simulator scripts that
-   sign or review PSBTs, with every screenshot compared with its reference.
+1. `simpass.py`: the survivors of `main.c` through the simulator scripts that
+   sign or review PSBTs (20 at first, 24 in the pass of the results below, 40
+   in `simpass.py` today), with every screenshot compared with its reference.
 2. `mutate.py --ub=1 --from=...`: the survivors again, built with index traps
    (`-fsanitize=bounds`) and locals filled with a pattern
    (`-ftrivial-auto-var-init=pattern`), so a mutant that only reads or writes

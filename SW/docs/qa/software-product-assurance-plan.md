@@ -2,11 +2,11 @@
 
 | Document | SM-SPAP |
 |---|---|
-| Issue | 1.1 (approved) |
-| Date | 2026-12-17 |
+| Issue | 1.2 (approved) |
+| Date | 2026-12-18 |
 | Software item | Seedmate Lynx application firmware and bootloader |
 | Criticality category | B (section 4) |
-| Status | Issue 1.0 approved by the project owner on 2026-11-25, issue 1.1 on 2026-12-17; a change raises the issue (1.2, 1.3...; 2.0 for a change of criticality or of the deviations) |
+| Status | Issue 1.0 approved by the project owner on 2026-11-25, issue 1.1 on 2026-12-17, issue 1.2 on 2026-12-18; a change raises the issue (1.2, 1.3...; 2.0 for a change of criticality or of the deviations) |
 
 Structure after the DRD of the SPAP, ECSS-Q-ST-80C Rev.2 Annex B. Where this
 plan refers to a requirement of a standard it gives its identifier, e.g.
@@ -205,7 +205,7 @@ Development is continuous on the `master` branch. A release goes through:
 | Software verification plan and software validation plan | Section 7 of this plan | AD1 Annex I and Annex J (folded into this plan) |
 | Software validation specification: test cases and their procedures (setup, steps, expected result) | `SW/docs/validation/firmware_validation.html` | AD1 Annex L (the SVS holds the test procedures, 8.2 of its DRD) |
 | Software unit and integration test plan: test cases and their procedures | `SW/test/` and `bootloader/test/` (the host benches; the procedure of each is its build file and its code), indexed with what each checks, its reference, requirements, command and record in `SW/docs/validation/host_benches.md` | AD1 Annex K (SUITP) |
-| Traceability matrices | generated from the SRS, the benches and the device tests (phase 1, next step) | AD1 Annex D <7>, Annex M |
+| Traceability matrices | generated from the SRS, the benches and the device tests by `SW/test/qa/trace.py`, which fails on gaps (SRS 7) | AD1 Annex D <7>, Annex M |
 | Software verification report | generated per release (phase 3) | AD1 Annex M |
 | Validation results | `SW/docs/validation/validation_results.json` | AD1 Annex M |
 | Software security analysis and risk treatment plan | `SW/docs/qa/security-analysis.md` | AD2 6.2.9, AD1 5.11 |
@@ -289,7 +289,7 @@ A or I and its verification is a host test where one is possible.
 
 | Level | Goal |
 |---|---|
-| Requirements | 100 %: every requirement has its two methods, and every method of type T names at least one test (traceability, phase 1) |
+| Requirements | 100 %: every requirement has its two methods, and every method of type T names at least one test (traceability, `SW/test/qa/trace.py`) |
 | Tests | 100 %: every host bench case and every device test names the requirements it checks |
 | Code, statements and decisions | 100 % (category B, ECSS-E-ST-40_0860135), measured on the host benches (phase 2); code not run on the host (screens, state machine, drivers) covered by device tests and by analysis or review of design, recorded per function |
 
@@ -350,7 +350,8 @@ standards and where its evidence is.
 | Role | Decision | Date |
 |---|---|---|
 | Project owner | Approved, issue 1.0 | 2026-11-25 |
-| Project owner | Issue 1.1: draft, to approve | |
+| Project owner | Approved, issue 1.1 (v1.0 documentation baseline) | 2026-12-17 |
+| Project owner | Approved, issue 1.2 (corrections of the documentation review) | 2026-12-18 |
 
 ## 12. Change record
 
@@ -359,3 +360,4 @@ standards and where its evidence is.
 | 1.0 | 2026-11-25 | First approved issue. |
 | 1.1 | 2026-11-28 | After the independent QA review (`qa-documents-review.md`, findings QA-08, QA-10, QA-11, QA-15, QA-16, QA-17): software item named Seedmate Lynx; specifications added to RD3; reviews of the documents in 6.2; reports of independent reviewers kept in their language (6.2); delivery as `UPDATE.HEX` and `UPDATE.SIG`, one index per file (6.4), SPR handled as an NCR and the open work in `SW/docs/pending.md` (6.5); the whole reuse list (6.6); `-Wall -Werror` and the reproducible build stated for the application and the bootloader (7.3); host benches pass before a change is reported (7.4); every function described in `SW/CLAUDE.md` (D5); phase 3 covers hardware revisions. The process rules SR-QUA-001, SR-MNT-001, SR-MNT-002 and SR-CFG-002 moved here from the SRS (6.4, 6.5, 7.4, D5). Deviations unchanged. On 2026-12-15: the security analysis and the dependability analysis added (6.2, 6.3, phase 1), phase 2 recorded as done (10). On 2026-12-16: the reuse file, the user support and security report policy, the register of field security reports and the acceptance procedure added to the records of 6.2, and the user manual named as it is. |
 | 1.1 (approved) | 2026-12-17 | Approved by the project owner on 2026-12-17 as part of the v1.0 documentation baseline, published ahead of the device tests for the audit campaign of `AUDIT.md`; what the device tests change raises the issue. |
+| 1.2 | 2026-12-18 | After the documentation review (`SW/docs/documentation-review-2026-12-17.md`; dispositions in `SW/docs/documentation-review-dispositions.md`), approved by the project owner on 2026-12-18: the approval table brought up to date; the traceability matrices named as generated by `SW/test/qa/trace.py` (DOC-07). |

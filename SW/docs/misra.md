@@ -195,12 +195,13 @@ matched by the code of its line, and `run_misra.py` fails on one that has no
 reason there (HOST-16), so a change of these files gets its findings
 reviewed.
 
-**No defect found.** What they are:
+**No defect found.** What they are (the 456 lines of the first review; 388
+since the clean-up, all of the 68 removed from rule 17.7):
 
 | Rule | Lines | Why none is a defect |
 |---|---|---|
 | 10.4 | 276 | An unsigned value with a non-negative literal (`len == 0`, `s[0] == 0x02`), or small bounded types (<= 255) promoted to int; every subtraction of a length is guarded by the check before it (`len < 2`, `prev_tx_len < 10`, `payload_len <= IV + TAG`). |
-| 17.7 | 78 | `memcpy()`, `memset()`, `memmove()`, `gcm_end()`, hash functions: nothing that can fail. Seven `scalar_multiply()` in `psbt_sign.c`, whose only failures (k = 0, k >= n, which leave the result unwritten) are excluded by the check just before each (RFC 6979 nonce, BIP340 nonce, taproot tweak, BIP32 child, verifications). One `map_next()` that reads again entries the loop above already read. |
+| 17.7 | 78 (10 since the clean-up) | `memcpy()`, `memset()`, `memmove()`, `gcm_end()`, hash functions: nothing that can fail. Seven `scalar_multiply()` in `psbt_sign.c`, whose only failures (k = 0, k >= n, which leave the result unwritten) are excluded by the check just before each (RFC 6979 nonce, BIP340 nonce, taproot tweak, BIP32 child, verifications). One `map_next()` that reads again entries the loop above already read. |
 | 13.3 | 49 | `++` in an index or a pointer copy (`out[len++] = x`), nothing else in the expression. |
 | 10.8 | 17 | A pointer difference cast to unsigned, the end pointer always at or after the start. |
 | 10.1 | 15 | Shifts and masks of unsigned values by amounts bounded by their loop. |
@@ -215,7 +216,17 @@ reviewed.
 Not part of MISRA: a path sensitive analysis of the project's own files (those of
 `run_misra.py`, `settings.c` left out since it needs `xc.h`; it has its own bench) with
 gcc 16.2 `-fanalyzer -O1` and the simulator's `definitions.h`, about four minutes.
-Six warnings, none a defect:
+Six warnings, none a defect. The command, from `SW/src`, with the gcc of
+the host benches:
+
+```bash
+for f in $(ls *.c | grep -v -x -e sha256.c -e sha512.c -e settings.c); do
+  gcc -c -o /dev/null -fanalyzer -O1 -std=gnu99 -Dv2 -DNDEBUG \
+      -I../test/sim -I. -Icrypto -ISSS -Iconfig/v2 "$f"
+done
+```
+
+The warnings:
 
 | Where | Warning | Why it is not a defect |
 |---|---|---|
