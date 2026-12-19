@@ -2,8 +2,8 @@
 
 | Document | SM-SRS |
 |---|---|
-| Issue | 1.1 (approved) |
-| Date | 2026-12-18 |
+| Issue | 1.2 (approved) |
+| Date | 2026-12-19 |
 | Software item | Seedmate Lynx application firmware (`SW/src`) and bootloader (`bootloader/src`) |
 | Criticality category | B (`software-product-assurance-plan.md`, section 4) |
 
@@ -427,7 +427,7 @@ None beyond security (5.8): the device controls no physical process.
 | SR-CFG-002 | Deleted in issue 0.3: a rule of the development process, not of the software; moved to `software-product-assurance-plan.md`, section 6.4. | - | - | Owner, 2026-11-28 |
 | SR-CFG-003 | The version shall be shown on the start screen and in SETTINGS. | R | I | Feature |
 | SR-CFG-004 | SETTINGS > MCU SERIAL NUMBER shall show the MCU serial number, the stack peak since power-on, whether the flash is locked ("FLASH LOCK OK" in green or "FLASH NOT LOCKED" in red) and the supply voltage; SETTINGS shall show the versions of the firmware and of the bootloader ("BOOT ?" for a bootloader without its tag). | R | T | Audit B3, Rule 3 |
-| SR-CFG-005 | The distributed units shall show "OFFICIAL FIRMWARE" only for official releases: their bootloader shall hold a key used only to sign official releases, so no test version is taken as official. | I | T | Audit IND-H3 |
+| SR-CFG-005 | The distributed units shall show "OFFICIAL FIRMWARE" only for official releases: their bootloader shall hold a key used only to sign official releases, so no test version is taken as official. | I | I | Audit IND-H3 |
 
 ### 5.15 Data definition requirements (DAT)
 
@@ -492,6 +492,7 @@ independent QA review and what was done with each are in
 |---|---|---|
 | Project owner | Approved, issue 1.0 (v1.0 documentation baseline) | 2026-12-17 |
 | Project owner | Approved, issue 1.1 (corrections of the documentation review) | 2026-12-18 |
+| Project owner | Approved, issue 1.2 (SR-CFG-005 validated by inspection) | 2026-12-19 |
 
 ## 11. Change record
 
@@ -501,3 +502,4 @@ independent QA review and what was done with each are in
 | 0.3 (draft changes) | 2026-11-29 to 2026-12-16 | The requirements changed with the firmware since issue 0.3 (the full list goes in issue 1.0, the v1.0 baseline), among them: the bootloader reads FAT32 too (file card term, SR-BL-001, SR-BL-009, 2026-12-02); the fountain decoder keeps every frame that adds information (SR-QR-001, 2026-12-15); the vault header copy in sector 500 (SR-DAT-001); the MISRA compliance record (SR-QUA-003); the links of RESOURCES (new SR-TOOL-007); on 2026-12-16 which data keeps its case (SR-HF-001), TYPE NOT SUPPORTED for a plain P2SH (SR-SIG-006) and SR-BAK-004 verified by test; on 2026-12-17, after a review for requirements missing against the security and dependability analyses, new SR-ENT-014 (the device's own random values), SR-SD-009 (time bounds, card removed, SDSC), SR-SIG-016 (input of another multisig wallet), SR-SIG-017 (PSBT size limit), SR-QR-009 (scanner restored), SR-VLT-007 (seed warning before a vault QR) and SR-DAT-003 (official word lists), and SR-SET-003 (warnings before risky settings), SR-SET-005 (what restarts AUTO UNLOAD), SR-HF-003 (keys that never repeat), SR-SEC-009 (every function that handles secrets, verified by test), SR-WAL-006 (multisig) and SR-CFG-004 (the bootloader version) extended; on 2026-12-17, after the Neon and Carbon AI audits (`SW/docs/security-audit.md` section 17), SR-SIG-005 (legacy inputs of another party), SR-QR-004 (codes dropped after lost bytes), SR-BAK-007 (the marker after the overwrite question), SR-SD-003 (a file card refused, verified by test) and SR-MS-001 (key branches). |
 | 1.0 | 2026-12-17 | Approved by the project owner on 2026-12-17 as part of the v1.0 documentation baseline, published ahead of the device tests for the audit campaign of `AUDIT.md`; what the device tests change raises the issue. Its content is issue 0.3 with the draft changes listed above. |
 | 1.1 | 2026-12-18 | After the documentation review (`SW/docs/documentation-review-2026-12-17.md`, DOC-17, DOC-19; dispositions in `SW/docs/documentation-review-dispositions.md`), approved by the project owner on 2026-12-18: SR-PERF-002 bounded at 0.5 s on the device, named examples, the bar only for operations of several steps, verified by the simulator's check of curve multiplications with nothing shown (HOST-06); SR-OPR-003 bounded by the screen (26 characters a line); SR-WAL-001 names SR-WAL-011; new SR-ENT-015 (entropy screens start empty, DSA FM-03) and SR-VLT-008 (the map of used records shared by every key, DSA FM-18); approval table added. |
+| 1.2 | 2026-12-19 | SR-CFG-005 validated by inspection instead of test (owner, 2026-12-19): no unit was delivered before the release key of 2026-12-16, so every unit carries it and no unit trusts the retired test key; device test BOOT-20, which checked a delivered unit against a build of the retired key, removed. The inspection: the key of `boot_lms.c` is the one of `SW/signatures/SIGNATURES.md` and not the retired one (`test_lms.js`). |

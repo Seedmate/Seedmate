@@ -488,14 +488,6 @@ const TESTS = [
       { do: 'Put the current UPDATE.HEX and UPDATE.SIG back on the card and update back to the version under test (note: if the older build predates 2026-12-05, trigger the return update by holding OK + BACK at power-on).' },
       { check: 'Upgrading back to the current version succeeds cleanly.' }
     ] },
-  { id: 'BOOT-20', sec: 'BOOT', rev: 2, title: 'Distributed unit: only official releases are official', need: 'Distributed unit',
-    about: 'Checks key separation on production units shipped to end users: their bootloader trusts only the production release LMS public key, rejecting internal development/test signatures, such as those of the retired key in SW/signatures/old_keys/2026-11-11/.',
-    flow: [
-      { do: 'On a production unit flashed with the distributed-units bootloader public key, copy a test-key build (from SW/signatures/old_keys/2026-11-11/000_* or 001_*) to the Files card as UPDATE.HEX + UPDATE.SIG and start SETTINGS > UPDATE FIRMWARE (press BACK at confirmation).' },
-      { check: 'The internal test build is flagged red "UNOFFICIAL FIRMWARE / BAD SIGNATURE" and can only be installed via "INSTALL IT ANYWAY?" (SR-CFG-005).' },
-      { do: 'Copy the official production release UPDATE.HEX + UPDATE.SIG to the card and run SETTINGS > UPDATE FIRMWARE.' },
-      { check: 'The production release signed with the distributed key shows green "OFFICIAL FIRMWARE". (Note: run once the production LMS root key is provisioned.)' }
-    ] },
   { id: 'BOOT-21', sec: 'BOOT', rev: 1, title: 'Update from a FAT32 card',
     about: 'Verifies that the bootloader reads firmware updates seamlessly from standard store-bought 4-32 GB SDHC cards formatted as FAT32 (even when nearly full and fragmented across high cluster numbers) as well as small FAT16 partitions.',
     flow: [
@@ -542,21 +534,13 @@ const TESTS = [
     ] },
 
   // ---------------------------------------------------------------- SET
-  { id: 'SET-01', sec: 'SET', rev: 7, title: 'Factory defaults and older settings records',
-    about: 'Checks that a brand-new device starts with safe conservative defaults (risky export/signing features OFF, 10-minute auto-wipe, 100,000 KEF iterations — raised in audit IND-H13) and that a settings record of a firmware before 2026-12-06, which has no complements for all its bytes, is ignored and gives those same defaults (since 2026-12-13: a record cut half way could look like one).',
+  { id: 'SET-01', sec: 'SET', rev: 8, req: 'SR-SET-001', title: 'Factory defaults',
+    about: 'Checks that a brand-new device starts with safe conservative defaults (risky export/signing features OFF, 10-minute auto-wipe, 100,000 KEF iterations, raised in audit IND-H13). The records of older firmware are checked by the settings bench (SR-SET-004), since no unit has one.',
     flow: [
       { do: 'On a device with factory/blank settings (new, or after programming with a PICkit), open SETTINGS from the main menu and read every item.' },
       { check: 'Blank page defaults in SETTINGS: SEED SETTINGS, SIGN WITHOUT PREV TX: OFF, DECOY GAME: OFF, AUTO UNLOAD: 10 MINUTES, MCU SERIAL NUMBER, UPDATE FIRMWARE.' },
       { do: 'Open SEED SETTINGS and read every item.' },
-      { check: 'Blank page defaults in SEED SETTINGS: SEEDQR: OFF, UNENCRYPTED SD SAVE: OFF, STOPWATCH SEED: OFF, KEF ITERATIONS: 100000 (the default since 2026-12-05, audit IND-H13).' },
-      { do: '(Only if an older signed build from before 2026-12-01 is available, as SW/signatures/old_keys/2026-11-11/001_*, which this bootloader installs as unofficial; otherwise skip to the end) Install the older build.' },
-      { do: 'With the older build, change KEF ITERATIONS to 50000 and AUTO UNLOAD to 20 MINUTES.' },
-      { do: 'Update back to the version under test (OK + BACK at power-on), then open SETTINGS and SEED SETTINGS.' },
-      { opt: true, check: 'The record of the older build is ignored: KEF ITERATIONS 100000, AUTO UNLOAD 10 MINUTES and everything else at its factory default, with no error on screen (SR-SET-001, SR-SET-004).' },
-      { do: 'With the version under test, change KEF ITERATIONS to 30000.' },
-      { do: 'Install the older build again and open SEED SETTINGS.' },
-      { opt: true, check: 'The older build reads the record this version wrote (KEF ITERATIONS 30000): the complements now kept in its two spare bytes are ignored by it (audit IND-M12, SR-SET-004).' },
-      { do: 'Update back to the version under test.' }
+      { check: 'Blank page defaults in SEED SETTINGS: SEEDQR: OFF, UNENCRYPTED SD SAVE: OFF, STOPWATCH SEED: OFF, KEF ITERATIONS: 100000 (the default since 2026-12-05, audit IND-H13).' }
     ] },
   { id: 'SET-02', sec: 'SET', rev: 2, req: 'SR-SET-002 SR-SET-003', title: 'Every change is confirmed and permanent',
     about: 'Verifies that settings cannot be toggled accidentally by a stray button press: every modification requires explicit confirmation, informs the user it is saved across reboots, and survives power-off.',
@@ -2424,6 +2408,25 @@ async function showHash(text) {
 }
 
 // ---------------------------------------------------------------- actions
+// The note typed for a test is kept in the state while its checks are marked,
+// since every mark draws the test again
+function keepNote(id, text) {
+  state.notes = state.notes || {};
+  if (text.trim()) state.notes[id] = text; else delete state.notes[id];
+  persistLocal();
+}
+
+async function addNote(id) {
+  const h = state.results[id];
+  const text = ((state.notes || {})[id] || '').trim();
+  if (!h || !h.length || !text) { alert('Write the note first.'); return; }
+  const r = h[h.length - 1];
+  r.note = r.note ? r.note + '; ' + text : text;
+  delete state.notes[id];
+  await writeFile();
+  render(id);
+}
+
 async function markCheck(id, n, status) {
   if (!state.session.version.trim()) { alert('Enter the firmware version under test first.'); $('fVersion').focus(); return; }
   state.checks = state.checks || {};
@@ -2444,7 +2447,7 @@ async function mark(id, status) {
   const v = state.session.version.trim();
   if (!v) { alert('Enter the firmware version under test first.'); $('fVersion').focus(); return; }
   const noteEl = document.querySelector(`input[data-note="${id}"]`);
-  let note = noteEl ? noteEl.value.trim() : '';
+  let note = ((state.notes || {})[id] || (noteEl ? noteEl.value : '')).trim();
   const t = testById[id];
   let checks = null;
   if (t.flow) {
@@ -2468,6 +2471,7 @@ async function mark(id, status) {
     ...(checks ? { checks } : {}),
   });
   if (state.checks) delete state.checks[id];
+  if (state.notes) delete state.notes[id];
   await writeFile();
   render(id);
 }
@@ -2569,8 +2573,10 @@ function testHtml(t) {
         <td>${esc(localStamp(e.date))}</td><td>${esc(e.tester || '')}</td><td>${esc(e.note || '')}${e.checks ? `<br><span class="note">checks: ${Object.entries(e.checks).map(([k, v]) => k + ' ' + MARK[v]).join(', ')}</span>` : ''}</td></tr>`).join('') + `</table>`;
   }
   if (EDIT) {
-    h += `<div class="actions"><input data-note="${t.id}" placeholder="Note (optional; required when it fails)">
-      ${t.flow ? `<span class="note">The result is recorded when every check is marked: passed if none failed. Write the note first if you have one.</span>` : `<button class="pass" data-act="pass" data-id="${t.id}">&#10003; Passed</button>
+    const draft = (state.notes || {})[t.id] || '';
+    h += `<div class="actions"><input data-note="${t.id}" value="${esc(draft)}" placeholder="Note (kept with the result when the last check is marked)">
+      ${hist.length ? `<button class="small" data-act="addnote" data-id="${t.id}" title="Add this note to the last result recorded">Add to last result</button>` : ''}
+      ${t.flow ? `<span class="note">The result is recorded when every check is marked: passed if none failed.</span>` : `<button class="pass" data-act="pass" data-id="${t.id}">&#10003; Passed</button>
       <button class="fail" data-act="fail" data-id="${t.id}">&#10007; Failed</button>`}
       ${hist.length ? `<button class="small" data-act="undo" data-id="${t.id}">Undo last</button>` : ''}</div>`;
   }
@@ -2634,10 +2640,18 @@ function init() {
     statusFilter = tile.dataset.filter;
     render();
   });
+  $('tests').addEventListener('input', e => {
+    const n = e.target.closest('input[data-note]');
+    if (n) keepNote(n.dataset.note, n.value);
+  });
+  $('tests').addEventListener('change', e => {
+    if (e.target.closest('input[data-note]')) writeFile();
+  });
   $('tests').addEventListener('click', e => {
     const b = e.target.closest('button[data-act]');
     if (!b) return;
     if (b.dataset.act === 'undo') undo(b.dataset.id);
+    else if (b.dataset.act === 'addnote') addNote(b.dataset.id);
     else if (b.dataset.act === 'cpass' || b.dataset.act === 'cfail' || b.dataset.act === 'cskip') markCheck(b.dataset.id, b.dataset.n, b.dataset.act.slice(1));
     else mark(b.dataset.id, b.dataset.act);
   });

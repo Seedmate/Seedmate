@@ -2,8 +2,8 @@
 
 | Document | SM-HWRS |
 |---|---|
-| Issue | 1.3 (approved) |
-| Date | 2026-12-18 |
+| Issue | 1.4 (approved) |
+| Date | 2026-12-19 |
 | Hardware item | Seedmate Lynx: the device as delivered (electronics, display, QR scanner, case) |
 | Criticality category | B (`software-product-assurance-plan.md`, section 4) |
 
@@ -157,6 +157,7 @@ the validation method and the reason or source.
 | HR-HMI-003 | The display shall be readable at 30 cm under indoor light of 300 to 500 lux. | R | T | Usability |
 | HR-HMI-004 | The device shall have six push buttons placed as the grid of the FW: BACK, UP, OK on the top row, LEFT, DOWN, RIGHT on the bottom row. | R | I | Usability, SR-HF |
 | HR-HMI-005 | The buttons shall be rated for at least 100,000 presses and give a tactile click. | R | R | Reliability |
+| HR-HMI-009 | A firm press on any button, well above the force that operates it, on its centre and on its edge, shall not reset the device, disturb the display (lines, flicker, colours, a blank screen) or act as another button. | R | T | Robustness, HR-MFG-003 |
 | HR-HMI-006 | An activity LED driven by the MCU shall be visible through the closed case. | R | I | Transparency (project rule 4) |
 | HR-HMI-007 | The QR scanner shall read the static and animated QR codes of the formats the FW takes, from a phone screen and from paper. | R | T | Interoperability |
 | HR-HMI-008 | The device shall have a slot for full size SD cards (SDSC and SDHC), reachable with the case closed. | R | T | Interoperability |
@@ -243,6 +244,7 @@ name these requirements, as the device tests of the FW do. `SW/test/qa/check_srs
 | Project owner | Approved, issue 1.1 (v1.0 documentation baseline) | 2026-12-17 |
 | Project owner | Approved, issue 1.2 (corrections of the documentation review) | 2026-12-18 |
 | Project owner | Approved, issue 1.3 (HR-ARC-005) | 2026-12-18 |
+| Project owner | Approved, issue 1.4 (HR-HMI-009) | 2026-12-19 |
 
 A change raises the issue (1.1, 1.2...). The values once open (storage and
 humidity ranges, drop height, cover hardness, ESD levels, button life) were
@@ -257,3 +259,4 @@ accepted as written.
 | 1.1 (approved) | 2026-12-17 | Approved by the project owner on 2026-12-17 as part of the v1.0 documentation baseline, published ahead of the device tests for the audit campaign of `AUDIT.md`; what the device tests change raises the issue. |
 | 1.2 | 2026-12-18 | After the documentation review (`SW/docs/documentation-review-2026-12-17.md`, DOC-19; dispositions in `SW/docs/documentation-review-dispositions.md`), approved by the project owner on 2026-12-18: the use profile of the 15 hours (HR-PWR-002) and the module size and quiet zone of the QR codes (HR-HMI-002); the approval table brought up to date. |
 | 1.3 | 2026-12-18 | HR-ARC-005 as the case is (owner, 2026-12-18): the test pads are reached from the bottom of the closed case by the test fixture, where a programmer does not fit; no connector fitted. How the delivered units are sealed is decided before the first delivery (`SW/docs/pending.md`, row "Seal of the delivered units"). |
+| 1.4 | 2026-12-19 | New HR-HMI-009 (owner, 2026-12-19): a firm press on a button neither resets the device nor disturbs the display; checked on every unit in step 8 of the acceptance procedure. |

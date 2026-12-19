@@ -59,6 +59,12 @@ backup each session, and nothing secret is ever written to the device.
   seed first; change is called change only when its key is verified; every
   destination must be shown before SIGN appears; refusals say why in plain
   words, and verified facts and unverified claims never share a colour.
+- **Not another embit signer.** Unlike the signers built on the Python
+  library embit, the firmware is C with its own Bitcoin and signing code,
+  on a few small, widely reviewed C libraries: trezor-crypto (secp256k1,
+  BIP32), Brian Gladman's AES-GCM and public domain SHA-256 / SHA-512.
+  Its signatures are deterministic and, on purpose, bit for bit those of
+  SeedSigner and Krux, so third party tools can check them.
 - **Verifiable firmware.** Updates are signed with a post-quantum hash based
   signature (LMS, RFC 8554). The bootloader shows the SHA-256 of the file
   before it installs, checks the app at every boot and locks the flash

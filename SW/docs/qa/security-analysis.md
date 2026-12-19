@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Item | Seedmate Lynx firmware: application and bootloader |
-| Issue | 1.1 (approved) |
-| Date | 2026-12-18 |
+| Issue | 1.2 (approved) |
+| Date | 2026-12-19 |
 | Status | Approved |
 
 ## 1. Purpose and scope
@@ -171,7 +171,7 @@ what stays after it, and is accepted by the project owner's decision named.
 | R-09 | Side channel or glitch extracts a key while signing | T-6 | A / 3 | Constant time nonce inverse, curve multiplication, AES, HMAC and tag comparisons (SR-SEC-009); fault handler stops with "FAULT DETECTED" (SR-REL-002); signature verified before release (SR-SIG-010) | HOST-15 (timing on the binary); review | Accepted: no protection against power or EM analysis (owner, 2026-11-23, audit section 16): an attacker with a probe in the device while it is in use would rather read the display bus, where the words pass in clear |
 | R-10 | Modified firmware installed (evil maid, supply chain, malicious update) | T-5, T-7, EP-7 | A / 2 | Hash of the file shown and LMS signature verified (SR-BL-003, SR-BL-004); "UNOFFICIAL FIRMWARE" at every boot of an unsigned app (SR-BL-006); app hash checked at every boot (SR-BL-012); flash locked before the jump (SR-BL-007, SR-SEC-006); reproducible build (SR-CFG-001) | bootflow bench, BOOT tests, HOST-08, `build_twice.sh` | A replaced bootloader (programmer, case open) is not detected by the device: the transparent case, the published photographs and the comparison of the flash with the build are the user's checks (HR-ARC-006, HR-ARC-007, IND-C1, owner 2026-12-05) |
 | R-11 | Old firmware with a known bug installed | T-5, EP-7 | A / 2 | Signature and hash shown; no anti-rollback by decision (SR-BL-011) | BOOT tests | Accepted (owner, IND-H3, 2026-11-20): the user must be able to go back |
-| R-12 | A test signature valid on units sold | T-7 | A / 3 | New release key for 2.0, test signatures not valid on delivered units (SR-CFG-005, IND-H3): made on 2026-12-16, in `boot_lms.c`, the old key retired to `signatures/old_keys/` | `test_lms.js` (the key of `SIGNATURES.md` is the bootloader's, the retired one is not); BOOT-20 on a delivered unit | None once BOOT-20 passes; the key's words are protected as section 9 says |
+| R-12 | A test signature valid on units sold | T-7 | A / 3 | New release key for 2.0, test signatures not valid on delivered units (SR-CFG-005, IND-H3): made on 2026-12-16, in `boot_lms.c`, the old key retired to `signatures/old_keys/` | `test_lms.js` (the key of `SIGNATURES.md` is the bootloader's, the retired one is not); no unit was delivered before the new key, so none trusts the retired one | None; the key's words are protected as section 9 says |
 | R-13 | Signing key leaked or an index used twice | T-7, AS-7 | A / 3 | 24 words only (IND-M5); `lms_sign.html` refuses an index without its row or used for another file (IND-H16); offline signing computer, live system without persistence (SIG) | `test_lms.js` HOST-03 | Depends on the owner following SIG (section 9) |
 | R-14 | Vault read by the holder of the card | T-4, EP-6 | A / 2 | AES-256-GCM with the key from the seed (SR-VLT-002); nonces never repeated (SR-VLT-003) | `test_vault.c` against the Python reference | None without the seed |
 | R-15 | Vault tampered: rollback, splice, bitmap changed, counter wrapped | T-4, EP-6 | B / 2 | Records authenticated with their sector (AAD); counter that would wrap refused (IND-H12); every write checks marker, ID, counter (SR-VLT-004); header copy (SR-REL-001) | `test_vault.c`, `power_cuts.py` | Accepted (owner, 2026-12-05): whoever holds the card can destroy it anyway; never a read or a forged entry |
@@ -245,7 +245,7 @@ plain words, with the advice to restore a backup once with another tool:
 
 | Id | Recommendation | Status |
 |---|---|---|
-| REC-01 | Generate the release LMS key and put its public key in `boot_lms.c` before units ship (R-12) | Closed on 2026-12-16 (key made, bootloader rebuilt, `2f08a95d...464e`); BOOT-20 and the signing of the first release candidate with it remain (`pending.md`) |
+| REC-01 | Generate the release LMS key and put its public key in `boot_lms.c` before units ship (R-12) | Closed on 2026-12-16 (key made, bootloader rebuilt, `2f08a95d...464e`); the signing of the first release candidate with it remains (`pending.md`); no unit was delivered with the retired key, so its device test (BOOT-20) was removed on 2026-12-19 |
 | REC-02 | Carry section 10 into the user manual | Closed: user manual, section "Staying safe" (2026-12-16) |
 | REC-03 | Keep a register of field security reports (section 11) | Started: `field-security-reports.md` (2026-12-16); a first version from public reports on similar devices is to research (`pending.md`) |
 | REC-04 | Add media sanitisation and its record to the signing procedure (section 9) | Open: owner's decision |
@@ -291,6 +291,7 @@ to a risk here:
 |---|---|---|
 | Project owner | Approved, issue 1.0 (v1.0 documentation baseline) | 2026-12-17 |
 | Project owner | Approved, issue 1.1 (corrections of the documentation review) | 2026-12-18 |
+| Project owner | Approved, issue 1.2 (R-12 without BOOT-20) | 2026-12-19 |
 
 ## 15. Change record
 
@@ -300,3 +301,4 @@ to a risk here:
 | 0.2 | 2026-12-16 | After the owner's review: the tables of sections 3, 5.1 and 5.2 explained; no conditional wording on secrets stored (E-2, R-09, section 11): this device never stores one; test data listed as used; REC-02 closed, REC-03 started; the independent audit file named `security-audit-independent_LLM.md`; hostile suite counts. |
 | 1.0 | 2026-12-17 | Approved by the project owner on 2026-12-17 as part of the v1.0 documentation baseline, published ahead of the device tests for the audit campaign of `AUDIT.md`; what the device tests change raises the issue. |
 | 1.1 | 2026-12-18 | After the documentation review (`SW/docs/documentation-review-2026-12-17.md`; dispositions in `SW/docs/documentation-review-dispositions.md`), approved by the project owner on 2026-12-18: the approval table brought up to date; device test QR-07 named in R-04; section 13 traces SR-SIG-010, SR-SIG-015, SR-SIG-016, SR-QR-007, SR-ENT-014, SR-ENT-015, SR-REL-001, SR-SD-007 and SR-QUA-003 (DOC-18). |
+| 1.2 | 2026-12-19 | R-12 and REC-01: no unit was delivered before the release key of 2026-12-16, so device test BOOT-20 (a delivered unit against a build of the retired key) was removed (owner, 2026-12-19); SR-CFG-005 validated by inspection. |
