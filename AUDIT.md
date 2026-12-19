@@ -64,6 +64,16 @@ Then the code, starting where a defect costs the most: the signing decision
 
 ## 3. What to look for
 
+Above all, look from angles the project has not taken. The documents of
+section 2 show how the firmware was reviewed and tested so far, and every
+earlier audit followed much the same path; an independent review is worth
+most where it does not. Question the assumptions behind the measures, not
+only the measures: the threat model and the attackers it leaves out, what
+the user is expected to do and may not, the order in which things happen,
+what two features do together, what the documents never mention, and how
+the tests themselves could be wrong. The list below is where defects
+would cost the most, not a limit to what to look at.
+
 - Anything that makes the device sign other than what it shows, call an
   output change when it is not, or show a wrong address.
 - A seed, key or passphrase that leaves the device without the user asking
@@ -84,6 +94,15 @@ Then the code, starting where a defect costs the most: the signing decision
 - A firmware update that installs unsigned or modified code as official,
   or leaves the device unrecoverable.
 - Places where the documents claim something the code does not do.
+- Missing requirements: something the firmware does, or should do to be
+  safe, that no requirement of the SRS states (a behaviour, a refusal, a
+  limit, a wipe), or a requirement too vague to be tested.
+- Missing tests: a requirement, a refusal or a branch of the code that no
+  host bench (`SW/docs/validation/host_benches.md`) and no device test
+  (`SW/docs/validation/firmware_validation.html`) checks, or a test that
+  would pass even if the code were wrong (`SW/test/qa/trace.py` lists which
+  test names which requirement; the coverage and mutation records list the
+  code no bench reaches or detects).
 
 ## 4. A complete report
 
@@ -91,6 +110,9 @@ Then the code, starting where a defect costs the most: the signing decision
 - What was reviewed: every file or function, and what was not.
 - Each finding: severity (critical, high, medium, low), file and line, what
   goes wrong, the conditions, and how to reproduce it.
+- The missing requirements and missing tests found (section 3), each with
+  the requirement or test you would add; these count for a complete report,
+  not as critical flaws.
 - A finding of the known lists (section 5) is not a finding: say "known"
   and why the existing measure is or is not enough, if you think so.
 - Plain text or Markdown, in English, by email to support@seedmate.net with
