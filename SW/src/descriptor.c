@@ -466,11 +466,83 @@ static bool cbor_origin(cbor_t *c, desc_key_t *k) {
     return true;
 }
 
-// crypto-hdkey: an extended public key (key data and chain code)
-static desc_result_t cbor_hdkey(cbor_t *c, desc_key_t *k) {
+// One unhardened child index of a crypto-keypath (BCR-2020-007): the index
+// and its is-hardened boolean, which must be false
+static bool cbor_child(cbor_t *c, uint32_t *index) {
+    uint8_t major;
+    uint32_t hardened;
+    return cbor_expect(c, CBOR_UINT, index) && *index < HARDENED &&
+           desc_cbor_head(c, &major, &hardened) && major == CBOR_SIMPLE && hardened == CBOR_FALSE;
+}
+
+// The children of a key (crypto-keypath, CBOR key 7), the branches after the
+// xpub, as parse_desc_key() takes them in text (audit 2026-12-20, F-004):
+// <0;1>/* (a pair, BCR-2020-007, then a wildcard; *branches 1) or 0/*
+// (*branches 2); an empty path says nothing and counts as <0;1>/*. Anything
+// else, a hardened step, a range or other indexes, is DESC_ERR_PATH: this
+// firmware derives every key on branches 0 and 1. A pair is [index, hardened,
+// index, hardened] with no is-hardened of its own; one written after it is
+// taken too.
+static desc_result_t cbor_children(cbor_t *c, uint8_t *branches) {
+    uint32_t n, key, count, a, b, arg;
+    uint8_t major;
+    uint8_t kinds = 0;                      // 1: pair <0;1>, 2: index 0, then wildcard seen
+    bool wildcard = false;
+
+    if (!cbor_expect_tag(c, TAG_KEYPATH) || !cbor_expect(c, CBOR_MAP, &n)) { return DESC_ERR_FORMAT; }
+    *branches = 1u;
+    while (n-- > 0) {
+        if (!cbor_expect(c, CBOR_UINT, &key)) { return DESC_ERR_FORMAT; }
+        if (key != 1u) {                    // Source fingerprint, depth
+            if (!cbor_skip(c)) { return DESC_ERR_FORMAT; }
+            continue;
+        }
+        if (!cbor_expect(c, CBOR_ARRAY, &count)) { return DESC_ERR_FORMAT; }
+        if (count == 0u) { continue; }      // No components: nothing said
+        while (count > 0u) {
+            cbor_t peek = *c;
+            if (!desc_cbor_head(&peek, &major, &arg)) { return DESC_ERR_FORMAT; }
+            if (wildcard) { return DESC_ERR_PATH; }         // Nothing after the wildcard
+            if (major == CBOR_UINT) {                       // A single index: 0 only, first
+                if (kinds != 0u || count < 2u || !cbor_child(c, &a)) { return DESC_ERR_PATH; }
+                if (a != 0u) { return DESC_ERR_PATH; }
+                kinds = 2u;
+                count -= 2u;
+            } else if (major == CBOR_ARRAY && arg == 4u) {  // A pair: <0;1> only, first
+                *c = peek;
+                if (kinds != 0u || !cbor_child(c, &a) || !cbor_child(c, &b)) { return DESC_ERR_PATH; }
+                if (a != 0u || b != 1u) { return DESC_ERR_PATH; }
+                kinds = 1u;
+                count--;
+                peek = *c;                                  // An is-hardened after the pair
+                if (count > 0u && desc_cbor_head(&peek, &major, &arg) && major == CBOR_SIMPLE) {
+                    if (arg != CBOR_FALSE) { return DESC_ERR_PATH; }
+                    *c = peek;
+                    count--;
+                }
+            } else if (major == CBOR_ARRAY && arg == 0u) {  // The wildcard, last
+                *c = peek;
+                if (kinds == 0u || count < 2u || !desc_cbor_head(c, &major, &arg) ||
+                    major != CBOR_SIMPLE || arg != CBOR_FALSE) { return DESC_ERR_PATH; }
+                wildcard = true;
+                count -= 2u;
+            } else {                                        // A range, or anything else
+                return DESC_ERR_PATH;
+            }
+        }
+        if (!wildcard) { return DESC_ERR_PATH; }
+        *branches = kinds;
+    }
+    return DESC_OK;
+}
+
+// crypto-hdkey: an extended public key (key data and chain code); *branches
+// as cbor_children() gives them, 1 when the key has no children
+static desc_result_t cbor_hdkey(cbor_t *c, desc_key_t *k, uint8_t *branches) {
     uint32_t n, key, v, m;
     bool have_key = false, have_chain = false, have_parent = false;
 
+    *branches = 1u;
     if (!cbor_expect_tag(c, TAG_HDKEY) || !cbor_expect(c, CBOR_MAP, &n)) { return DESC_ERR_KEY; }
     while (n-- > 0) {
         if (!cbor_expect(c, CBOR_UINT, &key)) { return DESC_ERR_FORMAT; }
@@ -515,7 +587,12 @@ static desc_result_t cbor_hdkey(cbor_t *c, desc_key_t *k) {
                 k->parent_fp[3] = (uint8_t)v;
                 have_parent = true;
                 break;
-            default:                                // children, name...
+            case 7: {                               // children
+                desc_result_t r = cbor_children(c, branches);
+                if (r != DESC_OK) { return r; }
+                break;
+            }
+            default:                                // name, note...
                 if (!cbor_skip(c)) { return DESC_ERR_FORMAT; }
                 break;
         }
@@ -554,9 +631,13 @@ static desc_result_t parse_cbor_output(const uint8_t *data, uint32_t len, desc_w
             if (!cbor_expect(&c, CBOR_ARRAY, &count)) { return DESC_ERR_FORMAT; }
             if (w->key_count != 0) { return DESC_ERR_FORMAT; }     // A second key array: never two
             if (count > DESC_MAX_KEYS) { return DESC_ERR_TOO_MANY; }
+            uint8_t branches = 0;           // Of the first key: every other the same, as in text
             for (uint32_t i = 0; i < count; i++) {
-                desc_result_t r = cbor_hdkey(&c, &w->keys[w->key_count]);
+                uint8_t these;
+                desc_result_t r = cbor_hdkey(&c, &w->keys[w->key_count], &these);
                 if (r != DESC_OK) { return r; }
+                if (branches != 0u && these != branches) { return DESC_ERR_PATH; }
+                branches = these;
                 w->key_count++;
             }
         } else if (!cbor_skip(&c)) {

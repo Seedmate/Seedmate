@@ -1179,3 +1179,29 @@ code on 2026-12-17 and decided by the project owner the same day.
 | SM-NEW-05, reset block of four bytes | Confirmed | The signing page refuses a file that leaves either word of the reset double word erased (`hexProblem()`, `test_lms.js`), so no official file can; the bootloader is unchanged (24 B free) and such an unofficial file is recovered by installing another |
 | SM-NEW-07, vault text over the QR limit | Confirmed | Fixed: "TOO LONG FOR A QR / UP TO 321 CHARACTERS FIT" on a black screen with its title and the BACK key (rules 6 and 7) |
 | Hygiene (Neon section 5, Carbon SM-NEW-08) | | Done: `Makefile-genesis.properties` no longer in git (the host id and the folder of the computer; `.gitignore`), the bootloader heap 0 (its hex unchanged), `kef.c.ctu-info` removed and `*.ctu-info` ignored, the comment of `boot_sha.h`, `kef.c` and the IND-H10 / IND-M10 changes in `THIRD_PARTY_NOTICES.md`, the copies of the entropy and seed in `lms_sign.html` wiped once hashed (its hash in `SIGNATURES.md`). The Shamir down arrow of the words of a split share was drawn up to share 9 while DOWN stops at share N: now up to N only (`split_n`, owner). Left: the extra timer bits of `TMR_INPUT` (overwritten, no effect), the backslashes of `configurations.xml` (MPLAB writes them), and the bootloader HEX parser of IND-M2 (known) |
+
+## 18. AI audit with the crypto-wallet-security-audit skill (2026-12-20)
+
+A review made with an AI agent and the `crypto-wallet-security-audit` skill
+on commit `8d42fe8` (2026-12-19), static source review only, kept as
+delivered in `docs/security-audit-skill-2026-12-20/` (`report.md`,
+`findings.md` and its working notes; the model and its version are not
+named). 13 findings: no
+critical or high one, 5 medium, 6 low, 2 for information. Each was checked
+against the code on 2026-12-20; the decisions are the project owner's.
+
+| Finding | Verdict | Decision and what was done |
+|---|---|---|
+| F-001, no anti-rollback | Known | The owner's decision of 2026-11-11 (SR-BL-011, security analysis R-11), listed as known in `AUDIT.md`. |
+| F-002, nLockTime and BIP-68 not on the confirmation | Confirmed | Open: the owner decides how to show them (the device does not know the current block height, and most wallets set nLockTime to it). |
+| F-003, one highest index for the receive and change branches | Confirmed | Open. |
+| F-004, UR crypto-output children path skipped | Confirmed | Fixed on 2026-12-20: `cbor_children()` in `descriptor.c` reads CBOR key 7 of every key and takes the rule of the text keys (SM-KNOWN-01): the pair <0;1> then a wildcard, or 0 then a wildcard, the same for every key, an empty path taken as <0;1>/*; anything else (another index or pair, a hardened step, a range, no wildcard, the two forms mixed) is "KEY PATHS NOT /<0;1>/*". Host bench `test_descriptor.c` (15 children paths from `gen_descriptor.py`), SR-MS-001 (SRS 1.3), device test MS-06 rev 2 (the UR of Sparrow still imports). +500 B flash, no RAM. |
+| F-005, the stopwatch samples shown on screen | Confirmed | Design decision of the owner (2026-12-20), not changed: the samples are shown so the user sees what goes into the seed (rule 4), and the words of the seed appear on the same screen right after, so a camera that sees the samples sees the seed anyway. The source is off from the factory and named STOPWATCH TEST ONLY. |
+| F-006, no blinding of the curve multiplication | Known | Audit C1 / C2 and IND-H9, accepted (security analysis R-09). |
+| F-007, the first own fingerprint decides the owner | Confirmed, no impact | Open (hardening only; the audit finds no way to move funds). |
+| F-008, the same outpoint twice | Confirmed | Open. |
+| F-009, timelocks in foreign output scripts | Confirmed, low value | Open (a foreign output's script cannot be verified; the coordinator can leave it out). |
+| F-010, a mild refusal can hide CHANGE KEY MISMATCH | Confirmed | Open (the PSBT is refused either way). |
+| F-011, MIX ENTROPY of the same seed twice | Confirmed | Open. |
+| F-012, local buffers not wiped at once | Confirmed | Open (hygiene; `stack_wipe()` clears them at the return to the main menu). |
+| F-013, "(MINE IN)" by fingerprint only, no dust warning | Confirmed | Open. |

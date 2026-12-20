@@ -1429,12 +1429,13 @@ const TESTS = [
       { do: 'Open ADDRESSES > RECEIVE ADDRESS (index 0) and CHANGE ADDRESS (index 0).' },
       { check: 'The review screen shows "SH" in the policy; Receive 0 is 36he8x7aELcwBcVC6GHTwf6VBCcJASJGYk and Change 0 is 3FYBqFx722oaq3L7qEwVWPQyEQbKNCLxG5.' }
     ] },
-  { id: 'MS-06', sec: 'MS', rev: 1, req: 'SR-MS-001', title: 'Descriptor from QR (UR, single QR, BBQr)',
+  { id: 'MS-06', sec: 'MS', rev: 2, req: 'SR-MS-001', title: 'Descriptor from QR (UR, single QR, BBQr)',
     about: 'Checks air-gapped multisig descriptor import across all three optical QR standards used by desktop wallets: animated UR (ur:crypto-output / bytes), single plain-text QR (Sparrow PDF backup), and BBQr Unicode text (type U).',
     flow: [
       { do: 'In Sparrow Wallet, open a 2-of-3 multisig wallet including the test seed and show: (a) its animated UR Output Descriptor QR, and (b) the single static QR from Sparrow\'s printed PDF export; scan each via ADDRESSES > IMPORT DESCRIPTOR > FROM QR.' },
       { do: 'Open SW/tools/ur_psbt_animator.html, load SW/test/psbt/MSDESC.TXT encoded as BBQr text (type U), and scan it via IMPORT DESCRIPTOR > FROM QR.' },
-      { check: 'All three QR formats decode cleanly, display "CHECKING THE DESCRIPTOR", and present the exact same multisig review screen as the SD file.' }
+      { check: 'All three QR formats decode cleanly, display "CHECKING THE DESCRIPTOR", and present the exact same multisig review screen as the SD file.' },
+      { check: 'The animated UR of Sparrow is not refused with "KEY PATHS NOT /<0;1>/*": the children path Sparrow writes for its keys (if any) is read as /<0;1>/* (since 2026-12-20 the children path of every key is checked, audit F-004; a UR with any other path is refused, host bench test_descriptor.c).' }
     ] },
   { id: 'MS-07', sec: 'MS', rev: 10, req: 'SR-MS-001 SR-MS-004 SR-MS-005', title: 'Descriptor refusals and switches',
     about: 'Verifies strict validation of hostile or mismatched multisig descriptors: combining script/account/network changes into a single confirmation prompt when no descriptor is loaded yet, rolling back cleanly (including account number) if derivation is cancelled, rejecting foreign or overflow descriptors BEFORE offering any config switch, and catching mismatched xpub prefixes, duplicate Coldcard headers, and overlong BIP32 key-origin paths (audits IND-H5, IND-H6, IND-M9).',

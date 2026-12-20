@@ -128,6 +128,20 @@ static void test_crypto_output(void) {
     CHECK(desc_parse_cbor(copy, len, &w) == DESC_OK, "restored copy parses");
 }
 
+// The children keypath of every key (CBOR key 7) as the text keys: <0;1>/* or
+// 0/*, the same for every key; anything else refused as a path, never taken
+// as <0;1>/* (audit 2026-12-20, F-004)
+static void test_cbor_children(void) {
+    for (uint32_t i = 0; i < sizeof(vec_children) / sizeof(vec_children[0]); i++) {
+        desc_wallet_t w;
+        char what[96];
+        desc_result_t r = desc_parse_cbor(vec_children[i].cbor, vec_children[i].len, &w);
+        snprintf(what, sizeof(what), "children %s: %s", vec_children[i].name,
+                 vec_children[i].refused ? "refused as a path" : "parses");
+        CHECK(vec_children[i].refused ? (r == DESC_ERR_PATH && w.key_count == 0) : r == DESC_OK, what);
+    }
+}
+
 // A crypto-output map that repeats the key array (two arrays of 7 keys) wrote
 // past desc_wallet_t (security audit C1): it must be refused, the wallet left
 // empty and nothing written after it
@@ -1101,6 +1115,7 @@ int main(void) {
 
     test_export();
     test_crypto_output();
+    test_cbor_children();
 
     // Vault copy: pack, unpack, same keys and scripts; strict refusals
     {

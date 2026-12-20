@@ -267,14 +267,35 @@ def cbor(v):
     if isinstance(v, Tag): return cbor_head(6, v.tag) + cbor(v.value)
     raise TypeError(v)
 
-def crypto_output(v2=False):
+def crypto_output(v2=False, children=None):
+    # children: the components of the children keypath (CBOR key 7) of every
+    # key, or a list of three (one per key); None leaves key 7 out
     t = 40000 if v2 else 0
     keys = []
-    for name, co in zip(['A', 'B', 'C'], cosigners):
+    for i, (name, co) in enumerate(zip(['A', 'B', 'C'], cosigners)):
         origin = Tag(304 + t, {1: [48, True, 0, True, 0, True, 2, True], 2: int.from_bytes(co.fp, 'big'), 3: 4})
-        keys.append(Tag(303 + t, {2: False, 3: co.pub, 4: co.c, 5: Tag(305 + t, {1: 0, 2: 0}), 6: origin,
-                                  8: int.from_bytes(co.parent, 'big'), 9: 'Cosigner ' + name}))
+        m = {2: False, 3: co.pub, 4: co.c, 5: Tag(305 + t, {1: 0, 2: 0}), 6: origin,
+             8: int.from_bytes(co.parent, 'big'), 9: 'Cosigner ' + name}
+        if children is not None:
+            comp = children[i] if isinstance(children, tuple) else children
+            m[7] = Tag(304 + t, {1: comp})
+        keys.append(Tag(303 + t, m))
     return cbor(Tag(401, Tag(407, {1: 2, 2: keys})))
+
+# Children keypaths (BCR-2020-007): a pair is [index, hardened, index, hardened],
+# a wildcard [] and its is-hardened (audit 2026-12-20, F-004). Expected: 0 ok,
+# 1 refused as a path
+PAIR = [[0, False, 1, False], [], False]
+RECV = [0, False, [], False]
+children_cases = [
+    ('pair', PAIR, 0), ('pair with is-hardened', [[0, False, 1, False], False, [], False], 0),
+    ('receive only', RECV, 0), ('empty', [], 0),
+    ('mixed pair and receive', (PAIR, RECV, PAIR), 1), ('change only', [1, False, [], False], 1),
+    ('pair 0;2', [[0, False, 2, False], [], False], 1), ('pair 1;0', [[1, False, 0, False], [], False], 1),
+    ('hardened index', [0, True, [], False], 1), ('hardened wildcard', [0, False, [], True], 1),
+    ('range', [[0, 5], False], 1), ('no wildcard', [0, False], 1), ('wildcard only', [[], False], 1),
+    ('two indexes', [0, False, 1, False, [], False], 1), ('after the wildcard', [0, False, [], False, 1, False], 1),
+]
 
 output_cbor = crypto_output()
 output_cbor_v2 = crypto_output(True)
@@ -303,6 +324,14 @@ with open('descriptor_vectors.h', 'w', newline='\r\n') as f:
     f.write('// The same wallet as UR crypto-output CBOR, v1 and v2 tags\n')
     f.write('static const uint8_t vec_output_cbor[%d] = %s;\n' % (len(output_cbor), arr(output_cbor)))
     f.write('static const uint8_t vec_output_cbor_v2[%d] = %s;\n\n' % (len(output_cbor_v2), arr(output_cbor_v2)))
+    f.write('// Children keypaths of every key (CBOR key 7): name, refused as a path, CBOR\n')
+    for i, (name, comp, bad) in enumerate(children_cases):
+        data = crypto_output(False, comp)
+        f.write('static const uint8_t vec_children_%d[%d] = %s;\n' % (i, len(data), arr(data)))
+    f.write('static const struct { const char *name; int refused; const uint8_t *cbor; uint32_t len; } vec_children[] = {\n')
+    for i, (name, comp, bad) in enumerate(children_cases):
+        f.write('    {%s, %d, vec_children_%d, sizeof(vec_children_%d)},\n' % (c_str(name), bad, i, i))
+    f.write('};\n\n')
     f.write('typedef struct { const char *text; desc_result_t expected; } desc_neg_t;\n')
     f.write('static const desc_neg_t desc_neg[] = {\n')
     for text, err in neg:

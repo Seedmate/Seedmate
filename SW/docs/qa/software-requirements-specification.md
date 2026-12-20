@@ -2,8 +2,8 @@
 
 | Document | SM-SRS |
 |---|---|
-| Issue | 1.2 (approved) |
-| Date | 2026-12-19 |
+| Issue | 1.3 (approved) |
+| Date | 2026-12-20 |
 | Software item | Seedmate Lynx application firmware (`SW/src`) and bootloader (`bootloader/src`) |
 | Criticality category | B (`software-product-assurance-plan.md`, section 4) |
 
@@ -222,7 +222,7 @@ system specification above it).
 
 | ID | Requirement | Ver. | Val. | Src. |
 |---|---|---|---|---|
-| SR-MS-001 | The firmware shall read multisig wallet descriptors `wsh(sortedmulti(...))`, `wsh(multi(...))` and their `sh(wsh(...))` forms with up to 7 cosigners, as text (BIP380 checksum verified when present), Coldcard setup file and UR crypto-output, from a QR code, an SD file or the vault, and refuse a key origin of more than 4 steps ("KEY PATH TOO LONG"), a Ypub / Upub key in a native wallet or a Zpub / Vpub key in a nested one ("XPUB TYPE MISMATCH"), a Coldcard file with Policy or Format twice, a vault copy with the same key twice, and keys that do not all end in /<0;1>/* or all in /0/* ("KEY PATHS NOT /<0;1>/*"). | T | T | BIP380, BCR-2020-010, audit IND-M9 |
+| SR-MS-001 | The firmware shall read multisig wallet descriptors `wsh(sortedmulti(...))`, `wsh(multi(...))` and their `sh(wsh(...))` forms with up to 7 cosigners, as text (BIP380 checksum verified when present), Coldcard setup file and UR crypto-output, from a QR code, an SD file or the vault, and refuse a key origin of more than 4 steps ("KEY PATH TOO LONG"), a Ypub / Upub key in a native wallet or a Zpub / Vpub key in a nested one ("XPUB TYPE MISMATCH"), a Coldcard file with Policy or Format twice, a vault copy with the same key twice, and keys that do not all end in /<0;1>/* or all in /0/*, in text and in the children path of every key of a UR crypto-output ("KEY PATHS NOT /<0;1>/*"). | T | T | BIP380, BCR-2020-010, audit IND-M9 |
 | SR-MS-002 | A descriptor shall be refused unless this seed's key for the account, script type and network is one of its keys, naming the reason: "SWITCH TO ACCOUNT n", "MY KEY DOES NOT MATCH", "SWITCH TO NESTED SEGWIT" or "SWITCH TO NATIVE SEGWIT", "SWITCH TO TESTNET" or "SWITCH TO MAINNET", "MIXED NETWORKS". A descriptor with no key of this seed's master fingerprint ("MY KEY IS NOT IN IT") or with our key at an account over 255 ("ACCOUNT OVER 255") shall be refused before any switch is offered. Loading a descriptor (import or vault) shall first offer the switch of the wallet config to its network, script type and account in one question, a switch cancelled leaving the config as it was, and loading one from the vault in single sig mode the switch to multisig, shown and applied only with OK, as for a PSBT (SR-SIG-003); saving one to the vault shall change nothing. | T | T | Rule 4 |
 | SR-MS-003 | A descriptor shall be shown for confirmation with its policy, checksum, fingerprints (ours in green) and receive address 0 before it is loaded. | R | T | Rule 4 |
 | SR-MS-004 | Numbers of 10 digits or more in a descriptor, and CBOR counts that do not fit, shall be refused, never wrapped. | T | T | Audit IND-H6 |
@@ -493,6 +493,7 @@ independent QA review and what was done with each are in
 | Project owner | Approved, issue 1.0 (v1.0 documentation baseline) | 2026-12-17 |
 | Project owner | Approved, issue 1.1 (corrections of the documentation review) | 2026-12-18 |
 | Project owner | Approved, issue 1.2 (SR-CFG-005 validated by inspection) | 2026-12-19 |
+| Project owner | Approved, issue 1.3 (SR-MS-001, children path of a UR key) | 2026-12-20 |
 
 ## 11. Change record
 
@@ -503,3 +504,4 @@ independent QA review and what was done with each are in
 | 1.0 | 2026-12-17 | Approved by the project owner on 2026-12-17 as part of the v1.0 documentation baseline, published ahead of the device tests for the audit campaign of `AUDIT.md`; what the device tests change raises the issue. Its content is issue 0.3 with the draft changes listed above. |
 | 1.1 | 2026-12-18 | After the documentation review (`SW/docs/documentation-review-2026-12-17.md`, DOC-17, DOC-19; dispositions in `SW/docs/documentation-review-dispositions.md`), approved by the project owner on 2026-12-18: SR-PERF-002 bounded at 0.5 s on the device, named examples, the bar only for operations of several steps, verified by the simulator's check of curve multiplications with nothing shown (HOST-06); SR-OPR-003 bounded by the screen (26 characters a line); SR-WAL-001 names SR-WAL-011; new SR-ENT-015 (entropy screens start empty, DSA FM-03) and SR-VLT-008 (the map of used records shared by every key, DSA FM-18); approval table added. |
 | 1.2 | 2026-12-19 | SR-CFG-005 validated by inspection instead of test (owner, 2026-12-19): no unit was delivered before the release key of 2026-12-16, so every unit carries it and no unit trusts the retired test key; device test BOOT-20, which checked a delivered unit against a build of the retired key, removed. The inspection: the key of `boot_lms.c` is the one of `SW/signatures/SIGNATURES.md` and not the retired one (`test_lms.js`). |
+| 1.3 | 2026-12-20 | SR-MS-001: the children path of every key of a UR crypto-output follows the rule of the text keys, /<0;1>/* or /0/* for every key (AI audit of 2026-12-20, F-004; fix decided by the owner). |
