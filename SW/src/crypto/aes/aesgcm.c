@@ -460,7 +460,7 @@ ret_type gcm_compute_tag(                   /* compute authentication tag   */
 ret_type gcm_end(                           /* clean up and end operation   */
             gcm_ctx ctx[1])                 /* the mode context             */
 {
-    memset(ctx, 0, sizeof(gcm_ctx));
+    memzero(ctx, sizeof(gcm_ctx));      /* Seedmate: not optimized away (AI audit 2026-12-20, F-012) */
     return RETURN_GOOD;
 }
 

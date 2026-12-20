@@ -196,6 +196,13 @@ const char *psbt_sighash_name(uint32_t sighash);
 // True if any input signals opt-in replace-by-fee (BIP125).
 bool psbt_signals_rbf(const psbt_t *psbt);
 
+// The same outpoint in two inputs (refused: consensus would)
+bool psbt_has_duplicate_input(const psbt_t *psbt);
+// nLockTime not 0 and binding (some input sequence not 0xFFFFFFFF)
+bool psbt_locktime_active(const psbt_t *psbt);
+// The first BIP68 relative lock of an input: blocks, or units of 512 s (*time)
+bool psbt_relative_lock(const psbt_t *psbt, uint32_t *value, bool *time);
+
 // Serialized outputs of the unsigned tx (as hashed by BIP143 hashOutputs).
 bool psbt_tx_outputs(const psbt_t *psbt, const uint8_t **outputs, uint32_t *len);
 

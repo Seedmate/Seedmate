@@ -1,4 +1,4 @@
-# Requirements (SRS): SR-XOR-001, SR-XOR-002, SR-SEED-001
+# Requirements (SRS): SR-XOR-001, SR-XOR-002, SR-XOR-004, SR-SEED-001
 # SEED WORD XOR from two slots: the encrypted 24 words of slot 6 after the 12 of
 # slot 2 are refused for their size; the same seed twice gives all zeros.
 card file out/sd_card_24.img
@@ -32,4 +32,8 @@ key UP
 key UP
 key UP
 key OK
+# The same seed twice: the yellow warning of an all zero result first (AI
+# audit 2026-12-20, F-011), then the result
 shot 1058_xor_of_one_seed
+key OK
+shot 1059_xor_zero_result

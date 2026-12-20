@@ -1,0 +1,40 @@
+# Requirements (SRS): SR-SIG-003, SR-SIG-009
+# Files of the hostile PSBT test suite for the AI audit of 2026-12-20, picked
+# from a file card: one outpoint spent twice is refused (F-008); the time
+# locks are named on the confirmation (F-002): a nLockTime given as a date, a
+# BIP68 lock of 144 blocks and one of 10 x 512 s in yellow, a nLockTime given
+# as a block height as information.
+card file out/fat_locks.img
+key OK
+include load_abandon.txt
+key OK
+key OK
+key DOWN
+key OK
+shot 1300_locks_file_list
+key OK
+shot 1301_duplicate_input
+key OK
+key DOWN
+key OK
+key OK
+key OK
+shot 1302_locked_until_date
+key BACK
+key DOWN
+key OK
+key OK
+key OK
+shot 1303_locktime_height
+key BACK
+key DOWN
+key OK
+key OK
+key OK
+shot 1304_locked_144_blocks
+key BACK
+key DOWN
+key OK
+key OK
+key OK
+shot 1305_locked_2_hours

@@ -4634,6 +4634,36 @@ static void xor_combine(BYTE *data, const BYTE *a, const BYTE *b, const BYTE *c,
     for (int i = 0; i < len; i++) { data[i] ^= a[i] ^ b[i] ^ c[i]; }
 }
 
+// An XOR of the same seed twice gives zero, the public seed abandon ... about
+// (AI audit 2026-12-20, F-011): said in yellow, not refused, since an XOR is
+// also a way to see whether two seeds are the same
+static void xor_zero_warning(int len) {
+    for (int i = 0; i < len; i++) {
+        if (data_array_256b[i] != 0u) { return; }
+    }
+    black_screen();
+    draw_title(xor_from_create ? "MIX ENTROPY - XOR" : "SEED WORD XOR", ST7735_LIGHTGREY);
+    text_lines(5, 24, 10, "THE RESULT IS ALL ZERO:\nTHE INPUTS CANCEL OUT,\nAS THE SAME SEED TWICE", ST7735_YELLOW);
+    text_lines(5, 60, 10, "ITS WORDS ARE PUBLIC:\nNEVER USE THEM FOR FUNDS", ST7735_YELLOW);
+    grid_labels(NULL, NULL, "SEE", NULL, NULL, NULL);
+    while (wait_any_key() != OK_BT) { }
+}
+
+// RANDOM WORD PICK first says how the words are chosen (F-011): a seed whose
+// words a person chose can be guessed. OK goes on, BACK returns to the sizes.
+static bool word_pick_intro(void) {
+    black_screen();
+    draw_title("RANDOM WORD PICK", ST7735_LIGHTGREY);
+    text_lines(5, 22, 10, "DRAW EACH WORD AT RANDOM\nFROM A BAG OF 2048 TILES\nOR WITH DICE AND A LIST", ST7735_WHITE);
+    text_lines(5, 60, 10, "NEVER PICK THEM YOURSELF:\nA CHOSEN SEED CAN BE\nGUESSED AND STOLEN", ST7735_YELLOW);
+    grid_confirm("GO");
+    int key;
+    do {
+        key = wait_any_key();
+    } while (key != OK_BT && key != BACK_BT);
+    return key == OK_BT;
+}
+
 static int multi_input_store(int source, uint8_t **shares_input, uint8_t *share_indices,
                              uint8_t *sss_result, size_t len) {
     int n = multi_input_count();
@@ -4650,6 +4680,7 @@ static int multi_input_store(int source, uint8_t **shares_input, uint8_t *share_
             return MULTI_MORE;
         }
         xor_combine(data_array_256b, xor_merge_word1, xor_merge_word2, xor_merge_word3, 16 + size_pointer * 16);
+        xor_zero_warning(16 + size_pointer * 16);
         return MULTI_DONE;
     }
 
@@ -4693,12 +4724,14 @@ static void triple_search(BYTE data_array_256b[36]) {
         set_bit(data_array_256b, 128 + b, bit);
     }
 
-    // 2. Bruteforcing the second half entropy
+    // 2. Bruteforcing the second half entropy (hashes of the seed, wiped after: F-012)
+    BYTE hash24[SHA256_BLOCK_SIZE];
+    BYTE second_half_entropy[16];
+    BYTE hash12_second[SHA256_BLOCK_SIZE];
     while (1) {
         SYS_Tasks(); // Keep watchdog/system happy
         
         // Hash full 256 bits for Word 24
-        BYTE hash24[SHA256_BLOCK_SIZE];
         sha256_init(&ctx);
         sha256_update(&ctx, data_array_256b, 32);
         sha256_final(&ctx, hash24);
@@ -4709,13 +4742,12 @@ static void triple_search(BYTE data_array_256b[36]) {
         }
 
         // Hash the 128 bits of the second seed
-        BYTE second_half_entropy[16] = {0};
+        (void)memset(second_half_entropy, 0, sizeof(second_half_entropy));
         for (int b = 0; b < 128; b++) {
             int bit = read_entropy_bit(data_array_256b, 132 + b);
             if (bit) { second_half_entropy[b / 8] |= (1 << (7 - (b % 8))); }
         }
         
-        BYTE hash12_second[SHA256_BLOCK_SIZE];
         sha256_init(&ctx);
         sha256_update(&ctx, second_half_entropy, 16);
         sha256_final(&ctx, hash12_second);
@@ -4745,6 +4777,11 @@ static void triple_search(BYTE data_array_256b[36]) {
             }
         }
     }
+    memzero(hash12_first, sizeof(hash12_first));
+    memzero(hash24, sizeof(hash24));
+    memzero(second_half_entropy, sizeof(second_half_entropy));
+    memzero(hash12_second, sizeof(hash12_second));
+    memzero(&ctx, sizeof(ctx));
 }
 
 // Helper to transition to the SEL_SIZE screen
@@ -6146,7 +6183,16 @@ static void psbt_view_details(const psbt_t *psbt) {
     } else {
         (void)fmt(line, "%s%u", (psbt->locktime < PSBT_LOCKTIME_THRESHOLD) ? "LOCK: BLK " : "LOCK: T ", (uint32_t)psbt->locktime);
     }
-    if (psbt_signals_rbf(psbt)) { (void)strcat(line, " RBF"); }
+    {
+        uint32_t lock_value;
+        bool lock_time;
+        // A BIP68 relative lock also signals RBF; name the lock, which matters more (F-002)
+        if (psbt_relative_lock(psbt, &lock_value, &lock_time)) {
+            (void)strcat(line, " REL");
+        } else if (psbt_signals_rbf(psbt)) {
+            (void)strcat(line, " RBF");
+        }
+    }
     text_at(5, 65, line, ST7735_WHITE);
 
     // Global xpubs (multisig coordinators include all of them)
@@ -6158,7 +6204,7 @@ static void psbt_view_details(const psbt_t *psbt) {
     }
     if (xpubs > 0) {
         (void)fmt(line, "XPUBS: %u", (uint32_t)xpubs);
-        if (!psbt_inspect_only) { (void)strcat(line, my_xpub ? " (MINE IN)" : " (NOT MINE)"); }
+        if (!psbt_inspect_only) { (void)strcat(line, my_xpub ? " (MY FP IN)" : " (NOT MINE)"); }   // By fingerprint only (F-013)
         text_at(5, 75, line, (my_xpub || psbt_inspect_only) ? ST7735_WHITE : ST7735_YELLOW);
     }
 
@@ -6899,6 +6945,7 @@ static void show_ur_animated_qr(const char *type, const uint8_t *psbt, uint32_t 
 // ============================================================================
 
 #define PSBT_CHANGE_LOOKAHEAD 100       // Ours above the highest index of the inputs + this is flagged
+#define PSBT_CHANGE_INDEX_CAP 1000000u  // Change at this index or more is flagged whatever the inputs
 #define PSBT_HIGH_FEE_OF_SENT   4       // Fee over 1/4 of what is sent (change excluded)
 #define PSBT_HIGH_FEE_OF_INPUTS 10      // Fee of at least 1/10 of the inputs
 
@@ -6918,6 +6965,9 @@ typedef struct {
     const char *refuse;         // Reason not to sign, NULL if signing is allowed
     bool amounts_unverified;    // Some input amount is not committed by a txid
     bool high_change_index;
+    bool change_shown;          // change_chain / change_index: the change path shown (F-003)
+    uint32_t change_chain;
+    uint32_t change_index;      // The highest index of our verified change outputs
     bool change_unverified;     // Multisig change without a descriptor: counted as sent
     bool high_fee;              // Fee over PSBT_HIGH_FEE_* of what is spent or sent
     bool burns;                 // An OP_RETURN output carries an amount
@@ -7041,6 +7091,12 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
         }
         return;
     }
+    // The same outpoint twice: no node takes it, and its amount would count
+    // twice in the fee (AI audit 2026-12-20, F-008)
+    if (psbt_has_duplicate_input(psbt)) {
+        plan->refuse = "DUPLICATE INPUT";
+        return;
+    }
     if (!psbt_get_fee(psbt, &plan->fee)) {
         // The specific reason when an input's previous tx contradicts it
         plan->refuse = "FEE UNKNOWN";
@@ -7056,6 +7112,8 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
     bool other_type = false;                    // An input of a script type we do not sign
     bool target_set = false;                    // switch_* hold the config of an input
     uint32_t max_index = 0;                     // Highest address index among our inputs
+    uint32_t max_change = 0;                    // Highest index of those on the change branch (F-003)
+    bool change_input = false;                  // One of our inputs is on the change branch
 
     for (uint32_t i = 0; i < psbt->input_count; i++) {
         (void)memset(&kp, 0, sizeof(kp));             // An input without derivation leaves it empty
@@ -7100,6 +7158,10 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
         if (mine) {
             uint32_t index = psbt_path_element(&kp, multi_path ? 5 : 4);
             if (index > max_index) { max_index = index; }
+            if (psbt_path_element(&kp, multi_path ? 4 : 3) == 1u) {    // A change of ours spent
+                change_input = true;
+                if (index > max_change) { max_change = index; }
+            }
         }
         psbt_script_type_t type = psbt_script_type(in.script, in.script_len);
         if (!mine && ((owner == PSBT_OWNER_FP_ONLY && !single_path && !multi_path) ||
@@ -7198,12 +7260,23 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
             plan->refuse = "CHANGE KEY MISMATCH";
             return;
         }
-        if (owner == PSBT_OWNER_VERIFIED) {
+        if (owner == PSBT_OWNER_VERIFIED || owner == PSBT_OWNER_VERIFIED_MULTI) {
+            // Every key checked (all the cosigners' for multisig). The index is
+            // compared with our inputs on the change branch when there is one,
+            // otherwise with all our inputs (a receive index says little about
+            // the change one), and never beyond the cap (F-003)
+            bool multi = owner == PSBT_OWNER_VERIFIED_MULTI;
+            uint32_t index = psbt_path_element(&kp, multi ? 5 : 4);
+            uint32_t base = change_input ? max_change : max_index;
             plan->change += out.amount;
-            if (psbt_path_element(&kp, 4) > max_index + PSBT_CHANGE_LOOKAHEAD) { plan->high_change_index = true; }
-        } else if (owner == PSBT_OWNER_VERIFIED_MULTI) {
-            plan->change += out.amount;             // Every cosigner key checked
-            if (psbt_path_element(&kp, 5) > max_index + PSBT_CHANGE_LOOKAHEAD) { plan->high_change_index = true; }
+            if (index > base + PSBT_CHANGE_LOOKAHEAD || index >= PSBT_CHANGE_INDEX_CAP) {
+                plan->high_change_index = true;
+            }
+            if (!plan->change_shown || index > plan->change_index) {
+                plan->change_shown = true;
+                plan->change_chain = psbt_path_element(&kp, multi ? 4 : 3);
+                plan->change_index = index;
+            }
         } else if (owner == PSBT_OWNER_MULTISIG_CHANGE) {
             plan->send += out.amount;
             plan->change_unverified = bip84_multisig_mode;  // In single sig it is not our change (S3)
@@ -7243,6 +7316,33 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
 // Lines 9 px apart from y 14; the last one (y 97) ends above the grid. The
 // warnings that matter come first; the plain information only if there is room.
 #define CONFIRM_LAST_Y 97
+
+// "YYYY-MM-DD" (UTC) of a Unix time, for a nLockTime given as a date (F-002);
+// days to the civil date as in H. Hinnant's days_from_civil, integers only
+static void unix_date_text(uint32_t t, char out[11]) {
+    uint32_t z = t / 86400u + 719468u;
+    uint32_t era = z / 146097u;
+    uint32_t doe = z - era * 146097u;
+    uint32_t yoe = (doe - doe / 1460u + doe / 36524u - doe / 146096u) / 365u;
+    uint32_t doy = doe - (365u * yoe + yoe / 4u - yoe / 100u);
+    uint32_t mp = (5u * doy + 2u) / 153u;
+    uint32_t d = doy - (153u * mp + 2u) / 5u + 1u;
+    uint32_t m = (mp < 10u) ? mp + 3u : mp - 9u;
+    uint32_t y = yoe + era * 400u + ((m <= 2u) ? 1u : 0u);
+    uint32_t v[3] = { y, m, d };
+    uint32_t w[3] = { 4u, 2u, 2u };
+    uint32_t k = 0;
+    for (uint32_t i = 0; i < 3u; i++) {
+        uint32_t x = v[i];
+        for (uint32_t j = w[i]; j > 0u; j--) {
+            out[k + j - 1u] = (char)('0' + (x % 10u));
+            x /= 10u;
+        }
+        k += w[i];
+        if (i < 2u) { out[k++] = '-'; }
+    }
+    out[k] = '\0';
+}
 
 static bool psbt_confirm_signing(const psbt_t *psbt, const psbt_sign_plan_t *plan) {
     char line[40];
@@ -7345,9 +7445,32 @@ static bool psbt_confirm_signing(const psbt_t *psbt, const psbt_sign_plan_t *pla
     // Warnings first, always shown: all of them above the grid, or one line here
     // and the list on a page of its own, the last one before SIGN (audit IND-H17:
     // with a long address and several warnings the last ones went under the grid)
-    const char *warn[6];
+    const char *warn[8];
     int nw = 0;
+    char relative[28];
+    char until[28];
+    uint32_t lock = 0;
+    bool lock_time = false;
+    bool locktime = psbt_locktime_active(psbt);
     if (plan->amounts_unverified) { warn[nw++] = "AMOUNTS NOT VERIFIED"; }
+    // A transaction that cannot confirm for a while (F-002): a relative lock of
+    // an input (BIP68), or a nLockTime given as a date; one given as a height
+    // is what most wallets set (the current block), shown below as information
+    if (psbt_relative_lock(psbt, &lock, &lock_time)) {
+        if (!lock_time) {
+            (void)fmt(relative, "LOCKED FOR %u BLOCKS", lock);
+        } else if (lock * 512u <= 48u * 3600u) {
+            (void)fmt(relative, "LOCKED FOR %u HOURS", (lock * 512u + 3599u) / 3600u);
+        } else {
+            (void)fmt(relative, "LOCKED FOR %u DAYS", (lock * 512u + 86399u) / 86400u);
+        }
+        warn[nw++] = relative;
+    }
+    if (locktime && psbt->locktime >= PSBT_LOCKTIME_THRESHOLD) {
+        (void)strcpy(until, "LOCKED UNTIL ");
+        unix_date_text(psbt->locktime, &until[13]);
+        warn[nw++] = until;
+    }
     if (plan->change_unverified) { warn[nw++] = "CHANGE NOT VERIFIED"; }
     if (plan->high_change_index) { warn[nw++] = "HIGH CHANGE INDEX"; }
     if (plan->burns) { warn[nw++] = "BURNS BTC"; }
@@ -7378,10 +7501,23 @@ static bool psbt_confirm_signing(const psbt_t *psbt, const psbt_sign_plan_t *pla
     }
     if (!plan->change_unverified && plan->change > 0 && y <= CONFIRM_LAST_Y) {
         text_at(5, y, "CHANGE VERIFIED", ST7735_GREEN);
+        // Its branch and index, to compare with the wallet's (F-003); one past
+        // the cap is named by HIGH CHANGE INDEX and would not fit the line
+        if (plan->change_shown && plan->change_index < PSBT_CHANGE_INDEX_CAP) {
+            (void)fmt(line, "/%u/%u", plan->change_chain, plan->change_index);
+            text_at(5 + 16 * 6, y, line, ST7735_CYAN);
+        }
         y += 9;
     }
     if (!plan->change_unverified && bip84_multisig_mode && ms_wallet_active() && y <= CONFIRM_LAST_Y) {
         (void)fmt(line, "WALLET %u-OF-%u CHECKED", (uint32_t)ms_wallet.threshold, (uint32_t)ms_wallet.key_count);
+        text_at(5, y, line, ST7735_CYAN);
+        y += 9;
+    }
+    // A nLockTime as a block height: most wallets set the current one; shown
+    // to compare with the wallet's height, last since it is the least needed
+    if (locktime && psbt->locktime < PSBT_LOCKTIME_THRESHOLD && y <= CONFIRM_LAST_Y) {
+        (void)fmt(line, "LOCKTIME BLOCK %u", (uint32_t)psbt->locktime);
         text_at(5, y, line, ST7735_CYAN);
     }
     grid_confirm(warn_page ? "NEXT" : "SIGN");
@@ -12292,6 +12428,8 @@ static void kef_new_iv(uint8_t iv[KEF_IV_LEN]) {
     sha256_update(&ctx, (const BYTE *)"KEF IV", 6);
     sha256_final(&ctx, digest);
     (void)memcpy(iv, digest, KEF_IV_LEN);
+    memzero(digest, sizeof(digest));        // Wiped at once (F-012), though the IV is public
+    memzero(&ctx, sizeof(ctx));
 }
 
 static void kef_message(const char *line1, const char *line2) {
@@ -13397,6 +13535,10 @@ int SSS_N = 9;
                             estado = ROLL_DICE1;
                             dice_history_clear();
                         } else if (seed_pointer==cSEED_word){// Word pick
+                            if (!word_pick_intro()) {
+                                transition_to_size();
+                                break;
+                            }
                             black_screen();
                             estado = WRITE_WORD;
                             word_number=1;

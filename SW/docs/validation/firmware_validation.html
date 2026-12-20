@@ -714,10 +714,12 @@ const TESTS = [
       { check: '54 rolls of "123456" x9 in 0-5 MODE (hashes "123450" x9) produces: "open believe minor wise manual canvas rib north prepare gadget episode tackle" (SR-ENT-013).' }
     ],
     data: '54 rolls ("123456" x9):\n1-6 MODE -> universe intact render tank net oval paddle thought trick movie chimney bullet\n0-5 MODE -> open believe minor wise manual canvas rib north prepare gadget episode tackle' },
-  { id: 'NEW-06', sec: 'NEW', rev: 2, title: 'Random word pick (12 and 24 words)',
+  { id: 'NEW-06', sec: 'NEW', rev: 3, title: 'Random word pick (12 and 24 words)',
     about: 'Checks physical hat/bag word drawing: when a user draws 12 or 24 words from paper slips, the last word\'s bottom 4 bits (12w) or 8 bits (24w) must hold the SHA-256 checksum rather than random bits. Seedmate keeps the top entropy bits of the user\'s last word and replaces only the checksum bits to display the nearest valid BIP39 word.',
     flow: [
-      { do: 'Open CREATE NEW SEED WORDS > RANDOM WORD PICK > 12 WORDS. Enter "abandon" for words 1..11, and enter "zoo" (the last BIP39 word, index 2047 = eleven 1-bits) as word 12.' },
+      { do: 'Open CREATE NEW SEED WORDS > RANDOM WORD PICK > 12 WORDS and read the screen before the first word; press BACK, then 12 WORDS again.' },
+      { check: 'Before the first word a screen titled RANDOM WORD PICK says in white "DRAW EACH WORD AT RANDOM / FROM A BAG OF 2048 TILES / OR WITH DICE AND A LIST" and in yellow "NEVER PICK THEM YOURSELF: / A CHOSEN SEED CAN BE / GUESSED AND STOLEN", with BACK and GO; BACK returns to the size menu (AI audit 2026-12-20, F-011; SR-ENT-006).' },
+      { do: 'Press GO (OK). Enter "abandon" for words 1..11, and enter "zoo" (the last BIP39 word, index 2047 = eleven 1-bits) as word 12.' },
       { check: 'In 12 WORDS, the checksum screen shows "USER WORD: zoo" (index 2047: 7 orange entropy bits 1111111 + 4 red invalid checksum bits 1111) and "CHECKSUM WORD: wrap" (index 2032: the same 7 orange entropy bits 1111111 + 4 cyan valid checksum bits 0000, word "wrap" in green; SR-ENT-006).' },
       { do: 'Read the bit-breakdown checksum screen carefully, then press OK to view the seed and open WALLET.' },
       { check: 'In 24 WORDS, the checksum screen shows "USER WORD: zoo" (index 2047: 3 orange entropy bits 111 + 8 red bits) and "CHECKSUM WORD: trouble" (index 1864, green).' },
@@ -928,14 +930,16 @@ const TESTS = [
       { check: 'Merging two shares from different random splits produces a different (random) 12-word seed cleanly with no hang or crash.' },
       { check: 'On the words of each share the down arrow of the grid shows while DOWN goes to a next share: on share N (share 3 of 2-of-3, share 9 of 6-of-9) it is not drawn, and DOWN does nothing.' }
     ] },
-  { id: 'OPS-03', sec: 'OPS', rev: 2, title: 'Seed word XOR (2 to 4 inputs, mixed sources and size check)',
+  { id: 'OPS-03', sec: 'OPS', rev: 3, req: 'SR-XOR-001 SR-XOR-002 SR-XOR-004', title: 'Seed word XOR (2 to 4 inputs, mixed sources and size check)',
     about: 'Verifies deterministic bitwise XOR across 2, 3, or 4 BIP39 seeds\' raw entropy bytes (and recalculating the BIP39 checksum): XOR is self-inverse (if A XOR B = C, then C XOR B = A), allowing a seed to be split across multiple locations without storing any share metadata.',
     flow: [
       { do: 'Open OPSEC > SEED WORD XOR > A XOR B = C (2 inputs, 12 words from keyboard): enter seed A ("ozone drill grab fiber curtain grace pudding thank cruise elder eight picnic") and seed B (any second 12-word test seed, e.g. "abandon" x10 + "ability" + "able"; note that "abandon" x11 + "about" is all zeros so A XOR 0 = A). Write down result C, then run A XOR B = C again entering C and B; also verify BACK exits to OPSEC.' },
       { check: 'XORing C with B restores the exact original seed A ("ozone drill..."), and pressing BACK exits cleanly to the OPSEC menu.' },
       { do: 'Open A XOR B XOR C = D (3 inputs): enter 12-word input 1 from keyboard, try a 24-word seed from QR/SD as input 2, then supply valid 12-word inputs 2 (from SD) and 3 (from QR).' },
       { check: 'Before each input, the source screen lists which inputs are already loaded; a mismatched word count (24w after 12w) is refused with "SIZE DIFFERS FROM 1ST" or "WRONG SIZE"; 3-input and 4-input XORs produce valid BIP39 seeds with valid checksums (SR-XOR-001, SR-XOR-002).' },
-      { do: 'Repeat once with A XOR B XOR C XOR D = E (4 inputs).' }
+      { do: 'Repeat once with A XOR B XOR C XOR D = E (4 inputs).' },
+      { do: 'Open A XOR B = C again and enter the same seed twice (seed A from the keyboard both times).' },
+      { check: 'Before the result a yellow screen says "THE RESULT IS ALL ZERO: / THE INPUTS CANCEL OUT, / AS THE SAME SEED TWICE" and "ITS WORDS ARE PUBLIC: / NEVER USE THEM FOR FUNDS", with SEE (OK) only; OK shows the result, "abandon" x11 "about" (not refused: an XOR also shows whether two seeds are the same; AI audit 2026-12-20, F-011, SR-XOR-004).' }
     ],
     data: 'Example non-zero test seeds:\nSeed A: ozone drill grab fiber curtain grace pudding thank cruise elder eight picnic\nSeed B: abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon ability able' },
   { id: 'OPS-04', sec: 'OPS', rev: 2, title: 'Obfuscation round trip (12 and 24 words, all five methods)',
@@ -1551,8 +1555,8 @@ const TESTS = [
       { do: 'Open WALLET > CONFIG after each check to confirm nothing changed.' },
       { check: 'WALLET > CONFIG remains SINGLE SIG, NATIVE SEGWIT, ACCOUNT 0, MAINNET after every BACK or refusal.' }
     ] },
-  { id: 'SIG-09', sec: 'SIG', rev: 5, title: 'Warnings, signing without prev tx and dedicated WARNINGS page',
-    about: 'Verifies transaction anomaly warnings (miner fee >= 25% of total, OP_RETURN coin burns, abnormally high change index > 200, non-standard addressless output scripts such as bare multisig or anyone-can-spend, and missing SegWit v0 previous tx under SIGN WITHOUT PREV TX) AND ensures that when multiple warnings exist together they never overlap the bottom key grid — overflowing cleanly onto a dedicated mandatory WARNINGS page before SIGN appears (audits IND-H17, IND-M8).',
+  { id: 'SIG-09', sec: 'SIG', rev: 6, title: 'Warnings, signing without prev tx and dedicated WARNINGS page',
+    about: 'Verifies transaction anomaly warnings (miner fee >= 25% of total, OP_RETURN coin burns, abnormally high change index (over the highest index + 100 of our inputs on the change branch, or of all our inputs when none is on it, or at 1,000,000 or more; AI audit 2026-12-20, F-003), non-standard addressless output scripts such as bare multisig or anyone-can-spend, and missing SegWit v0 previous tx under SIGN WITHOUT PREV TX) AND ensures that when multiple warnings exist together they never overlap the bottom key grid — overflowing cleanly onto a dedicated mandatory WARNINGS page before SIGN appears (audits IND-H17, IND-M8).',
     flow: [
       { do: 'With SETTINGS > SIGN WITHOUT PREV TX set to OFF, in SINGLE SIG + NATIVE SEGWIT review these files from SW/test/psbt/malicious/: OWN-fee_quarter_over.psbt, OWN-op_return_burn.psbt, OWN-change_index_over.psbt, and OWN-segwit_no_prev_tx.psbt.' },
       { check: 'With SIGN WITHOUT PREV TX off: OWN-fee_quarter_over warns "HIGH FEE", OWN-op_return_burn warns "BURNS BTC / THIS AMOUNT IS BURNED", OWN-change_index_over warns "HIGH CHANGE INDEX", and OWN-segwit_no_prev_tx is refused upfront with "CANNOT SIGN / PREVIOUS TX MISSING" (audit IND-H7).' },
@@ -1666,13 +1670,13 @@ const TESTS = [
       { check: 'Unsupported script/path carrying our fingerprint is refused with "TYPE NOT SUPPORTED" (SR-SIG-003, SR-SIG-013).' }
     ] },
 
-  { id: 'SIG-19', sec: 'SIG', rev: 1, req: 'SR-SIG-004 SR-SIG-009 SR-SIG-012', title: 'Review and confirmation of unusual transactions', need: 'File card with the files that python review_psbts.py out/review writes (run from SW/test/sim)',
+  { id: 'SIG-19', sec: 'SIG', rev: 2, req: 'SR-SIG-004 SR-SIG-009 SR-SIG-012', title: 'Review and confirmation of unusual transactions', need: 'File card with the files that python review_psbts.py out/review writes (run from SW/test/sim)',
     about: 'Checks what the pages of the review and SIGN TRANSACTION? say in cases the other tests do not have: everything back to us, one destination with a long address, only data besides the change, an amount over 1,000 BTC, a non-standard script, and inputs that are not signed under this wallet config.',
     flow: [
       { do: 'Load abandon x11 about (SINGLE SIG, NATIVE SEGWIT). SIGN > FROM SD: A-ALLBACK.psbt, B-P2WSH.psbt, C-ONLYDATA.psbt, C1-1234BTC.psbt and D-WARNINGS.psbt, each up to SIGN TRANSACTION?, then BACK.' },
       { check: 'A: "ALL GOES BACK TO YOU". B: the whole bc1quf4f... address on three lines. C: "SEND 0 SAT TO", "OP_RETURN DATA". C1: "AMOUNT: 1234.56789012 BTC" and "SEND 1234.56789012 BTC TO", each whole on one line. D: "NON-STANDARD SCRIPT" in yellow, the warnings HIGH CHANGE INDEX and NON-STANDARD OUTPUT, "ALREADY SIGNED: 1", "SIGN 1 OF 2 INPUTS".' },
       { do: 'Open E-MIXED.psbt and go through its 15 pages.' },
-      { check: 'E: "MINE 1/7" in yellow under the diagram; inputs 2 to 5 say MY FP, OTHER ACCOUNT / OTHER SCRIPT TYPE / MULTISIG MODE OFF / PATH NOT CHECKED; input 6 is FINAL, input 7 OTHER FP 28645006; DETAILS has "XPUBS: 1 (MINE IN)" and the red "WARNING: SIGHASH NOT ALL".' },
+      { check: 'E: "MINE 1/7" in yellow under the diagram; inputs 2 to 5 say MY FP, OTHER ACCOUNT / OTHER SCRIPT TYPE / MULTISIG MODE OFF / PATH NOT CHECKED; input 6 is FINAL, input 7 OTHER FP 28645006; DETAILS has "XPUBS: 1 (MY FP IN)" (by fingerprint only, since 2026-12-20, AI audit F-013) and the red "WARNING: SIGHASH NOT ALL".' },
       { do: 'TOOLS > REVIEW PSBT > FROM SD: F-3OF5.psbt, its input page and DETAILS.' },
       { check: 'F: MULTISIG 3-OF-5, three fingerprints and "+2 MORE".' }
     ] },
@@ -1691,6 +1695,20 @@ const TESTS = [
       { check: 'BIGDESC.TXT: red "LOAD ERROR" / "FILE TOO BIG".' }
     ] },
   // ---------------------------------------------------------------- NET
+  { id: 'SIG-22', sec: 'SIG', rev: 1, req: 'SR-SIG-002 SR-SIG-009', title: 'Time locks, duplicate inputs and the change path', need: 'File card with the OWN-* files below',
+    about: 'A transaction can carry a lock that keeps it out of the chain for a while: a nLockTime (a block height or a date) or a relative lock (BIP68) on an input. The confirmation names the ones that delay it, shows the height most wallets set as information, gives the branch and index of the verified change to compare with the wallet, and a PSBT that spends one outpoint twice is refused (AI audit of 2026-12-20, F-002, F-003, F-008; simulator script locks.txt).',
+    flow: [
+      { do: 'Copy OWN-duplicate_input.psbt, OWN-locktime_date.psbt, OWN-locktime_height.psbt, OWN-relative_lock_blocks.psbt, OWN-relative_lock_time.psbt and OWN-change_after_change_over.psbt from SW/test/psbt/malicious/ to a file card. Load abandon x11 about (SINGLE SIG, NATIVE SEGWIT, ACCOUNT 0, MAINNET) and open WALLET > SIGN > FROM SD > OWN-duplicate_input.psbt.' },
+      { check: 'Refused in red with "DUPLICATE INPUT", before any page.' },
+      { do: 'Open OWN-locktime_date.psbt and go to SIGN TRANSACTION? (BACK there).' },
+      { check: 'Yellow "LOCKED UNTIL 2027-01-01" among the warnings; "CHANGE VERIFIED" in green followed by "/1/0" in cyan.' },
+      { do: 'Open OWN-locktime_height.psbt up to SIGN TRANSACTION?.' },
+      { check: 'No lock warning; cyan "LOCKTIME BLOCK 870000" under the other lines (information, to compare with the height your wallet shows).' },
+      { do: 'Open OWN-relative_lock_blocks.psbt and OWN-relative_lock_time.psbt up to SIGN TRANSACTION?, and the DETAILS page of the first.' },
+      { check: 'Yellow "LOCKED FOR 144 BLOCKS" and "LOCKED FOR 2 HOURS"; DETAILS ends its LOCK line with "REL" instead of "RBF".' },
+      { do: 'Open OWN-change_after_change_over.psbt up to SIGN TRANSACTION?.' },
+      { check: 'Yellow "HIGH CHANGE INDEX" (a change of ours spent at /1/5, change at /1/106) and "CHANGE VERIFIED /1/106".' }
+    ] },
   { id: 'NET-01', sec: 'NET', rev: 2, req: 'SR-WAL-009 SR-WAL-010', title: 'CONFIG: NETWORK row',
     about: 'Checks switching between MAINNET (coin type 0\') and TESTNET/SIGNET (coin type 1\'): displays prominent yellow TESTNET markers everywhere so worthless test coins can never be confused with mainnet BTC, locks NETWORK while a multisig descriptor sets it, and resets to MAINNET on unload.',
     flow: [
@@ -2156,11 +2174,11 @@ const TESTS = [
       { do: 'Scan all tracked and release files (including PDF/STEP/image metadata) to ensure zero real wallet data (Rule 5) and zero personal names or local user paths (Rule 10).' },
       { check: 'Zero real wallet data or personal paths/metadata appear anywhere in the release (SR-SEC-007).' }
     ] },
-  { id: 'HOST-06', sec: 'HOST', rev: 27, req: 'SR-QR-004 SR-DAT-001', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
+  { id: 'HOST-06', sec: 'HOST', rev: 28, req: 'SR-QR-004 SR-DAT-001', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
     about: 'Runs the firmware sources, unchanged, on a simulated device (display, keys, timers, SD card, QR scanner, settings, battery) and compares a screenshot of every screen of its scripts with a reference the owner looked at; PSBTs signed in those flows are compared with the independent Python signer. It checks screens and flows on the code of the PC compiler: it supports the device tests, it does not replace them.',
     flow: [
       { do: 'From SW/test/sim run build_sim.bat on the commit of the release.' },
-      { check: 'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (706 in 148 scripts at rev 26), five check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, six check_vault lines (the vaults of the card images opened with the Python reference, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) and the wipe line (the wiped card image is all 0xAA).' },
+      { check: 'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (714 in 149 scripts at rev 28), five check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, six check_vault lines (the vaults of the card images opened with the Python reference, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) and the wipe line (the wiped card image is all 0xAA).' },
       { check: 'No line "curve multiplication(s) with nothing shown": every curve multiplication after a key happens with the activity LED lit since that key (the check of sim.c, 2026-12-18; SIM_SLOW_TRACE=1 names the caller).' },
       { do: 'If a screenshot differs, open it in out and decide whether the change is wanted; only then run build_sim.bat accept and look at git status of ref.' },
       { check: 'git status shows no changed file in SW/test/sim/ref.' }

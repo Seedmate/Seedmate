@@ -99,6 +99,44 @@ static void check_path(const psbt_keypath_t *kp, const char *expected) {
 }
 
 // Derivations, sighash, partial sigs, finalized inputs, multisig, RBF
+// Duplicate outpoints, nLockTime that binds and BIP68 relative locks, on a
+// copy of v4 (three inputs) with its tx bytes changed in place (AI audit of
+// 2026-12-20, F-008 and F-002)
+static void test_locks_and_duplicates(void) {
+    static uint8_t b[sizeof(v4)];
+    psbt_t p;
+    uint32_t value = 0;
+    bool time = false;
+    memcpy(b, v4, sizeof(v4));
+    CHECK(psbt_parse(b, sizeof(b), &p) == PSBT_OK && p.input_count == 3);
+    uint8_t *ins = b + p.tx_inputs_ofs;             // 41 bytes per input
+    CHECK(!psbt_has_duplicate_input(&p));
+    memcpy(ins + 82, ins, 36);                      // Input 2 spends what input 0 spends
+    CHECK(psbt_has_duplicate_input(&p));
+    memcpy(b, v4, sizeof(v4));
+    memcpy(ins + 41, ins, 36);                      // Another vout of the same tx is no duplicate
+    ins[41 + 32] ^= 1u;
+    CHECK(!psbt_has_duplicate_input(&p));
+    memcpy(b, v4, sizeof(v4));
+
+    // nLockTime 850000 binds while some sequence is not final
+    CHECK(psbt_locktime_active(&p));
+    for (int i = 0; i < 3; i++) { memset(ins + 41 * i + 37, 0xFF, 4); }
+    CHECK(!psbt_locktime_active(&p) && !psbt_relative_lock(&p, &value, &time));
+    // BIP68: version 2, bit 31 clear, 144 blocks; then 10 units of 512 s
+    p.tx_version = 2;                               // As parsed: the field is what the checks read
+    ins[41 + 37] = 144; ins[41 + 38] = 0; ins[41 + 39] = 0; ins[41 + 40] = 0;
+    CHECK(psbt_relative_lock(&p, &value, &time) && value == 144 && !time);
+    ins[41 + 37] = 10; ins[41 + 39] = 0x40;
+    CHECK(psbt_relative_lock(&p, &value, &time) && value == 10 && time);
+    ins[41 + 40] = 0x80;                            // Bit 31 set: no lock
+    CHECK(!psbt_relative_lock(&p, &value, &time));
+    ins[41 + 40] = 0; ins[41 + 37] = 0; ins[41 + 39] = 0;  // A value of 0: no lock
+    CHECK(!psbt_relative_lock(&p, &value, &time));
+    ins[41 + 37] = 144; p.tx_version = 1;           // Version 1: BIP68 does not apply
+    CHECK(!psbt_relative_lock(&p, &value, &time));
+}
+
 static void test_metadata(void) {
     psbt_t p;
     psbt_input_t in;
@@ -392,6 +430,7 @@ int main(void) {
     test_v1(v1_cbor, sizeof(v1_cbor));
     test_strict();
     test_edges();
+    test_locks_and_duplicates();
 
     // NON_WITNESS_UTXO input, legacy outputs and OP_RETURN
     CHECK(psbt_parse(v2, sizeof(v2), &p) == PSBT_OK);

@@ -35,19 +35,23 @@ def funding(spk, amount, tag):
             struct.pack('<Q', amount) + varint(len(spk)) + spk + struct.pack('<I', 0))
     return prev, sha256(sha256(prev))
 
-def psbt(amount_in, outs, change=None, change_index=0, account=ACCOUNT, change_account=None, with_prev=True, in_index=0):
+def psbt(amount_in, outs, change=None, change_index=0, account=ACCOUNT, change_account=None, with_prev=True, in_index=0,
+         in_chain=0, duplicate=False, sequence=0xfffffffd, locktime=0):
     """outs: list of (script, amount); change: amount of an output of ours;
-    with_prev=False leaves out the previous tx (WITNESS_UTXO only)"""
+    with_prev=False leaves out the previous tx (WITNESS_UTXO only); in_chain
+    the branch of the input; duplicate=True spends the same outpoint twice"""
     change_account = change_account or account
-    pub_in, pub_ch = key(0, in_index, account), key(1, change_index, change_account)
+    pub_in, pub_ch = key(in_chain, in_index, account), key(1, change_index, change_account)
     all_outs = list(outs) + ([(p2wpkh(pub_ch), change)] if change is not None else [])
     spk = p2wpkh(pub_in)
     prev, txid = funding(spk, amount_in, b'own vector')
-    tx = (struct.pack('<I', 2) + b'\x01' + txid + struct.pack('<I', 0) + b'\x00' +
-          struct.pack('<I', 0xfffffffd) + varint(len(all_outs)) +
-          b''.join(struct.pack('<Q', a) + varint(len(s)) + s for s, a in all_outs) + struct.pack('<I', 0))
+    n_in = 2 if duplicate else 1
+    one = txid + struct.pack('<I', 0) + b'\x00' + struct.pack('<I', sequence)
+    tx = (struct.pack('<I', 2) + varint(n_in) + one * n_in + varint(len(all_outs)) +
+          b''.join(struct.pack('<Q', a) + varint(len(s)) + s for s, a in all_outs) + struct.pack('<I', locktime))
     inp = (kv(b'\x00', prev) if with_prev else b'') + kv(b'\x01', struct.pack('<Q', amount_in) + varint(len(spk)) + spk)
-    inp += kv(b'\x06' + pub_in, keypath(FP, *account, 0, in_index))
+    inp += kv(b'\x06' + pub_in, keypath(FP, *account, in_chain, in_index))
+    if duplicate: inp = inp + b'\x00' + inp
     maps = b''
     for i in range(len(outs)):
         maps += b'\x00'
@@ -419,6 +423,19 @@ VECTORS = {
     # Change index after an input at index 50: 150 is the limit, 151 over it
     'OWN-change_index_after_50_limit': psbt(1000000, [(EXTERNAL, 500000)], change=499000, change_index=150, in_index=50),
     'OWN-change_index_after_50_over': psbt(1000000, [(EXTERNAL, 500000)], change=499000, change_index=151, in_index=50),
+    # AI audit 2026-12-20, F-003: a change of ours spent at index 5 sets the
+    # limit, 105, whatever the receive index; F-008: one outpoint spent twice
+    'OWN-change_after_change_limit': psbt(1000000, [(EXTERNAL, 500000)], change=499000, change_index=105, in_index=5, in_chain=1),
+    'OWN-change_after_change_over': psbt(1000000, [(EXTERNAL, 500000)], change=499000, change_index=106, in_index=5, in_chain=1),
+    'OWN-change_index_cap': psbt(1000000, [(EXTERNAL, 500000)], change=499000, change_index=1000000, in_index=999950),
+    'OWN-duplicate_input': psbt(500000, [(EXTERNAL, 500000)], change=499000, duplicate=True),
+    # F-002: signable, with what the confirmation says: a BIP68 lock of 144
+    # blocks, one of 10 x 512 s, a nLockTime of 2027-01-01 (a date), and the
+    # height 870000 most wallets would set (information only)
+    'OWN-relative_lock_blocks': psbt(1000000, [(EXTERNAL, 500000)], change=499000, sequence=144),
+    'OWN-relative_lock_time': psbt(1000000, [(EXTERNAL, 500000)], change=499000, sequence=0x00400000 | 10),
+    'OWN-locktime_date': psbt(1000000, [(EXTERNAL, 500000)], change=499000, locktime=1798761600),
+    'OWN-locktime_height': psbt(1000000, [(EXTERNAL, 500000)], change=499000, locktime=870000),
     # Our key at paths that only look like BIP84 or BIP48: not signed, a type never signed
     'OWN-path_chain_2': one_input(p2wpkh(path_pub(ACCOUNT + [2, 0])), path_pub(ACCOUNT + [2, 0]), FP, ACCOUNT + [2, 0]),
     'OWN-path_index_hardened': one_input(p2wpkh(path_pub(ACCOUNT + [0, 0 | H])), path_pub(ACCOUNT + [0, 0 | H]), FP, ACCOUNT + [0, 0 | H]),

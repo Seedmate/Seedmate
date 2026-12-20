@@ -55,6 +55,9 @@ set M=%P%\malicious
   %M%\OWN-segwit_no_prev_tx.psbt %M%\TX-08.NONE.psbt %M%\TX-21.claims_us_pays_other.psbt ^
   %M%\XTRAS.TRUNCATED_PSBT.psbt %M%\XTRAS.WITNESS_NONWITNESS_MISMATCH.psbt
 if errorlevel 1 exit /b 1
+.\fat_card.exe make out\fat_locks.img 16 %M%\OWN-duplicate_input.psbt %M%\OWN-locktime_date.psbt ^
+  %M%\OWN-locktime_height.psbt %M%\OWN-relative_lock_blocks.psbt %M%\OWN-relative_lock_time.psbt
+if errorlevel 1 exit /b 1
 .\fat_card.exe make out\fat_test.img 16 "%P%\abandon testnet.psbt" "%P%\abandon high r.psbt"
 if errorlevel 1 exit /b 1
 .\fat_card.exe make out\fat_mst.img 16 "%P%\MSTDESC.TXT" "%P%\MSTCOLD.TXT"
@@ -129,7 +132,7 @@ for %%s in (smoke sd sd_load settings_1 settings_2 sign_sd sign_taproot qr recov
             qrcodes obfus_shift signed_qr export_desc erase dice poker stopwatch string_hash word_pick triple ^
             mix string_hash_05 obfus_xor obfus_add transcript transcript_wrong vault_passphrase ^
             vault_entries vault_edit ms_testnet settings_more decoy_1 decoy_2 update seed24 ^
-            resources decoy_skip kef_iter_1 kef_iter_2 legacy_slot idle_recovery shamir_ids) do (
+            resources decoy_skip kef_iter_1 kef_iter_2 legacy_slot idle_recovery shamir_ids locks) do (
   if "%1"=="accept" (
     .\seedmate_sim.exe %%s.txt out 1
   ) else (
@@ -315,7 +318,7 @@ python check_words.py out\1086_xor_of_three.png "1268053508100685043308111385179
 if errorlevel 1 set FAILED=1
 python check_words.py out\1082_seed_back.png "126805350810068504330811138517900421057005671313"
 if errorlevel 1 set FAILED=1
-python check_words.py out\1058_xor_of_one_seed.png "000000000000000000000000000000000000000000000003"
+python check_words.py out\1059_xor_zero_result.png "000000000000000000000000000000000000000000000003"
 if errorlevel 1 set FAILED=1
 python check_words.py out\1055_obfuscated_from_slot.png "204720472047204720472047204720472047204720472037"
 if errorlevel 1 set FAILED=1

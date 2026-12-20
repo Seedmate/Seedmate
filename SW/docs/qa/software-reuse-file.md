@@ -68,7 +68,7 @@ data, S4 the rest.
 | Used for | AES-256-GCM of the vault records and of the KEF envelopes |
 | Class | S2 |
 | Upstream and version | https://github.com/BrianGladman/aes, as vendored by trezor-crypto (same comparison as 3.1) |
-| Changes | Four, marked "Seedmate" (`SW/src/crypto/README.md`): `#undef v2`, the 256 bit key schedule only, one GHASH function; tag length 1 to 16 bytes and the buffer wiped when the tag does not match (IND-H10); the high bits of the GHASH length block in their right bytes (IND-M10, an upstream defect from 512 MiB, which the firmware never reaches) |
+| Changes | Five, marked "Seedmate" (`SW/src/crypto/README.md`): `#undef v2`, the 256 bit key schedule only, one GHASH function; tag length 1 to 16 bytes and the buffer wiped when the tag does not match (IND-H10); the high bits of the GHASH length block in their right bytes (IND-M10, an upstream defect from 512 MiB, which the firmware never reaches); `gcm_end()` wipes the context with `memzero()` (AI audit 2026-12-20, F-012) |
 | Verification | Byte-exact against Python's `cryptography` AESGCM (`test_vault.c`, `gen_vault.py`) and against the KEF vectors of Krux (`test_kef.c`) |
 | Licence | Brian Gladman's BSD-style licence |
 | Known issues | The GHASH multiplication takes a time that depends on its key (measured, HOST-15); accepted with IND-H9 (security analysis R-09): the vault key is used only while the user works with the vault |

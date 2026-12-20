@@ -845,6 +845,52 @@ bool psbt_signals_rbf(const psbt_t *psbt) {
     return false;
 }
 
+// The same outpoint in two inputs (AI audit 2026-12-20, F-008): consensus
+// refuses such a transaction, and its amount would count twice in the fee
+// shown. The scriptSigs of the unsigned tx are empty (parse_unsigned_tx()),
+// so input i is the 41 bytes at tx_inputs_ofs + 41 i: outpoint, 0, sequence.
+bool psbt_has_duplicate_input(const psbt_t *psbt) {
+    const uint8_t *in = psbt->buf + psbt->tx_inputs_ofs;
+    for (uint32_t i = 1; i < psbt->input_count; i++) {
+        for (uint32_t j = 0; j < i; j++) {
+            if (memcmp(in + 41u * i, in + 41u * j, 36) == 0) { return true; }
+        }
+    }
+    return false;
+}
+
+// The sequence of input i, read from the unsigned tx
+static uint32_t input_sequence(const psbt_t *psbt, uint32_t i) {
+    const uint8_t *s = psbt->buf + psbt->tx_inputs_ofs + 41u * i + 37u;
+    return (uint32_t)s[0] | ((uint32_t)s[1] << 8) | ((uint32_t)s[2] << 16) | ((uint32_t)s[3] << 24);
+}
+
+// nLockTime binds only when it is not 0 and some input's sequence is not
+// 0xFFFFFFFF (F-002)
+bool psbt_locktime_active(const psbt_t *psbt) {
+    if (psbt->locktime == 0u) { return false; }
+    for (uint32_t i = 0; i < psbt->input_count; i++) {
+        if (input_sequence(psbt, i) != 0xFFFFFFFFu) { return true; }
+    }
+    return false;
+}
+
+// The first input with a BIP68 relative lock (tx version 2 or more, bit 31 of
+// its sequence clear, a value in the low 16 bits): its value, in blocks or,
+// with bit 22 set, in units of 512 seconds (*time). False when none (F-002)
+bool psbt_relative_lock(const psbt_t *psbt, uint32_t *value, bool *time) {
+    if (psbt->tx_version < 2u) { return false; }
+    for (uint32_t i = 0; i < psbt->input_count; i++) {
+        uint32_t seq = input_sequence(psbt, i);
+        if ((seq & 0x80000000u) == 0u && (seq & 0xFFFFu) != 0u) {
+            *value = seq & 0xFFFFu;
+            *time = (seq & 0x00400000u) != 0u;
+            return true;
+        }
+    }
+    return false;
+}
+
 bool psbt_get_totals(const psbt_t *psbt, uint64_t *in_total, uint64_t *out_total) {
     bool ok = true;
     uint64_t sum_in = 0, sum_out = 0;
