@@ -2,8 +2,8 @@
 
 | Document | SM-SRS |
 |---|---|
-| Issue | 1.4 (approved) |
-| Date | 2026-12-20 |
+| Issue | 1.5 (approved) |
+| Date | 2026-12-21 |
 | Software item | Seedmate Lynx application firmware (`SW/src`) and bootloader (`bootloader/src`) |
 | Criticality category | B (`software-product-assurance-plan.md`, section 4) |
 
@@ -211,7 +211,7 @@ system specification above it).
 | SR-WAL-002 | The wallet shall offer single sig legacy (m/44'), nested segwit (m/49'), native segwit (m/84') and taproot (m/86'), and multisig nested and native (m/48'/../1' and 2'), for accounts 0..255, on mainnet or testnet (coin type 0' or 1'). | T | T | BIP44/48/49/84/86 |
 | SR-WAL-003 | The key cache shall be bound to the seed, its size and the passphrase, so the keys of another seed are never shown. | R | T | Feature |
 | SR-WAL-004 | The extended public key shall be shown with its origin, as text and as QR (text, or UR crypto-account), and saved to a file card as a descriptor with its BIP380 checksum (single sig: always with the xpub or tpub, from whichever key page). | T | T | BIP380, BCR-2020-015 |
-| SR-WAL-005 | Receive and change addresses shall be shown with their index, the account and the fingerprint, and as QR. | T | T | Feature |
+| SR-WAL-005 | Receive and change addresses shall be shown with their index, the account and the fingerprint, and as QR; each branch keeps its own index while the wallet is open. | T | T | Feature |
 | SR-WAL-006 | SCAN ADDRESS shall look for a scanned address among receive and change 0..19 of the account (in multisig, the addresses of the loaded descriptor), and on request the next 20 each time. | R | T | Feature |
 | SR-WAL-007 | A passphrase shall be taken from the keyboard, a QR code or the vault, shown in full before use, and refused when it is not printable ASCII on one line or does not fit. | R | T | Feature |
 | SR-WAL-008 | A new passphrase shall derive the keys again and wipe the multisig keys of the old one. This derivation is not cancellable: BACK does nothing while it runs, and the passphrase reviewed is the one applied. | R | T | Audit IND-H11 |
@@ -496,6 +496,7 @@ independent QA review and what was done with each are in
 | Project owner | Approved, issue 1.2 (SR-CFG-005 validated by inspection) | 2026-12-19 |
 | Project owner | Approved, issue 1.3 (SR-MS-001, children path of a UR key) | 2026-12-20 |
 | Project owner | Approved, issue 1.4 (decisions on the AI audit of 2026-12-20) | 2026-12-20 |
+| Project owner | Approved, issue 1.5 (SR-WAL-005, an index per branch) | 2026-12-21 |
 
 ## 11. Change record
 
@@ -508,3 +509,4 @@ independent QA review and what was done with each are in
 | 1.2 | 2026-12-19 | SR-CFG-005 validated by inspection instead of test (owner, 2026-12-19): no unit was delivered before the release key of 2026-12-16, so every unit carries it and no unit trusts the retired test key; device test BOOT-20, which checked a delivered unit against a build of the retired key, removed. The inspection: the key of `boot_lms.c` is the one of `SW/signatures/SIGNATURES.md` and not the retired one (`test_lms.js`). |
 | 1.3 | 2026-12-20 | SR-MS-001: the children path of every key of a UR crypto-output follows the rule of the text keys, /<0;1>/* or /0/* for every key (AI audit of 2026-12-20, F-004; fix decided by the owner). |
 | 1.4 | 2026-12-20 | Decisions of the owner on the AI audit of 2026-12-20 (`docs/security-audit.md` section 18): SR-SIG-002 refuses a PSBT that spends one outpoint twice (F-008); SR-SIG-009 names a BIP68 relative lock and a nLockTime given as a date, shows a nLockTime given as a height and the path of the verified change, and takes the change index against our inputs on the change branch, with a cap (F-002, F-003); SR-ENT-006 asks for the words to be drawn at random (F-011); new SR-XOR-004, the warning of an all zero XOR (F-011). |
+| 1.5 | 2026-12-21 | SR-WAL-005: RECEIVE ADDRESS and CHANGE ADDRESS keep an index each (asked by the owner on 2026-12-21; until then one index was shared, so receive 5 opened change at 5). |

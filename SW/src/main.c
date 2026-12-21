@@ -263,7 +263,14 @@ static int sign_menu_pointer = 0;
 static bool sign_menu_descriptor = false;   // The FROM QR / FROM SD menu imports a descriptor
 static bool psbt_inspect_only = false;      // REVIEW PSBT (TOOLS): the PSBT is only shown, never signed
 static int address_menu_pointer = cADDRESS_RECEIVE;     // ADDRESSES menu: chain shown
-uint32_t bip84_address_index = 0;
+// The index shown on RECEIVE ADDRESS and on CHANGE ADDRESS, one per branch, as
+// a wallet keeps them (asked by the user on 2026-12-21): going to receive 5
+// leaves change where it was; 16 bits each, the index the screen shows, so
+// they take the 4 B the one index of 32 bits took
+static uint16_t bip84_address_index[2];
+static uint16_t *address_index(void) {
+    return &bip84_address_index[(address_menu_pointer == cADDRESS_CHANGE) ? 1 : 0];
+}
 int bip84_extended_key_page = 0;
 bool bip84_qr_return_to_menu = false;
 bool bip84_qr_return_to_info = false;
@@ -2520,7 +2527,7 @@ static void set_account_index(uint32_t index) {
     char text[24];
 
     bip84_account_index = index;
-    bip84_address_index = 0;
+    bip84_address_index[0] = bip84_address_index[1] = 0;
     black_screen();
     (void)fmt(text, "ACCOUNT %u", (uint32_t)index);
     draw_title(text, ST7735_LIGHTGREY);
@@ -2910,7 +2917,7 @@ static void print_bip84_info_screen(void)
         // the step and the LED, and a bar that moves with each when there is
         // more than one; one alone would only flash full (rule 4; found on the
         // device on 2026-12-17: single sig showed nothing, then a still bar)
-        bool derive = !shown_address_kept(chain, bip84_address_index);
+        bool derive = !shown_address_kept(chain, *address_index());
         if (derive) {
             uint8_t steps = (uint8_t)(bip84_multisig_mode ? 2u * ms_wallet.key_count : single_taproot() ? 2u : 1u);
             if (steps > 1u) {
@@ -2922,13 +2929,13 @@ static void print_bip84_info_screen(void)
             }
             led_busy();
         }
-        const char *address = shown_address(chain, bip84_address_index);
+        const char *address = shown_address(chain, *address_index());
         address_step = NULL;
         led_done();
         if (derive) { rectan(0, 80, 159, 98, BLACK); }
         text_at(1, 15, "INDEX:", ST7735_WHITE);
         
-        (void)u16_to_str((unsigned int)bip84_address_index, index_text);
+        (void)u16_to_str((unsigned int)*address_index(), index_text);
         text_at(45, 15, index_text, ST7735_CYAN);
         text_at(100, 15, "ACC", ST7735_WHITE);
         fast_itoa(bip84_account_index, index_text);
@@ -9653,7 +9660,7 @@ static void config_apply(uint32_t account, bool multi, uint8_t script, bool test
         if (testnet != bip84_testnet) { ms_account_cached = false; }
         bip84_script = script;
         bip84_testnet = testnet;
-        bip84_address_index = 0;
+        bip84_address_index[0] = bip84_address_index[1] = 0;
         shown_addr_valid = false;
         single_purpose_refresh();
     }
@@ -11963,7 +11970,7 @@ static void show_seed_load(void) {
         redraw_show_seed_with_offset();
         return;
     }
-    bip84_address_index = 0;
+    bip84_address_index[0] = bip84_address_index[1] = 0;
     bip84_extended_key_page = 0;
     black_screen();
     print_bip84_menu();
@@ -15064,7 +15071,7 @@ int SSS_N = 9;
                                 bip84_qr_return_to_info = true;
                                 estado = SHOW_QRSEED;
                             } else if (bip84_option() == cBIP84_ADDRESSES) {
-                                const char *address = shown_address((uint32_t)address_menu_pointer, bip84_address_index);
+                                const char *address = shown_address((uint32_t)address_menu_pointer, *address_index());
                                 if (address) {
                                     black_screen();
                                     white_screen();
@@ -15085,15 +15092,15 @@ int SSS_N = 9;
                         break;
                     case UP_BT:
                         if (bip84_option() == cBIP84_ADDRESSES) {
-                            if (bip84_address_index > 0) {
-                                bip84_address_index--;
+                            if (*address_index() > 0u) {
+                                (*address_index())--;
                             }
                             print_bip84_info_screen();
                         }
                         break;
                     case DOWN_BT:
                         if (bip84_option() == cBIP84_ADDRESSES) {
-                            bip84_address_index++;
+                            if (*address_index() < 0xFFFFu) { (*address_index())++; }
                             print_bip84_info_screen();
                         }
                         break;

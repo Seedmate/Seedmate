@@ -107,14 +107,17 @@ application since 2026-11-28 (one generated file, `plib_evic.c`, adds
 `-Wno-array-bounds`: its register arithmetic is a false positive at `-O2`).
 `bootloader/Makefile` must be in git: without it a clone cannot build.
 
-Checked on 2026-12-17 after the `pf_mount()` checks of audits Neon AUD-L1
-and Carbon SM-NEW-08 (working tree, not a release; before, 2026-12-16, the
-new release key, 2f08a95d...464e; 2026-12-13, the check of the flash pages
-read at start, 8fcf168d...4a4d, and 2026-12-09, the change to XC32 v6.00):
-two copies, one in a folder whose path has a space, gave the same file:
+Built on 2026-12-21 after the lower case "l" of the shared font lost its
+base (`TFT.c`, so it does not look like "1"; working tree, not a release;
+the two copy check is repeated on the release tag). Before, on 2026-12-17,
+after the `pf_mount()` checks of audits Neon AUD-L1 and Carbon SM-NEW-08,
+e19cc1bb...fdd7c9, which two copies, one in a folder whose path has a
+space, gave alike (2026-12-16, the new release key, 2f08a95d...464e;
+2026-12-13, the check of the flash pages read at start, 8fcf168d...4a4d,
+and 2026-12-09, the change to XC32 v6.00):
 
 ```
-e19cc1bb584bb76aeebcc2ed4bee3e1a57d098e83d68649c4cfb085075fdd7c9  bootloader.production.hex  (45,220 bytes)
+13edc2933ab0fed69590dfa2e728a7198757115edbd58d81afd6bc728f36e807  bootloader.production.hex  (45,220 bytes)
 ```
 
 The bootloader and the application of a release come from the same commit

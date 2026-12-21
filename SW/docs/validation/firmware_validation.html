@@ -797,11 +797,11 @@ const TESTS = [
     ] },
 
   // ---------------------------------------------------------------- LOAD
-  { id: 'LOAD-01', sec: 'LOAD', rev: 3, title: 'Load the test seed from the keyboard (12 and 24 words)',
+  { id: 'LOAD-01', sec: 'LOAD', rev: 4, title: 'Load the test seed from the keyboard (12 and 24 words)',
     about: 'Checks predictive BIP39 keyboard entry (disabling impossible next letters so typos cannot form non-BIP39 words, auto-completing unique prefixes in green) and verifies the master fingerprint of the 12-word and 24-word test seeds.',
     flow: [
       { do: 'Open LOAD SEED WORDS > 12 WORDS > FROM KEYBOARD. Type "z" as the first letter and check which letters remain enabled on the keyboard, then press BACK (DEL) to clear "z".' },
-      { check: 'After typing "z", only "a", "e", and "o" remain selectable (matching "zebra", "zero", "zone", "zoo" — the only z-words in BIP39; SR-SEED-002).' },
+      { check: 'After typing "z", only "e" and "o" remain selectable (the second letters of "zebra", "zero", "zone", "zoo", the only z-words in BIP39; SR-SEED-002).' },
       { do: 'Enter all 12 words of the standard test seed ("abandon" 11 times + "about"), inspect the numbered word list, and press OK (WALLET).' },
       { check: 'Loaded words appear numbered in lower case showing their total ("1..12 of 12" and "1..24 of 24"; SR-SEED-005).' },
       { do: 'Select UNLOAD SEED (confirm WIPE), then open LOAD SEED WORDS > 24 WORDS > FROM KEYBOARD and enter "abandon" 23 times + "art".' },
@@ -1244,16 +1244,17 @@ const TESTS = [
       { do: 'Press OK (WALLET) again and let derivation finish.' },
       { check: 'When finished, the WALLET menu opens showing cyan "SINGLE SIG, NATIVE SEGWIT", master fingerprint "73C5DA0A", and "ACC: 0" at the bottom left.' }
     ] },
-  { id: 'WAL-02', sec: 'WAL', rev: 2, req: 'SR-WAL-002 SR-WAL-005', title: 'Native segwit: zpub and addresses',
+  { id: 'WAL-02', sec: 'WAL', rev: 3, req: 'SR-WAL-002 SR-WAL-005', title: 'Native segwit: zpub and addresses',
     about: 'Verifies BIP84 (m/84\'/0\'/0\') P2WPKH single-sig extended public keys (xpub and SLIP-132 zpub) and Bech32 bc1q... receive/change addresses against official BIP84 test vectors.',
     flow: [
       { do: 'With the 12-word test seed in WALLET (default SINGLE SIG, NATIVE SEGWIT, ACC 0, MAINNET), open XPUB/ZPUB and press LEFT to toggle from xpub to zpub.' },
       { check: 'zpub matches BIP84 vector: zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs (and xpub: xpub6CatWdiZiodmUeTDp8LT5or8nmbKNcuyvz7WyksVFkKB4RHwCD3XyuvPEbvqAQY3rAPshWcMLoP2fMFMKHPJ4ZeZXYVUhLv1VMrjPC7PW6V).' },
-      { do: 'Return to WALLET, open ADDRESSES > RECEIVE ADDRESS (check index 0 and press DOWN/RIGHT for index 1), then open ADDRESSES > CHANGE ADDRESS (check index 0).' },
+      { do: 'Return to WALLET, open ADDRESSES > RECEIVE ADDRESS (check index 0 and press DOWN for index 1), then BACK and open ADDRESSES > CHANGE ADDRESS, then BACK and RECEIVE ADDRESS again.' },
+      { check: 'CHANGE ADDRESS opens at INDEX: 0 although receive was left at 1, and RECEIVE ADDRESS opens again at INDEX: 1: each branch keeps its own index (since 2026-12-21; SR-WAL-005).' },
       { check: 'Every address screen shows the index, ACC and, in cyan at the bottom left, the fingerprint "73C5DA0A" (another one with a passphrase loaded).' },
       { check: 'Receive 0: bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu' },
       { check: 'Receive 1: bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g' },
-      { check: 'Change 0: bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el' }
+      { check: 'Change 0: bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el; its two "l" have no base, so they do not look like the "1" of bc1, which has its flag and base (the font since 2026-12-21).' }
     ],
     data: 'zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs\nReceive 0: bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu\nReceive 1: bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g\nChange 0:  bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el' },
   { id: 'WAL-03', sec: 'WAL', rev: 1, req: 'SR-WAL-002', title: 'Nested segwit: ypub and addresses',
