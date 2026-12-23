@@ -1,0 +1,21 @@
+# Requirements (SRS): SR-SD-001, SR-SD-002
+# A card with no seed but with a vault in use (audit OP-13): INITIALIZE CARD and
+# WIPE ALL CARD say "NO SEEDS FOUND ON IT" and, in red, the records of its vault.
+card file out/sd_card.img
+card copy 3,1
+key OK
+key UP
+key UP
+key UP
+key OK
+key DOWN
+key OK
+shot 1386_initialize_vault_only
+key BACK
+key DOWN
+key OK
+shot 1387_wipe_vault_only
+key BACK
+card file out/sd_card_map.img
+key OK
+shot 1388_wipe_vault_map_damaged

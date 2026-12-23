@@ -32,7 +32,7 @@ Same raw card as the seeds (see the SD layout in `CLAUDE.md`):
 
 The vault needs a valid card marker to write, like the seeds. It does not
 depend on the SD WRITE setting (that one is only about seeds). INITIALIZE CARD
-and WIPE ALL CARD destroy the vault (their warnings already say so).
+and WIPE ALL CARD destroy the vault (their warnings say so, and how many records are in use).
 
 ERASE SECTOR (SD CARD menu) only takes the seed slots 2..200 (sectors 1..199,
 "NOT A SEED" otherwise), so it cannot break vault records, the header or the
@@ -384,25 +384,30 @@ when leaving the vault.
 
 ## 10. Recovery without a Seedmate
 
-Through the existing offline HTML backup page (the one that already recovers
-Shamir backups), extended with a VAULT section:
+Through the offline HTML backup page (Seedmate_HTML_backup, tab SD card, since
+2026-12-23; it reads the seed slots too):
 
-1. Read the raw card into an image file (`dd` on Linux/macOS, Win32 Disk Imager
-   on Windows). This breaks the "never put the seed card in a PC" rule, so it
+1. Read the first 1 MB of the card into an image file (`dd` on Linux/macOS, a
+   disk editor that opens it read only on Windows; the page says how). This breaks the "never put the seed card in a PC" rule, so it
    is documented as an emergency procedure only, on an offline computer.
 2. In the HTML page: load the image, type the words and the passphrase.
 3. The page derives the key (BIP39 PBKDF2-HMAC-SHA512 and BIP32 / BIP85
-   hardened steps with WebCrypto HMAC and BigInt; no elliptic curve point
-   needed) and decrypts every record with WebCrypto AES-GCM, showing titles and
-   texts.
+   hardened steps; no elliptic curve point needed) and opens every record that the
+   map marks as in use, showing titles and texts, a descriptor as the line that
+   EXPORT DESCRIPTOR writes. Its SHA, HMAC and AES are in the page, since a page
+   opened from a disk may have no WebCrypto.
+4. A damaged header is replaced by its copy (sector 500); with both damaged,
+   which the device refuses, the page tries every record and warns that old
+   versions of entries may appear.
 
-This document is the specification the page follows; any other tool can be
-written from it.
+This document is the specification the page follows; the page publishes it too
+(Build your own, with test vectors), and `test/backup/check_spec.py` opens a
+vault written by the firmware's code from that text alone.
 
 ## 11. Cost estimate
 
 - Flash: AES + GCM from trezor-crypto, the vault screens and the format, around
-  10-14 KB (169.4 KB of 238 KB used when this was written; 216 KB today).
+  10-14 KB (169.4 KB of 238 KB used when this was written; 215 KB today).
   Measured with step 7: about 16 KB
   (AES-GCM 6.5 KB, format 2 KB, screens 6 KB, the rest editor and EFF keys).
 - RAM: none new (see 8).
@@ -458,5 +463,5 @@ working between steps.
 11. *(done: `CLAUDE.md`, this document, device tests VLT-* and MS-08; to run
     on real cards: timings, full vault, two passphrases on one card, card
     swapped with the vault open)* **Documentation and device tests**.
-12. Later: the VAULT section of the offline HTML backup page, checked against
-    `gen_vault.py`.
+12. *(done on 2026-12-23, bench `test/backup/`, device test COMP-07)* The vault in
+    the offline HTML backup page.

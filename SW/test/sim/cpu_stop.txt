@@ -1,0 +1,16 @@
+# Requirements (SRS): SR-REL-004
+# DEVICE ERROR: with the abandon seed loaded the processor raises an exception (a
+# data bus error, as flash the ECC cannot correct). The device wipes the RAM, stops
+# with the cause and the address for a report, and no key does anything.
+# test/mplab/run_binary.py ram raises real ones on the binary and reads its RAM.
+key OK
+include load_abandon.txt
+key OK
+shot 1369_wallet_before_error
+fault cpu
+wait 300
+shot 1370_device_error
+key OK
+key BACK
+key DOWN
+shot 1371_device_error_no_key

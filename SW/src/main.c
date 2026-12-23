@@ -970,6 +970,24 @@ static bool idle_hold = false;              // The scanner interrupt is on: leav
 static uint32_t idle_mark;
 static uint16_t idle_elapsed;               // Seconds without a key
 
+// The shares of a Shamir split are on the device (audit OP-02). Copying them on
+// paper takes long, and shares of a split left half way are worse than none, so
+// AUTO UNLOAD waits at least 30 minutes then, unless it is NEVER, and says so
+#define SPLIT_NONE      0u
+#define SPLIT_OPEN      1u                  // The last share was not shown yet
+#define SPLIT_ALL_SHOWN 2u
+#define IDLE_SPLIT_OPTION 4u                // menu_idle[4], 30 MINUTES
+static uint8_t split_state;                 // Cleared by session_wipe()
+
+static uint8_t split_now(void) {
+    return (main_pointer == cMAIN_SSS) ? split_state : SPLIT_NONE;
+}
+
+static uint8_t idle_option_now(void) {
+    return (split_now() != SPLIT_NONE && idle_option != 0u && idle_option < IDLE_SPLIT_OPTION) ? IDLE_SPLIT_OPTION :
+           idle_option;
+}
+
 static void idle_touch(void) {
     idle_mark = _CP0_GET_COUNT();
     idle_elapsed = 0;
@@ -1020,7 +1038,7 @@ static bool idle_expired(void) {
         idle_mark += IDLE_TICKS_PER_S;
         idle_elapsed++;
     }
-    return idle_elapsed >= idle_minutes[idle_option] * 60u;
+    return idle_elapsed >= idle_minutes[idle_option_now()] * 60u;
 }
 
 static void app_tasks(void) {
@@ -1643,6 +1661,26 @@ static const char *editor_review_title = NULL;  // Set when the text is not a pa
 
 static int wait_any_key(void);
 
+// Spaces cannot be seen on screen and change every key: the first of these
+// that applies is named under the text, at most 8 lines of it (audit OP-06)
+static void draw_space_note(const char *text, int len) {
+    const char *note = NULL;
+    if (len <= 0) { return; }
+    bool first = text[0] == ' ', last = text[len - 1] == ' ';
+    if (first && last) {
+        note = "SPACE AT START AND END";
+    } else if (first) {
+        note = "STARTS WITH A SPACE";
+    } else if (last) {
+        note = "ENDS WITH A SPACE";
+    } else {
+        for (int i = 1; i < len; i++) {
+            if (text[i] == ' ' && text[i - 1] == ' ') { note = "2 SPACES TOGETHER"; }
+        }
+    }
+    if (note != NULL) { text_at(5, 96, note, ST7735_YELLOW); }
+}
+
 static bool editor_review_passphrase(const char* text, int len) {
     black_screen();
     draw_title(editor_review_title ? (char *)editor_review_title : "CHECK PASSPHRASE", ST7735_LIGHTGREY);
@@ -1654,6 +1692,7 @@ static bool editor_review_passphrase(const char* text, int len) {
         char s[2] = { text[i], '\0' };
         text_at(5 + (i % 25) * 6, 14 + (i / 25) * 10, s, ST7735_WHITE);
     }
+    draw_space_note(text, len);
     char num[12];
     (void)u16_to_str((unsigned int)len, num);
     text_at(2, 107, num, ST7735_CYAN);
@@ -1692,6 +1731,20 @@ static void editor_no_room(int need, int room) {
     while (wait_any_key() != OK_BT) { }
 }
 
+// CANCEL with something typed since the editor was opened: a long note is not
+// lost by the key next to SAVE (audit OP-23). True to leave without it
+static bool editor_drop_changes(void) {
+    black_screen();
+    draw_title("DISCARD THE CHANGES?", ST7735_YELLOW);
+    text_lines(5, 25, 10, "WHAT YOU TYPED IS NOT\nSAVED AND WILL BE LOST", ST7735_WHITE);
+    grid_labels("EDIT", NULL, "DROP", NULL, NULL, NULL);
+
+    int key;
+    while ((key = wait_any_key()) != OK_BT && key != BACK_BT) { }
+    key_release((key == OK_BT) ? KEY_BIT_OK : KEY_BIT_BACK);    // Do not let EDIT delete a char
+    return key == OK_BT;
+}
+
 // --- Main Modal Function ---
 bool full_text_editor(char* title, int max_title_len, char* buffer, int max_len, bool allow_newlines) {
     int cursor_idx = 0; // Keyboard focus
@@ -1716,6 +1769,7 @@ bool full_text_editor(char* title, int max_title_len, char* buffer, int max_len,
 
     bool full_redraw = true;
     bool text_changed = true;
+    bool edited = false;            // Something was typed, inserted or deleted
 
     // DEL held down deletes again, at the pace of the UP / DOWN repeat
     bool del_held = false;
@@ -1801,6 +1855,7 @@ bool full_text_editor(char* title, int max_title_len, char* buffer, int max_len,
 
                 // Insertion Mode
                 if (char_to_insert != '\0') {
+                    edited = true;
                     if (editing_title) {
                         // Title insertion (Do not allow newlines in title)
                         if (char_to_insert != '\n' && title_len < max_title_len - 1) {
@@ -1823,9 +1878,12 @@ bool full_text_editor(char* title, int max_title_len, char* buffer, int max_len,
                 }
                 else if (cursor_idx == KBD_CANCEL) {
                     key_release(KEY_BIT_OK);
-                    black_screen();
                     LED = 0;
-                    return false;
+                    bool own_title = allow_newlines && !editor_title_fixed && title_len > 0;
+                    bool leave = !edited || (text_len == 0 && !own_title) || editor_drop_changes();
+                    black_screen();
+                    if (leave) { return false; }
+                    full_redraw = true;
                 }
                 else if (cursor_idx == KBD_SAVE) {
                     key_release(KEY_BIT_OK);
@@ -1869,6 +1927,7 @@ bool full_text_editor(char* title, int max_title_len, char* buffer, int max_len,
                     memzero(add, sizeof(add));
                     *len += n;
                     *cur += n;
+                    if (n > 0) { edited = true; }
                     black_screen();
                     full_redraw = true;
                 }
@@ -1945,6 +2004,7 @@ bool full_text_editor(char* title, int max_title_len, char* buffer, int max_len,
             }
             if (fire) {
                 del_t = _CP0_GET_COUNT();
+                edited = true;
                 if (editing_title) {
                     if (title_cursor > 0) {
                         (void)memmove(&title[title_cursor - 1], &title[title_cursor], title_len - title_cursor + 1);
@@ -3752,6 +3812,8 @@ void extract_11bit_groups(BYTE *data, size_t size) {
         (void)u16_to_str((unsigned int)selected_share_id, shareid_text);
         text_at(145,30, "ID", ST7735_CYAN);
         drawtext(146,40, shareid_text, ST7735_CYAN, ST7735_BLACK, 2);
+        text_at(141, 62, "K/N", ST7735_CYAN);           // To copy it on the label too (audit OP-02)
+        text_at(141, 71, fmt(shareid_text, "%u/%u", (uint32_t)SSS_K, (uint32_t)split_n), ST7735_CYAN);
         if (selected_share_id>1) {print_up_arrow(76,123, ST7735_WHITE); }
         if (selected_share_id < split_n) { print_down_arrow(84, 123, ST7735_WHITE); }   // DOWN stops at share N
     }
@@ -3911,14 +3973,32 @@ const char* refresh_word_input_preview(char *word, char *result, size_t result_s
 }
 
 
-//  [cmd|0x40][arg3][arg2][arg1][arg0][crc]
-void sd_send_cmd(uint8_t cmd, uint32_t arg, uint8_t crc) {
-    spi_send(0x40 | cmd);
-    spi_send((arg >> 24) & 0xFF);
-    spi_send((arg >> 16) & 0xFF);
-    spi_send((arg >> 8)  & 0xFF);
-    spi_send(arg & 0xFF);
-    spi_send(crc);
+// The CRC of the SD card (audit OP-07 of 2026-12-22): sd_init() turns it on in
+// the card (CMD59), which then refuses a command or a block that arrives with a
+// wrong bit, and the blocks read are checked here. Without it a wrong bit in an
+// address reads or writes another sector, and one in the key byte of a seed slot
+// gives another valid seed. A card that refuses CMD59 works as before, unchecked.
+static bool sd_crc_on = false;
+
+// CRC16 of the SD data blocks (polynomial 0x1021, from 0), one more byte
+static inline uint16_t sd_crc16(uint16_t crc, uint8_t b) {
+    uint16_t x = (uint16_t)((crc >> 8) ^ b);
+    x ^= x >> 4;
+    return (uint16_t)((crc << 8) ^ (x << 12) ^ (x << 5) ^ x);
+}
+
+//  [cmd|0x40][arg3][arg2][arg1][arg0][crc7 of those five, then a 1]
+static void sd_send_cmd(uint8_t cmd, uint32_t arg) {
+    uint8_t crc = 0;                            // In the seven high bits
+    for (int i = 4; i >= 0; i--) {
+        uint8_t b = (i == 4) ? (uint8_t)(0x40u | cmd) : (uint8_t)(arg >> (8 * i));
+        spi_send(b);
+        crc ^= b;
+        for (int bit = 0; bit < 8; bit++) {
+            crc = (uint8_t)((crc & 0x80u) ? ((crc << 1) ^ 0x12u) : (crc << 1));
+        }
+    }
+    spi_send(crc | 1u);
 }
 
 uint8_t spi_recv(void) {
@@ -3948,15 +4028,25 @@ uint8_t sd_get_response(void) {
 
 static bool sd_is_sdhc = false;
 
+// CMD59: the card checks and sends CRCs, or not. False if it does not take it
+static bool sd_set_crc(bool on) {
+    SD_CS = 0;
+    sd_send_cmd(59, on ? 1 : 0);
+    uint8_t r1 = sd_get_response();
+    SD_CS = 1; spi_send(0xFF);
+    return r1 == 0x00;
+}
+
 bool sd_init(void) {
         SPI3BRG = 0x0004;     // SLOW speed for initialization (sd_init)
+    sd_crc_on = false;    // CMD0 turns it off in the card
     // 74+ clocks with CS held high
     SD_CS = 1;
     for (int i = 0; i < 10; i++) { spi_send(0xFF); } // 80 clocks
 
     // ---- CMD0: GO_IDLE_STATE ----
     SD_CS = 0;
-    sd_send_cmd(0, 0x00000000, 0x95);
+    sd_send_cmd(0, 0);
     uint8_t r1 = sd_get_response();               // Read R1
     SD_CS = 1; spi_send(0xFF);                    // Release + extra clocks
     if (r1 != 0x01) {                             // Card must be in IDLE
@@ -3965,7 +4055,7 @@ bool sd_init(void) {
 
     // ---- CMD8: SEND_IF_COND ----
     SD_CS = 0;
-    sd_send_cmd(8, 0x000001AA, 0x87);             // Check 2.7-3.6V range + echo 0xAA
+    sd_send_cmd(8, 0x000001AA);             // Check 2.7-3.6V range + echo 0xAA
     r1 = sd_get_response();
     uint8_t cmd8_extra[4] = {0};
     // Read the 4 extra bytes (echo + voltage).
@@ -3992,14 +4082,14 @@ bool sd_init(void) {
     do {
         // CMD55
         SD_CS = 0;
-        sd_send_cmd(55, 0x00000000, 0x65);
+        sd_send_cmd(55, 0);
         r1 = sd_get_response();
         SD_CS = 1; spi_send(0xFF);
 
         // ACMD41 (argument carries HCS when the card is v2)
         SD_CS = 0;
         uint32_t arg = v2_card ? 0x40000000 : 0x00000000; // HCS bit31
-        sd_send_cmd(41, arg, 0x77);
+        sd_send_cmd(41, arg);
         r1 = sd_get_response();
         SD_CS = 1; spi_send(0xFF);
 
@@ -4012,7 +4102,7 @@ bool sd_init(void) {
 
     // ---- CMD58: READ_OCR ----
     SD_CS = 0;
-    sd_send_cmd(58, 0x00000000, 0xFD);
+    sd_send_cmd(58, 0);
     r1 = sd_get_response();
     uint8_t ocr[4] = {0};
     ocr[0] = spi_recv(); // MSB
@@ -4031,7 +4121,7 @@ bool sd_init(void) {
     // ---- CMD16: SET_BLOCKLEN (only SDSC; SDHC ignores, always 512) ----
     if (!sd_is_sdhc) {
         SD_CS = 0;
-        sd_send_cmd(16, 512, 0x15);
+        sd_send_cmd(16, 512);
         r1 = sd_get_response();
         SD_CS = 1; spi_send(0xFF);
         if (r1 != 0x00) {
@@ -4039,6 +4129,8 @@ bool sd_init(void) {
         }
     }
     
+    sd_crc_on = sd_set_crc(true);
+
         // Switch SPI3 back to high speed for data transfers
         SPI3BRG = 1; 
 
@@ -4059,33 +4151,42 @@ uint8_t sd_get_r1(void) {
     return 0xFF; // Timeout
 }
 
-bool sd_write_block(uint32_t sector, const uint8_t *buffer) {
-    uint32_t arg = sd_is_sdhc ? sector : (sector * 512);
+// One try of a read or a write. SD_CRC: something arrived with a wrong bit and,
+// for a write, nothing was written, so it can be tried again
+typedef enum { SD_FAILED, SD_DONE, SD_CRC } sd_try_t;
+#define SD_TRIES        3
+#define SD_R1_CRC       0x08u               // R1 of a command with a wrong CRC
 
-    // No write with cells too low for the card: it could take half a sector
-    if (battery_under(battery_mv(), BATTERY_STOP_MV)) {
-        battery_write_refused = true;
-        return false;
-    }
+// End of a try: the card released, with the clocks it needs after it
+static sd_try_t sd_release(sd_try_t result) {
+    SD_CS = 1;
+    spi_send(0xFF);
+    return result;
+}
 
+static sd_try_t sd_write_try(uint32_t sector, const uint8_t *buffer) {
     SD_CS = 0;
-    sd_send_cmd(24, arg, 0xFF); // CMD24: WRITE_SINGLE_BLOCK
+    sd_send_cmd(24, sd_is_sdhc ? sector : (sector * 512)); // CMD24: WRITE_SINGLE_BLOCK
     uint8_t r1 = sd_get_r1();
-    if (r1 != 0x00) { SD_CS=1; spi_send(0xFF); return false; }
+    if (r1 != 0x00) { return sd_release((r1 & 0x80u) == 0 && (r1 & SD_R1_CRC) != 0 ? SD_CRC : SD_FAILED); }
 
     // Data start token
     spi_send(0xFE);
 
-    // Write 512 bytes
-    for (int i = 0; i < 512; i++) { spi_send(buffer[i]); }
+    // Write 512 bytes, the CRC worked out while each one goes out
+    uint16_t crc = 0;
+    for (int i = 0; i < 512; i++) {
+        SPI3BUF = buffer[i];
+        crc = sd_crc16(crc, buffer[i]);
+        while (!SPI3STATbits.SPIRBF) {; }
+        (void)SPI3BUF;
+    }
+    spi_send((uint8_t)(crc >> 8));
+    spi_send((uint8_t)crc);
 
-    // CRC bytes (0xFFFF is acceptable when CRC is not computed)
-    spi_send(0xFF);
-    spi_send(0xFF);
-
-    // Data response: 0bXXX00101 means accepted
-    uint8_t resp = spi_recv();
-    if ((resp & 0x1F) != 0x05) { SD_CS=1; spi_send(0xFF); return false; }
+    // Data response: 0bXXX00101 accepted, 0bXXX01011 refused for its CRC
+    uint8_t resp = spi_recv() & 0x1Fu;
+    if (resp != 0x05) { return sd_release(resp == 0x0B ? SD_CRC : SD_FAILED); }
 
     // Wait for the card to finish (busy = 0x00, until it returns 0xFF): up to
     // 500 ms by the core timer, the write timeout of SDHC / SDXC cards (audit
@@ -4095,10 +4196,18 @@ bool sd_write_block(uint32_t sector, const uint8_t *buffer) {
     do {
         b = spi_recv();
     } while (b != 0xFF && (uint32_t)(_CP0_GET_COUNT() - start) < 500u * (CPU_CLOCK_FREQUENCY / 2000u));
+    return sd_release((b == 0xFF) ? SD_DONE : SD_FAILED);
+}
 
-    SD_CS = 1;
-    spi_send(0xFF);
-    return (b == 0xFF);
+bool sd_write_block(uint32_t sector, const uint8_t *buffer) {
+    // No write with cells too low for the card: it could take half a sector
+    if (battery_under(battery_mv(), BATTERY_STOP_MV)) {
+        battery_write_refused = true;
+        return false;
+    }
+    sd_try_t r = SD_CRC;
+    for (int i = 0; i < SD_TRIES && r == SD_CRC; i++) { r = sd_write_try(sector, buffer); }
+    return r == SD_DONE;
 }
 
 
@@ -4108,17 +4217,11 @@ bool sd_read_block(uint32_t sector, uint8_t *buffer) {
     return sd_read_partial(sector, 0, 512, buffer);
 }
 
-// Reads 'count' bytes at 'offset' inside one sector. The rest of the sector
-// is clocked out and dropped, so no 512-byte buffer is needed. dst == NULL
-// discards the data too.
-bool sd_read_partial(uint32_t sector, uint32_t offset, uint32_t count, uint8_t *dst) {
-    if (offset > 512 || count > 512 - offset) { return false; }
-    uint32_t arg = sd_is_sdhc ? sector : (sector * 512);
-
+static sd_try_t sd_read_try(uint32_t sector, uint32_t offset, uint32_t count, uint8_t *dst) {
     SD_CS = 0;
-    sd_send_cmd(17, arg, 0xFF); // CMD17: READ_SINGLE_BLOCK
+    sd_send_cmd(17, sd_is_sdhc ? sector : (sector * 512)); // CMD17: READ_SINGLE_BLOCK
     uint8_t r1 = sd_get_r1();
-    if (r1 != 0x00) { SD_CS = 1; spi_send(0xFF); return false; }
+    if (r1 != 0x00) { return sd_release((r1 & 0x80u) == 0 && (r1 & SD_R1_CRC) != 0 ? SD_CRC : SD_FAILED); }
 
     // Wait for data start token 0xFE
     uint32_t wait = 100000;
@@ -4128,19 +4231,28 @@ bool sd_read_partial(uint32_t sector, uint32_t offset, uint32_t count, uint8_t *
         if (token == 0xFE) { break; }
     } while (--wait);
 
-    if (token != 0xFE) { SD_CS = 1; spi_send(0xFF); return false; }
+    if (token != 0xFE) { return sd_release(SD_FAILED); }
 
-    for (uint32_t i = 0; i < 512; i++) {
+    // The CRC of the block and then of its two CRC bytes: zero if all is right
+    uint16_t crc = 0;
+    for (uint32_t i = 0; i < 514; i++) {
         uint8_t b = spi_recv();
-        if (dst != NULL && i >= offset && i - offset < count) { dst[i - offset] = b; }
+        crc = sd_crc16(crc, b);
+        if (dst != NULL && i < 512u && i >= offset && i - offset < count) { dst[i - offset] = b; }
     }
+    return sd_release((crc != 0 && sd_crc_on) ? SD_CRC : SD_DONE);
+}
 
-    // Read CRC (two bytes, safe to ignore here)
-    (void)spi_recv(); (void)spi_recv();
-
-    SD_CS = 1;
-    spi_send(0xFF);
-    return true;
+// Reads 'count' bytes at 'offset' inside one sector. The rest of the sector
+// is clocked out and only counts for the CRC, so no 512-byte buffer is needed.
+// dst == NULL discards the data too. A block whose CRC is wrong is read again,
+// up to three times; if it never is right, dst is left at zero.
+bool sd_read_partial(uint32_t sector, uint32_t offset, uint32_t count, uint8_t *dst) {
+    if (offset > 512 || count > 512 - offset) { return false; }
+    sd_try_t r = SD_CRC;
+    for (int i = 0; i < SD_TRIES && r == SD_CRC; i++) { r = sd_read_try(sector, offset, count, dst); }
+    if (r == SD_CRC && dst != NULL) { memzero(dst, count); }
+    return r == SD_DONE;
 }
 
 // Buffer for the SD card
@@ -4197,6 +4309,14 @@ uint8_t sd_slot_share_id(const uint8_t *b) {
     return (id >= 1 && id <= cN_MAX && (code >> 4) == (~id & 0x0Fu)) ? id : 0;
 }
 
+// The Shamir share read from a slot that keeps its ID: the ID and a short tag of
+// its entropy, so WALLET can say that those words are a share while they are the
+// ones on screen (audit OP-10). Wiped with the seed
+static uint8_t share_loaded_id;
+static uint8_t share_loaded_tag[8];
+static void share_loaded_mark(uint8_t id);
+static uint8_t screen_share_id(void);
+
 static const char *const menu_kef_out[] = {"SHOW QR", "SAVE TO SD CARD"};
 static uint8_t kef_out_pointer;
 
@@ -4246,15 +4366,22 @@ static int load_and_verify_sd_slot(int absolute_slot) {
             char *text = kef_text();
             (void)memcpy(text, &buffer[SD_KEF_TEXT_AT], len);
             text[len] = '\0';
+            uint8_t id = sd_slot_share_id(buffer);
             memzero(buffer, sizeof(buffer));
             kef_load_t r = kef_load_from_qr(text, (int)len);
             memzero(text, len + 1);
-            if (r == KEF_LOAD_OK) { return 0; }
+            if (r == KEF_LOAD_OK) {
+                share_loaded_mark(id);
+                return 0;
+            }
             return (r == KEF_LOAD_CANCELLED) ? 3 : 2;
         }
         int size = sd_seed_decode(buffer, data_array_256b);
         bool ok = size >= 0;
-        if (ok) { size_pointer = size; }
+        if (ok) {
+            size_pointer = size;
+            share_loaded_mark(sd_slot_share_id(buffer));
+        }
         memzero(buffer, sizeof(buffer));    // The slot read: only data_array_256b keeps the seed (audit IND-H11)
         if (ok) { return 0; } // Success
         memzero(data_array_256b, sizeof(data_array_256b));
@@ -4488,18 +4615,6 @@ static __attribute__((noinline)) bool edit_bip39_passphrase(void) {
     return saved;
 }
 
-// trezor-crypto calls this when a check that cannot fail does (consteq loop
-// completion in the AES-GCM tag check): a fault injection or broken hardware.
-// Nothing is trusted any more, so the device stops here and says so.
-void tc_fault_handler(const char *msg) {
-    (void)msg;
-    black_screen();
-    draw_title("FAULT DETECTED", ST7735_RED);
-    text_at(5, 30, "A CRYPTO CHECK FAILED", ST7735_RED);
-    text_at(5, 45, "TURN THE DEVICE OFF", ST7735_WHITE);
-    while (1) { SYS_Tasks(); }
-}
-
 // Every secret of the session: the seed and what derives from it
 // (session_wipe(), with the share buffers of main() registered there), the
 // keys and the passphrase. Run whenever the main menu is reached.
@@ -4558,6 +4673,8 @@ static void secrets_wipe(void) {
     warned_sd = false;
     warned_nsec = false;
     memzero(transcript_tag, sizeof(transcript_tag));
+    memzero(share_loaded_tag, sizeof(share_loaded_tag));
+    share_loaded_id = 0;
     memzero(bip84_passphrase, sizeof(bip84_passphrase)); // The seed is unloaded
     wallet_keys_wipe();
     // The session settings go back to their defaults with the seed
@@ -5213,7 +5330,7 @@ uint32_t sd_get_sector_count(void) {
     uint8_t csd[16];
     
     SD_CS = 0;
-    sd_send_cmd(9, 0, 0xFF); // CMD9: SEND_CSD
+    sd_send_cmd(9, 0); // CMD9: SEND_CSD
     
     if (sd_get_r1() != 0x00) {
         SD_CS = 1; 
@@ -5235,17 +5352,17 @@ uint32_t sd_get_sector_count(void) {
         return 0; 
     }
 
-    // Read the 16 bytes of the CSD register
-    for (int i = 0; i < 16; i++) {
-        csd[i] = spi_recv();
+    // The 16 bytes of the CSD register and the two of its CRC
+    uint16_t crc = 0;
+    for (int i = 0; i < 18; i++) {
+        uint8_t b = spi_recv();
+        crc = sd_crc16(crc, b);
+        if (i < 16) { csd[i] = b; }
     }
-    
-    // Discard CRC
-    (void)spi_recv(); 
-    (void)spi_recv(); 
-    
+
     SD_CS = 1; 
     spi_send(0xFF);
+    if (crc != 0 && sd_crc_on) { return 0; }        // sd_card_sectors() tries again
 
     uint32_t sectors = 0;
     uint8_t csd_ver = (csd[0] >> 6) & 0x03;
@@ -5742,8 +5859,12 @@ static const char *psbt_other_mode_text(void) {
 static uint16_t psbt_owner_text(psbt_owner_t owner, const psbt_keypath_t *kp, bool is_output, char *text) {
     switch (owner) {
         case PSBT_OWNER_NO_INFO:
-            (void)strcpy(text, is_output ? "EXTERNAL ADDRESS" : "NO KEY INFO");
-            return ST7735_WHITE;
+            // What the PSBT says, not whose it is: an address of ours without its path
+            // looks the same (audit of 2026-12-22, OP-15)
+            (void)strcpy(text, "NO KEY INFO");
+            if (!psbt_inspect_only) { return ST7735_WHITE; }
+            (void)strcat(text, ", NOT CHECKED");
+            return ST7735_YELLOW;
         case PSBT_OWNER_OTHER:
             (void)strcpy(text, psbt_inspect_only ? "FP " : "OTHER FP ");
             psbt_format_fingerprint(kp->fingerprint, &text[psbt_inspect_only ? 3 : 9]);
@@ -5912,12 +6033,32 @@ static uint32_t psbt_estimate_vsize(const psbt_t *psbt) {
     return (base * 4 + witness + (segwit ? 2 : 0) + 3) / 4;
 }
 
-// "~9.6 SAT/VB" for the fee, or false when it cannot be estimated
+// "~9.6 SAT/VB" for the fee, whole numbers from 1,000 on, whatever the fee
+// (audit OP-04); false when the size cannot be estimated
+#define PSBT_RATE_TEXT_MAX 99999999u    // 8 digits: with HIGH FEE it still fits the line
 static bool psbt_fee_rate_text(const psbt_t *psbt, uint64_t fee, char *out) {
     uint32_t vsize = psbt_estimate_vsize(psbt);
-    if (vsize == 0 || fee > 400000000u) { return false; }
-    uint32_t rate10 = ((uint32_t)fee * 10u + vsize / 2) / vsize;
-    (void)fmt(out, "~%u.%u SAT/VB", (uint32_t)(rate10 / 10), (uint32_t)(rate10 % 10));
+    if (vsize == 0) { return false; }
+    if (fee >= (uint64_t)vsize * PSBT_RATE_TEXT_MAX) {
+        (void)fmt(out, ">%u SAT/VB", PSBT_RATE_TEXT_MAX);
+        return true;
+    }
+    // Long division by bits: the 64 bit one of the library is not in the binary
+    uint64_t tenths = fee * 10u + vsize / 2u;
+    uint32_t rate10 = 0, rest = 0;
+    for (int i = 63; i >= 0; i--) {
+        rest = (rest << 1) | (uint32_t)((tenths >> i) & 1u);
+        rate10 <<= 1;
+        if (rest >= vsize) {
+            rest -= vsize;
+            rate10 |= 1u;
+        }
+    }
+    if (rate10 >= 10000u) {
+        (void)fmt(out, "~%u SAT/VB", rate10 / 10u);
+    } else {
+        (void)fmt(out, "~%u.%u SAT/VB", rate10 / 10u, rate10 % 10u);
+    }
     return true;
 }
 
@@ -6955,6 +7096,7 @@ static void show_ur_animated_qr(const char *type, const uint8_t *psbt, uint32_t 
 #define PSBT_CHANGE_INDEX_CAP 1000000u  // Change at this index or more is flagged whatever the inputs
 #define PSBT_HIGH_FEE_OF_SENT   4       // Fee over 1/4 of what is sent (change excluded)
 #define PSBT_HIGH_FEE_OF_INPUTS 10      // Fee of at least 1/10 of the inputs
+#define PSBT_HIGH_FEE_RATE      1000u   // Fee over 1,000 sat/vB, whatever the amounts (audit OP-04)
 
 typedef struct {
     uint32_t signable;          // Our verified inputs without a signature yet
@@ -7119,8 +7261,8 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
     bool other_type = false;                    // An input of a script type we do not sign
     bool target_set = false;                    // switch_* hold the config of an input
     uint32_t max_index = 0;                     // Highest address index among our inputs
-    uint32_t max_change = 0;                    // Highest index of those on the change branch (F-003)
-    bool change_input = false;                  // One of our inputs is on the change branch
+    uint32_t max_branch[2] = {0, 0};            // Highest index of those on each branch, receive and change (F-003)
+    bool on_branch[2] = {false, false};         // One of our inputs is on that branch
 
     for (uint32_t i = 0; i < psbt->input_count; i++) {
         (void)memset(&kp, 0, sizeof(kp));             // An input without derivation leaves it empty
@@ -7165,10 +7307,9 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
         if (mine) {
             uint32_t index = psbt_path_element(&kp, multi_path ? 5 : 4);
             if (index > max_index) { max_index = index; }
-            if (psbt_path_element(&kp, multi_path ? 4 : 3) == 1u) {    // A change of ours spent
-                change_input = true;
-                if (index > max_change) { max_change = index; }
-            }
+            uint32_t chain = psbt_path_element(&kp, multi_path ? 4 : 3) & 1u;    // 0 or 1 in a path of ours
+            on_branch[chain] = true;
+            if (index > max_branch[chain]) { max_branch[chain] = index; }
         }
         psbt_script_type_t type = psbt_script_type(in.script, in.script_len);
         if (!mine && ((owner == PSBT_OWNER_FP_ONLY && !single_path && !multi_path) ||
@@ -7269,19 +7410,20 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
         }
         if (owner == PSBT_OWNER_VERIFIED || owner == PSBT_OWNER_VERIFIED_MULTI) {
             // Every key checked (all the cosigners' for multisig). The index is
-            // compared with our inputs on the change branch when there is one,
-            // otherwise with all our inputs (a receive index says little about
-            // the change one), and never beyond the cap (F-003)
+            // compared with our inputs on the branch of this output when there
+            // is one, otherwise with all our inputs (the index of one branch
+            // says little about the other), and never beyond the cap (F-003, OP-09)
             bool multi = owner == PSBT_OWNER_VERIFIED_MULTI;
             uint32_t index = psbt_path_element(&kp, multi ? 5 : 4);
-            uint32_t base = change_input ? max_change : max_index;
+            uint32_t chain = psbt_path_element(&kp, multi ? 4 : 3) & 1u;
+            uint32_t base = on_branch[chain] ? max_branch[chain] : max_index;
             plan->change += out.amount;
             if (index > base + PSBT_CHANGE_LOOKAHEAD || index >= PSBT_CHANGE_INDEX_CAP) {
                 plan->high_change_index = true;
             }
             if (!plan->change_shown || index > plan->change_index) {
                 plan->change_shown = true;
-                plan->change_chain = psbt_path_element(&kp, multi ? 4 : 3);
+                plan->change_chain = chain;
                 plan->change_index = index;
             }
         } else if (owner == PSBT_OWNER_MULTISIG_CHANGE) {
@@ -7313,7 +7455,8 @@ static void psbt_plan_signing(const psbt_t *psbt, psbt_sign_plan_t *plan) {
         return;
     }
     plan->high_fee = plan->fee * PSBT_HIGH_FEE_OF_INPUTS >= plan->send + plan->change + plan->fee ||
-                     (plan->send > 0 && plan->fee * PSBT_HIGH_FEE_OF_SENT > plan->send);
+                     (plan->send > 0 && plan->fee * PSBT_HIGH_FEE_OF_SENT > plan->send) ||
+                     plan->fee > (uint64_t)psbt_estimate_vsize(psbt) * PSBT_HIGH_FEE_RATE;
     psbt_checked.high_fee = plan->high_fee;
     psbt_checked.mine_inputs = plan->signable + plan->already_signed;
     psbt_checked.valid = true;                  // The review now shows these results
@@ -7465,7 +7608,7 @@ static bool psbt_confirm_signing(const psbt_t *psbt, const psbt_sign_plan_t *pla
     // is what most wallets set (the current block), shown below as information
     if (psbt_relative_lock(psbt, &lock, &lock_time)) {
         if (!lock_time) {
-            (void)fmt(relative, "LOCKED FOR %u BLOCKS", lock);
+            (void)fmt(relative, (lock == 1u) ? "LOCKED FOR %u BLOCK" : "LOCKED FOR %u BLOCKS", lock);
         } else if (lock * 512u <= 48u * 3600u) {
             (void)fmt(relative, "LOCKED FOR %u HOURS", (lock * 512u + 3599u) / 3600u);
         } else {
@@ -10439,6 +10582,7 @@ static void print_reader_screen(void) {
             return;
         }
         reader_draw_pages("USE");
+        draw_space_note((const char *)reader_data, reader_len);
         return;
     }
 
@@ -11342,6 +11486,7 @@ static bool vault_use_passphrase(int k) {
             text_at(1, 12, text, ok ? ST7735_CYAN : ST7735_RED);
             if (ok) {
                 reader_draw_pages("USE");
+                draw_space_note((const char *)buffer, (int)len);
             } else {
                 text_at(5, 30, (len == 0) ? "THE ENTRY IS EMPTY" :
                          (len >= (int)sizeof(bip84_passphrase)) ? "TOO LONG FOR A" : "NOT PLAIN TEXT ON ONE",
@@ -11837,6 +11982,11 @@ static void transcript_mark_done(void) {
     transcript_tag_now(transcript_tag);
 }
 
+static void share_loaded_mark(uint8_t id) {
+    share_loaded_id = id;
+    if (id != 0) { transcript_tag_now(share_loaded_tag); }
+}
+
 // Index (0..2047) of word w of the seed: 11 bits of entropy + checksum
 static uint16_t seed_word_index(const BYTE *cbuf, int w) {
     uint16_t v = 0;
@@ -11948,7 +12098,6 @@ static int transcript_verify(bool before_load) {
         black_screen();
         draw_title("TRANSCRIPT VERIFIED", ST7735_GREEN);
         text_at(5, 25, text, ST7735_WHITE);
-        text_at(5, 35, "YOUR PAPER COPY IS GOOD", ST7735_WHITE);
         grid_labels(NULL, NULL, before_load ? "LOAD" : "OK", NULL, NULL, NULL);
         while (wait_any_key() != OK_BT) { }
     }
@@ -11956,9 +12105,41 @@ static int transcript_verify(bool before_load) {
     return result;
 }
 
+// WALLET on the words of a Shamir share, one of the split on screen or one read
+// from a slot with its ID: every share is a valid seed with a wallet of its own,
+// which is not the one that was split (audit OP-10). False: back to the words.
+// Words typed or read by QR do not say that they are a share.
+static bool share_wallet_ok(void) {
+    char text[26];
+    uint8_t id = screen_share_id();
+    if (id == 0 && share_loaded_id != 0) {
+        uint8_t tag[8];
+        transcript_tag_now(tag);
+        if (memcmp(tag, share_loaded_tag, sizeof(tag)) == 0) { id = share_loaded_id; }
+        memzero(tag, sizeof(tag));
+    }
+    if (id == 0) { return true; }
+    (void)fmt(text, "SHAMIR SHARE, ID %u", (uint32_t)id);
+    black_screen();
+    draw_title("THIS IS A SHARE", ST7735_YELLOW);
+    text_at(5, 20, "NOT YOUR SEED", ST7735_YELLOW);
+    text_at(5, 35, text, ST7735_CYAN);
+    text_lines(5, 50, 10, "IT OPENS ANOTHER WALLET.\nTO GET YOUR SEED BACK:\nSHAMIR, MERGE SHARES", ST7735_WHITE);
+    grid_confirm("NEXT");
+
+    int key;
+    while ((key = wait_any_key()) != OK_BT && key != BACK_BT) { }
+    wait_keys_released();
+    return key == OK_BT;
+}
+
 // LOAD on the words screen: a seed just created asks for its transcript
 // first (SKIP AND LOAD is offered), then the wallet keys are derived
 static void show_seed_load(void) {
+    if (!share_wallet_ok()) {
+        redraw_show_seed_with_offset();
+        return;
+    }
     if (transcript_pending()) {
         if (transcript_verify(true) == VERIFY_LIST) {
             redraw_show_seed_with_offset();
@@ -12167,6 +12348,19 @@ static int sd_count_seeds(const char *title) {
     return count;
 }
 
+// Records in use in the vault of the card, for the same two warnings (audit
+// OP-13): its map is read without any key. 0: no vault, or an empty one; -1: a
+// vault whose map cannot be read, so what it holds is not known
+static int vault_records_found(void) {
+    int n = 0;
+    vault_status_t r = vault_open(buffer, NULL);            // Leaves the header in buffer
+    if (r == VAULT_OK) { n = (int)vault_bitmap_count(&buffer[VAULT_HDR_BITMAP]); }
+    else if (memcmp(buffer, "SMVAULT", 7) == 0) { n = -1; } // Its copy, damaged too
+    vault_close();
+    memzero(buffer, sizeof(buffer));
+    return n;
+}
+
 // The share ID of the seed on screen: the words of a Shamir split are share
 // selected_share_id; anything else is not a share (0)
 static uint8_t screen_share_id(void) {
@@ -12254,6 +12448,13 @@ static void show_qr_ready(int sss_k) {
     grid_scan_back();
 }
 
+// Puts the selected share of the split on screen (the words come from
+// data_array_256b) and notes whether the last one was reached
+static void split_select_share(uint8_t **shares) {
+    (void)memcpy(data_array_256b, shares[selected_share_id - 1u], 32);
+    if (split_state != SPLIT_ALL_SHOWN) { split_state = (selected_share_id >= split_n) ? SPLIT_ALL_SHOWN : SPLIT_OPEN; }
+}
+
 // Every place that holds the seed or something derived from it. The shares
 // are locals of main(). transition_to_main() wipes the keys and the passphrase.
 static void session_wipe(uint8_t **shares, uint8_t **shares_input, uint8_t *sss_result, size_t len) {
@@ -12265,6 +12466,7 @@ static void session_wipe(uint8_t **shares, uint8_t **shares_input, uint8_t *sss_
     for (int i = 0; i < 5; i++) { memzero(coefficient_buffers[i], BYTES_PER_COEFF); }
     memzero(psbt_source_name, sizeof(psbt_source_name));    // The last file opened: it can name the payment
     for (int i = 0; i < cN_MAX; i++) { memzero(shares[i], len); }
+    split_state = SPLIT_NONE;
     multi_input_wipe(shares_input, sss_result, len);
     memzero(derive_child, sizeof(derive_child));
     memzero(card_sequence, sizeof(card_sequence));
@@ -12312,14 +12514,60 @@ uint32_t stack_peak_bytes(void) {
 // it. Checked in app_tasks() (every wait for a key) and led_busy() (every
 // progress step), so not at the moment of the overflow but at the next of
 // these: below the limit is .bss (there is no heap since 2026-12-12). RAM can no longer
-// be trusted, so the device stops and says so, like tc_fault_handler().
-static __attribute__((noinline)) void stack_check(void) {
-    if (*stack_floor() == STACK_FILL) { return; }
+// be trusted, so the device stops and says so.
+//
+// The three stops, this one, tc_fault_handler() and cpu_error_stop(), first wipe the
+// secrets, since AUTO UNLOAD does not run there (audit of 2026-12-22, SR-RES-002,
+// SR-REL-002, SR-REL-004): the whole
+// RAM from its start to the top of the stack, the frame of the caller too (which never
+// returns and must keep nothing in it), so no pointer or flag that may be wrong is
+// trusted. The screen needs no variable. The last 24 bytes hold the flags shared with
+// the bootloader and no secret.
+#ifndef RAM_START                           // The simulator has its own
+#define RAM_START 0x80000000u
+#endif
+static inline __attribute__((always_inline)) void ram_wipe(void) {
+    (void)__builtin_disable_interrupts();   // The one of the scanner writes in RAM
+    for (volatile uint32_t *p = (volatile uint32_t *)RAM_START; p < (volatile uint32_t *)_stack; p++) { *p = 0; }
+}
+
+static __attribute__((noinline, noreturn)) void stopped_screen(const char *title, const char *cause) {
     black_screen();
-    draw_title("STACK OVERFLOW", ST7735_RED);
-    text_at(5, 30, "MEMORY MAY BE DAMAGED", ST7735_RED);
+    draw_title((char *)title, ST7735_RED);
+    text_at(5, 30, cause, ST7735_RED);
     text_at(5, 45, "TURN THE DEVICE OFF", ST7735_WHITE);
+    text_at(5, 60, "SECRETS WIPED", ST7735_GREEN);
     while (1) { SYS_Tasks(); }
+}
+
+static __attribute__((noinline, noreturn)) void stack_stop(void) {
+    ram_wipe();
+    stopped_screen("STACK OVERFLOW", "MEMORY MAY BE DAMAGED");
+}
+
+// trezor-crypto calls this when a check that cannot fail does (consteq loop
+// completion in the AES-GCM tag check): a fault injection or broken hardware.
+// Nothing is trusted any more, so the device wipes the RAM, stops and says so.
+__attribute__((noinline)) void tc_fault_handler(const char *msg) {
+    (void)msg;
+    ram_wipe();
+    stopped_screen("FAULT DETECTED", "A CRYPTO CHECK FAILED");
+}
+
+// An exception of the processor that is not an unreadable settings page (flash the
+// ECC cannot correct, a wrong pointer, a division by zero, a glitch), called by
+// _general_exception_handler() of settings.c. The line is for a report to support:
+// the cause (ExcCode, 7: a data bus error) and where in the program it was.
+__attribute__((noinline)) void cpu_error_stop(void) {
+    char text[26];
+    ram_wipe();
+    (void)fmt(text, "CPU ERROR %u AT ", ((uint32_t)_CP0_GET_CAUSE() >> 2) & 0x1Fu);
+    u32_to_hex8((uint32_t)_CP0_GET_EPC(), &text[strlen(text)]);
+    stopped_screen("DEVICE ERROR", text);
+}
+
+static __attribute__((noinline)) void stack_check(void) {
+    if (*stack_floor() != STACK_FILL) { stack_stop(); }
 }
 
 uint32_t stack_size_bytes(void) {
@@ -12368,13 +12616,18 @@ static void idle_recover(uint8_t **shares, uint8_t **shares_input, uint8_t *sss_
     secrets_wipe();                         // The keys too, before the screen says so (audit IND-H1)
 }
 
-// What AUTO UNLOAD did, shown only once everything is wiped
-static void idle_notice(void) {
+// What AUTO UNLOAD did, shown only once everything is wiped: option, the time
+// that ran out, and split, the split that was open (split_now() before the wipe)
+static void idle_notice(uint8_t option, uint8_t split) {
     black_screen();
     draw_title("AUTO UNLOAD", ST7735_LIGHTGREY);
     text_at(5, 30, "NO KEY PRESSED FOR", ST7735_WHITE);
-    text_at(5, 40, (char*)menu_idle[idle_option], ST7735_WHITE);
+    text_at(5, 40, (char*)menu_idle[option], ST7735_WHITE);
     text_at(5, 58, "SEED AND KEYS WIPED", ST7735_GREEN);
+    if (split != SPLIT_NONE) {              // The shares of two splits do not mix (audit OP-02)
+        text_lines(5, 76, 10, (split == SPLIT_OPEN) ? "SPLIT NOT FINISHED\nDISCARD THE SHARES COPIED" :
+                                                      "DID YOU COPY EVERY SHARE?\nIF NOT, DISCARD THEM ALL", ST7735_YELLOW);
+    }
     grid_OK_only();
     while (wait_any_key() != OK_BT) { }
     while (BT_OK == 0) { SYS_Tasks(); }         // Do not let OK reach the main menu
@@ -12486,8 +12739,9 @@ static __attribute__((noinline)) bool kef_export_run(void) {
 
     if (!kef_ask_key(key)) { goto wipe; }
 
-    // The KEF ITERATIONS setting plus, as Krux, up to 10% more: the count is
-    // not a round number, so the same key and ID never derive the same AES key
+    // The KEF ITERATIONS setting plus, as Krux, up to 10% more: the count is not
+    // a round number, so the same key and ID seldom derive the same AES key. It
+    // can repeat; what must not is the IV, which is new in every envelope
     uint32_t base = (uint32_t)kef_steps * cKEF_ITER_STEP;
     uint32_t iterations = base + TMR1 % (base / 10u);
 
@@ -12793,10 +13047,11 @@ int SSS_N = 9;
     wipe_result = result;
 
     if (setjmp(idle_jump) != 0) {               // AUTO UNLOAD, from any wait of any flow
+        uint8_t unload_option = idle_option_now(), unload_split = split_now();      // Before the wipe
         idle_recover(shares, shares_input, SSS_result, LEN);
         memzero(word, sizeof(word));
         memzero(result, sizeof(result));
-        idle_notice();                          // Says "SEED AND KEYS WIPED" only now (audit IND-H1)
+        idle_notice(unload_option, unload_split);   // Says "SEED AND KEYS WIPED" only now (audit IND-H1)
         // Locals changed after setjmp() are indeterminate after longjmp() (C11
         // 7.13.2.1): every one gets its start value again (audit A7)
         repeat_t = repeat_wait = 0;
@@ -13072,11 +13327,11 @@ int SSS_N = 9;
                         if (resource_pointer == cRESOURCE_manual) {
                             draw_url_qr("https://www.seedmate.net/lynx_um.html");
                         } else if (resource_pointer == cRESOURCE_backup) {
-                            draw_url_qr("seedmate.github.io/Seedmate_HTML_backup/");
+                            draw_url_qr("https://seedmate.github.io/Seedmate_HTML_backup/");
                         } else if (resource_pointer == cRESOURCE_dice_test) {
-                            draw_url_qr("seedmate.github.io/Dice_tester/");
+                            draw_url_qr("https://seedmate.github.io/Dice_tester/");
                         } else if (resource_pointer == cRESOURCE_wordlist) {
-                            draw_url_qr("seedmate.net/Printable%20BIP39%20wordlist.pdf");   
+                            draw_url_qr("https://seedmate.net/Printable%20BIP39%20wordlist.pdf");   
                         } else if (resource_pointer == cRESOURCE_BINlist) {
                             draw_url_qr("https://www.seedmate.net/Binary_BIP39_wordlist.pdf");
                         } else if (resource_pointer == cRESOURCE_security) {
@@ -13214,7 +13469,7 @@ int SSS_N = 9;
                         if (obfuscation_pointer == cOBFUS_HOWTO) {
                             black_screen();
                             white_screen();
-                            draw_url_qr("seedmate.net/obfuscation.html"); 
+                            draw_url_qr("https://seedmate.net/obfuscation.html"); 
                             print_camera(2, 65, cSAFE);
                             print_left_arrow_black(5, 123);
                             estado = OBFUS_QR_VIEW;
@@ -13322,7 +13577,7 @@ int SSS_N = 9;
                                         print_blocked("SD READ ERROR", "CHECK THE SD CARD", "AND TRY AGAIN");
                                         estado = END_MODE;
                                     } else {
-                                        print_sd_init_warning((uint32_t)seeds);
+                                        print_sd_init_warning((uint32_t)seeds, vault_records_found());
                                         estado = CONFIRM_INIT_SD;
                                     }
                                 }
@@ -13335,7 +13590,8 @@ int SSS_N = 9;
                                     print_blocked("SD READ ERROR", "CHECK THE SD CARD", "AND TRY AGAIN");
                                     estado = END_MODE;
                                 } else {
-                                    print_sd_wipe_warning(wipe_mb_total, (uint32_t)seeds);
+                                    print_sd_wipe_warning(wipe_mb_total, (uint32_t)seeds,
+                                                          (wipe_total_sectors > cSD_MARKER_SECTOR) ? vault_records_found() : 0);
                                     estado = CONFIRM_WIPE_SD;
                                 }
                             }
@@ -13706,7 +13962,7 @@ int SSS_N = 9;
                                         LEN,
                                         cN_MAX /* total shares */, // Always kept at max capacity
                                         shares);
-                                    for (int i = 0; i < 16 + size_pointer*16; i++) { data_array_256b[i]=shares[selected_share_id-1][i]; }
+                                    split_select_share(shares);
 
                                 }else if (main_pointer==cMAIN_OBFUS) {
                                     slot_row_text(SDblock_pointer, LOAD_OK, ST7735_GREEN);
@@ -14410,7 +14666,15 @@ int SSS_N = 9;
                         update_dice_bit_count_display(bit_count_dice);
 
                         break;
-                    case BACK_BT:
+                    case BACK_BT:           // Leaves, and nothing of the stops is kept (SR-OPR-001)
+                        memzero(&stopwatch_ctx, sizeof(stopwatch_ctx));
+                        memzero(data_array_256b, sizeof(data_array_256b));
+                        time_now = 0;
+                        bit_count_dice = 0;
+                        last_input_len = 0;
+                        if (main_pointer == cMAIN_SSS) { transition_to_input(selinput_pointer); }
+                        else { transition_to_size(); }
+                        break;
                     case UP_BT:
                     case DOWN_BT:
                     case LEFT_BT:
@@ -14695,7 +14959,7 @@ int SSS_N = 9;
                                             LEN,
                                             cN_MAX /* total shares */, // Always kept at max capacity
                                             shares);
-                                        for (int i = 0; i < 16 + size_pointer*16; i++) { data_array_256b[i]=shares[selected_share_id-1][i]; }
+                                        split_select_share(shares);
 
                                     } else if (multi_input_mode()) {
                                         int r = multi_input_store(cKEYBOARD, shares_input, share_indices, SSS_result, LEN);
@@ -14856,7 +15120,7 @@ int SSS_N = 9;
                     case UP_BT:
                         if ((main_pointer==cMAIN_SSS) & (sss_pointer==cSPLIT) & (selected_share_id>1)){ // Shamir split: show previous share
                             selected_share_id--;
-                            for (int i = 0; i < 32; i++) { data_array_256b[i]=shares[selected_share_id-1][i]; }
+                            split_select_share(shares);
                             redraw_show_seed_with_offset();
                         } else if (main_pointer == cMAIN_create && seed_pointer == cSEED_triple) {
                             if (triple_view_state > 0) {
@@ -14868,7 +15132,7 @@ int SSS_N = 9;
                     case DOWN_BT:
                         if ((main_pointer==cMAIN_SSS) & (sss_pointer==cSPLIT) &(selected_share_id<(SSS_N))){ // Shamir split: show next share
                             selected_share_id++;
-                            for (int i = 0; i < 32; i++) { data_array_256b[i]=shares[selected_share_id-1][i]; }
+                            split_select_share(shares);
                             redraw_show_seed_with_offset();
                         } else if (main_pointer == cMAIN_create && seed_pointer == cSEED_triple) {
                             if (triple_view_state < 2) {
@@ -15728,6 +15992,8 @@ int SSS_N = 9;
                         text_lines(20, 50, 15, "REBOOTING TO\nBOOTLOADER...", ST7735_CYAN);
                         
                         delay_ms(1000);
+                        // The card keeps its power: left as the bootloader expects it
+                        if (SD_ready) { (void)sd_set_crc(false); }
                         
                         // 1. Write the magic word to the predefined RAM address
                         *UPDATE_FLAG_ADDR = MAGIC_WORD_UPDATE;
@@ -15878,7 +16144,7 @@ int SSS_N = 9;
                                     } else if ((main_pointer==cMAIN_SSS) & (sss_pointer==cSPLIT)) {
                                         expand_sss_coefficients();
                                         sss_split_kofm(data_array_256b, coeffs, SSS_K, LEN, cN_MAX, shares);
-                                        for (int i = 0; i < 16 + size_pointer*16; i++) { data_array_256b[i] = shares[selected_share_id-1][i]; }
+                                        split_select_share(shares);
                                         redraw_show_seed_with_offset();
                                     } else if (multi_input_mode()) {
                                         int r = multi_input_store(cQRSCAN, shares_input, share_indices, SSS_result, LEN);

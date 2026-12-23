@@ -610,7 +610,7 @@ rows.
 | 5.6.2.2a | 0860095 | Independent validation organisation | Y | Tailored, D1 | SPAP 5.2 |
 | 5.6.2.2b | 0860096 | Independence of that organisation | Y | Tailored, D1 | SPAP 5.2 |
 | 5.6.3.1a | 0860097 | Tests for each requirement of the technical specification | Y | Applied | `SW/test/qa/trace.py` (SRS 7): every requirement of validation method T has its device test |
-| 5.6.3.1b | 0860098 | Validation by test | Y | Applied | SRS: 150 of 186 validation methods are T |
+| 5.6.3.1b | 0860098 | Validation by test | Y | Applied | SRS: 157 of 196 validation methods are T |
 | 5.6.3.1c | 0860099 | Other methods justified | Y | Applied | SPAP 7.1 |
 | 5.6.3.2a | 0860100 | Validation as specified | Y | Applied | Validation catalogue |
 | 5.6.3.3a | 0860101 | User manual updated from validation | Y | Applied | User manual (`lynx_um.html` on the web site and the quick guide `SW/docs/manual/quick_guide.html`, SPAP 6.1) |

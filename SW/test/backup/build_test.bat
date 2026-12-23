@@ -11,7 +11,13 @@
 cd /d %~dp0
 python extract_backup.py
 if errorlevel 1 exit /b 1
-gcc -std=c99 -Wall -Wextra -Wno-unused-function -O1 -I..\..\src gen_backup_vectors.c ..\..\src\sha256.c ..\..\src\SSS\shamir.c ..\..\src\SSS\memzero.c -o gen_backup_vectors.exe
+if not exist out mkdir out
+pushd ..\sim
+python ms_big.py ..\backup\out
+popd
+if not exist out\MS7.TXT exit /b 1
+set S=..\..\src
+gcc -std=c99 -Wall -Wextra -Wno-unused-function -Wno-unused-variable -O1 -I%S% -I%S%\crypto -I%S%\SSS gen_backup_vectors.c %S%\sha256.c %S%\sha512.c %S%\kdf.c %S%\bip85.c %S%\vault.c %S%\kef.c %S%\descriptor.c %S%\ur_encode.c %S%\bytewords.c %S%\SSS\shamir.c %S%\SSS\memzero.c %S%\crypto\consteq.c %S%\crypto\fault_handler_noop.c %S%\crypto\aes\aescrypt.c %S%\crypto\aes\aeskey.c %S%\crypto\aes\aestab.c %S%\crypto\aes\aesgcm.c %S%\crypto\aes\gf128mul.c -o gen_backup_vectors.exe
 if errorlevel 1 exit /b 1
 .\gen_backup_vectors.exe backup_vectors.json
 if errorlevel 1 exit /b 1
@@ -20,4 +26,6 @@ if errorlevel 1 exit /b 1
 node gen_user_vectors.js --check
 if errorlevel 1 exit /b 1
 python check_spec.py
+if errorlevel 1 exit /b 1
+node check_cards.js %1
 if errorlevel 1 exit /b 1

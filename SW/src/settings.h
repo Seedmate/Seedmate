@@ -88,6 +88,10 @@ uint32_t settings_load(void);
 // are then unchanged.
 bool settings_save(uint32_t flags);
 
+// Any other exception of the processor: wipes the RAM, says "DEVICE ERROR" and
+// never returns. It is in main.c, next to the other stops
+void cpu_error_stop(void);
+
 // True once after the page could not be read and was erased (see above)
 bool settings_were_reset(void);
 

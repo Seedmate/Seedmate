@@ -29,6 +29,10 @@ uint32_t sim_count_at(int line);
 #define _CP0_GET_COUNT() sim_count()
 #endif
 
+// What the exception of "fault cpu" says: a data bus error (ExcCode 7), and where
+#define _CP0_GET_CAUSE() (7u << 2)
+#define _CP0_GET_EPC() 0x9D012344u
+
 // Ports: one field per pin the firmware names. Keys read 1 when released.
 typedef struct { unsigned RA2, RA4; } sim_porta_t;
 typedef struct { unsigned RB2, RB3, RB4, RB5, RB8, RB10; } sim_portb_t;
@@ -109,6 +113,14 @@ extern uint32_t UDID1, UDID2, NVMPWP, NVMBWP;
 // top of this file asks the compiler's setjmp.h for the plain kind (registers
 // saved and restored, as on the device).
 #include <setjmp.h>
-#define __builtin_frame_address(n) ((void *)_stack)
+// Only stack_paint() asks for it: sim_stack_top() also clears the PC's own dead
+// stack below the caller, as the paint does on the device. Without it a slot
+// that a later frame never writes still showed the flow before (ram command).
+void *sim_stack_top(void);
+#define __builtin_frame_address(n) sim_stack_top()
+// STACK OVERFLOW wipes the whole RAM of the device; here only that block, the
+// variables being the PC's (test/mplab/run_binary.py ram checks the real one)
+#define RAM_START ((uintptr_t)_splim)
+#define __builtin_disable_interrupts() 0u
 
 #endif // DEFINITIONS_H

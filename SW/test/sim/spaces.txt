@@ -1,0 +1,36 @@
+# Requirements (SRS): SR-WAL-012
+# Spaces a screen does not show, named under a passphrase read by QR before it is
+# used (audit of 2026-12-22, OP-06): at its end, its start, both, two together,
+# and nothing said of single ones between words. spaces_used.txt has the vault and
+# the keyboard, and the wallets they open.
+card file out/sd_card.img
+key OK
+include load_abandon.txt
+key OK
+key DOWN
+key OK
+key DOWN
+key OK
+scan hex 5452455a4f5220
+key OK
+shot 1340_qr_ends_with_a_space
+key BACK
+key OK
+scan hex 205452455a4f52
+key OK
+shot 1341_qr_starts_with_a_space
+key BACK
+key OK
+scan hex 205452455a4f5220
+key OK
+shot 1342_qr_both_ends
+key BACK
+key OK
+scan hex 5452202045
+key OK
+shot 1343_qr_two_together
+key BACK
+key OK
+scan text correct horse battery staple
+key OK
+shot 1344_qr_single_spaces

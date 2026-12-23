@@ -265,6 +265,23 @@ def ms_change_index(index):
     maps = b'\x00' + kv(b'\x01', ws_ch) + ms_derivations(1, index, b'\x02') + b'\x00'
     return b'psbt\xff' + kv(b'\x00', tx) + b'\x00' + inp + b'\x00' + maps
 
+def ms_branches(inputs, chain, index):
+    """Wallet inputs at each (chain, index) of a list, the wallet's own output at chain/index"""
+    ins, body = b'', b''
+    for k, (c, i) in enumerate(inputs):
+        ws = ms_ws(c, i)
+        spk = p2wsh(ws)
+        prev, txid = funding(spk, 500000, b'own ms branches %d' % k)
+        ins += kv(b'\x00', prev) + kv(b'\x01', struct.pack('<Q', 500000) + varint(len(spk)) + spk)
+        ins += kv(b'\x05', ws) + ms_derivations(c, i, b'\x06') + b'\x00'
+        body += txid + struct.pack('<I', 0) + b'\x00' + struct.pack('<I', 0xfffffffd)
+    ws = ms_ws(chain, index)
+    outs = [(EXTERNAL, 500000), (p2wsh(ws), 499000)]
+    tx = (struct.pack('<I', 2) + varint(len(inputs)) + body + varint(len(outs)) +
+          b''.join(struct.pack('<Q', a) + varint(len(s)) + s for s, a in outs) + struct.pack('<I', 0))
+    return (b'psbt\xff' + kv(b'\x00', tx) + b'\x00' + ins + b'\x00' +
+            kv(b'\x01', ws) + ms_derivations(chain, index, b'\x02') + b'\x00')
+
 def with_input_fields(data, extra):
     """psbt() data with 'extra' key-value pairs added at the end of its input map"""
     i = 5
@@ -342,6 +359,28 @@ def two_inputs(change_index):
           varint(len(outs)) + b''.join(struct.pack('<Q', a) + varint(len(s)) + s for s, a in outs) + struct.pack('<I', 0))
     maps = b'\x00' + kv(b'\x02' + pub_ch, keypath(FP, *ACCOUNT, 1, change_index)) + b'\x00'
     return b'psbt\xff' + kv(b'\x00', tx) + b'\x00' + b''.join(i + b'\x00' for i in ins) + maps
+
+def several(inputs, sent, ours):
+    """Inputs of ours, a list of (chain, index, amount, sequence), each with its
+    previous tx; sent goes out and ours, (chain, index, amount), comes back"""
+    ins, body = b'', b''
+    for k, (chain, idx, amount, seq) in enumerate(inputs):
+        pub = key(chain, idx)
+        spk = p2wpkh(pub)
+        prev, txid = funding(spk, amount, b'own several inputs %d' % k)
+        ins += (kv(b'\x00', prev) + kv(b'\x01', struct.pack('<Q', amount) + varint(len(spk)) + spk) +
+                kv(b'\x06' + pub, keypath(FP, *ACCOUNT, chain, idx)) + b'\x00')
+        body += txid + struct.pack('<I', 0) + b'\x00' + struct.pack('<I', seq)
+    pub = key(ours[0], ours[1])
+    outs = [(EXTERNAL, sent), (p2wpkh(pub), ours[2])]
+    tx = (struct.pack('<I', 2) + varint(len(inputs)) + body + varint(len(outs)) +
+          b''.join(struct.pack('<Q', a) + varint(len(s)) + s for s, a in outs) + struct.pack('<I', 0))
+    return (b'psbt\xff' + kv(b'\x00', tx) + b'\x00' + ins + b'\x00' +
+            kv(b'\x02' + pub, keypath(FP, *ACCOUNT, ours[0], ours[1])) + b'\x00')
+
+def branches(chain, index):
+    """Ours at receive 240 and change 3 spent, something of ours at chain/index"""
+    return several([(0, 240, 500000, 0xfffffffd), (1, 3, 500000, 0xfffffffd)], 500000, (chain, index, 499000))
 
 ROOT = sha256(b'a script tree')
 
@@ -453,6 +492,28 @@ VECTORS = {
     # The nested multisig wallet of the tests (gen_ms_nested.py): in native multisig it names NESTED SEGWIT
     'OWN-ms_nested_wallet': open('abandon nested multisig.psbt', 'rb').read(),
     'OWN-two_inputs_change_140': two_inputs(140),
+    # Audit of 2026-12-22, OP-01: the longest lock of the inputs is the one that
+    # counts, not the first; a single block is "1 BLOCK"
+    'OWN-relative_lock_longest': several([(0, 0, 500000, 1), (0, 1, 500000, 65535)], 500000, (1, 0, 499000)),
+    'OWN-relative_lock_mixed': several([(0, 0, 500000, 100), (0, 1, 500000, 0x00400000 | 200)], 500000, (1, 0, 499000)),
+    'OWN-relative_lock_one': psbt(1000000, [(EXTERNAL, 500000)], change=499000, sequence=1),
+    # OP-09: an output of ours is compared with our inputs on its own branch
+    'OWN-branch_receive_250': branches(0, 250),
+    'OWN-branch_receive_limit': branches(0, 340),
+    'OWN-branch_receive_over': branches(0, 341),
+    'OWN-branch_change_limit': branches(1, 103),
+    'OWN-branch_change_over': branches(1, 104),
+    # The highest of a branch is not the last read, and the branch is not the index
+    # (its parity is the opposite here); found by the mutation tests of 2026-12-22
+    'OWN-branch_highest_first': several([(0, 250, 500000, 0xfffffffd), (0, 5, 500000, 0xfffffffd)], 500000, (0, 350, 499000)),
+    'OWN-branch_parity': several([(1, 300, 500000, 0xfffffffd), (0, 5, 500000, 0xfffffffd)], 500000, (1, 400, 499000)),
+    'OWN-ms_branch_parity': ms_branches([(1, 300), (0, 5)], 1, 400),
+    # OP-04: over 1,000 sat/vB is a high fee whatever the amounts (141 vB: 141,000
+    # sats is the limit); 0.09 BTC of 1 BTC, and 5 BTC of 100, which had no rate
+    'OWN-fee_rate_limit': psbt(10000000, [(EXTERNAL, 5000000)], change=4859000),
+    'OWN-fee_rate_over': psbt(10000000, [(EXTERNAL, 5000000)], change=4858999),
+    'OWN-fee_nine_per_cent': psbt(100000000, [(EXTERNAL, 80000000)], change=11000000),
+    'OWN-fee_five_btc': psbt(10000000000, [(EXTERNAL, 5000000000)], change=4500000000),
 }
 
 for name, data in VECTORS.items():

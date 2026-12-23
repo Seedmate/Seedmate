@@ -1,0 +1,14 @@
+# Requirements (SRS): SR-RES-002
+# The stack guard: with the seed loaded, the lowest word of the stack is broken
+# as an overflow would. The next wait for a key wipes the RAM and stops the
+# device, and no key does anything (test/mplab/run_binary.py ram looks for the
+# secrets in the RAM of the real binary after it).
+key OK
+include load_abandon.txt
+stack break
+wait 100
+shot 1320_stack_overflow
+key OK
+key BACK
+key DOWN
+shot 1321_stack_overflow_no_key

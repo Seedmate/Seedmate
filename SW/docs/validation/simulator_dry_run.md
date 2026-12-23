@@ -892,3 +892,43 @@ the point unwritten for k = 0 or k >= n; every call is preceded by the check
 that excludes both. Each reason is in `test/misra/reviewed.txt`, and
 `run_misra.py` now fails on a finding of those rules there without one
 (HOST-16). No firmware change.
+
+## Random keys again (2026-12-22)
+
+`dryrun/build_ub.sh` had not linked since the wrappers of the curve functions
+came into `sim.c` (2026-12-18), so `monkey_faults.py` could not run; fixed.
+Run on the changes of this day it reported eight bytes of a chain code, or
+"abandon ", in seven of about 650 runs. Neither is in the firmware:
+
+- The chain code was in stack slots that no function had written since the
+  wipe. On the device `stack_wipe()` fills that part; the simulator filled only
+  the block that stands for the stack, not the PC's own. `sim_stack_top()` now
+  clears it there too, and nothing is found.
+- "abandon " is the start of a file name of the card, `abandon high r.psbt`;
+  `check_ram.py` leaves out that one word alone.
+
+A copy of the firmware with one wipe taken out (`bip84_receive_node_cache`)
+is still caught in the three runs tried.
+
+## The failure benches on the last changes (2026-12-22)
+
+Run on the application 5e874b53 (the CRC of the card, the wipe at a processor
+exception, the new questions and warnings), all passed:
+
+- `sd_faults.py`: 1,224 cases. New kinds: one wrong bit in a block read, in
+  the address of a command and in a block written. Once, it changes nothing,
+  since the CRC finds it and it is sent again; ten times in a row, the reason
+  is on screen and the card holds what the screen says.
+- `power_cuts.py`, every operation and every write. It has one card image for
+  all its operations, so two runs at once spoil each other: one of the first
+  runs stopped for that reason and the whole bench was run again alone.
+- `monkey_faults.py`: 500 runs, 152,547 keys, with the same three wrong bits
+  among the failures.
+- `ram_flows.py` (44 flows) and `idle_sweep.py` (AUTO UNLOAD at 1,581 waiting
+  points): no secret left.
+- `run_binary.py` and `run_binary.py ram` on the device's binary: the same
+  signatures as the Python signers, and nothing of the seed left at STACK
+  OVERFLOW, FAULT DETECTED and DEVICE ERROR.
+
+Not repeated on this build: the fuzz benches, `scan_faults.py`,
+`lossy_scans.py`, the coverage and the mutation tests.

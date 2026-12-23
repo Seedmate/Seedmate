@@ -72,8 +72,8 @@ backup each session, and nothing secret is ever written to the device.
   readable on purpose, so anyone can compare a unit with the published build.
 - **Verified like flight software.** Developed under a quality programme
   after the ECSS space software standards (criticality B): a written
-  specification of 188 requirements, each with how it is verified and
-  validated; 178 formal device tests; benches that compare every result with
+  specification of 194 requirements, each with how it is verified and
+  validated; 184 formal device tests; benches that compare every result with
   published test vectors or an independent implementation; security and
   dependability analyses; and an open call for independent review, with a
   reward ([AUDIT.md](AUDIT.md)). Details in [How it is verified](#how-it-is-verified).
@@ -125,8 +125,8 @@ test battery. The test seed is the public "abandon ... about".</sub>
   KEF envelopes compatible with Krux (QR or SD card), unencrypted SD slots
   (off unless you turn them on).
 - Shamir Secret Sharing over BIP39 (k of n), Seed XOR, obfuscations and
-  mnemonic to playing cards; all of them can be recovered without the
-  device with the [offline backup page](https://seedmate.github.io/Seedmate_HTML_backup/),
+  mnemonic to playing cards; all of them, the encrypted backups, the SD
+  slots and the vault can be recovered without the device with the [offline backup page](https://seedmate.github.io/Seedmate_HTML_backup/),
   which also publishes the specification of every format with test vectors.
 
 **Wallet and signing**
@@ -163,22 +163,22 @@ reference for every value the device shows.
 
 | What | How much | Where |
 |---|---|---|
-| Requirements | 186, each with its verification and validation method | [SRS](SW/docs/qa/software-requirements-specification.md) |
-| Device tests | 178 on real units, plus 6 with other wallets | [catalogue](SW/docs/validation/firmware_validation.html) |
-| Host benches | 45 on a PC, each against published vectors or an independent implementation | [index](SW/docs/validation/host_benches.md) |
-| Hostile PSBTs | 177 crafted attacks and the 20 invalid BIP174 vectors, in 11 wallet modes | `SW/test/psbt/test_malicious.c` |
-| Firmware simulator | 149 scripts, 714 screens compared; card, scanner, power and battery faults injected | `SW/test/sim/` |
+| Requirements | 196, each with its verification and validation method | [SRS](SW/docs/qa/software-requirements-specification.md) |
+| Device tests | 184 for real units, plus 7 with other wallets and tools | [catalogue](SW/docs/validation/firmware_validation.html) |
+| Host benches | 46 on a PC, each against published vectors or an independent implementation | [index](SW/docs/validation/host_benches.md) |
+| Hostile PSBTs | 200 crafted cases and the 20 invalid BIP174 vectors, in 11 wallet modes | `SW/test/psbt/test_malicious.c` |
+| Firmware simulator | 165 scripts, 792 screens compared; card, scanner, power and battery faults injected | `SW/test/sim/` |
 | Fuzzing | Every reader of outside data, with undefined behaviour as traps | `SW/test/fuzz/` |
-| Mutation tests | 3,899 mutants of the signing code, 84 % detected, every survivor classified | [record](SW/docs/validation/mutation_tests.md) |
-| Code coverage | 96.8 % of the lines of the device binary | `SW/test/coverage/` |
+| Mutation tests | 3,899 mutants of the signing code, 84 % detected, every survivor classified (2026-12-15) | [record](SW/docs/validation/mutation_tests.md) |
+| Code coverage | 96.8 % of the lines of the device binary (measured on 2026-12-14) | `SW/test/coverage/` |
 | Static analysis | MISRA C:2012 compliance record, risky rules reviewed one by one | [misra.md](SW/docs/misra.md) |
-| Secrets in RAM | Searched for after about 40 flows and 1,500 interrupted screens | HOST-07 in the catalogue |
+| Secrets in RAM | Searched for after 44 flows and 1,581 interrupted screens | HOST-07 in the catalogue |
 | Analyses | Security (assets, attackers, 26 risks) and dependability (31 failure modes, hardware faults) | [security](SW/docs/qa/security-analysis.md), [dependability](SW/docs/qa/dependability-analysis.md) |
-| Audits | The project's own security passes and three AI audits, every finding with its decision | [record](SW/docs/security-audit.md), [independent LLM](SW/docs/security-audit-independent_LLM.md), [Neon](SW/docs/security-audit-Neon-2026-12-16.md), [Carbon](SW/docs/security-audit_carbon.md) |
+| Audits | The project's own security passes and five AI audits, every finding with its decision | [record](SW/docs/security-audit.md), [independent LLM](SW/docs/security-audit-independent_LLM.md), [Neon](SW/docs/security-audit-Neon-2026-12-16.md), [Carbon](SW/docs/security-audit_carbon.md), [skill](SW/docs/security-audit-skill-2026-12-20/report.md), [Opus 5.6](SW/docs/security-audit_opus5_6.md) |
 | Reproducible build | The same `UPDATE.HEX` from any clone | [procedure](SW/docs/reproducible-build.md) |
 
-The reviews so far were made with AI models (Carbon, Fable 5.2, Neon 4, Argon
-and Opus 5.5) and by the project owner. An independent review is what is
+The reviews so far were made with AI models (Carbon, Fable 5.2, Neon 4, Argon,
+Opus 5.5 and Opus 5.6) and by the project owner. An independent review is what is
 missing, and you can help: [AUDIT.md](AUDIT.md).
 
 ## Hardware

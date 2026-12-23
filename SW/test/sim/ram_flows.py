@@ -27,6 +27,14 @@ FROM_QR = 'key DOWN\nkey DOWN\nkey OK\n'
 D = 'key DOWN\n'
 OK = 'key OK\n'
 
+def screen_words(shot):
+    # The 12 words of a screenshot of build_sim.bat (the shares of shamir_ids.txt change with its timing)
+    lines = subprocess.run([PY, os.path.join(HERE, 'screen_text.py'), os.path.join(HERE, 'out', shot)], capture_output=True, text=True).stdout
+    return ' '.join(re.sub(r'.*[0-9}]', '', l).strip() for l in lines.splitlines()[1:13])
+
+
+SHARE = screen_words('1381_back_to_the_share.png')
+
 # name: (script, [(words, passphrase)], extra texts, left by itself)
 FLOWS = {
     'words': (WALLET, [(OZONE, '')], [], 0),
@@ -69,12 +77,20 @@ FLOWS = {
     'recovery': ('include recovery.txt\n', [(ABANDON, '')], [], 0),
     'BIP85': ('include bip85.txt\n', [(ABANDON, ''), ('prosper short ramp prepare exchange stove life snack client enough purpose fold', '')], [], 0),
     'QR reader': (OK + D * 4 + OK + OK + 'scan text %s\n' % OZONE + OK, [(OZONE, '')], [], 0),
+    # A share read from its slot, at the question of WALLET; a passphrase typed and dropped with CANCEL
+    'share, wallet question': ('card file out/sd_card_ids.img\n' + OK + D + OK + D + OK + D * 3 + OK + OK,
+                               [(SHARE, '')], [], 0),
+    'share, wallet': ('card file out/sd_card_ids.img\n' + OK + D + OK + D + OK + D * 3 + OK + OK + OK,
+                      [(SHARE, '')], [], 0),
+    'passphrase dropped': (WALLET + OK + D + OK + OK + 'key LEFT\n' + D + D + 'key RIGHT\n' + 'scan text %s\n' % PW + OK + OK + OK +
+                           'key LEFT\nkey UP\nkey UP\n' + OK + OK, [(OZONE, '')], [PW], 0),
     'idle, nsec': (WALLET + PASS + D + OK + D + D + OK + 'key RIGHT\n' + OK + 'wait 601000\n', [(OZONE, PW)],
                    ['nsec1qrehywy0vcry37nrgkjklx7zknqn75n2gxjc6mleejzeze70nkhsvy8z5h'], 1),
     'idle, KEF': ('card file out/sd_card.img\n' + WALLET + 'key LEFT\n' + D * 3 + OK + OK + OK + 'key LEFT\n' + D + OK + OK + OK + 'wait 601000\n', [(OZONE, '')], [], 1),
     'idle, signed': ('include sign_sd.txt\nwait 601000\n', [(ABANDON, '')], [], 1),
     'idle, typed': (OK + 'include load_abandon.txt\nwait 601000\n', [(ABANDON, '')], ['about'], 1),
-    'idle, shamir': (OPSEC + OK + OK + OK + OK + FROM_QR + OK * 16 + QR + OK + 'wait 601000\n', [(OZONE, '')], [], 1),
+    # The shares of a split wait 30 minutes at least (SR-SSS-008)
+    'idle, shamir': (OPSEC + OK + OK + OK + OK + FROM_QR + OK * 16 + QR + OK + 'wait 1801000\n', [(OZONE, '')], [], 1),
     'idle, QR reader': (OK + D * 4 + OK + OK + 'scan text %s\n' % OZONE + OK + 'wait 601000\n', [(OZONE, '')], [], 1),
 }
 

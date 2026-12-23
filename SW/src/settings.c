@@ -173,9 +173,18 @@ bool settings_were_reset(void) {
     return was;
 }
 
-// Replaces the weak one of exceptions.c, which stops the device for any
-// exception: this one restarts it when the settings page was the cause
-void __attribute__((noreturn)) _general_exception_handler(void) {
+// Entry of every exception, instead of the one of the compiler's library, which
+// saves the registers on the stack: nothing goes back from an exception here, and
+// a stack pointer that is wrong would raise another one before the handler runs.
+// So the stack starts again from its top.
+void __attribute__((naked, used, noinline)) _general_exception_context(void) {
+    __asm__ volatile("la $sp, _stack\n\taddiu $sp, $sp, -32\n\tj _general_exception_handler\n\tnop");
+}
+
+// Replaces the weak one of exceptions.c, which stops the device for any exception
+// with nothing said: this one restarts it when the settings page was the cause, and
+// otherwise wipes the RAM, says so and stops (cpu_error_stop() in main.c)
+void __attribute__((noreturn, used, externally_visible)) _general_exception_handler(void) {
     if (settings_recover()) {
         RESET_NOTICE = RESET_NOTICE_MAGIC;
         SYSKEY = 0x00000000;
@@ -184,6 +193,7 @@ void __attribute__((noreturn)) _general_exception_handler(void) {
         RSWRSTSET = _RSWRST_SWRST_MASK;
         (void)RSWRST;
     }
+    cpu_error_stop();
     while (true) { }
 }
 

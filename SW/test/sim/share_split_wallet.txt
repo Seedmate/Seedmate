@@ -1,0 +1,43 @@
+# Requirements (SRS): SR-SSS-009
+# WALLET on a share of the split on screen asks as for one read from a slot (audit
+# OP-10); BACK returns to the same share, NEXT opens its wallet.
+card file out/sd_card.img
+key OK
+include sd_setting_on.txt
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+key OK
+key OK
+key OK
+key DOWN
+key DOWN
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+scan text 000000000000000000000000000000000000000000000003
+key OK
+shot 1395_share_1_of_the_split
+key OK
+shot 1396_its_wallet_question
+key BACK
+shot 1397_the_share_again
+key OK
+key OK
+shot 1398_its_wallet

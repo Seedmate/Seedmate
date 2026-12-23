@@ -1,0 +1,76 @@
+# Requirements (SRS): SR-OPR-001, SR-ENT-002, SR-ENT-003
+# BACK leaves the stopwatch screen at any stop and keeps nothing of them (audit
+# of 2026-12-22, OP-14): a 24 word stopwatch seed left after five stops goes to
+# the size menu; the coins of 12 words then open empty, and the 12 word seed of
+# sixteen new stops is the hash of those sixteen alone (check_stopwatch.py). In a
+# Shamir split BACK returns to where the seed comes from, and the split then asks
+# for its sixteen stops from zero.
+key OK
+key UP
+key OK
+key OK
+key DOWN
+key DOWN
+key OK
+key OK
+key BACK
+key BACK
+key DOWN
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key DOWN
+key OK
+shot 1354_stopwatch_24
+key OK
+key OK
+key OK
+key OK
+key OK
+shot 1355_stopwatch_24_five_stops
+key BACK
+shot 1356_back_to_size
+key BACK
+key UP
+key UP
+key UP
+key UP
+key UP
+shot 1357_create_menu
+key OK
+key UP
+key OK
+shot 1358_coins_empty
+key BACK
+key BACK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+shot 1359_stopwatch_12_empty
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+shot 1360_stopwatch_15_stops
+key OK
+key OK
+shot 1361_stopwatch_words

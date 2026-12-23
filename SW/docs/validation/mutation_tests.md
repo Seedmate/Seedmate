@@ -210,6 +210,19 @@ switch, a refusal of the type and NOTHING TO SIGN (7045, 7065, 7071); in
 `psbt.c` an output Taproot derivation of a bad form counted (552) and the
 path text arithmetic (611).
 
+## Run of 2026-12-22 (after the fixes of the outside audit)
+
+`psbt.c` and `main.c` only, whose signing decision changed (longest lock, high
+fee rate, index against its own branch); the table above is still that of
+2026-12-15. 1,102 mutants of `psbt.c` (112 survive) and 734 of `main.c` (223
+before the pass of `simpass.py`, not repeated). In the lines changed, five
+survivors were missing tests: the branch of an input or of an output read
+one step further in its path, and the highest index of a branch replaced by
+the last one read. No defect: the three vectors added pass on the code as it
+is (`OWN-branch_highest_first`, `OWN-branch_parity`, `OWN-ms_branch_parity`)
+and kill them. The others in those lines have their reason in
+`justified.txt`.
+
 ## Repeating it
 
 ```

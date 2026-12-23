@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Item | Seedmate Lynx firmware: application and bootloader |
-| Issue | 1.2 (approved) |
-| Date | 2026-12-19 |
+| Issue | 1.4 (approved by the project owner on 2026-12-23) |
+| Date | 2026-12-22 |
 | Status | Approved |
 
 ## 1. Purpose and scope
@@ -17,7 +17,7 @@ it is verified, and the risk that remains. It covers the application, the
 bootloader, the signing of releases and the development environment.
 
 It does not repeat the findings: each risk names the audit finding (RD5:
-`SW/docs/security-audit.md`, ids C, H, M, L, A, B, S, R; the independent
+`SW/docs/security-audit.md`, ids C, H, M, L, A, B, S, R, and OP-* of the audit of 2026-12-22; the independent
 audit made with an AI language model, `SW/docs/security-audit-independent_LLM.md`, ids IND-*; an
 audit by an outside person, when there is one, will be a separate file) and the decision
 recorded in `SW/docs/pending.md`.
@@ -35,7 +35,7 @@ section 6. The analysis is updated as section 11 says.
 |---|---|
 | AD1 | ECSS-E-ST-40C Rev.1, clauses 5.11 |
 | AD2 | ECSS-Q-ST-80C Rev.2, clause 6.2.9 |
-| RD5 | Security audits: `SW/docs/security-audit.md`, `SW/docs/security-audit-independent_LLM.md` |
+| RD5 | Security audits: `SW/docs/security-audit.md` (with the decisions on the AI audits of December 2026, sections 17 to 19), `SW/docs/security-audit-independent_LLM.md` |
 | SPAP | `software-product-assurance-plan.md` |
 | SRS | `software-requirements-specification.md` |
 | HWRS | `hardware-requirements-specification.md` |
@@ -160,15 +160,15 @@ what stays after it, and is accepted by the project owner's decision named.
 
 | Id | Threat | Path | Effect / need | Measures (requirement) | Verification | Residual and decision |
 |---|---|---|---|---|---|---|
-| R-01 | A PSBT makes the device sign a payment other than the one shown (change to a foreign key, hidden output, fee inflated) | T-1, EP-1 | A / 1 | Every key claimed ours derived again (SR-SIG-006); change only when ours in the mode signed (SR-SIG-007); every destination, the fee and warnings shown before SIGN (SR-SIG-008, SR-SIG-009); multisig change and inputs checked against the descriptor (SR-MS-007, SR-SIG-016) | Hostile PSBT test suite, 177 hostile PSBTs and the 20 invalid BIP174 vectors in 11 modes, frozen outcomes (SR-SIG-013); simulator `hostile.txt`, `ms_attack.txt`, `ms_other.txt` | None known. The user must read the address on screen (E-3) |
+| R-01 | A PSBT makes the device sign a payment other than the one shown (change to a foreign key, hidden output, fee inflated) | T-1, EP-1 | A / 1 | Every key claimed ours derived again (SR-SIG-006); change only when ours in the mode signed (SR-SIG-007); every destination, the fee and warnings shown before SIGN (SR-SIG-008, SR-SIG-009); multisig change and inputs checked against the descriptor (SR-MS-007, SR-SIG-016) | Hostile PSBT test suite, 200 hostile PSBTs and the 20 invalid BIP174 vectors in 11 modes, frozen outcomes (SR-SIG-013); simulator `hostile.txt`, `ms_attack.txt`, `ms_other.txt` | None known. The user must read the address on screen (E-3) |
 | R-02 | Fee attack on segwit v0 inputs without their previous tx | T-1, EP-1 | A / 1 | Previous tx required except taproot (SR-SIG-005, IND-H7); with the setting SIGN WITHOUT PREV TX on, "AMOUNTS NOT VERIFIED" in yellow | `OWN-segwit_no_prev_tx`, `single+prevtx` mode | With the setting on, the user accepts unverified amounts (owner, 2026-12-01) |
-| R-03 | Malformed input overflows a buffer or loops (code execution, crash, stack overflow) | T-1, EP-1..EP-7 | A / 1 | Bounds before every copy (SR-SEC-008); CompactSize and CBOR counts checked (SR-MS-004, SR-SIG-002); sector budgets (SR-SD-007); stack guard (SR-RES-002); no dynamic memory, no recursion, no VLA (SR-RES-003, SR-QUA-003) | Fuzz HOST-10 with undefined behaviour traps; `scan_fuzz.py`; monkey HOST-13; MISRA HOST-16; call graph stack 7,320 of 8,792 B | None known; the stack guard stops the device before memory below the stack is written |
+| R-03 | Malformed input overflows a buffer or loops (code execution, crash, stack overflow) | T-1, EP-1..EP-7 | A / 1 | Bounds before every copy (SR-SEC-008); CompactSize and CBOR counts checked (SR-MS-004, SR-SIG-002); sector budgets (SR-SD-007); stack guard (SR-RES-002); no dynamic memory, no recursion, no VLA (SR-RES-003, SR-QUA-003) | Fuzz HOST-10 with undefined behaviour traps; `scan_fuzz.py`; monkey HOST-13; MISRA HOST-16; call graph stack 7,328 of 8,776 B | None known; the stack guard wipes the memory and stops the device |
 | R-04 | A QR code reconfigures the scanner (e.g. to transcode bytes, change the output) | T-1, EP-5 | A / 1 (a Compact SeedQR read as another seed) | Setting codes closed before every scan, RAW OUTPUT set and read back (SR-QR-005); seed QR with bytes over 0x7F refused while RAW is not confirmed | `faults.txt` (`scan noraw`), device test QR-07 | An older sensor without RAW OUTPUT: refusal on screen |
-| R-05 | A descriptor with a foreign key makes change go to another wallet | T-1, EP-3 | A / 1 | Our key must be in it (SR-MS-002); review with fingerprints and receive address 0 (SR-MS-003) | `test_descriptor.c`, `ms_refusals.txt` | The user compares address 0 with the coordinator |
+| R-05 | A descriptor with a foreign key makes change go to another wallet | T-1, EP-3 | A / 1 | Our key must be in it (SR-MS-002); review with fingerprints and receive address 0 (SR-MS-003) | `test_descriptor.c`, `ms_refusals.txt` | The user compares address 0 with the coordinator, which may be the one that lies, and on the device of every other cosigner, as the user manual says |
 | R-06 | A secret stays in RAM after UNLOAD, AUTO UNLOAD or a return to the main menu | T-3, T-6 | A / 2 | Wipes of every copy (SR-SEC-002, SR-SEC-003); stack wipe at every return to the main menu; AUTO UNLOAD (SR-SET-005) | `ram_flows.py`, `idle_sweep.py`, `run_binary.py ram` (HOST-07) | Data remanence in SRAM after power off is not addressed (no secret is kept by design, E-2) |
 | R-07 | Seed or key read from flash | T-2 | A / 2 | No secret ever written to flash (SR-SEC-001); settings only (SR-SET-001) | Review; `check_ram.py` finds no secret in the settings file | None: there is nothing to read |
 | R-08 | Thief uses a loaded seed | T-3 | A / 2 | AUTO UNLOAD (10 minutes by default, SR-SET-005); no PIN | `idle.txt`, `idle_sweep.py` | Accepted: a loaded seed is on screen two presses away (owner, IND-H9 decision, 2026-11-23); the user unloads it |
-| R-09 | Side channel or glitch extracts a key while signing | T-6 | A / 3 | Constant time nonce inverse, curve multiplication, AES, HMAC and tag comparisons (SR-SEC-009); fault handler stops with "FAULT DETECTED" (SR-REL-002); signature verified before release (SR-SIG-010) | HOST-15 (timing on the binary); review | Accepted: no protection against power or EM analysis (owner, 2026-11-23, audit section 16): an attacker with a probe in the device while it is in use would rather read the display bus, where the words pass in clear |
+| R-09 | Side channel or glitch extracts a key while signing | T-6 | A / 3 | Constant time nonce inverse, curve multiplication, AES, HMAC and tag comparisons (SR-SEC-009); the fault handler and any processor exception wipe the RAM and stop (SR-REL-002, SR-REL-004); signature verified before release (SR-SIG-010) | HOST-15 (timing on the binary); review | Accepted: no protection against power or EM analysis (owner, 2026-11-23, audit section 16): an attacker with a probe in the device while it is in use would rather read the display bus, where the words pass in clear |
 | R-10 | Modified firmware installed (evil maid, supply chain, malicious update) | T-5, T-7, EP-7 | A / 2 | Hash of the file shown and LMS signature verified (SR-BL-003, SR-BL-004); "UNOFFICIAL FIRMWARE" at every boot of an unsigned app (SR-BL-006); app hash checked at every boot (SR-BL-012); flash locked before the jump (SR-BL-007, SR-SEC-006); reproducible build (SR-CFG-001) | bootflow bench, BOOT tests, HOST-08, `build_twice.sh` | A replaced bootloader (programmer, case open) is not detected by the device: the transparent case, the published photographs and the comparison of the flash with the build are the user's checks (HR-ARC-006, HR-ARC-007, IND-C1, owner 2026-12-05) |
 | R-11 | Old firmware with a known bug installed | T-5, EP-7 | A / 2 | Signature and hash shown; no anti-rollback by decision (SR-BL-011) | BOOT tests | Accepted (owner, IND-H3, 2026-11-20): the user must be able to go back |
 | R-12 | A test signature valid on units sold | T-7 | A / 3 | New release key for 2.0, test signatures not valid on delivered units (SR-CFG-005, IND-H3): made on 2026-12-16, in `boot_lms.c`, the old key retired to `signatures/old_keys/` | `test_lms.js` (the key of `SIGNATURES.md` is the bootloader's, the retired one is not); no unit was delivered before the new key, so none trusts the retired one | None; the key's words are protected as section 9 says |
@@ -184,7 +184,7 @@ what stays after it, and is accepted by the project owner's decision named.
 | R-22 | A seed leaked through a QR code shown by mistake | T-8 (camera) | A / 2 | SeedQR off by default and red warning (SR-BAK-002); red warning before a text QR that is a seed (SR-QR-007) | `text_qr_seed.txt`, `vault_seed_note.txt` | The user decides to show it |
 | R-23 | Secret sent to the scanner | EP-5 | A / 1 | The firmware sends only setting commands (SR-IF-001) | Review of `gm861_*`; simulator scanner model | None known |
 | R-24 | Settings page corrupted to change behaviour (e.g. SIGN WITHOUT PREV TX on) | T-2 with a programmer, power cut | B / 2 | Record with complements and checks (SR-SET-004); ECC error recovered to defaults (SR-SET-006); the setting is shown in SETTINGS | `test_settings.c`, SET-08 | A programmer can write any setting, as it can write any firmware (R-10) |
-| R-25 | Device identified as a bitcoin device | T-8 | C / 1 | No name or logo in view (HR-ARC-009); decoy game (SR-DEC-001) | HW inspection, `decoy_*.txt` | Accepted |
+| R-25 | Device identified as a bitcoin device | T-8 | C / 1 | No name or logo in view (HR-ARC-009); decoy game (SR-DEC-001); a healthy start draws a bar and no text (SR-BL-012) | HW inspection, `decoy_*.txt`, `test/bootflow`, BOOT-02 | Accepted. With an unofficial firmware the bootloader warns at every start, so the decoy hides nothing: the warning matters more (owner, 2026-12-22) |
 | R-26 | Real wallet or personal data published in the repository | T-7 | A / 1 (privacy) | SR-SEC-007; project rules 5 and 10; metadata checked before a binary goes in | Review before every commit | Depends on the review |
 
 ## 8. Components by security sensitivity (AD1 5.11.3l, AD2 6.2.9.4a)
@@ -292,6 +292,7 @@ to a risk here:
 | Project owner | Approved, issue 1.0 (v1.0 documentation baseline) | 2026-12-17 |
 | Project owner | Approved, issue 1.1 (corrections of the documentation review) | 2026-12-18 |
 | Project owner | Approved, issue 1.2 (R-12 without BOOT-20) | 2026-12-19 |
+| Project owner | Approved, issue 1.3 (decisions on the audit of 2026-12-22) | 2026-12-22 |
 
 ## 15. Change record
 
@@ -302,3 +303,5 @@ to a risk here:
 | 1.0 | 2026-12-17 | Approved by the project owner on 2026-12-17 as part of the v1.0 documentation baseline, published ahead of the device tests for the audit campaign of `AUDIT.md`; what the device tests change raises the issue. |
 | 1.1 | 2026-12-18 | After the documentation review (`SW/docs/documentation-review-2026-12-17.md`; dispositions in `SW/docs/documentation-review-dispositions.md`), approved by the project owner on 2026-12-18: the approval table brought up to date; device test QR-07 named in R-04; section 13 traces SR-SIG-010, SR-SIG-015, SR-SIG-016, SR-QR-007, SR-ENT-014, SR-ENT-015, SR-REL-001, SR-SD-007 and SR-QUA-003 (DOC-18). |
 | 1.2 | 2026-12-19 | R-12 and REC-01: no unit was delivered before the release key of 2026-12-16, so device test BOOT-20 (a delivered unit against a build of the retired key) was removed (owner, 2026-12-19); SR-CFG-005 validated by inspection. |
+| 1.3 | 2026-12-22 | R-25: the start of the bootloader without text and what the decoy cannot hide (audit of 2026-12-22, OP-03); R-01: the size of the hostile PSBT test suite. |
+| 1.4 | 2026-12-22 | R-05: address 0 compared on every other cosigner's device (OP-25); R-09: a processor exception wipes the RAM too (SR-REL-004). Approved by the owner on 2026-12-23. |

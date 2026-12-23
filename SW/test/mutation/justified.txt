@@ -95,7 +95,7 @@ main.c	ms_wallet_matches	const 0->1	return len > 0 && ms_script_matches(script, 
 main.c	psbt_keypath_has_coin	<-><=	if (kp->path_len < 2) { return false; }     // No element read past the path (audit IND-H5)	psbt_path_element() of an element past the path gives 0: the coin check is false either way
 main.c	psbt_keypath_has_coin	const 2->3	if (kp->path_len < 2) { return false; }     // No element read past the path (audit IND-H5)	the same
 main.c	psbt_plan_signing	if->false	if (!bip84_account_cached) {	the account is always derived before signing (load_wallet_keys()): a guard no caller reaches
-main.c	psbt_plan_signing	const 0->1	(plan->send > 0 && plan->fee * PSBT_HIGH_FEE_OF_SENT > plan->send);	a send of exactly 1 sat with a fee over a quarter of it: no other result
+main.c	psbt_plan_signing	const 0->1	(plan->send > 0 && plan->fee * PSBT_HIGH_FEE_OF_SENT > plan->send) ||	a send of exactly 1 sat with a fee over a quarter of it: no other result
 psbt.c	rd_le32	const 0->1	if (!b) { return 0; }	with no bytes left the reader has its error set, which every caller checks: masked: a later check refuses the same input
 psbt.c	rd_varint	const 0->1	return 0;	the same
 psbt.c	field_ok	<=-><	known = type <= PSBT_OUT_BIP32_DERIVATION;	type 2 returns earlier as a public key derivation, so < and <= differ only where never reached
@@ -123,3 +123,7 @@ descriptor.c	parse_coldcard	if->true	if (xpub_kind != 0) { kinds |= (uint8_t)(1u
 descriptor.c	cbor_origin	||->&&	if (!cbor_expect(c, CBOR_ARRAY, &count) || (count & 1)) { return false; }	an odd count also leaves the pairs unbalanced: the step reader refuses it (masked)
 descriptor.c	cbor_hdkey	if->true	if (key == 2) { k->testnet = (v == 1); }	key 1 is the coin type, which must be 0: the network stays mainnet either way
 main.c	psbt_plan_signing	>->>=	if (index > max_index) { max_index = index; }	an index equal to the highest leaves the same highest index
+psbt.c	psbt_relative_lock	>->>=	if (seconds > longest) {	two locks of the same length: either one says the same time
+main.c	psbt_plan_signing	const 2->3	uint32_t max_branch[2] = {0, 0};            // Highest index of those on each branch, receive and change (F-003)	a larger array
+main.c	psbt_plan_signing	const 2->3	bool on_branch[2] = {false, false};         // One of our inputs is on that branch	a larger array
+main.c	psbt_plan_signing	>->>=	if (index > max_branch[chain]) { max_branch[chain] = index; }	the same index written again

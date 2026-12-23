@@ -73,6 +73,15 @@ void __attribute__((noinline, used)) mark2(void) { R.magic = 2; __asm__ volatile
 void __attribute__((noinline, used)) mark3(void) { R.magic = 3; __asm__ volatile("ssnop"); }
 #endif
 
+#ifdef RAM_TEST
+// Written into the image by run_binary.py: 0 the three marks, 1 and 2 the two
+// stops the application calls, 3 and 4 real exceptions of the processor (a load from
+// an address with nothing in it; an unaligned load with the stack pointer wrong
+// too), which end in a third one. All wipe the RAM and never return
+const volatile uint32_t __attribute__((used)) stop_which = 0;
+typedef void (*fault_t)(const char *);
+#endif
+
 static void start(uint32_t step) { R.step = step; R.t0 = _CP0_GET_COUNT(); }
 static void end(uint32_t step, bool ok) {
     R.ticks[step] = _CP0_GET_COUNT() - R.t0;
@@ -127,10 +136,13 @@ void __attribute__((used)) harness(void) {
         *(volatile uint32_t *)A_wipe_shares_input = (uint32_t)none;
         *(volatile uint32_t *)A_wipe_sss_result = (uint32_t)results.spare;
         *(volatile uint32_t *)A_wipe_word = *(volatile uint32_t *)A_wipe_result = (uint32_t)results.spare;
-        bool ok = FN(derive_keys_t, bip84_derive_keys)(false) && sign(0) && sign(3);
-        R.status[0] = ok ? 1 : 2;
-        FN(to_main_t, transition_to_main)();
-        mark1();
+        bool ok;
+        if (stop_which == 0) {
+            ok = FN(derive_keys_t, bip84_derive_keys)(false) && sign(0) && sign(3);
+            R.status[0] = ok ? 1 : 2;
+            FN(to_main_t, transition_to_main)();
+            mark1();
+        }
         copy((void *)A_data_array_256b, ozone_entropy, 16);
         copy((void *)A_bip84_passphrase, ozone_passphrase, sizeof(ozone_passphrase));
         ok = FN(derive_keys_t, bip84_derive_keys)(false);
@@ -138,6 +150,10 @@ void __attribute__((used)) harness(void) {
         R.status[1] = ok ? 1 : 2;
         R.fingerprint = *(volatile uint32_t *)A_bip84_master_fingerprint;
         mark2();
+        if (stop_which == 1) FN(to_main_t, stack_stop)();
+        if (stop_which == 2) FN(fault_t, tc_fault_handler)("");
+        if (stop_which == 3) results.spare[0] = *(volatile uint8_t *)0xBD100000u;
+        if (stop_which == 4) __asm__ volatile("li $sp, 0x13\n\tlui $2, 0x8000\n\tlw $2, 1($2)" : : : "$2");
         FN(to_main_t, transition_to_main)();
         mark3();
         finished();

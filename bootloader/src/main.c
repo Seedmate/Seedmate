@@ -237,21 +237,19 @@ static bool state_write(const uint8_t hash[32], const uint8_t flash[32], bool of
 }
 
 // At every boot of an app installed by this bootloader: the app area must be
-// what the update wrote. Otherwise (the flash changed since: a programmer, a
-// fault) a red warning; OK still starts it, as an unofficial app
+// what the update wrote. A healthy boot shows a bar and nothing else, on every
+// unit: words here would say what the device is before the decoy game of the
+// app is on screen, and only the units with it would be the odd ones if they
+// were silent alone (audit of 2026-12-22, OP-03). Otherwise (the flash changed
+// since: a programmer, a fault) a red warning; OK still starts it, as an
+// unofficial app
 static void app_check(void) {
     uint8_t h[32];
     ui_init();
-    ui_screen("");                  // No title: a healthy boot is no warning (the red line below says it when it is)
-    ui_text(82, "CHECKING THE APP", UI_CYAN);
     flash_hash(h);
-    if (memcmp(h, (const void *)&BOOT_STATE[10], sizeof(h)) == 0) {
-        ui_text(70, "APP OK", UI_GREEN);           // The result, seen before the app starts
-        delay_ms(700);
-        return;
-    }
+    if (memcmp(h, (const void *)&BOOT_STATE[10], sizeof(h)) == 0) return;
+    ui_screen("");
     ui_text(14, "APP CHANGED IN FLASH", UI_RED);
-    ui_text(82, "", UI_WHITE);
     ui_grid(false, true);
     (void)wait_ok_back(false);
 }

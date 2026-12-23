@@ -233,10 +233,10 @@
       <li>Open this file in Chrome or Edge from the folder where <code>validation_results.json</code> is, and click
         <b>Open results file</b> to choose that file. From then on every result is written to it at once
         (other browsers: <b>Save results file</b> downloads it; put it back next to this page).</li>
-      <li>Fill in the firmware under test above (read the firmware version on the start screen and the bootloader version at the bottom left of <code>SETTINGS</code>; compute the hash on Windows with <code>certutil -hashfile UPDATE.HEX SHA256</code> or on Linux/macOS with <code>shasum -a 256 UPDATE.HEX</code>; the bootloader hash is the one of the <code>bootloader.production.hex</code> programmed, published in the release notes, since its version "BOOT 1.0" does not change with every build). Its version is stored with every result, so a later release keeps the results of tests you do not repeat marked with the version they were passed on.</li>
+      <li>Fill in the firmware under test above (read the firmware version on the start screen and the bootloader version at the bottom left of <code>SETTINGS</code>; compute the hash on Windows with <code>certutil -hashfile UPDATE.HEX SHA256</code> or on Linux/macOS with <code>shasum -a 256 UPDATE.HEX</code>; the bootloader hash is the one of the <code>bootloader.production.hex</code> programmed, published in the release notes, since its version "BOOT 1.0" does not change with every build). Its version and hashes are stored with every result, so a later build keeps the results of tests you do not repeat, marked with the build they were passed on.</li>
       <li>Expand a test, read <b>What this checks</b>, follow <b>Steps</b> on the device, verify every item in <b>Expected</b>, then click <b>Passed</b> or <b>Failed</b> (a failure requires a note explaining what happened). <b>Undo last</b> removes your last entry for that test.</li>
       <li>A test whose procedure changed after it was passed shows <b>TEST CHANGED</b>: repeat it.
-        A test passed on another firmware version than the one entered above shows <b>OLDER VERSION</b>.</li>
+        A test passed on another build than the one entered above (another version or another firmware SHA-256; for the BOOT tests, another bootloader SHA-256 too) shows <b>OTHER BUILD</b>.</li>
       <li>Publish this page and <code>validation_results.json</code> together. Served over HTTPS the page is read-only;
         add <code>#edit</code> to the address to record results there.</li>
     </ol>
@@ -320,30 +320,31 @@ const TESTS = [
       { do: 'Press any of the six buttons to enter the main menu.' },
       { check: 'Pressing any button opens the main menu titled "SEEDMATE" with 8 entries: CREATE NEW SEED WORDS, LOAD SEED WORDS, BIP85 CHILD SEED, OPSEC, TOOLS, SD CARD, RESOURCES, and SETTINGS.' }
     ] },
-  { id: 'BOOT-02', sec: 'BOOT', rev: 1, req: 'SR-DEC-001', title: 'Decoy game and the keys that skip it',
-    about: 'Checks plausible-deniability mode ("DECOY GAME"): when enabled, powering on launches a playable Snake game with no mention of Bitcoin or Seedmate, while holding OK + RIGHT during power-on bypasses the game and enters the real wallet.',
+  { id: 'BOOT-02', sec: 'BOOT', rev: 2, req: 'SR-DEC-001', title: 'Decoy game and the keys that skip it',
+    about: 'Checks plausible-deniability mode ("DECOY GAME"): when enabled, powering on launches a playable Snake game with no mention of Bitcoin or Seedmate (the bootloader before it draws only a bar, no text, since 2026-12-22), while holding OK + RIGHT during power-on bypasses the game and enters the real wallet. Only with an official firmware: with an unofficial one the bootloader shows its warning at every start, decoy or not, so the decoy hides nothing.', need: 'Official firmware installed from the SD card (BOOT-03)',
     flow: [
       { do: 'From the main menu open SETTINGS > DECOY GAME, switch it ON, and press OK to confirm.' },
       { do: 'Switch the device off and back on without holding any buttons.' },
-      { check: 'With DECOY GAME enabled, normal power-on goes straight into a Snake game and displays no Seedmate logo, version, or wallet menus.' },
+      { check: 'With DECOY GAME enabled, normal power-on shows a bar that fills, with no text at all, and then the Snake game: no Seedmate logo, version, wallet menu or word of the bootloader.' },
       { do: 'Switch the device off, hold both OK + RIGHT together while switching power on, then release once the screen lights up.' },
       { check: 'Holding OK + RIGHT at power-on skips the Snake game and opens the normal Seedmate start screen.' },
       { check: 'The DECOY GAME preference is stored in non-volatile flash and survives power cycles until turned off.' },
       { do: 'Open SETTINGS > DECOY GAME and turn it OFF again so the remaining tests start normally.' }
     ] },
-  { id: 'BOOT-03', sec: 'BOOT', rev: 3, req: 'SR-BL-003 SR-BL-004 SR-SEC-005', title: 'Signed firmware update',
+  { id: 'BOOT-03', sec: 'BOOT', rev: 4, req: 'SR-BL-003 SR-BL-004 SR-SEC-005', title: 'Signed firmware update',
     about: 'Verifies the end-to-end official firmware update flow: the immutable bootloader reads UPDATE.HEX from a FAT16/FAT32 Files card, displays its SHA-256 hash so the user can compare it with the published release hash, verifies its post-quantum LMS signature (UPDATE.SIG), flashes the application, and verifies the written flash at boot.',
     flow: [
       { do: 'On a computer, copy UPDATE.HEX and UPDATE.SIG of the official release to the root folder of a FAT16 or FAT32 Files card (never use your raw Seeds card).' },
-      { check: 'The bootloader displays the exact 64-character SHA-256 hash of UPDATE.HEX matching the hash computed on the PC.' },
       { do: 'On the PC, compute the file hash (Windows PowerShell/CMD: certutil -hashfile UPDATE.HEX SHA256; Linux/macOS: shasum -a 256 UPDATE.HEX).' },
-      { check: 'It runs "VERIFYING SIGNATURE" with a progress bar and shows green "OFFICIAL FIRMWARE".' },
       { do: 'Insert the Files card into Seedmate, open SETTINGS > UPDATE FIRMWARE, and press OK to confirm restarting into the bootloader.' },
-      { check: 'Pressing OK erases and programs the application flash, runs "CHECKING THE APP" with a progress bar, and finishes with green "UPDATE DONE / OK STARTS THE NEW APP" (7 blinks of the activity LED).' },
-      { do: 'Compare the SHA-256 shown on the device screen with the PC hash, wait for signature verification, press OK to erase and write the firmware, and press OK when finished.' },
-      { check: 'Pressing OK restarts the MCU, runs the boot-time check ("CHECKING THE APP" -> green "APP OK"), and launches the updated firmware with no warning screen.' }
+      { check: 'The bootloader displays the exact 64-character SHA-256 hash of UPDATE.HEX matching the hash computed on the PC.' },
+      { check: 'It runs "VERIFYING SIGNATURE" with a progress bar and shows green "OFFICIAL FIRMWARE".' },
+      { do: 'Compare the SHA-256 shown on the device screen with the PC hash, wait for the signature verification and press OK to erase and write the firmware.' },
+      { check: 'It erases and programs the application flash, runs "CHECKING THE APP" with a progress bar, and finishes with green "UPDATE DONE / OK STARTS THE NEW APP" (7 blinks of the activity LED).' },
+      { do: 'Press OK.' },
+      { check: 'The MCU restarts, a bar with no text fills while the application is checked, and the updated firmware starts with no warning screen.' }
     ] },
-  { id: 'BOOT-04', sec: 'BOOT', rev: 3, req: 'SR-BL-004 SR-SEC-005 SR-BL-006', title: 'Unsigned or wrongly signed firmware',
+  { id: 'BOOT-04', sec: 'BOOT', rev: 4, req: 'SR-BL-004 SR-SEC-005 SR-BL-006', title: 'Unsigned or wrongly signed firmware',
     about: 'Checks that custom, self-built, or tampered firmware without a valid Seedmate LMS signature is clearly flagged in red before flashing AND on every subsequent boot, allowing open-source self-builds while preventing silent installation of malicious firmware.',
     flow: [
       { do: 'Put UPDATE.HEX on the FAT Files card WITHOUT any UPDATE.SIG file, then run SETTINGS > UPDATE FIRMWARE.' },
@@ -351,7 +352,7 @@ const TESTS = [
       { do: 'At the red warning prompt ("INSTALL IT ANYWAY?"), first press BACK to cancel and verify the existing firmware starts untouched.' },
       { check: 'Pressing BACK cancels before erasing anything and boots the previously installed firmware normally.' },
       { do: 'Repeat with UPDATE.HEX plus an UPDATE.SIG taken from a different firmware build; test cancelling with BACK, then repeat once choosing OK to install anyway and power-cycle the device.' },
-      { check: 'If installed anyway with OK, every power-on first verifies flash integrity ("CHECKING THE APP" -> "APP OK") and then halts on a warning screen ("WARNING / UNOFFICIAL FIRMWARE / NOT SIGNED BY SEEDMATE") displaying "SHA-256 OF UPDATE.HEX" and the exact hash, requiring OK before starting.' },
+      { check: 'If installed anyway with OK, every power-on first checks the application (a bar with no text) and then halts on a warning screen ("WARNING / UNOFFICIAL FIRMWARE / NOT SIGNED BY SEEDMATE") displaying "SHA-256 OF UPDATE.HEX" and the exact hash, requiring OK before starting.' },
       { do: 'Re-install the official signed UPDATE.HEX + UPDATE.SIG afterwards (BOOT-03) to restore official state.' }
     ] },
   { id: 'BOOT-05', sec: 'BOOT', rev: 1, req: 'SR-BL-001', title: 'Forced update (OK + BACK at power-on)',
@@ -366,10 +367,10 @@ const TESTS = [
     about: 'Verifies that the Intel HEX parser in the bootloader strictly validates file size, line length, hex digits, record checksums, and target flash address bounds during a pre-scan pass BEFORE erasing the existing firmware, preventing bricked devices or overwrites of the bootloader/config/settings flash areas.',
     flow: [
       { do: 'On a computer with gcc installed, run SW/test/bootfiles/build_test.bat (or inspect pre-generated files in SW/test/bootfiles/out/). This generates 13 malformed or out-of-bounds Intel HEX files named BOOT06_*.hex.' },
-      { check: 'Syntax/size errors — truncated, bad_checksum, short_record, not_a_hex, too_big (> 1 MB, rejected immediately instead of scanning for minutes, audit P2), long_line, address_length (wrong extended-address length), and bad_digit ("Q" instead of hex digit, audit B5) — all fail with red "FILE DAMAGED" and 5 LED blinks.' },
       { do: 'One by one, copy each BOOT06_*.hex file to the root of the FAT Files card renamed to UPDATE.HEX (delete any UPDATE.SIG from the card).' },
-      { check: 'Memory-range errors — bootloader_area, config_words, settings_page, past_the_end, and no_reset_block (missing app entry point) — all fail with red "HEX NOT FOR THIS DEVICE" and 9 LED blinks.' },
       { do: 'For each file, insert the card and trigger SETTINGS > UPDATE FIRMWARE (or hold OK + BACK at power-on), read the error message and count the LED blinks, then press OK.' },
+      { check: 'Syntax/size errors — truncated, bad_checksum, short_record, not_a_hex, too_big (> 1 MB, rejected immediately instead of scanning for minutes, audit P2), long_line, address_length (wrong extended-address length), and bad_digit ("Q" instead of hex digit, audit B5) — all fail with red "FILE DAMAGED" and 5 LED blinks.' },
+      { check: 'Memory-range errors — bootloader_area, config_words, settings_page, past_the_end, and no_reset_block (missing app entry point) — all fail with red "HEX NOT FOR THIS DEVICE" and 9 LED blinks.' },
       { check: 'Every single bad file is rejected during "CHECKING UPDATE.HEX" before flash erase begins: the screen confirms "APP NOT TOUCHED", and pressing OK boots the existing firmware intact.' }
     ] },
   { id: 'BOOT-07', sec: 'BOOT', rev: 1, req: 'SR-BL-008 SR-SET-001', title: 'Settings survive a firmware update',
@@ -429,7 +430,7 @@ const TESTS = [
       { do: 'Hold OK + BACK at power-on (or press OK with the update card inserted) to finish the update; then repeat the test once cutting power immediately when "ERASING THE APP" first appears.' },
       { check: 'Completing the update with the Files card restores normal official operation in both cases.' }
     ] },
-  { id: 'BOOT-14', sec: 'BOOT', rev: 2, req: 'SR-BL-006', title: 'Unit programmed with the PICkit (factory state)', need: 'PICkit programmer',
+  { id: 'BOOT-14', sec: 'BOOT', rev: 3, req: 'SR-BL-006', title: 'Unit programmed with the PICkit (factory state)', need: 'PICkit programmer',
     about: 'Checks the factory provisioning state: a unit flashed directly over ICSP with a Microchip PICkit programmer has no bootloader signature record yet, so it warns "NO RECORD" until an official SD-card update records the verified hash and signature state.',
     flow: [
       { do: 'Using MPLAB IPE and a PICkit programmer wired to the board ICSP header, program the unified factory image (bootloader.production.unified.hex).' },
@@ -437,7 +438,7 @@ const TESTS = [
       { check: 'Immediately after ICSP programming, every boot displays "WARNING / UNOFFICIAL FIRMWARE / NO RECORD", requiring OK to open the app.' },
       { do: 'Insert the FAT Files card with the signed UPDATE.HEX + UPDATE.SIG of the same release and install it via SETTINGS > UPDATE FIRMWARE.' },
       { do: 'Power-cycle the unit twice more.' },
-      { check: 'After installing the signed SD update, every boot runs "CHECKING THE APP" -> green "APP OK" and enters the start screen with no warning.' }
+      { check: 'After installing the signed SD update, every boot shows only the bar of the check, with no text, and enters the start screen with no warning.' }
     ] },
   { id: 'BOOT-15', sec: 'BOOT', rev: 1, req: 'SR-BL-001', title: 'Bootloader with no app', need: 'PICkit programmer',
     about: 'Checks bare-bootloader bring-up when only the bootloader resides in flash and the entire application region is blank (0xFF).',
@@ -447,23 +448,23 @@ const TESTS = [
       { do: 'Power on first without an SD card, press OK on the error, then insert a Files card with UPDATE.HEX + UPDATE.SIG and press OK.' },
       { check: 'Without a card it reports "NO APP: OK RETRIES"; once the card is inserted and OK is pressed, the firmware installs and boots normally.' }
     ] },
-  { id: 'BOOT-16', sec: 'BOOT', rev: 3, req: 'SR-BL-007 SR-SEC-006', title: 'Flash write protection', need: 'PICkit (step 3 only)',
-    about: 'Verifies hardware NVM write-protection (NVMPWP / BWP registers): at every boot the bootloader locks both boot flash and the entire application flash up to 0x1D03F800 so a bug in the app could never overwrite itself or the bootloader, while keeping the 2 KB settings page writable. Steps 1-2 work on any unit; step 3 uses a PICkit to verify the negative test.',
+  { id: 'BOOT-16', sec: 'BOOT', rev: 3, req: 'SR-BL-007 SR-SEC-006', title: 'Flash write protection', need: 'PICkit (last step only)',
+    about: 'Verifies hardware NVM write-protection (NVMPWP / BWP registers): at every boot the bootloader locks both boot flash and the entire application flash up to 0x1D03F800 so a bug in the app could never overwrite itself or the bootloader, while keeping the 2 KB settings page writable. The last step and its check, the negative test, need a PICkit; the rest works on any unit.',
     flow: [
       { do: 'Boot normally and open SETTINGS > MCU SERIAL NUMBER.' },
       { check: 'On production hardware SETTINGS > MCU SERIAL NUMBER displays green "FLASH LOCK OK" (confirming boot flash and program flash below the settings page are hardware-locked, audit B2/B3).' },
       { do: 'Go back, change a setting (for example SETTINGS > AUTO UNLOAD), confirm, power off and back on, and check that the setting persisted.' },
       { check: 'Changing a setting succeeds with green "SETTING SAVED" (never red "SETTING NOT SAVED / FLASH WRITE FAILED") and persists across reboots because the settings page sits just above the locked boundary.' },
       { do: '(Lab step with PICkit) Flash a modified test bootloader that locks flash only below 0x1D003000, boot into SETTINGS > MCU SERIAL NUMBER to verify detection, then re-flash the production bootloader.' },
-      { check: 'With the intentionally incomplete test bootloader in step 3, the screen shows red "FLASH NOT LOCKED", proving the diagnostic actively checks the hardware registers.' }
+      { check: 'With that intentionally incomplete test bootloader, the screen shows red "FLASH NOT LOCKED", proving the diagnostic actively checks the hardware registers.' }
     ] },
-  { id: 'BOOT-17', sec: 'BOOT', rev: 2, req: 'SR-BL-002', title: 'Random code with valid addresses',
+  { id: 'BOOT-17', sec: 'BOOT', rev: 3, req: 'SR-BL-002', title: 'Random code with valid addresses',
     about: 'Tests worst-case recovery: if a user forces installation of an unsigned HEX file containing random garbage instructions at valid application addresses, hardware flash-locking protects the bootloader and OK + BACK recovers the device.',
     flow: [
       { do: 'Run SW/test/bootfiles/build_test.bat on a PC (if not already done in BOOT-06) and copy SW/test/bootfiles/out/BOOT17_junk_app.hex to the FAT Files card renamed as UPDATE.HEX (with no UPDATE.SIG).' },
       { check: 'BOOT17_junk_app.hex passes Intel HEX range checks (its addresses and reset block are syntactically valid) and is caught by signature verification: red "UNOFFICIAL FIRMWARE / NO UPDATE.SIG", "INSTALL IT ANYWAY?".' },
       { do: 'Start SETTINGS > UPDATE FIRMWARE, choose OK at "INSTALL IT ANYWAY?", and press OK after flashing.' },
-      { check: 'After forcing installation, boot shows "WARNING / UNOFFICIAL FIRMWARE" with the junk file hash; pressing OK jumps into the random bytes (blank/frozen screen or watchdog reset), without harming the locked bootloader.' },
+      { check: 'After forcing installation, boot shows "WARNING / UNOFFICIAL FIRMWARE" with the junk file hash; pressing OK jumps into the random bytes (a blank or frozen screen), without harming the locked bootloader.' },
       { do: 'Power off, replace UPDATE.HEX on the card with a valid official UPDATE.HEX + UPDATE.SIG, hold OK + BACK while powering on, and install the official firmware.' },
       { check: 'Holding OK + BACK at power-on cleanly enters the bootloader and restores the official firmware.' }
     ] },
@@ -479,13 +480,13 @@ const TESTS = [
       { check: 'Every corrupted header case immediately displays red "NOT FAT16 OR FAT32" and "APP NOT TOUCHED" (never freezing on "READING SD CARD", audit P1/IND-M7, SR-BL-002), and pressing OK boots the installed firmware.' },
       { check: 'Once the original boot-sector bytes are restored, the update reads UPDATE.HEX normally.' }
     ] },
-  { id: 'BOOT-19', sec: 'BOOT', rev: 3, title: 'An older signed version installs (no anti-rollback)',
-    about: 'Confirms by design that Seedmate has no anti-rollback lock: users are free to downgrade to an older signed firmware release if they wish to audit or compare behavior, and upgrade back afterwards.',
+  { id: 'BOOT-19', sec: 'BOOT', rev: 4, title: 'An older signed version installs (no anti-rollback)', need: 'A signed release older than the version under test',
+    about: 'Confirms by design that Seedmate has no anti-rollback lock: users are free to downgrade to an older signed firmware release if they wish to audit or compare behavior, and upgrade back afterwards. It needs two versions: with only the first signed release there is nothing older, so it waits for the first build made after it (which goes back as unofficial while it is not signed) and is run whole with the second signed release. The folders of the retired key (signatures/old_keys) do not serve: this bootloader reads them as unofficial.',
     flow: [
       { do: 'Copy UPDATE.HEX and UPDATE.SIG from an older signed folder under SW/signatures/ to the root of a FAT16/FAT32 Files card and run SETTINGS > UPDATE FIRMWARE.' },
       { do: 'Confirm installation and verify the older version boots.' },
       { check: 'The older signed release shows its SHA-256 and signature status and installs cleanly without any version-downgrade refusal (audit IND-H3, SR-BL-011).' },
-      { do: 'Put the current UPDATE.HEX and UPDATE.SIG back on the card and update back to the version under test (note: if the older build predates 2026-12-05, trigger the return update by holding OK + BACK at power-on).' },
+      { do: 'Put the current UPDATE.HEX and UPDATE.SIG back on the card and update back to the version under test.' },
       { check: 'Upgrading back to the current version succeeds cleanly.' }
     ] },
   { id: 'BOOT-21', sec: 'BOOT', rev: 1, title: 'Update from a FAT32 card',
@@ -499,30 +500,30 @@ const TESTS = [
       { do: 'Repeat once using a 32 GB FAT32 card nearly filled with large dummy files so UPDATE.HEX is allocated near the end of the disk.' },
       { check: 'The nearly full 32 GB FAT32 card also locates and hashes UPDATE.HEX across high 32-bit cluster numbers without error (SR-BL-001, SR-BL-009).' }
     ] },
-  { id: 'BOOT-22', sec: 'BOOT', rev: 2, title: 'App flash checked at every boot', need: 'PICkit (steps 3-4 only)',
-    about: 'Verifies boot-time integrity attestation: every time power is turned on, the bootloader hashes the entire installed application flash and compares it against the SHA-256 stored during the last signed update, catching silent flash bit-rot or physical ICSP tampering in under 5 seconds. Steps 1-2 work on any unit; steps 3-4 use a PICkit.',
+  { id: 'BOOT-22', sec: 'BOOT', rev: 3, title: 'App flash checked at every boot', need: 'PICkit (lab steps only)',
+    about: 'Verifies boot-time integrity attestation: every time power is turned on, the bootloader hashes the entire installed application flash and compares it against the SHA-256 stored during the last signed update, catching silent flash bit-rot or physical ICSP tampering in under 5 seconds. The two lab steps and their checks need a PICkit; the rest works on any unit.',
     flow: [
       { do: 'Ensure an official signed firmware update has been installed from SD card (as in BOOT-03).' },
       { do: 'Switch the device off and on five times, using a stopwatch to measure the time from flipping the power switch to seeing the Seedmate start screen (record the time in the test note).' },
-      { check: 'On every normal boot, the bootloader displays cyan "CHECKING THE APP" with a progress bar, then green "APP OK" briefly with no title on that screen (never "WARNING"), and opens the start screen with no warning in under 5 seconds total.' },
+      { check: 'On every normal boot, the bootloader draws a progress bar and nothing else, not one word (since 2026-12-22, so the decoy game is not given away; never "WARNING"), and the start screen opens in under 5 seconds total.' },
       { do: '(Lab step with PICkit) Using MPLAB IPE, program ONLY the application flash range 0x1D003000-0x1D03F7FF while preserving the bootloader state page at 0x1D002800, using a different app build; power on.' },
-      { check: 'In step 3 (app flash altered behind the bootloader\'s back while an official record exists), boot halts with red "APP CHANGED IN FLASH" before allowing OK to continue.' },
+      { check: 'With the app flash altered behind the bootloader\'s back while an official record exists, boot halts with red "APP CHANGED IN FLASH" before allowing OK to continue.' },
       { do: '(Lab step with PICkit) Program the full unified hex (wiping the bootloader record page) and power on; then re-install the signed SD update.' },
-      { check: 'In step 4 (fresh ICSP flash with no record), boot shows "WARNING / UNOFFICIAL FIRMWARE / NO RECORD" (SR-BL-006, SR-BL-012).' }
+      { check: 'After a fresh ICSP flash, with no record, boot shows "WARNING / UNOFFICIAL FIRMWARE / NO RECORD" (SR-BL-006, SR-BL-012).' }
     ] },
-  { id: 'BOOT-23', sec: 'BOOT', rev: 1, req: 'SR-BL-006 SR-RES-004', title: 'After a cancelled or finished update the device restarts',
+  { id: 'BOOT-23', sec: 'BOOT', rev: 2, req: 'SR-BL-006 SR-RES-004', title: 'After a cancelled or finished update the device restarts',
     about: 'Checks that exiting the bootloader (whether after completing an update, cancelling with BACK, or hitting a missing-card error) always performs a full MCU reset rather than jumping straight to the app, so boot-time flash checks and unofficial-firmware warnings can never be bypassed (audit IND-M3, IND-H4).',
     flow: [
-      { do: 'With an unofficial firmware installed (as in BOOT-04 step 3 or via PICkit), open SETTINGS > UPDATE FIRMWARE with a valid card, then press BACK at the confirmation prompt.' },
+      { do: 'With an unofficial firmware installed (as BOOT-04 leaves it when installed anyway, or via PICkit), open SETTINGS > UPDATE FIRMWARE with a valid card, then press BACK at the confirmation prompt.' },
       { check: 'After pressing BACK on an unofficial install, the device resets and displays the "WARNING / UNOFFICIAL FIRMWARE" screen again before starting the app (never skipping the warning).' },
       { do: 'Remove the SD card, open SETTINGS > UPDATE FIRMWARE, and press OK on the "SD CARD NOT READY" error screen.' },
       { check: 'After pressing OK on "SD CARD NOT READY", the device resets and runs the standard boot checks.' },
       { do: 'Insert the card with signed UPDATE.HEX + UPDATE.SIG, run SETTINGS > UPDATE FIRMWARE to completion, and press OK on "UPDATE DONE".' },
-      { check: 'After pressing OK on "UPDATE DONE", the device resets, runs "CHECKING THE APP" -> "APP OK", and starts the new firmware.' },
+      { check: 'After pressing OK on "UPDATE DONE", the device resets, shows the bar of the check with no text, and starts the new firmware.' },
       { do: 'Once inside the new app, trigger SETTINGS > UPDATE FIRMWARE once more to verify the RAM handoff flag at 0x80007FF8 enters update mode reliably.' },
       { check: 'Triggering SETTINGS > UPDATE FIRMWARE from the running app reliably signals the bootloader via the reserved RAM address 0x80007FF8.' }
     ] },
-  { id: 'BOOT-24', sec: 'BOOT', rev: 1, req: 'SR-BL-013', title: 'Flash page that cannot be read at start (power cut during an update)', need: 'PICkit + bootloader test build (BOOT_ECC_TEST 1 in bootloader/src/main.c)',
+  { id: 'BOOT-24', sec: 'BOOT', rev: 2, req: 'SR-BL-013', title: 'Flash page that cannot be read at start (power cut during an update)', need: 'PICkit + bootloader test build (BOOT_ECC_TEST 1 in bootloader/src/main.c)',
     about: 'Every start reads the page of the app reset block and the state page of the bootloader; a power cut during an update can leave in them 8 bytes the ECC of the flash cannot correct, whose reading raises an exception. Checks on the real chip that the bootloader gets out of it: the test build leaves such bytes in the state page at every start of the app.',
     flow: [
       { do: 'Program with the PICkit the unified hex of a bootloader built with BOOT_ECC_TEST set to 1. Switch on, and press OK on each warning until the app starts.' },
@@ -530,7 +531,7 @@ const TESTS = [
       { do: 'Switch off and on again and follow the screens. Repeat three times.' },
       { check: 'Every start reaches "WARNING / UNOFFICIAL FIRMWARE / NO RECORD" (the unreadable state page was erased) and OK goes on; the device never stays black, stopped, or restarting without end.' },
       { do: 'Program the normal unified hex again and install the signed update from SD.' },
-      { check: 'The normal bootloader and the signed update work as before ("APP OK").' }
+      { check: 'The normal bootloader and the signed update work as before (the bar with no text, then the start screen).' }
     ] },
 
   // ---------------------------------------------------------------- SET
@@ -578,10 +579,11 @@ const TESTS = [
     about: 'Checks tuning the PBKDF2-HMAC-SHA256 key-stretching count (10,000 to 300,000 iterations, defaulting to 100,000) used when encrypting KEF seed backups: verifies that explicitly saving 10,000 (which has its own distinct setting code from the blank-page default) persists even when another setting is changed afterwards (audit IND-H2).',
     flow: [
       { do: 'Open SETTINGS > SEED SETTINGS > KEF ITERATIONS (confirming it opens at 100000 on a default device) and step across the full range from 10000 to 300000.' },
-      { check: 'KEF ITERATIONS adjusts in steps of 10,000 from 10,000 to 300,000, displaying the estimated PBKDF2 processing time on-device and the strength label: yellow "LOW" below 50,000, "MEDIUM" from 50,000 to 140,000, and "STRONG" from 150,000 upward.' },
-      { do: 'Save 10000 (no longer the default, stored with its own explicit code). Then change SETTINGS > AUTO UNLOAD to 5 MINUTES and save it; switch power off and back on, and open KEF ITERATIONS and AUTO UNLOAD.' },
+      { check: 'KEF ITERATIONS opens at 100000 on a blank page and adjusts in steps of 10,000 from 10,000 to 300,000, displaying the estimated PBKDF2 processing time on-device and the strength label: yellow "LOW" below 50,000, "MEDIUM" from 50,000 to 140,000, and "STRONG" from 150,000 upward.' },
+      { do: 'Save 10000 (no longer the default, stored with its own explicit code).' },
       { check: 'Confirming returns cleanly to the SEED SETTINGS menu with the cursor still on KEF ITERATIONS.' },
-      { check: 'KEF ITERATIONS opens at 100000 on a blank page; after saving 10000, changing AUTO UNLOAD to 5 MINUTES, and power-cycling, KEF ITERATIONS still reads 10000 and AUTO UNLOAD reads 5 MINUTES — changing one setting keeps the other.' },
+      { do: 'Change SETTINGS > AUTO UNLOAD to 5 MINUTES and save it; switch power off and back on, and open KEF ITERATIONS and AUTO UNLOAD.' },
+      { check: 'After saving 10000, changing AUTO UNLOAD to 5 MINUTES, and power-cycling, KEF ITERATIONS still reads 10000 and AUTO UNLOAD reads 5 MINUTES — changing one setting keeps the other.' },
       { do: 'Save 100000 (the default) again in KEF ITERATIONS, and restore AUTO UNLOAD to 10 MINUTES.' },
       { check: 'Saving 100000 restores the standard default.' }
     ] },
@@ -607,8 +609,9 @@ const TESTS = [
     about: 'The flash of the MCU has an ECC: a save cut by a loss of power can leave 8 bytes it cannot correct, and reading them raises an exception, at every start. Checks on the real chip that the firmware gets out of it: the test build leaves such bytes on purpose at every change of a setting.',
     flow: [
       { do: 'Install a build with SETTINGS_ECC_TEST set to 1 (OK + BACK update; it is unofficial). Change SETTINGS > AUTO UNLOAD to 20 MINUTES, press OK to confirm, wait for "SETTING SAVED" and switch the power off.' },
+      { do: 'Switch the power on and follow the start to the main menu.' },
       { check: 'The device starts by itself, with one extra restart (the screens of the bootloader appear twice), and shows yellow "SETTINGS RESET" before the start screen. It does not stay black or stopped.' },
-      { do: 'Switch the power on and follow the start to the main menu. Open SETTINGS and SEED SETTINGS. Switch off and on once more.' },
+      { do: 'Open SETTINGS and SEED SETTINGS. Switch off and on once more.' },
       { check: 'Every setting is at its factory default (AUTO UNLOAD 10 MINUTES) and the next start shows no notice.' },
       { do: 'Install the firmware under test again and change AUTO UNLOAD to 20 MINUTES, then switch off and on.' },
       { check: 'With the firmware under test the change is kept after the power-on: the page works again.' }
@@ -619,36 +622,36 @@ const TESTS = [
     about: 'Verifies that the ADC bandgap measurement of the VDD supply rail agrees within 5% with an external multimeter on fresh cells and shows no false low-battery warning.',
     flow: [
       { do: 'Insert fresh alkaline batteries, switch Seedmate on, and check the bottom left of the main menu.' },
-      { check: 'SETTINGS > MCU SERIAL NUMBER displays "BATTERY x.xx V" in cyan within 5% of the multimeter reading (never 0.00 V or red "BATTERY NOT MEASURED").' },
+      { check: 'The main menu does not show "LOW BATT".' },
       { do: 'Open SETTINGS > MCU SERIAL NUMBER to read "BATTERY x.xx V", measure the 3.3 V VDD rail on the board with a calibrated multimeter, and record both numbers in the test note.' },
-      { check: 'The main menu does not show "LOW BATT".' }
+      { check: 'SETTINGS > MCU SERIAL NUMBER displays "BATTERY x.xx V" in cyan within 5% of the multimeter reading (never 0.00 V or red "BATTERY NOT MEASURED").' }
     ] },
   { id: 'PWR-02', sec: 'PWR', rev: 1, req: 'SR-REL-003', title: 'LOW BATT on the main menu', need: 'Bench supply + multimeter',
     about: 'Checks the early low-battery warning threshold (~3.10 V rail) and latching behavior: once battery voltage droops below ~3.10 V, Seedmate latches a yellow LOW BATT indicator for the rest of the power session while keeping all read/sign operations available.',
     flow: [
       { do: 'Power the battery terminals from an adjustable bench supply set to 4.5 V (current limit 300 mA) with a multimeter monitoring the 3.3 V rail.' },
-      { check: 'Once the 3.3 V rail drops below roughly 3.10 V, yellow "LOW BATT" appears at the bottom left of the main menu (above "SD OK") and the voltage readout in MCU SERIAL NUMBER turns yellow.' },
       { do: 'Lower the supply in 0.1 V steps; at each step enter SETTINGS > MCU SERIAL NUMBER and return to the main menu until "LOW BATT" appears. Record the supply and rail voltages in the note.' },
-      { check: 'Raising the voltage without power-cycling keeps "LOW BATT" latched until power-off (matching real alkaline cells, which bounce slightly when unloaded but remain depleted).' },
+      { check: 'Once the 3.3 V rail drops below roughly 3.10 V, yellow "LOW BATT" appears at the bottom left of the main menu (above "SD OK") and the voltage readout in MCU SERIAL NUMBER turns yellow.' },
       { do: 'Raise the bench supply back to 4.5 V without turning the device off and check the main menu.' },
+      { check: 'Raising the voltage without power-cycling keeps "LOW BATT" latched until power-off (matching real alkaline cells, which bounce slightly when unloaded but remain depleted).' },
       { check: 'All menus and read/signing operations remain usable at this warning level.' }
     ] },
   { id: 'PWR-03', sec: 'PWR', rev: 1, req: 'SR-REL-003', title: 'SD writes refused with the cells too low', need: 'Bench supply + multimeter',
     about: 'Prevents SD card flash corruption during brownout: microSD controllers can corrupt internal flash translation tables if power collapses mid-erase, so Seedmate refuses to start ANY raw or FAT write once the rail drops below ~2.95 V while still allowing reads.',
     flow: [
       { do: 'At normal voltage (3.6-4.5 V), load the 12-word test seed and open the VAULT once on an initialized Seeds card, then lower the bench supply until SETTINGS > MCU SERIAL NUMBER shows under 2.95 V (around 2.90 V rail).' },
-      { check: 'Every write attempt is blocked BEFORE sending any write command to the card, showing red "BATTERY TOO LOW / REPLACE THE CELLS / NOTHING WAS WRITTEN" (in Vault: "REPLACE THE CELLS / AND TRY AGAIN").' },
       { do: 'Attempt each SD write operation in turn: (a) SEED BACKUP > UNENCRYPTED SD, (b) SEED BACKUP > ENCRYPTED (KEF) > SAVE TO SD CARD, (c) SD CARD > ERASE SECTOR, INITIALIZE CARD, and WIPE ALL CARD, (d) SIGN > FROM SD on a Files card -> SAVE TO SD CARD, and (e) VAULT > NEW ENTRY > NOTE > SAVE.' },
-      { check: 'Reads (loading a seed slot or browsing FAT files) still work at 2.90 V.' },
+      { check: 'Every write attempt is blocked BEFORE sending any write command to the card, showing red "BATTERY TOO LOW / REPLACE THE CELLS / NOTHING WAS WRITTEN" (in Vault: "REPLACE THE CELLS / AND TRY AGAIN").' },
       { do: 'Test reading at 2.90 V (LOAD SEED WORDS > FROM SD and SIGN > FROM SD file listing), then raise the supply back to 3.6 V+ and inspect the Seeds card slots, Vault, and Files card.' },
+      { check: 'Reads (loading a seed slot or browsing FAT files) still work at 2.90 V.' },
       { check: 'When voltage is restored, every seed slot, vault entry, and FAT file on both cards is completely unchanged.' }
     ] },
   { id: 'PWR-04', sec: 'PWR', rev: 2, req: 'SR-REL-003', title: 'Cells too low during a long write', need: 'Bench supply + multimeter',
     about: 'Checks live voltage monitoring during multi-minute operations (WIPE ALL CARD): if battery voltage sags below 2.95 V mid-wipe, the firmware aborts cleanly before brownout and warns if the seed region (first 1 MB) was not yet finished.',
     flow: [
       { do: 'Insert a spare microSD card with the bench supply at 3.6 V, start SD CARD > WIPE ALL CARD, and press OK to confirm.' },
-      { check: 'The wipe stops cleanly with red "BATTERY TOO LOW" and, under it, "STOPPED AT n MB" (plus yellow "SEEDS MAY REMAIN" if stopped before 1 MB); with a card of 10 GB or more the number has 5 digits and still fits the line.' },
       { do: 'While "WRITING EVERY SECTOR" is running, slowly lower the bench supply until the 3.3 V rail drops below 2.95 V.' },
+      { check: 'The wipe stops cleanly with red "BATTERY TOO LOW" and, under it, "STOPPED AT n MB" (plus yellow "SEEDS MAY REMAIN" if stopped before 1 MB); with a card of 10 GB or more the number has 5 digits and still fits the line.' },
       { check: 'It stops cleanly via the voltage check rather than crashing or reporting a raw "PHYSICAL WRITE ERROR".' }
     ] },
   { id: 'PWR-05', sec: 'PWR', rev: 1, req: 'SR-REL-001', title: 'Power cut during SD writes',
@@ -666,10 +669,10 @@ const TESTS = [
     about: 'Verifies coin-flip entropy packing and SHA-256 BIP39 checksum calculation: HEAD maps to bit 0 and TAIL maps to bit 1, so 128 heads (16 zero bytes) or 256 heads (32 zero bytes) must produce the canonical all-zero BIP39 test mnemonics.',
     flow: [
       { do: 'Open CREATE NEW SEED WORDS > THROW COINS > 12 WORDS.' },
-      { check: '128 heads produces the 12-word seed: "abandon" 11 times followed by "about".' },
       { do: 'Press LEFT (HEAD) 128 times. When the yellow entropy-fairness warning appears ("COINS DO NOT LOOK FAIR"), press OK (USE) to inspect the resulting words.' },
-      { check: '256 heads produces the 24-word seed: "abandon" 23 times followed by "art".' },
+      { check: '128 heads produces the 12-word seed: "abandon" 11 times followed by "about".' },
       { do: 'Unload/return to the main menu and repeat with CREATE NEW SEED WORDS > THROW COINS > 24 WORDS pressing LEFT (HEAD) 256 times (choose USE on the warning).' },
+      { check: '256 heads produces the 24-word seed: "abandon" 23 times followed by "art".' },
       { check: 'On the word list screen, the final word (word 12 "about" or word 24 "art", which carries the BIP39 checksum) is highlighted in green.' }
     ],
     data: '12w: abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\n24w: abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art' },
@@ -682,7 +685,7 @@ const TESTS = [
       { check: 'When 0 flips remain, the top-left grid label changes from DEL to BACK, and pressing it returns to the 12 WORDS / 24 WORDS menu.' }
     ] },
   { id: 'NEW-03', sec: 'NEW', rev: 3, title: 'Raw dice entry and extra bit dropped',
-    about: 'Verifies unbiased von Neumann / base-6 raw bit extraction from physical dice rolls (faces 1..4 contribute 2 bits each: 1=01, 2=10, 3=11, 4->0? — shown live in the on-screen grid; faces 5 and 6 contribute 1 bit so no modulo bias occurs), hold-to-delete on BACK (since short BACK enters face 1), and clean truncation when the final 2-bit face overshoots 128 bits to 129 bits.',
+    about: 'Verifies the bits taken from each roll of a real die (faces 1, 2, 3 and 6 give two bits: 01, 10, 11 and 00; faces 4 and 5 give one: 0 and 1; so each bit is as likely 0 as 1; the on-screen grid shows them), hold-to-delete on BACK (since short BACK enters face 1), and clean truncation when the final 2-bit face overshoots 128 bits to 129 bits.',
     flow: [
       { do: 'Open CREATE NEW SEED WORDS > ROLL DICE > RAW ENTROPY BITS > 12 WORDS. Tap each of the six buttons briefly to observe how all 6 keys map to dice faces 1..6 (note that a short press-and-release of BACK enters face 1).' },
       { do: 'Hold BACK down for ~1 second so it deletes rolls, keep holding until 0 rolls remain, release, then hold BACK once more on the empty screen to exit and re-enter.' },
@@ -720,21 +723,21 @@ const TESTS = [
       { do: 'Open CREATE NEW SEED WORDS > RANDOM WORD PICK > 12 WORDS and read the screen before the first word; press BACK, then 12 WORDS again.' },
       { check: 'Before the first word a screen titled RANDOM WORD PICK says in white "DRAW EACH WORD AT RANDOM / FROM A BAG OF 2048 TILES / OR WITH DICE AND A LIST" and in yellow "NEVER PICK THEM YOURSELF: / A CHOSEN SEED CAN BE / GUESSED AND STOLEN", with BACK and GO; BACK returns to the size menu (AI audit 2026-12-20, F-011; SR-ENT-006).' },
       { do: 'Press GO (OK). Enter "abandon" for words 1..11, and enter "zoo" (the last BIP39 word, index 2047 = eleven 1-bits) as word 12.' },
-      { check: 'In 12 WORDS, the checksum screen shows "USER WORD: zoo" (index 2047: 7 orange entropy bits 1111111 + 4 red invalid checksum bits 1111) and "CHECKSUM WORD: wrap" (index 2032: the same 7 orange entropy bits 1111111 + 4 cyan valid checksum bits 0000, word "wrap" in green; SR-ENT-006).' },
       { do: 'Read the bit-breakdown checksum screen carefully, then press OK to view the seed and open WALLET.' },
-      { check: 'In 24 WORDS, the checksum screen shows "USER WORD: zoo" (index 2047: 3 orange entropy bits 111 + 8 red bits) and "CHECKSUM WORD: trouble" (index 1864, green).' },
+      { check: 'In 12 WORDS, the checksum screen shows "USER WORD: zoo" (index 2047: 7 orange entropy bits 1111111 + 4 red invalid checksum bits 1111) and "CHECKSUM WORD: wrap" (index 2032: the same 7 orange entropy bits 1111111 + 4 cyan valid checksum bits 0000, word "wrap" in green; SR-ENT-006).' },
       { do: 'Repeat with CREATE NEW SEED WORDS > RANDOM WORD PICK > 24 WORDS: enter "abandon" 23 times and "zoo" as word 24.' },
+      { check: 'In 24 WORDS, the checksum screen shows "USER WORD: zoo" (index 2047: 3 orange entropy bits 111 + 8 red bits) and "CHECKSUM WORD: trouble" (index 1864, green).' },
       { check: 'Both resulting seeds ("abandon" x11 + "wrap", and "abandon" x23 + "trouble") pass BIP39 validation and open cleanly in WALLET (SR-ENT-001).' }
     ],
     data: '12w result: abandon x11 + wrap (index 2032)\n24w result: abandon x23 + trouble (index 1864)' },
-  { id: 'NEW-07', sec: 'NEW', rev: 2, title: 'Poker cards: 12/24 words, DEL and excess bits',
+  { id: 'NEW-07', sec: 'NEW', rev: 3, title: 'Poker cards: 12/24 words, DEL and excess bits',
     about: 'Verifies generating seeds from draws of a standard 52-card deck (with replacement and reshuffling, as explained on the intro screen), checking card entry/deletion and excess-bit truncation past 128 or 256 bits.',
     flow: [
       { do: 'Open CREATE NEW SEED WORDS > POKER CARDS > 12 WORDS, read the introduction screen, press BACK to verify it returns to the size menu, then enter 12 WORDS again and press OK.' },
       { check: 'The intro screen explains drawing with replacement/shuffling and card notation (for example "tc = TEN OF CLUBS"); BACK exits cleanly.' },
       { do: 'Enter any 3 cards (rank + suit), press BACK (DEL) 3 times until 0 cards remain, then press BACK once more to confirm it exits to the size menu.' },
       { check: 'During card entry, BACK (DEL) removes one card per press down to 0, and pressing BACK at 0 cards returns to the size menu (SR-ENT-009).' },
-      { do: 'Re-enter and complete a 12-word seed (23 cards; the 23rd card pushes past 128 bits) and a 24-word seed (45 cards).' },
+      { do: 'Re-enter and complete a 12-word seed (26 cards or more, as the cards fall: each gives 5, 4 or 2 bits; the last card may push past 128 bits) and a 24-word seed (52 cards or more).' },
       { check: 'Bits beyond 128 (or 256) from the final card are shown under "EXCESS BITS (DISCARDED):" and dropped, producing valid 12-word and 24-word BIP39 seeds (SR-ENT-001, SR-ENT-005).' }
     ] },
   { id: 'NEW-08', sec: 'NEW', rev: 2, title: 'Triple mnemonic: keyboard, QR, SD and the three seeds',
@@ -742,7 +745,7 @@ const TESTS = [
     flow: [
       { do: 'Open CREATE NEW SEED WORDS > TRIPLE MNEMONIC > FROM KEYBOARD and enter the 24-word test seed: "abandon" 23 times followed by "art".' },
       { do: 'Read the two checksum adjustment screens ("WORD 12 CHECKSUM:" and "WORD 24 CHECKSUM:"), then on the words screen press DOWN and UP to inspect all three views (full 24-word seed, first 12-word half, second 12-word half).' },
-      { do: 'Unload/return to the main menu and load each 12-word half separately via LOAD SEED WORDS > 12 WORDS > FROM KEYBOARD to prove both halves are standalone valid BIP39 seeds.' },
+      { do: 'Unload/return to the main menu and load each 12-word half separately via LOAD SEED WORDS > FROM KEYBOARD > 12 WORDS to prove both halves are standalone valid BIP39 seeds.' },
       { check: 'For input "abandon" x23 + "art", Half 1 (words 1..12) becomes: "abandon" x11 + "about" (valid 12-word seed, fingerprint 73C5DA0A).' },
       { check: 'Half 2 (words 13..24) becomes: "abandon" x10 + "able" + "gloom" (valid 12-word seed), and all 24 words together ("abandon" x11 + "about" + "abandon" x10 + "able" + "gloom") also have a valid 24-word BIP39 checksum (SR-ENT-012).' },
       { do: 'Open CREATE NEW SEED WORDS > TRIPLE MNEMONIC > FROM QR: first scan a 12-word SeedQR (should be refused), then scan a 24-word SeedQR; also test TRIPLE MNEMONIC > FROM SD selecting a saved 24-word slot.' },
@@ -785,39 +788,47 @@ const TESTS = [
       { check: 'The independent reference tool produces the exact same 12 words as Seedmate for each recorded physical sequence.' },
       { check: 'Entering 128 zeros in Binary mode in Ian Coleman\'s tool also produces "abandon" x11 + "about" (matching NEW-01).' }
     ] },
-  { id: 'NEW-13', sec: 'NEW', rev: 1, req: 'SR-ENT-002 SR-ENT-003 SR-ENT-015', title: 'Coins and dice start empty after another entropy flow',
-    about: 'The bit counter is shared by coins, raw dice, cards, the stopwatch and the dice string, and is not cleared on the way back to the main menu. Until 2026-12-08 the coin and dice screen was drawn before the counter was cleared, so a count left by a 24 word flow could list words past a 12 word seed and overrun a small buffer on the stack (simulator dry run H3, found with random keys on a build with the undefined behaviour checks of the compiler).',
+  { id: 'NEW-13', sec: 'NEW', rev: 3, req: 'SR-ENT-002 SR-ENT-003 SR-ENT-015 SR-OPR-001', title: 'Entropy screens left half way: BACK on the stopwatch, and the next one opens empty',
+    about: 'The bit counter is shared by coins, raw dice, cards, the stopwatch and the dice string. Whatever is left half way must be thrown away, and the next screen must start from zero: until 2026-12-08 a count left by a 24 word flow could overrun a small buffer on the stack of the next one (simulator dry run H3), and until 2026-12-22 the stopwatch screen could not be left at all (audit finding OP-14).',
     flow: [
-      { do: 'CREATE NEW SEED WORDS > ROLL DICE > STRING HASH > 24 WORDS: enter 99 rolls or more and finish to the 24 words; UNLOAD (WIPE).' },
-      { do: 'Without switching off, open CREATE NEW SEED WORDS > ROLL DICE > RAW ENTROPY BITS > 12 WORDS and look at the screen before any roll; enter a few rolls. Leave it (hold BACK until empty, then hold BACK again).' },
-      { do: 'Open CREATE NEW SEED WORDS > THROW COINS > 12 WORDS and look at the screen before any coin.' },
-      { check: 'Each time the coin or dice screen opens with "000/128 bits", gray "WAITING FOR INPUT..." and no word listed under it; the device does not freeze, restart or show "STACK OVERFLOW".' },
-      { do: 'Repeat steps 2 and 3 after a 24 word seed from POKER CARDS and, with STOPWATCH SEED on, after 20 stops of a 24 word STOPWATCH seed left with BACK.' },
-      { check: 'The first rolls or coins appear as the first bits of word 1, as on a device just switched on.' }
+      { do: 'Turn on SETTINGS > SEED SETTINGS > STOPWATCH SEED. Open CREATE NEW SEED WORDS > STOPWATCH > 24 WORDS and look at the button grid.' },
+      { check: 'The grid says BACK and STOP, and the counter "000/256 bits".' },
+      { do: 'Press STOP five times (040/256 bits), then BACK.' },
+      { check: 'BACK leaves at once to the menu of 12 / 24 WORDS, whatever the count (SR-OPR-001).' },
+      { do: 'Choose 24 WORDS again.' },
+      { check: 'It starts again at "000/256 bits", with none of the five values before.' },
+      { do: 'Press STOP three times, BACK, BACK, and open THROW COINS > 12 WORDS.' },
+      { check: '"000/128 bits", gray "WAITING FOR INPUT..." and no word under it.' },
+      { do: 'Enter 11 HEADs and look at word 1. Then delete them with BACK (DEL) and leave with one BACK more.' },
+      { check: 'Word 1 is "abandon": eleven zeros, so nothing of the stopwatch was left in it.' },
+      { do: 'Finish a whole 24 word seed with STOPWATCH (32 stops) and leave it with UNLOAD (WIPE). Without switching off, open ROLL DICE > RAW ENTROPY BITS > 12 WORDS and look at the screen before any roll.' },
+      { check: '"000/128 bits" and no word. The device does not freeze, restart or show "STACK OVERFLOW".' },
+      { do: 'The same after a whole 24 word seed from STRING HASH (99 rolls or more): UNLOAD (WIPE), then THROW COINS > 12 WORDS.' },
+      { check: '"000/128 bits" and no word, as on a device just switched on.' }
     ] },
 
   // ---------------------------------------------------------------- LOAD
   { id: 'LOAD-01', sec: 'LOAD', rev: 4, title: 'Load the test seed from the keyboard (12 and 24 words)',
     about: 'Checks predictive BIP39 keyboard entry (disabling impossible next letters so typos cannot form non-BIP39 words, auto-completing unique prefixes in green) and verifies the master fingerprint of the 12-word and 24-word test seeds.',
     flow: [
-      { do: 'Open LOAD SEED WORDS > 12 WORDS > FROM KEYBOARD. Type "z" as the first letter and check which letters remain enabled on the keyboard, then press BACK (DEL) to clear "z".' },
+      { do: 'Open LOAD SEED WORDS > FROM KEYBOARD > 12 WORDS. Type "z" as the first letter and check which letters remain enabled on the keyboard, then press BACK (DEL) to clear "z".' },
       { check: 'After typing "z", only "e" and "o" remain selectable (the second letters of "zebra", "zero", "zone", "zoo", the only z-words in BIP39; SR-SEED-002).' },
       { do: 'Enter all 12 words of the standard test seed ("abandon" 11 times + "about"), inspect the numbered word list, and press OK (WALLET).' },
-      { check: 'Loaded words appear numbered in lower case showing their total ("1..12 of 12" and "1..24 of 24"; SR-SEED-005).' },
-      { do: 'Select UNLOAD SEED (confirm WIPE), then open LOAD SEED WORDS > 24 WORDS > FROM KEYBOARD and enter "abandon" 23 times + "art".' },
-      { check: 'Opening WALLET on the 12-word test seed shows master fingerprint 73C5DA0A and ACC: 0 (on the 24-word seed "abandon" x23 + "art", fingerprint 5436D724).' }
+      { check: 'The 12 words appear numbered in lower case showing their total ("1..12 of 12"; SR-SEED-005), and WALLET shows master fingerprint 73C5DA0A and ACC: 0.' },
+      { do: 'Select UNLOAD SEED (confirm WIPE), then open LOAD SEED WORDS > FROM KEYBOARD > 24 WORDS, enter "abandon" 23 times + "art" and press OK (WALLET).' },
+      { check: 'The 24 words appear numbered in lower case showing their total ("1..24 of 24"), and WALLET shows master fingerprint 5436D724.' }
     ],
     data: '12w: abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\n24w: abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art' },
   { id: 'LOAD-02', sec: 'LOAD', rev: 1, req: 'SR-SEED-002', title: 'Wrong checksum is refused',
     about: 'Verifies that a 12-word phrase whose 4-bit SHA-256 checksum does not match is strictly rejected on entry rather than silently deriving an unrecoverable wallet.',
     flow: [
-      { do: 'Open LOAD SEED WORDS > 12 WORDS > FROM KEYBOARD and enter "abandon" all 12 times (word 12 "abandon" instead of "about").' },
+      { do: 'Open LOAD SEED WORDS > FROM KEYBOARD > 12 WORDS and enter "abandon" all 12 times (word 12 "abandon" instead of "about").' },
       { check: 'Seedmate refuses to load the phrase and displays a red invalid-checksum error explaining why.' }
     ] },
   { id: 'LOAD-03', sec: 'LOAD', rev: 1, req: 'SR-SEED-002', title: 'Word entry editing',
     about: 'Checks that the user can step backward seamlessly during word entry — deleting letters inside the current word, stepping back into already confirmed earlier words to fix a mistake, and wiping partial input when backing out from word 1.',
     flow: [
-      { do: 'Open LOAD SEED WORDS > 12 WORDS > FROM KEYBOARD, confirm 2 words, type 2 letters of word 3, then press BACK (DEL) repeatedly until word 1 is empty.' },
+      { do: 'Open LOAD SEED WORDS > FROM KEYBOARD > 12 WORDS, confirm 2 words, type 2 letters of word 3, then press BACK (DEL) repeatedly until word 1 is empty.' },
       { check: 'Pressing DEL first erases the typed letters of word 3, then steps back into word 2 and word 1 so they can be re-typed.' },
       { do: 'With word 1 empty, press BACK once more.' },
       { check: 'Once word 1 is empty, the grid label changes to BACK; pressing it leaves word entry and wipes all typed characters from RAM.' }
@@ -839,12 +850,12 @@ const TESTS = [
       { check: 'Every format decodes to the exact 12-word test seed (master fingerprint 73C5DA0A).' },
       { do: 'Generate two plain-text QR codes (for example in SW/tools/ur_psbt_animator.html or any offline QR generator): one in all caps ("ABANDON ABANDON ... ABOUT") and one in mixed case ("Abandon abandon ABANDON ... About"), and scan each with LOAD SEED WORDS > FROM QR.' },
       { check: 'Both uppercase and mixed-case plain-word QRs normalize to lowercase BIP39 words and load cleanly (SR-SEED-004).' },
-      { do: 'Generate a plain-text QR code containing the exact Base45 KEF v15 string in Test data below, scan it with LOAD SEED WORDS > FROM QR, try a wrong password first, then enter "test key".' },
+      { do: 'Generate a plain-text QR code containing the exact base43 KEF v15 string in Test data below, scan it with LOAD SEED WORDS > FROM QR, try a wrong password first, then enter "test key".' },
       { check: 'Both KEF v20 and KEF v15 display the key ID ("73c5da0a"), PBKDF2 iteration count (10000 for the v15 test vector), and estimated time; a wrong password shows red "NOT DECRYPTED / WRONG KEY OR DAMAGED DATA" and offers retry; entering "test key" decrypts the test seed (SR-SEED-001, SR-BAK-009).' },
       { do: 'Start LOAD SEED WORDS > FROM QR once more and press BACK while the red scanner beam is waiting.' },
       { check: 'Pressing BACK while waiting turns off the scanner beam and returns cleanly.' }
     ],
-    data: 'KEF v15 Base45 QR payload (password: test key -> abandon x11 about):\n51GFLSCA:VCUKS2-VTY0GJTPSCT5BZCLK+SJE$V-73Z8+ZQLX0E3.Z/ANKO9*0J.NT\n\n12w SeedQR digits (48 digits):\n000000000000000000000000000000000000000000000003' },
+    data: 'KEF v15 base43 QR payload (password: test key -> abandon x11 about):\n51GFLSCA:VCUKS2-VTY0GJTPSCT5BZCLK+SJE$V-73Z8+ZQLX0E3.Z/ANKO9*0J.NT\n\n12w SeedQR digits (48 digits):\n000000000000000000000000000000000000000000000003' },
   { id: 'LOAD-06', sec: 'LOAD', rev: 1, req: 'SR-SD-004 SR-DAT-002', title: 'Card of the first Seedmate', need: 'v1 Seedmate card',
     about: 'Checks backward compatibility with microSD seed cards created on the original v1 Seedmate (PIC32MM0064), which did not write the sector-2047 "SEEDMATE" marker used by v2.',
     flow: [
@@ -853,19 +864,20 @@ const TESTS = [
     ] },
 
   // ---------------------------------------------------------------- BAK
-  { id: 'BAK-01', sec: 'BAK', rev: 5, req: 'SR-BAK-002', title: 'SeedQR and Compact SeedQR (12 and 24 words)',
+  { id: 'BAK-01', sec: 'BAK', rev: 6, req: 'SR-BAK-002', title: 'SeedQR and Compact SeedQR (12 and 24 words)',
     about: 'Checks SeedSigner-compatible SeedQR (4-digit decimal indices 0000..2047 per word) and Compact SeedQR (raw 128/256-bit binary entropy without checksum), including the mandatory safety opt-in in SEED SETTINGS and the zoomed 15x15 hand-transcribing grid.',
     flow: [
       { do: 'Ensure SETTINGS > SEED SETTINGS > SEEDQR is OFF. Load the 12-word test seed, press LEFT on the word list to open SEED BACKUP, and select SEEDQR.' },
       { check: 'When SEEDQR is OFF in settings, opening SEEDQR or COMPACT SEEDQR is blocked in red, "SEEDQR IS OFF", with where to enable it: "TURN IT ON IN SETTINGS > / SEED SETTINGS > SEEDQR".' },
       { do: 'Enable SETTINGS > SEED SETTINGS > SEEDQR, load the 12-word test seed, open LEFT (SEED BACKUP) > SEEDQR and COMPACT SEEDQR: on each QR press OK to zoom in, use UP / DOWN / LEFT / RIGHT to pan across all tiles, and scan the screen QR with another device or save/re-scan via LOAD SEED WORDS > FROM QR.' },
       { check: 'When ON, a red plaintext-exposure warning appears once per session (again after UNLOAD SEED) before displaying the full-screen QR: for 12 words, SeedQR is QR v2 (25x25, ECC Q, 48 digits "0000...0003") and Compact SeedQR is QR v1 (21x21, ECC L, 16 zero bytes); for 24 words, SeedQR is QR v3 (29x29, ECC M, 96 digits "0000...0102") and Compact SeedQR is QR v2 (25x25, ECC L, 32 zero bytes; SR-BAK-001).' },
+      { check: 'The whole code shows "ZOOM" down its right margin with an arrow; OK or RIGHT opens the zoom, which draws four arrow keys as on a keyboard at the bottom right; the arrows move between the tiles, BACK or OK return to the whole code; the code is still read by a phone or another wallet (asked by the user on 2026-12-18).' },
       { do: 'Load the 24-word test seed ("abandon" x23 + "art"), open SEED BACKUP > SEEDQR and COMPACT SEEDQR, inspect zoomed tiles, and verify both scan back into the exact 24-word seed.' },
       { check: 'Pressing OK enters tile-zoom view showing at most 15x15 modules per tile with grid lines and row/column coordinates numbered every 5 modules for hand-drawing onto paper templates (SR-BAK-003).' },
       { check: 'Scanning all four QR codes back via LOAD SEED WORDS > FROM QR restores the exact 12-word and 24-word seeds.' }
     ],
     data: '12w SeedQR digits: 000000000000000000000000000000000000000000000003\n24w SeedQR digits: 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000102' },
-  { id: 'BAK-02', sec: 'BAK', rev: 4, req: 'SR-BAK-004 SR-DAT-001', title: 'Unencrypted SD slot, slot 1 read-only and marker re-check',
+  { id: 'BAK-02', sec: 'BAK', rev: 5, req: 'SR-BAK-004 SR-DAT-001', title: 'Unencrypted SD slot, slot 1 read-only and marker re-check',
     about: 'Checks saving obfuscated (unencrypted) seeds to raw SD slots 2..200: requires explicit opt-in, keeps sector 0 (slot 1, where an MBR/boot sector lives on PC cards) strictly read-only, warns before overwriting an occupied slot, and re-checks the "SEEDMATE" marker right before writing so swapping in a FAT Files card cannot corrupt files.',
     flow: [
       { do: 'With SETTINGS > SEED SETTINGS > UNENCRYPTED SD SAVE set to OFF, load the 12-word test seed and try LEFT (SEED BACKUP) > UNENCRYPTED SD; then turn UNENCRYPTED SD SAVE ON.' },
@@ -878,11 +890,10 @@ const TESTS = [
       { do: 'Select an empty slot (for example slot 3), and BEFORE pressing confirm, physically swap the Seeds card for a FAT Files card, then press confirm.' },
       { check: 'Swapping in an uninitialized/FAT card before the final write confirmation is caught by the sector-2047 marker re-check and refused without writing anything to the swapped card (SR-BAK-007).' },
       { do: 'Open the slot list again, take the card out, select slot 3 and press confirm.' },
-      { check: 'With the card out, the row of slot 3 says red "READ ERROR" (not "CARD NOT INIT": the card could not be read) and nothing is written.' },
-      { check: 'The whole code shows "ZOOM" down its right margin with an arrow; OK or RIGHT opens the zoom, which draws four arrow keys as on a keyboard at the bottom right; the arrows move between the tiles, BACK or OK return to the whole code; the code is still read by a phone or another wallet (asked by the user on 2026-12-18).' }
+      { check: 'With the card out, the row of slot 3 says red "READ ERROR" (not "CARD NOT INIT": the card could not be read) and nothing is written.' }
     ] },
   { id: 'BAK-03', sec: 'BAK', rev: 6, req: 'SR-BAK-005', title: 'Encrypted backup (KEF): QR, SD, overwrite and 300,000 iterations',
-    about: 'Verifies Krux Encrypted Format (KEF v20, PBKDF2-HMAC-SHA256 + AES-256-GCM) backups: works even with UNENCRYPTED SD SAVE off, adds a small deterministic 0-10% iteration delta, self-verifies by decrypting the envelope in RAM before displaying/writing it, protects occupied SD slots, and scales cleanly from 10,000 up to the maximum 300,000 iterations.',
+    about: 'Verifies Krux Encrypted Format (KEF v20, PBKDF2-HMAC-SHA256 + AES-256-GCM) backups: works even with UNENCRYPTED SD SAVE off, adds a small random 0-10% iteration delta, self-verifies by decrypting the envelope in RAM before displaying/writing it, protects occupied SD slots, and scales cleanly from 10,000 up to the maximum 300,000 iterations.',
     flow: [
       { do: 'Ensure SETTINGS > SEED SETTINGS > UNENCRYPTED SD SAVE is OFF and set KEF ITERATIONS to 10000. Load the 12-word test seed and open LEFT (SEED BACKUP) > ENCRYPTED (KEF).' },
       { check: 'The flow displays a security notice, key editor, confirmation showing seed length, lowercase fingerprint ID ("73c5da0a"), exact iteration count (base setting + up to 10% delta), and PBKDF2 progress bar, followed by an internal decrypt-and-compare self-check before offering SHOW QR / SAVE TO SD CARD.' },
@@ -908,15 +919,17 @@ const TESTS = [
     ] },
 
   // ---------------------------------------------------------------- OPS
-  { id: 'OPS-01', sec: 'OPS', rev: 5, title: 'Shamir split and merge (2 of 3, 6 of 9, QR/SD entropy)',
+  { id: 'OPS-01', sec: 'OPS', rev: 7, title: 'Shamir split and merge (2 of 3, 6 of 9, QR/SD entropy)',
     about: 'Verifies Shamir Secret Sharing over GF(256): splitting a 12- or 24-word seed into N mnemonic shares such that ANY K shares reconstruct the exact secret while K-1 shares reveal zero mathematical information about it, enforcing 2 <= K <= N <= 9 and collecting fresh button-timing entropy when splitting a seed loaded from QR or SD.',
     flow: [
       { do: 'Open OPSEC > SHAMIR SECRET SHARE > SPLIT, load the 12-word test seed FROM KEYBOARD, choose K = 2 of N = 3, write down or photograph shares 1 and 3 (or save one to SD and one as QR), then run OPSEC > SHAMIR SECRET SHARE > MERGE with shares 1 and 3 (testing keyboard, SD, and QR inputs).' },
-      { check: 'Both the 2-of-3 merge (using shares 1 and 3) and the 6-of-9 merge (including share 9) reconstruct the exact 12-word test seed (fingerprint 73C5DA0A; SR-SSS-001).' },
-      { do: 'Run SPLIT again, this time loading the test seed FROM QR or FROM SD (so no keyboard button timings were collected beforehand).' },
+      { check: 'On the K / N screen, in white "LABEL EVERY SHARE WITH / 2 OF 3, ITS ID AND A DATE" (the numbers follow the choice) and in yellow "SHARES FROM ANOTHER SPLIT / DO NOT WORK WITH THESE"; and on the words of every share, under its ID, "K/N" and "2/3" (audit of 2026-12-22, OP-02, SR-SSS-008).' },
+      { do: 'Run SPLIT again, this time loading the test seed FROM QR or FROM SD (so no keyboard button timings were collected beforehand). On the timer screen press STOP three times and then BACK; choose the source again and finish the split.' },
+      { check: 'BACK on the timer screen returns to "LOAD SEED FROM", and the second time it starts at "000/256 bits" (SR-OPR-001).' },
       { check: 'When splitting a seed loaded from QR or SD, Seedmate first asks for physical button presses to seed its randomness pool before generating random polynomial coefficients, and shares are numbered starting at SHARE ID 1 (SR-SSS-004). A share saved to an SD slot (plain or KEF) shows "ID n" beside the slot in every slot list, and MERGE > FROM SD takes that ID by itself (SR-SSS-007).' },
       { do: 'Open SPLIT again: on the K / N configuration screen set N = 3, raise K to 4 and 6, then lower N back to 3 (checking audit IND-H8 bounds), then set K = 6 of N = 9 (maximum), generate all 9 shares, and run MERGE with any 6 of those shares including share 9.' },
-      { check: 'On the K / N selector, K can never exceed N: raising K above N automatically pushes N up with it, and lowering N below K pulls K down with it (SR-SSS-002).' }
+      { check: 'On the K / N selector, K can never exceed N: raising K above N automatically pushes N up with it, and lowering N below K pulls K down with it (SR-SSS-002).' },
+      { check: 'Both the 2-of-3 merge (using shares 1 and 3) and the 6-of-9 merge (including share 9) reconstruct the exact 12-word test seed (fingerprint 73C5DA0A; SR-SSS-001).' }
     ],
     data: 'Seed to split: abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about (expected reconstructed fingerprint: 73C5DA0A)' },
   { id: 'OPS-02', sec: 'OPS', rev: 4, title: 'Shamir merge: repeated ID, wrong size and wrong share',
@@ -1007,6 +1020,30 @@ const TESTS = [
       { do: 'Put the v2 card in the v1 unit and merge those two shares there, entering their IDs by hand; also load a plain seed slot written by v2.' },
       { check: 'The v1 unit loads the v2 slots (seed and shares) and merges the shares with the IDs entered by hand: the byte that holds the ID is ignored by it.' }
     ] },
+  { id: 'OPS-10', sec: 'OPS', rev: 1, req: 'SR-SSS-008 SR-SET-005', title: 'AUTO UNLOAD while the Shamir shares are on screen',
+    about: 'Copying up to nine shares of 24 words by hand takes longer than the 10 minutes of AUTO UNLOAD, and after it the same shares cannot be made again: a new split draws other coefficients, and shares of two splits do not work together. So AUTO UNLOAD waits at least 30 minutes there, and says what to do with what was copied (audit of 2026-12-22, OP-02).',
+    flow: [
+      { do: 'With SETTINGS > AUTO UNLOAD at 10 MINUTES (the default), split the 12-word test seed 2 of 3 with OPSEC > SHAMIR SECRET SHARE > SPLIT, go to share 2 with DOWN and leave the device untouched, with a clock at hand.' },
+      { check: 'At 11 minutes, and until 29, share 2 is still on screen.' },
+      { check: 'At 30 minutes AUTO UNLOAD fires: "NO KEY PRESSED FOR / 30 MINUTES", green "SEED AND KEYS WIPED" and, since share 3 was never shown, yellow "SPLIT NOT FINISHED / DISCARD THE SHARES COPIED".' },
+      { do: 'Split it again, go through shares 2 and 3 with DOWN and leave it untouched for 30 minutes.' },
+      { check: 'It fires at 30 minutes and now asks, in yellow, "DID YOU COPY EVERY SHARE? / IF NOT, DISCARD THEM ALL".' },
+      { do: 'Load the 12-word test seed with LOAD SEED WORDS and leave the device untouched.' },
+      { check: 'Out of the split the time is the one of SETTINGS again: it fires at 10 minutes, with nothing about shares.' }
+    ] },
+
+  { id: 'OPS-11', sec: 'OPS', rev: 1, req: 'SR-SSS-009', title: 'WALLET on the words of a Shamir share', need: 'An initialized seed card',
+    about: 'Every share of a split is a valid seed with a wallet of its own, empty and with another fingerprint. Who loads one share as if it were the seed would see a wallet with no funds, or receive on it. So the device says that it is a share when it knows it: on the shares of a split and on a slot that keeps its share ID (audit of 2026-12-22, OP-10).',
+    flow: [
+      { do: 'UNENCRYPTED SD SAVE on. Split the 12-word test seed 2 of 3 and, on the words of share 1, press OK (WALLET).' },
+      { check: 'Yellow "THIS IS A SHARE" and "NOT YOUR SEED", cyan "SHAMIR SHARE, ID 1", and "IT OPENS ANOTHER WALLET. / TO GET YOUR SEED BACK: / SHAMIR, MERGE SHARES". BACK returns to the words of share 1.' },
+      { do: 'Save share 1 to a free slot of the seed card and the test seed itself to another (load it with LOAD SEED WORDS). Switch off and on, load the slot of the share with LOAD SEED WORDS > FROM SD and press OK (WALLET), then OK (NEXT).' },
+      { check: 'The same question, with ID 1; NEXT opens the wallet of the share, whose fingerprint is not 73C5DA0A.' },
+      { do: 'Unload it, load the slot of the test seed and press OK (WALLET).' },
+      { check: 'No question: the wallet opens, 73C5DA0A.' },
+      { do: 'Merge two shares with OPSEC > SHAMIR SECRET SHARE > MERGE and press OK (WALLET) on the result.' },
+      { check: 'No question on the merged seed either: 73C5DA0A.' }
+    ] },
 
   // ---------------------------------------------------------------- B85
   { id: 'B85-01', sec: 'B85', rev: 3, req: 'SR-B85-005', title: 'BIP85 child seed from the main menu',
@@ -1045,17 +1082,22 @@ const TESTS = [
       { do: 'Read the generated password and entropy estimate, then press OK to view its QR code.' },
       { check: 'The displayed entropy is 81 bits (floor(6 x 13.66) bits: 1,296 words x 10 digits = 12,960 outcomes per word = log2(12960) ~= 13.66 bits/word), and pressing OK displays a scannable QR of the exact password.' }
     ] },
-  { id: 'TOOL-04', sec: 'TOOL', rev: 1, req: 'SR-SIG-012', title: 'REVIEW PSBT without a seed',
-    about: 'Checks that anyone can use Seedmate as an independent transaction decoder (TOOLS > REVIEW PSBT) without loading a seed: it parses inputs, outputs, fee, and key paths, while marking everything yellow/unchecked and offering no SIGN action.',
+  { id: 'TOOL-04', sec: 'TOOL', rev: 2, req: 'SR-SIG-012', title: 'REVIEW PSBT without a seed',
+    about: 'Checks that anyone can use Seedmate as an independent transaction decoder (TOOLS > REVIEW PSBT) without loading a seed: it parses inputs, outputs, fee, and key paths, while saying of every key and owner that it was not checked, and offering no SIGN action.',
     flow: [
       { do: 'With no seed loaded (at the main menu), open TOOLS > REVIEW PSBT > FROM SD and select SW/test/psbt/abandon multisig.psbt from the Files card.' },
-      { check: 'The transaction opens with "NO SEED / UNCHECKED", displays inputs and outputs in yellow (unverified), lists cosigner key fingerprints as "FP xxxxxxxx NOT CHECKED", shows no SIGN button in the grid, and pressing BACK exits cleanly to TOOLS.' }
+      { check: 'The transaction opens with yellow "NO SEED / UNCHECKED"; the inputs are yellow and the outputs are named OUT 1, OUT 2, never SEND, CHANGE or TO YOU. The grid has no SIGN.' },
+      { do: 'Go through every page with OK (NEXT).' },
+      { check: 'An output or input with key data says "FP xxxxxxxx NOT CHECKED" in yellow; one without it says "NO KEY INFO, NOT CHECKED" in yellow. No page says "EXTERNAL ADDRESS" (audit of 2026-12-22, OP-15). DETAILS says "NO SEED: KEYS NOT CHECKED".' },
+      { do: 'Press BACK.' },
+      { check: 'It returns to TOOLS.' }
     ] },
-  { id: 'TOOL-05', sec: 'TOOL', rev: 3, req: 'SR-TOOL-007', title: 'Resources QR codes',
+  { id: 'TOOL-05', sec: 'TOOL', rev: 4, req: 'SR-TOOL-007', title: 'Resources QR codes',
     about: 'Checks the six built-in documentation & offline-tool URL QR codes accessible from RESOURCES on the main menu.',
     flow: [
       { do: 'From the main menu open RESOURCES, step through every entry, press OK on each to display its QR code, and scan each QR with a phone camera.' },
-      { check: 'RESOURCES contains exactly 6 entries: USER MANUAL (https://www.seedmate.net/lynx_um.html), BACKUP TOOL, DICE TESTER, PRINT WORDLIST, BINARY WORDLIST, and SECURITY (the TUTORIAL link of the first model is absent), and each QR resolves to its intended documentation/tool URL.' }
+      { check: 'RESOURCES contains exactly 6 entries: USER MANUAL (https://www.seedmate.net/lynx_um.html), BACKUP TOOL, DICE TESTER, PRINT WORDLIST, BINARY WORDLIST, and SECURITY (the TUTORIAL link of the first model is absent), and each QR opens its page in the phone: all six addresses start with "https://", so the camera offers them as a link (SR-TOOL-007).' },
+      { check: 'With the cursor on BACKUP TOOL a yellow line under the list says "USE IT OFFLINE"; on the other five entries there is none.' }
     ] },
   { id: 'TOOL-06', sec: 'TOOL', rev: 2, req: 'SR-HF-004', title: 'Text editor: DEL held down',
     about: 'Checks ergonomic auto-repeat when holding BACK (DEL) in the free-text editor, and confirms holding DEL past the first character stops safely at an empty buffer instead of accidentally closing the editor and losing context.',
@@ -1066,7 +1108,7 @@ const TESTS = [
       { do: 'Press and hold BACK (DEL) again until all remaining characters are erased, and keep holding it for another second on the empty field.' },
       { check: 'Once the text field reaches 0 characters, holding DEL stops — it never leaves the editor: BACK is only DEL there, also on an empty field, and the way out is the CANCEL key.' }
     ] },
-  { id: 'TOOL-07', sec: 'TOOL', rev: 1, title: 'Text editor: three layers, QR insert and EFF password insert',
+  { id: 'TOOL-07', sec: 'TOOL', rev: 2, req: 'SR-TOOL-002', title: 'Text editor: three layers, QR insert and EFF password insert',
     about: 'Verifies the full-featured text editor shared across Vault, QR FROM TEXT, Passphrases, and KEF keys: switching between uppercase/lowercase/number-symbol keyboard layers, moving the cursor mid-string, inserting scanned ASCII QR text at the cursor, rolling an inline EFF dice password at the cursor, rejecting non-ASCII/oversized inserts, and cancelling edits cleanly.',
     flow: [
       { do: 'Load the 12-word test seed and open WALLET > VAULT > NEW ENTRY > NOTE (on an initialized Seeds card; or use TOOLS > QR FROM TEXT): type uppercase letters, toggle "aA" for lowercase, toggle "0#" to type digits and symbols across the NUM and SYM layers, and move the cursor left/right mid-text.' },
@@ -1074,8 +1116,12 @@ const TESTS = [
       { do: 'Select the on-screen QR icon ("INSERT FROM QR"): (a) scan a short plain-ASCII QR and press ADD; (b) scan a binary or UTF-8 non-ASCII QR (and in the single-line Title field try a multi-line QR); (c) scan a plain-ASCII QR longer than the remaining character capacity.' },
       { check: 'Valid ASCII QR scan previews "TEXT, n CHARS" and ADD inserts it at the cursor; non-ASCII bytes or disallowed newlines in a title are refused with red "NOT INSERTED / NOT PLAIN TEXT...", and text exceeding capacity shows "DOES NOT FIT IN THE TEXT / ONLY n CHARS LEFT".' },
       { do: 'Select the on-screen die icon (EFF PASSWORD): generate a 2-word password and verify it inserts at the cursor; then fill the note near its character limit and generate a 6-word EFF password that exceeds the remaining space.' },
-      { check: 'An EFF password that fits is inserted at the cursor; an oversized one is refused in red ("NOT INSERTED / THE PASSWORD HAS n CHARS, ONLY m LEFT") without truncating or corrupting existing text; choosing CANCEL during EDIT preserves the previously saved note (SR-TOOL-002).' },
-      { do: 'Save the note to the Vault, open it and choose EDIT, modify some characters, and choose CANCEL.' }
+      { check: 'An EFF password that fits is inserted at the cursor; an oversized one is refused in red ("NOT INSERTED / THE PASSWORD HAS n CHARS, ONLY m LEFT") without truncating or corrupting existing text (SR-TOOL-002).' },
+      { do: 'Save the note to the Vault, open it and choose EDIT, modify some characters, and choose CANCEL; press BACK at the question, then CANCEL again and OK.' },
+      { check: 'CANCEL with something typed asks first, yellow "DISCARD THE CHANGES?" and "WHAT YOU TYPED IS NOT / SAVED AND WILL BE LOST": BACK (EDIT) returns to the text with every change still there, OK (DROP) leaves (audit of 2026-12-22, OP-23).' },
+      { check: 'The note is as it was saved.' },
+      { do: 'Choose EDIT on it again and CANCEL without touching the text.' },
+      { check: 'With nothing changed CANCEL leaves at once, with no question.' }
     ] },
 
   { id: 'TOOL-08', sec: 'TOOL', rev: 2, title: 'SEED RECOVERY: one wrong word, index given',
@@ -1134,7 +1180,7 @@ const TESTS = [
       { check: 'On the FAT Files card, pressing BACK at the red confirmation leaves the FAT partition and all PSBT/descriptor files completely untouched (SR-SEC-004).' }
     ] },
   { id: 'SD-02', sec: 'SD', rev: 5, req: 'SR-SD-002', title: 'WIPE ALL CARD',
-    about: 'Verifies full-card physical sanitization (SD CARD > WIPE ALL CARD), which zeroes the first 1 MB (all seed slots, Vault, and marker) first before overwriting the rest of the card\'s capacity, and warns if stopped before the first 1 MB completes.',
+    about: 'Verifies full-card physical sanitization (SD CARD > WIPE ALL CARD), which overwrites every sector with 0xAA, the first 1 MB (all seed slots, Vault, and marker) first and then the rest of the card\'s capacity, and warns if stopped before the first 1 MB completes.',
     flow: [
       { do: 'Insert an initialized Seeds card holding at least one saved seed, open SD CARD > WIPE ALL CARD, read the red warning, press OK, let it run for ~1 minute (well past 1 MB), and press BACK (STOP).' },
       { check: 'The initial red warning states the card capacity in MB and how many seeds were found. While wiping, the screen shows red "WIPE ALL CARD", cyan "WRITING EVERY SECTOR" with "n / total MB", a green-filled progress bar above STOP, and blinks the LED every 150 ms.' },
@@ -1146,7 +1192,7 @@ const TESTS = [
       { check: 'Running to the end fills the progress bar, leaves the count at "total / total MB" (8 / 8 MB on an 8 MB card, not the last half megabyte counted) and shows green "WIPE FINISHED" with yellow "FLASH MAY KEEP OLD COPIES" / "DESTROY IT TO BE SURE" (the card\'s controller may keep old copies out of reach; audit IND-M13), returning to the main menu on OK.' }
     ] },
   { id: 'SD-03', sec: 'SD', rev: 4, title: 'ERASE SECTOR bounds (slots 2..200 only)',
-    about: 'Verifies that SD CARD > ERASE SECTOR only allows erasing user seed slots 2..200 (sectors 1..199) and refuses out-of-range sectors such as sector 0 (legacy slot 1 / MBR), sector 200+ (Vault area), and sector 2047 (card marker).',
+    about: 'Verifies that SD CARD > ERASE SECTOR only allows erasing user seed slots 2..200 (sectors 1..199) and refuses out-of-range sectors such as sector 0 (legacy slot 1 / MBR), sectors 200 and up (free, and the Vault from sector 500), and sector 2047 (card marker).',
     flow: [
       { do: 'Save a test seed to slot 2 on an initialized Seeds card, then open SD CARD > ERASE SECTOR and erase slot 2 (sector 1).' },
       { do: 'In SD CARD > ERASE SECTOR, attempt to erase sector 0, sector 200, and sector 2047 (if reachable in the selector).' },
@@ -1226,13 +1272,34 @@ const TESTS = [
     about: 'ERASE SECTOR and the overwrite of a slot in use ask first; the card in the slot may be changed while the question is shown. A file card is refused instead of being written, as it would be damaged and, for an overwrite, would take the seed to a PC (audit Neon AUD-M2).',
     flow: [
       { do: 'With the file card in, SD CARD > ERASE SECTOR, SLOT 2, OK.' },
-      { check: 'Step 1: red "NOT A SEED CARD" on the row of slot 2, no question asked.' },
+      { check: 'Red "NOT A SEED CARD" on the row of slot 2, no question asked.' },
       { do: 'Put the seed card in, OK on SLOT 2: at "ERASE SLOT 2?" put the file card in and press DEL.' },
-      { check: 'Step 2: the question is shown for the seed card; after DEL with the file card, red "NOT A SEED CARD" and nothing is erased.' },
+      { check: 'The question is shown for the seed card; after DEL with the file card, red "NOT A SEED CARD" and nothing is erased.' },
       { do: 'UNENCRYPTED SD SAVE on, load the 12-word test seed, SEED BACKUP > UNENCRYPTED SD with the seed card, OK on SLOT 2: at "SLOT 2 IS IN USE" put the file card in and press OVER.' },
-      { check: 'Step 3: red "CARD NOT INIT" on the row of slot 2; nothing is written.' },
+      { check: 'Red "CARD NOT INIT" on the row of slot 2; nothing is written.' },
       { do: 'Open the file card on a PC.' },
-      { check: 'Step 4: the PC opens the file card and its files as before.' }
+      { check: 'The PC opens the file card and its files as before.' }
+    ] },
+  { id: 'SD-12', sec: 'SD', rev: 1, req: 'SR-SD-010', title: 'CRC of the SD card with real cards', need: 'As many different SD cards as you have: the seed card, a FAT32 file card, other brands, one of 2 GB or less',
+    about: 'Since the audit of 2026-12-22 (OP-07) the device turns on the CRC of the card: a block or an address that arrives with a wrong bit is refused and sent again, so it can no longer give another seed or write another sector. A card has to answer it well, and the bootloader, which does not use it, must still read the card afterwards. The simulator checks the wrong bits; this checks that real cards work as before. Do it before any other SD test with this firmware.',
+    flow: [
+      { do: 'With each card that may be erased: SD CARD > INITIALIZE CARD, save the 12-word test seed to slot 2 (UNENCRYPTED SD SAVE on) and an encrypted copy (KEF) to slot 3, write a note in the VAULT. Switch off and on, load both slots and open the note.' },
+      { check: 'Every card works: no "SD ERROR", "WRITE ERROR" or "CARD CHANGED", 73C5DA0A from both slots and the note as written.' },
+      { do: 'With each file card (FAT16 or FAT32, "abandon high r.psbt" on it): sign it from the card and save the signed file; open the card on a PC.' },
+      { check: 'The list, the file and the signed file work as before on every card, and the PC opens the signed file.' },
+      { do: 'Copy a valid UPDATE.HEX (this same firmware) to the file card. Open WALLET > SIGN > FROM SD so the device uses the card, leave the list with BACK and, without switching off or taking the card out, run SETTINGS > UPDATE FIRMWARE; stop at the question with BACK.' },
+      { check: 'The bootloader reads the card that was in use: it shows the SHA-256 of UPDATE.HEX (as certutil gives it), and BACK says "UPDATE CANCELLED / APP NOT TOUCHED".' },
+      { check: 'Write in the note the brand and size of every card tried, and which one failed, if any.' }
+    ] },
+  { id: 'SD-13', sec: 'SD', rev: 1, req: 'SR-SD-001 SR-SD-002', title: 'Erase warnings count the vault too',
+    about: 'A card with no seed may still hold passwords, notes and descriptors in its vault: "NO SEEDS FOUND ON IT" alone would read as an empty card (audit of 2026-12-22, OP-13).',
+    flow: [
+      { do: 'On a seed card just initialized, with no seed saved, write one note in the VAULT. Unload the seed and open SD CARD > INITIALIZE CARD; leave with BACK and open WIPE ALL CARD.' },
+      { check: 'Both warnings say "NO SEEDS FOUND ON IT" and, under it in red, "VAULT: 1 RECORD IN USE". The text is above the buttons.' },
+      { do: 'Press BACK, load the seed and open the VAULT.' },
+      { check: 'The note is still there.' },
+      { do: 'INITIALIZE CARD to the end, and open its warning once more.' },
+      { check: 'The warning of the empty card has no line about the vault.' }
     ] },
 
   // ---------------------------------------------------------------- WAL
@@ -1316,16 +1383,17 @@ const TESTS = [
       { check: 'Account 1 Receive 0: bc1qku0qh0mc00y8tk0n65x2tqw4trlspak0fnjmfz (Change 0: bc1qt0x83f5vmnapgl2gjj9r3d67rcghvjaqrvgpck).' }
     ],
     data: 'Account 1 (m/84\'/0\'/1\') of abandon x11 about:\nxpub: xpub6CatWdiZiodmYVtWLtEQsAg1H9ooS1bmsJUBwQ83FE1Fyk386FWcyicJgEZv3quZSJKA5dh5Lo2PbubMGxCfZtRthV6ST2qquL9w3HSzcUn\nzpub: zpub6rFR7y4Q2AijF6Gk1bofHLs1d66hKFamhXWdWBup1Em25wfabZqkDqvaieV63fDQFaYmaatCG7jVNUpUiM2hAMo6SAVHcrUpSnHDpNzucB7\nReceive 0: bc1qku0qh0mc00y8tk0n65x2tqw4trlspak0fnjmfz' },
-  { id: 'WAL-10', sec: 'WAL', rev: 3, title: 'Passphrase from keyboard, QR and vault, and invalid inputs',
-    about: 'Checks BIP39 25th-word passphrases ("mnemonic" + passphrase salt in PBKDF2-HMAC-SHA512): derives an entirely separate master key and fingerprint, supports entry via keyboard, QR, or Vault, preserves the previous passphrase if cancelled, and strictly rejects multi-line, non-ASCII UTF-8, oversized, or empty-vault passphrases that could create unrecoverable cross-wallet encoding mismatches.',
+  { id: 'WAL-10', sec: 'WAL', rev: 5, title: 'Passphrase from keyboard, QR and vault, and invalid inputs',
+    about: 'Checks BIP39 25th-word passphrases ("mnemonic" + passphrase salt in PBKDF2-HMAC-SHA512): derives an entirely separate master key and fingerprint, supports entry via keyboard, QR, or Vault, preserves the previous passphrase if cancelled, and strictly rejects multi-line, non-ASCII UTF-8, oversized, or empty-vault passphrases that could create unrecoverable cross-wallet encoding mismatches. The spaces of a passphrase are in WAL-15.',
     flow: [
       { do: 'Reset CONFIG to ACCOUNT 0, NATIVE SEGWIT. Open WALLET > ADD PASSPHRASE > FROM KEYBOARD, type "TREZOR" (all caps), press SAVE, review it and confirm; press BACK once while its PBKDF2 runs (it is not cancellable: nothing happens and "TREZOR" is applied); test opening CHANGE PASSPHRASE > FROM KEYBOARD and choosing CANCEL.' },
       { check: 'With passphrase "TREZOR" active (SINGLE SIG, NATIVE SEGWIT, ACC 0), the menu title reads "WALLET (PASSPHRASE)", the menu item becomes "CHANGE PASSPHRASE", and the master fingerprint changes from 73C5DA0A to B4E3F5ED.' },
-      { do: 'Test loading the same passphrase "TREZOR" via ADD/CHANGE PASSPHRASE > FROM QR (a plain text QR of "TREZOR") and FROM VAULT (after saving a PASSPHRASE entry containing "TREZOR" in VAULT).' },
-      { check: 'Expected keys/address for passphrase "TREZOR": zpub6rXDN3yuixCtvAyzKn3uWLDr8qXKEQ2orduEL5AAysdHZmuPVUL2vbMQDEhp8L9hRsgM8J8idDNPdZjrob8R5e7x7UoYXVdfjDG96TLa7La and Receive 0: bc1qv5rmq0kt9yz3pm36wvzct7p3x6mtgehjul0feu.' },
-      { do: 'In FROM QR, scan: (a) a two-line text QR, (b) a UTF-8 QR containing non-ASCII characters such as "ñ", and (c) a 120-character ASCII text QR. In FROM VAULT, select a PASSPHRASE entry saved with an empty body.' },
       { check: 'BACK during the PBKDF2 of the new passphrase does nothing: the derivation ends and the passphrase reviewed is applied (SR-WAL-008). CANCEL in the editor, or BACK on the review screen, leaves the prior wallet state intact.' },
       { do: 'Read the master fingerprint, XPUB/ZPUB, and RECEIVE ADDRESS 0 for "abandon" x11 + "about" + passphrase "TREZOR".' },
+      { check: 'Expected keys/address for passphrase "TREZOR": zpub6rXDN3yuixCtvAyzKn3uWLDr8qXKEQ2orduEL5AAysdHZmuPVUL2vbMQDEhp8L9hRsgM8J8idDNPdZjrob8R5e7x7UoYXVdfjDG96TLa7La and Receive 0: bc1qv5rmq0kt9yz3pm36wvzct7p3x6mtgehjul0feu.' },
+      { do: 'Test loading the same passphrase "TREZOR" via ADD/CHANGE PASSPHRASE > FROM QR (a plain text QR of "TREZOR") and FROM VAULT (after saving a PASSPHRASE entry containing "TREZOR" in VAULT).' },
+      { check: 'Both give the same wallet: master fingerprint B4E3F5ED.' },
+      { do: 'In FROM QR, scan: (a) a two-line text QR, (b) a UTF-8 QR containing non-ASCII characters such as "ñ", and (c) a 120-character ASCII text QR. In FROM VAULT, select a PASSPHRASE entry saved with an empty body.' },
       { check: 'Multi-line and non-ASCII UTF-8 QRs are rejected in red ("NOT USABLE / NOT PLAIN TEXT ON ONE LINE (A-Z, 0-9, SYMBOLS)"), the 120-char QR is rejected ("TOO LONG, MAX ..."), and an empty Vault passphrase shows "THE ENTRY IS EMPTY" (SR-WAL-007).' }
     ],
     data: 'Seed: abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\nPassphrase: TREZOR\nMaster Fingerprint: B4E3F5ED\nxpub: xpub6Crgkie5Rb7wDabkf4Uf6A2qnuERMA3p2QrnmHNQDrsXTaGvz9zugU38Apne8WqrcbSjdLwbhtfHrzWjNCJPVAkkNoQhMfzhBm8rKMA8KxH\nzpub: zpub6rXDN3yuixCtvAyzKn3uWLDr8qXKEQ2orduEL5AAysdHZmuPVUL2vbMQDEhp8L9hRsgM8J8idDNPdZjrob8R5e7x7UoYXVdfjDG96TLa7La\nReceive 0: bc1qv5rmq0kt9yz3pm36wvzct7p3x6mtgehjul0feu' },
@@ -1359,7 +1427,7 @@ const TESTS = [
       { check: 'BACK discards unsaved edits immediately; SAVE derives the new account keys with a progress bar.' }
     ] },
   { id: 'WAL-14', sec: 'WAL', rev: 2, title: 'CONFIG: BACK while the keys are derived does not cancel',
-    about: 'Checks state consistency when cancelling a SINGLE SIG -> MULTI SIG switch mid-derivation: because BIP48 multisig supports only Native SegWit and Nested SegWit (not Legacy or Taproot), cancelling derivation must roll back BOTH MODE and SCRIPT so CONFIG is never stranded on an impossible pair like MULTI SIG + TAPROOT (audit R3).',
+    about: 'Checks that BACK during a SINGLE SIG -> MULTI SIG switch does not cancel it: because BIP48 multisig supports only Native SegWit and Nested SegWit (not Legacy or Taproot), the switch must end with BOTH MODE and SCRIPT changed, never on an impossible pair like MULTI SIG + TAPROOT (audit R3).',
     flow: [
       { do: 'Set WALLET > CONFIG to SINGLE SIG, TAPROOT and SAVE. Open CONFIG again, switch MODE to MULTI SIG (which auto-adjusts SCRIPT to NATIVE SEGWIT), press SAVE, and immediately press and hold BACK while the derivation progress bar is running.' },
       { do: 'Check the cyan mode/script line on the WALLET menu and open CONFIG to inspect MODE and SCRIPT.' },
@@ -1367,6 +1435,28 @@ const TESTS = [
       { check: 'BACK does not cancel: the change derives from the BIP32 root kept since the wallet was opened, with no PBKDF2, and completes (SR-WAL-011). The WALLET menu and CONFIG then show MULTI SIG + NATIVE SEGWIT (from TAPROOT) and MULTI SIG + NESTED SEGWIT (from LEGACY): always a valid pair, never MULTI SIG with TAPROOT or LEGACY.' }
     ] },
 
+  { id: 'WAL-15', sec: 'WAL', rev: 1, req: 'SR-WAL-012 SR-WAL-007', title: 'Spaces in a passphrase: named, and never trimmed',
+    about: 'A space at the start or the end of a passphrase, or two together, cannot be seen on a screen, but each is part of the key: the same letters with one space more open another wallet, empty and with no error. So the screen that shows a passphrase before it is used names those spaces in yellow, and the device uses the passphrase exactly as entered. Every fingerprint here was computed with the independent Python implementation of SW/test/recovery.',
+    flow: [
+      { do: 'Load the 12-word test seed (SINGLE SIG, NATIVE SEGWIT, ACC 0, no passphrase). In VAULT > NEW ENTRY > PASSPHRASE save an entry whose text is a space, "TREZOR" and a space (8 characters).' },
+      { do: 'WALLET > ADD PASSPHRASE > FROM VAULT and choose that entry.' },
+      { check: 'It says "PASSPHRASE, 8 CHARS" and, in yellow under the text, "SPACE AT START AND END".' },
+      { do: 'Press OK (USE) and read the master fingerprint.' },
+      { check: 'The fingerprint is 9A2A7B73, not B4E3F5ED (TREZOR without spaces).' },
+      { do: 'CHANGE PASSPHRASE > FROM KEYBOARD: delete it all, type "TREZOR" and one space, SAVE.' },
+      { check: 'CHECK PASSPHRASE says 7 CHARS and, in yellow, "ENDS WITH A SPACE".' },
+      { do: 'Press BACK (EDIT), check that the text is still there, SAVE again and accept it. Open ADDRESSES > RECEIVE ADDRESS.' },
+      { check: 'The fingerprint is 1727E924 and Receive 0 is bc1q43mky7ahmlr5cuakvauexgmeflu9gmt03yztyu.' },
+      { do: 'CHANGE PASSPHRASE > FROM QR with the text QR of a space and "TREZOR". Some QR generators take the spaces out: the device must count 7 characters, otherwise use another one.' },
+      { check: 'It says "PASSPHRASE, 7 CHARS" and, in yellow, "STARTS WITH A SPACE". After USE the fingerprint is AD5F94F4.' },
+      { do: 'CHANGE PASSPHRASE > FROM KEYBOARD: "TRE", two spaces, "ZOR"; SAVE and accept it.' },
+      { check: 'The check screen says "2 SPACES TOGETHER" in yellow, and the fingerprint is FEB4141F.' },
+      { do: 'CHANGE PASSPHRASE > FROM KEYBOARD: take out one of the two spaces ("TRE ZOR"); SAVE and accept it.' },
+      { check: 'Nothing in yellow, since a single space between letters can be seen, and the fingerprint is F871F126.' },
+      { do: 'In another wallet (Sparrow, for example) open the same seed with the passphrase "TREZOR" and one space after it.' },
+      { check: 'It gives the same fingerprint, 1727e924. If it gives b4e3f5ed, that wallet trims the space: write it in the note.', opt: true }
+    ],
+    data: 'Seed: abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\n[TREZOR]     B4E3F5ED  bc1qv5rmq0kt9yz3pm36wvzct7p3x6mtgehjul0feu\n[TREZOR ]    1727E924  bc1q43mky7ahmlr5cuakvauexgmeflu9gmt03yztyu\n[ TREZOR]    AD5F94F4  bc1qgxcxwdm4elfcfagyek39yurpawstkq5euzjgx0\n[ TREZOR ]   9A2A7B73  bc1q9dfr9ms8p85ljpcrskn340vtenphdgy5gtmaec\n[TRE  ZOR]   FEB4141F  bc1q27mnz8kkswd93lzhjqq6dh8jhahddtrgwghu5z\n[TRE ZOR]    F871F126  bc1qcxmu0duadql6equl246dhwzeszkxllwkhg3cwq\n(the brackets show where each passphrase starts and ends; they are not part of it)' },
   // ---------------------------------------------------------------- MS
   { id: 'MS-01', sec: 'MS', rev: 1, req: 'SR-WAL-002', title: 'Multisig keys',
     about: 'Verifies BIP48 multisig cosigner extended public keys: m/48\'/0\'/0\'/2\' for Native SegWit P2WSH (xpub and uppercase SLIP-132 Zpub) and m/48\'/0\'/0\'/1\' for Nested SegWit P2SH-P2WSH (xpub and uppercase SLIP-132 Ypub).',
@@ -1435,7 +1525,7 @@ const TESTS = [
       { check: 'The review screen shows "SH" in the policy; Receive 0 is 36he8x7aELcwBcVC6GHTwf6VBCcJASJGYk and Change 0 is 3FYBqFx722oaq3L7qEwVWPQyEQbKNCLxG5.' }
     ] },
   { id: 'MS-06', sec: 'MS', rev: 2, req: 'SR-MS-001', title: 'Descriptor from QR (UR, single QR, BBQr)',
-    about: 'Checks air-gapped multisig descriptor import across all three optical QR standards used by desktop wallets: animated UR (ur:crypto-output / bytes), single plain-text QR (Sparrow PDF backup), and BBQr Unicode text (type U).',
+    about: 'Checks air-gapped multisig descriptor import across all three optical QR standards used by desktop wallets: animated UR (ur:crypto-output), single plain-text QR (Sparrow PDF backup), and BBQr Unicode text (type U).',
     flow: [
       { do: 'In Sparrow Wallet, open a 2-of-3 multisig wallet including the test seed and show: (a) its animated UR Output Descriptor QR, and (b) the single static QR from Sparrow\'s printed PDF export; scan each via ADDRESSES > IMPORT DESCRIPTOR > FROM QR.' },
       { do: 'Open SW/tools/ur_psbt_animator.html, load SW/test/psbt/MSDESC.TXT encoded as BBQr text (type U), and scan it via IMPORT DESCRIPTOR > FROM QR.' },
@@ -1490,13 +1580,14 @@ const TESTS = [
     ] },
 
   // ---------------------------------------------------------------- SIG
-  { id: 'SIG-01', sec: 'SIG', rev: 2, req: 'SR-SIG-008', title: 'Native single sig PSBTs (Sparrow binary and base64 files)',
+  { id: 'SIG-01', sec: 'SIG', rev: 3, req: 'SR-SIG-008 SR-SIG-012', title: 'Native single sig PSBTs (Sparrow binary and base64 files)',
     about: 'Verifies standard BIP84 Native SegWit single-signature PSBT parsing, visual flow diagram, multi-output/multi-input human review, fee & sat/vB calculation, and ECDSA signing on both binary (.psbt / .PSB) and Base64 text (.txt) files.',
     flow: [
       { do: 'Load the 12-word test seed in SINGLE SIG, NATIVE SEGWIT, ACCOUNT 0, MAINNET. Insert the FAT Files card.' },
       { check: 'Both raw binary PSBTs and Base64-encoded .txt PSBTs decode and review identically (SR-SIG-001).' },
       { do: 'Open WALLET > SIGN > FROM SD and sign each file in SW/test/psbt/sparrow/ ("abandon send.psbt", "abandon send 3 inputs.psbt", "abandon big.psbt", "abandon sweep.psbt") plus Base64 "SW/test/psbt/abandon_bip84.psbt.txt": step through the transaction diagram, every output page, inputs, and DETAILS, press SIGN, and choose SAVE TO SD CARD.' },
       { check: 'The OK key says NEXT until every external recipient output has been inspected, only then turning into SIGN; the final confirmation clearly states total sent, recipient(s), miner fee in sats, and approximate fee rate (~sat/vB).' },
+      { check: 'The page of a payment to somebody else says "NO KEY INFO" in white under the address: the PSBT gives no key for it, which is all the device knows. It does not say "EXTERNAL ADDRESS".' },
       { do: 'Open each "-signed.psbt" file on a PC in Sparrow Wallet (File > Open Transaction).' },
       { check: 'Sparrow recognizes every signed file as 100% signed with valid witnesses ready to broadcast.' }
     ] },
@@ -1556,11 +1647,13 @@ const TESTS = [
       { do: 'Open WALLET > CONFIG after each check to confirm nothing changed.' },
       { check: 'WALLET > CONFIG remains SINGLE SIG, NATIVE SEGWIT, ACCOUNT 0, MAINNET after every BACK or refusal.' }
     ] },
-  { id: 'SIG-09', sec: 'SIG', rev: 6, title: 'Warnings, signing without prev tx and dedicated WARNINGS page',
-    about: 'Verifies transaction anomaly warnings (miner fee >= 25% of total, OP_RETURN coin burns, abnormally high change index (over the highest index + 100 of our inputs on the change branch, or of all our inputs when none is on it, or at 1,000,000 or more; AI audit 2026-12-20, F-003), non-standard addressless output scripts such as bare multisig or anyone-can-spend, and missing SegWit v0 previous tx under SIGN WITHOUT PREV TX) AND ensures that when multiple warnings exist together they never overlap the bottom key grid — overflowing cleanly onto a dedicated mandatory WARNINGS page before SIGN appears (audits IND-H17, IND-M8).',
+  { id: 'SIG-09', sec: 'SIG', rev: 7, title: 'Warnings, signing without prev tx and dedicated WARNINGS page',
+    about: 'Verifies transaction anomaly warnings (a miner fee over 1/4 of what is sent, change excluded, of 1/10 of the inputs or more, or of more than 1,000 sat/vB, OP_RETURN coin burns, abnormally high index of an output of ours (over the highest index + 100 of our inputs on its own branch, receive or change, or of all our inputs when none is on it, or at 1,000,000 or more; AI audit 2026-12-20, F-003, and audit of 2026-12-22, OP-09), non-standard addressless output scripts such as bare multisig or anyone-can-spend, and missing SegWit v0 previous tx under SIGN WITHOUT PREV TX) AND ensures that when multiple warnings exist together they never overlap the bottom key grid — overflowing cleanly onto a dedicated mandatory WARNINGS page before SIGN appears (audits IND-H17, IND-M8).',
     flow: [
       { do: 'With SETTINGS > SIGN WITHOUT PREV TX set to OFF, in SINGLE SIG + NATIVE SEGWIT review these files from SW/test/psbt/malicious/: OWN-fee_quarter_over.psbt, OWN-op_return_burn.psbt, OWN-change_index_over.psbt, and OWN-segwit_no_prev_tx.psbt.' },
       { check: 'With SIGN WITHOUT PREV TX off: OWN-fee_quarter_over warns "HIGH FEE", OWN-op_return_burn warns "BURNS BTC / THIS AMOUNT IS BURNED", OWN-change_index_over warns "HIGH CHANGE INDEX", and OWN-segwit_no_prev_tx is refused upfront with "CANNOT SIGN / PREVIOUS TX MISSING" (audit IND-H7).' },
+      { do: 'Still in SINGLE SIG + NATIVE SEGWIT, review from the same folder OWN-fee_nine_per_cent.psbt, OWN-fee_five_btc.psbt, OWN-fee_rate_limit.psbt, OWN-branch_receive_250.psbt and OWN-branch_receive_over.psbt up to the confirmation, and press BACK on each.' },
+      { check: 'OWN-fee_nine_per_cent (0.09 BTC of fee, under both proportions) and OWN-fee_five_btc say "HIGH FEE" next to their rate, "~63829 SAT/VB" and "~3546099 SAT/VB"; OWN-fee_rate_limit, at 1,000 sat/vB exactly, does not warn (OP-04). OWN-branch_receive_250, which pays our receive address 250 after spending receive 240, does not warn; OWN-branch_receive_over, at receive 341, says "HIGH CHANGE INDEX" (OP-09).' },
       { do: 'Switch to MULTI SIG + NATIVE SEGWIT (with NO descriptor loaded), open malicious/OWN-three_warnings.psbt, step to the confirmation screen, inspect the layout above the key grid, and press BACK.' },
       { check: 'OWN-three_warnings displays HIGH FEE plus three yellow warnings cleanly above the button grid with zero text overlap.' },
       { do: 'Turn SETTINGS > SIGN WITHOUT PREV TX ON. In SINGLE SIG + NATIVE SEGWIT open OWN-segwit_no_prev_tx.psbt again, check its input page and confirmation, SIGN and SAVE TO SD CARD, and verify in Sparrow; also test OWN-legacy_no_prev_tx.psbt in LEGACY.' },
@@ -1605,8 +1698,9 @@ const TESTS = [
     about: 'Defends against cross-mode change spoofing (audit S3): if you are signing a 2-of-3 multisig transaction, an output paying your 1-of-1 single-sig key removes funds from your cosigners\' quorum (and vice versa). Seedmate never hides an output of the opposite mode as silent green change — it forces review as a visible yellow SEND.',
     flow: [
       { do: 'In MULTI SIG, NATIVE SEGWIT (Account 0) with MSDESC.TXT loaded, open SW/test/psbt/MSTOSS.PSB (a multisig spend whose second output goes to our single-sig m/84\'/0\'/0\'/1/0 address): inspect the diagram, both output pages, and confirmation, then press BACK.' },
+      { check: 'On MSTOSS.PSB the diagram shows SEND (white) and SINGLE (yellow); page 1 shows 50,000 SAT to bc1qw508...; page 2 shows 49,000 SAT to bc1q8c6f... labeled yellow "TO YOUR SINGLE SIG" (m/84\'/0\'/0\'/1/0), and confirmation lists both outputs with FEE 1,000 SAT and yellow "TO YOUR SINGLE SIG" — never green "CHANGE VERIFIED".' },
       { do: 'UNLOAD SEED, reload in MULTI SIG without importing MSDESC.TXT, and review MSTOSS.PSB again.' },
-      { check: 'On MSTOSS.PSB (with or without descriptor), the diagram shows SEND (white) and SINGLE (yellow); page 1 shows 50,000 SAT to bc1qw508...; page 2 shows 49,000 SAT to bc1q8c6f... labeled yellow "TO YOUR SINGLE SIG" (m/84\'/0\'/0\'/1/0), and confirmation lists both outputs with FEE 1,000 SAT and yellow "TO YOUR SINGLE SIG" — never green "CHANGE VERIFIED".' },
+      { check: 'Without the descriptor MSTOSS.PSB shows the same: page 2 yellow "TO YOUR SINGLE SIG", never green "CHANGE VERIFIED".' },
       { do: 'With MSDESC.TXT loaded again, switch CONFIG > MODE to SINGLE SIG and open SW/test/psbt/SSTOMS.PSB (a single-sig spend whose second output goes to our 2-of-3 multisig wallet).' },
       { check: 'On SSTOMS.PSB with MSDESC.TXT cached, diagram shows SEND and MULTISIG (yellow), page 2 shows 99,000 SAT to bc1qlphz... labeled yellow "TO YOUR MULTISIG" (m/48\'/0\'/0\'/2\'/1/3).' },
       { do: 'UNLOAD SEED, reload, visit MULTI SIG (no descriptor) then back to SINGLE SIG and open SSTOMS.PSB; finally UNLOAD SEED, reload straight into SINGLE SIG without ever visiting MULTI SIG, and open SSTOMS.PSB.' },
@@ -1639,10 +1733,11 @@ const TESTS = [
     about: 'Verifies convenient, user-confirmed automatic wallet switching when opening a PSBT whose inputs match our seed on another account, script type, mode (Single <-> Multisig), or network (Mainnet <-> Testnet), while blocking switches that would override an active multisig descriptor.',
     flow: [
       { do: 'Abandon seed, WALLET in NATIVE, SINGLE SIG, account 0, MAINNET. SIGN > FROM SD test/psbt/sparrow/abandon account 1.psbt: SET on SWITCH WALLET CONFIG, review, BACK.' },
-      { check: 'Each switch screen says "THIS PSBT IS FOR" with the mode, script, account and network it needs and the paths NOW and NEW, and is applied only with SET; the PSBT is then checked again and the usual review follows (SR-SIG-003).' },
+      { check: 'Each switch screen says "THIS PSBT IS FOR" with the mode, script, account and network it needs and the paths NOW and NEW, and is applied only with SET; the PSBT is then checked again and the usual review follows (SR-SIG-003). Account 1: NEW m/84\'/0\'/1\'.' },
       { do: 'SIGN > FROM SD test/psbt/abandon taproot.psbt: SET, review and sign, SAVE TO SD CARD.' },
-      { check: 'Account 1: NEW m/84\'/0\'/1\'. Taproot: the keys of m/86\'/0\'/0\' are derived with progress, the signed file is byte-identical to what TAPROOT mode signs (gen_taproot.py). Legacy: m/44\'/0\'/0\', signed as in LEGACY mode (gen_legacy.py).' },
+      { check: 'Taproot: the keys of m/86\'/0\'/0\' are derived with progress, the signed file is byte-identical to what TAPROOT mode signs (gen_taproot.py).' },
       { do: 'SIGN > FROM SD test/psbt/abandon legacy.psbt: SET, review and sign.' },
+      { check: 'Legacy: m/44\'/0\'/0\', signed as in LEGACY mode (gen_legacy.py).' },
       { do: 'SIGN > FROM SD test/psbt/abandon nested.psbt: SET, review, BACK at the confirmation.' },
       { check: 'Nested: NESTED SEGWIT m/49\'/0\'/0\', the review shows the change 37VucYSaXLCAsxYyAPfbSi9eh4iEcbShgf as ours; BACK signs nothing.' },
       { do: 'SIGN > FROM SD test/psbt/abandon multisig.psbt: SET, review, BACK; then, in MULTI SIG, test/psbt/sparrow/abandon send.psbt: SET, review, BACK.' },
@@ -1696,10 +1791,10 @@ const TESTS = [
       { check: 'BIGDESC.TXT: red "LOAD ERROR" / "FILE TOO BIG".' }
     ] },
   // ---------------------------------------------------------------- NET
-  { id: 'SIG-22', sec: 'SIG', rev: 1, req: 'SR-SIG-002 SR-SIG-009', title: 'Time locks, duplicate inputs and the change path', need: 'File card with the OWN-* files below',
+  { id: 'SIG-22', sec: 'SIG', rev: 2, req: 'SR-SIG-002 SR-SIG-009', title: 'Time locks, duplicate inputs and the change path', need: 'File card with the OWN-* files below',
     about: 'A transaction can carry a lock that keeps it out of the chain for a while: a nLockTime (a block height or a date) or a relative lock (BIP68) on an input. The confirmation names the ones that delay it, shows the height most wallets set as information, gives the branch and index of the verified change to compare with the wallet, and a PSBT that spends one outpoint twice is refused (AI audit of 2026-12-20, F-002, F-003, F-008; simulator script locks.txt).',
     flow: [
-      { do: 'Copy OWN-duplicate_input.psbt, OWN-locktime_date.psbt, OWN-locktime_height.psbt, OWN-relative_lock_blocks.psbt, OWN-relative_lock_time.psbt and OWN-change_after_change_over.psbt from SW/test/psbt/malicious/ to a file card. Load abandon x11 about (SINGLE SIG, NATIVE SEGWIT, ACCOUNT 0, MAINNET) and open WALLET > SIGN > FROM SD > OWN-duplicate_input.psbt.' },
+      { do: 'Copy OWN-duplicate_input.psbt, OWN-locktime_date.psbt, OWN-locktime_height.psbt, OWN-relative_lock_blocks.psbt, OWN-relative_lock_time.psbt, OWN-relative_lock_longest.psbt, OWN-relative_lock_mixed.psbt, OWN-relative_lock_one.psbt and OWN-change_after_change_over.psbt from SW/test/psbt/malicious/ to a file card. Load abandon x11 about (SINGLE SIG, NATIVE SEGWIT, ACCOUNT 0, MAINNET) and open WALLET > SIGN > FROM SD > OWN-duplicate_input.psbt.' },
       { check: 'Refused in red with "DUPLICATE INPUT", before any page.' },
       { do: 'Open OWN-locktime_date.psbt and go to SIGN TRANSACTION? (BACK there).' },
       { check: 'Yellow "LOCKED UNTIL 2027-01-01" among the warnings; "CHANGE VERIFIED" in green followed by "/1/0" in cyan.' },
@@ -1707,6 +1802,8 @@ const TESTS = [
       { check: 'No lock warning; cyan "LOCKTIME BLOCK 870000" under the other lines (information, to compare with the height your wallet shows).' },
       { do: 'Open OWN-relative_lock_blocks.psbt and OWN-relative_lock_time.psbt up to SIGN TRANSACTION?, and the DETAILS page of the first.' },
       { check: 'Yellow "LOCKED FOR 144 BLOCKS" and "LOCKED FOR 2 HOURS"; DETAILS ends its LOCK line with "REL" instead of "RBF".' },
+      { do: 'Open OWN-relative_lock_longest.psbt (two inputs, locked for 1 and for 65,535 blocks), OWN-relative_lock_mixed.psbt (100 blocks and about 28 hours) and OWN-relative_lock_one.psbt up to SIGN TRANSACTION?.' },
+      { check: 'Yellow "LOCKED FOR 65535 BLOCKS", "LOCKED FOR 29 HOURS" and "LOCKED FOR 1 BLOCK": the lock shown is the longest of all the inputs, not the one of the first (audit of 2026-12-22, OP-01).' },
       { do: 'Open OWN-change_after_change_over.psbt up to SIGN TRANSACTION?.' },
       { check: 'Yellow "HIGH CHANGE INDEX" (a change of ours spent at /1/5, change at /1/106) and "CHANGE VERIFIED /1/106".' }
     ] },
@@ -1864,10 +1961,10 @@ const TESTS = [
     about: 'Prevents silent seed corruption on binary Compact SeedQRs: by default, GM861 scanner firmware tries to recode byte pairs in 0x81..0xFE from Japanese Shift-JIS into Chinese GBK! Seedmate configures raw byte output over UART on every scan (and detects un-updated legacy scanner firmware) so binary seeds containing bytes like 0x9C 0x9E always decode bit-exact.',
     flow: [
       { do: 'Create a binary Compact SeedQR encoding the exact 16 hex bytes 539c9ed22f2229522adda1fc20b08477 (using an offline Compact SeedQR generator or script; these bytes contain 0x9C 0x9E which Shift-JIS->GBK mangling used to corrupt).' },
+      { do: 'Scan it via LOAD SEED WORDS > FROM QR and read the loaded words.' },
       { check: 'LOAD SEED WORDS loads the exact expected throwaway seed: "fatal top region furnace card poverty problem reflect wire airport canal uphold" (never the corrupted "fault brush cruel...").' },
-      { do: 'Scan it via LOAD SEED WORDS > 12 WORDS > FROM QR and read the loaded words.' },
-      { check: 'TOOLS > QR READER shows "LOOKS LIKE COMPACT SEEDQR", 16 BYTES, and the exact hex bytes 53 9C 9E D2 2F 22 29 52 2A DD A1 FC 20 B0 84 77.' },
       { do: 'Scan the same Compact SeedQR in TOOLS > QR READER. (Optional: if an older pre-V1.2.4 GM861 module without UART raw-mode support is available, test both screens on it too.)' },
+      { check: 'TOOLS > QR READER shows "LOOKS LIKE COMPACT SEEDQR", 16 BYTES, and the exact hex bytes 53 9C 9E D2 2F 22 29 52 2A DD A1 FC 20 B0 84 77.' },
       { check: 'On an un-upgradable old scanner that alters high bytes, Seedmate detects the mismatch and refuses in red ("SCANNER CHANGES BYTES / USE A STANDARD SEEDQR") rather than loading wrong words (SR-QR-005).' }
     ],
     data: 'Compact SeedQR 16-byte hex: 539c9ed22f2229522adda1fc20b08477\nExpected 12 words: fatal top region furnace card poverty problem reflect wire airport canal uphold' },
@@ -2041,22 +2138,22 @@ const TESTS = [
       { do: 'Run OPSEC > MNEMONIC TO CARDS > ENCODE on the 12-word test seed, press BACK to exit, run OPSEC > SHAMIR SECRET SHARE > SPLIT and press BACK to exit, then run MNEMONIC TO CARDS > ENCODE on the 12-word test seed again.' },
       { check: 'Entering and backing out of OPSEC flows leaves clean state and produces identical deterministic card output on repeat.' }
     ] },
-  { id: 'SEC-02', sec: 'SEC', rev: 6, req: 'SR-RES-002', title: 'Stack peak after the heaviest flows',
+  { id: 'SEC-02', sec: 'SEC', rev: 7, req: 'SR-RES-002', title: 'Stack peak after the heaviest flows',
     about: 'Run at every release, whatever changed (dependability analysis DR-REC-01: the stack of the call graph is an estimate, this is the measurement). Verifies RAM safety margin on the PIC32MM0256 (32 KB SRAM, no heap/malloc): exercises the deepest call chains in a single boot session (multisig P2WSH signing, Taproot Schnorr signing, zlib inflate of BBQr Z PSBTs and descriptors) and reads the hardware stack watermark.',
     flow: [
       { do: 'Switch Seedmate off and back on. Load the 12-word test seed, import MSDESC.TXT in MULTI SIG, and sign SW/test/psbt/abandon multisig.psbt; switch to SINGLE SIG + TAPROOT and sign SW/test/psbt/abandon taproot.psbt.' },
       { do: 'Run WALLET > SIGN > FROM QR scanning a zlib-compressed BBQr Z PSBT from SW/tools/ur_psbt_animator.html.' },
       { do: 'Insert the Seeds card and run WALLET > VAULT > NEW ENTRY > MULTISIG DESCRIPTOR > FROM QR scanning MSDESC.TXT encoded as a BBQr Z QR in the animator; repeat with the wallet as an animated UR:CRYPTO-OUTPUT (EXPORT DESCRIPTOR > SHOW QR of a second unit with the abandon seed, or MSDESC.TXT imported into Sparrow and shown as its Output Descriptor QR; the animator does not make this UR type): the UR scan is one of the deepest stack paths the call graph shows.' },
       { do: 'Open SETTINGS > MCU SERIAL NUMBER and record the exact "STACK PEAK used/size B" numbers in the test note.' },
-      { check: 'The size after the slash is 8792 B (the whole stack: the device has no heap since 2026-12-12, and the arrays sized at run time removed on 2026-12-15 left it 40 B more; it was 8240, then 8752).' },
+      { check: 'The size after the slash is 8776 B (the whole stack: what the variables leave of the RAM, with no heap since 2026-12-12; it was 8792 until 2026-12-22).' },
       { check: 'STACK PEAK remains comfortably below 7/8 of total allocated stack (displayed in normal white/cyan, never turning yellow).' },
       { check: 'No "STACK OVERFLOW" halt occurs at any point.' }
     ] },
-  { id: 'SEC-04', sec: 'SEC', rev: 1, req: 'SR-RES-002', title: 'Stack guard stops the device', need: 'PICkit programmer',
-    about: 'Tests the active stack-overflow canary guard (audit R2): at startup the bottom of the stack is painted with a canary pattern checked on every UI wait and progress step; if ever overwritten, Seedmate must wipe secrets and freeze immediately rather than continuing with corrupted memory.',
+  { id: 'SEC-04', sec: 'SEC', rev: 2, req: 'SR-RES-002', title: 'Stack guard stops the device', need: 'PICkit programmer',
+    about: 'Tests the active stack-overflow canary guard (audit R2): at startup the bottom of the stack is painted with a canary pattern checked on every UI wait and progress step; if ever overwritten, Seedmate must stop at once and wipe its memory rather than continuing with corrupted memory.',
     flow: [
       { do: 'Build a one-line diagnostic firmware build where stack_check() compares against an inverted constant so the guard triggers on the first check, program it with the PICkit, power on, and press a button.' },
-      { check: 'On the diagnostic build, the very first key wait or progress tick halts on a red screen ("STACK OVERFLOW / MEMORY MAY BE DAMAGED / TURN THE DEVICE OFF") where every button is locked out.' },
+      { check: 'On the diagnostic build, the very first key wait or progress tick halts on a red screen ("STACK OVERFLOW / MEMORY MAY BE DAMAGED / TURN THE DEVICE OFF"), with green "SECRETS WIPED" under it once the memory was cleared, where every button is locked out.' },
       { do: 'Re-program the real production firmware afterwards and verify normal operation.' },
       { check: 'Production firmware never triggers this screen.' }
     ] },
@@ -2095,7 +2192,7 @@ const TESTS = [
       { do: 'Create 2-of-3 Native (P2WSH) and Nested (P2SH-P2WSH) multisig wallets in Electrum using Seedmate\'s MULTI SIG cosigner key + two test cosigners, import the descriptor into Seedmate, verify Receive 0..2, and co-sign a PSBT.' },
       { check: 'All single-sig and multisig addresses match Electrum identically (SR-IF-004), transaction details match on review, and Electrum accepts all signatures as valid and broadcast-ready.' }
     ] },
-  { id: 'COMP-04', sec: 'COMP', rev: 1, req: 'SR-SSS-006 SR-XOR-003 SR-OBF-003 SR-CRD-004', title: 'Seedmate backup tool (HTML page)',
+  { id: 'COMP-04', sec: 'COMP', rev: 2, req: 'SR-ENT-010 SR-SSS-006 SR-XOR-003 SR-OBF-003 SR-CRD-004', title: 'Seedmate backup tool (HTML page)',
     about: 'Verifies 100% algorithmic parity between physical Seedmate hardware and the standalone zero-dependency offline recovery page (Seedmate_HTML_backup/index.html) so a user could always recover Shamir shares, obfuscated seeds, card encodings, or dice hashes in any browser even without a Seedmate device.',
     flow: [
       { do: 'Open Seedmate_HTML_backup/index.html on an offline computer (disconnect Wi-Fi/Ethernet and open browser DevTools > Network tab). Use the non-zero 12-word test seed for every step: "ozone drill grab fiber curtain grace pudding thank cruise elder eight picnic".' },
@@ -2105,11 +2202,29 @@ const TESTS = [
       { check: 'Cards match on both: DECKS NEEDED 1, 28 cards: 7D AH 5C 6C 2H 9H 8D 9D AD 7C QD TD JC 4H KH 3S 7S 6H 5D 4S QH 9C 8S 6D TH 3D JH QS.' },
       { do: 'Run CREATE NEW SEED WORDS > ROLL DICE > STRING HASH (12 words, 54 rolls typing "123456" nine times) in both 1-6 MODE and 0-5 MODE on Seedmate and in the Dice hash tab of the HTML page.' },
       { check: 'Dice hash 1-6 gives "universe intact render tank net oval paddle thought trick movie chimney bullet"; 0-5 gives "open believe minor wise manual canvas rib north prepare gadget episode tackle".' },
+      { do: 'With STOPWATCH SEED on, run CREATE NEW SEED WORDS > STOPWATCH > 12 WORDS and write down the value shown at each STOP (the screen changes at the 16th, so 15 values) and the 12 words; put both in the Stopwatch source of the page. Then RANDOM WORD PICK with "abandon" x11 + "zoo", and TRIPLE MNEMONIC with "abandon" x23 + "art", on both.' },
+      { check: 'The page says "THE WORDS COME FROM THESE VALUES"; with the words of another seed it says "No last value gives these words". Word pick gives "abandon" x11 + "wrap" on both, and the triple the same 24 words on both (SR-ENT-010).' },
       { do: 'Split the seed 3-of-5 via SHAMIR on Seedmate and merge shares 2, 4, and 5 on the HTML page; then split 2-of-3 on the HTML page and merge shares 1 and 3 on Seedmate.' },
       { do: 'Run SEED WORD XOR of "ozone drill..." with "abandon" x11 + "about" on both Seedmate and the HTML page.' },
       { check: 'Shamir splits/merges work in both directions, XOR with all-zero "abandon x11 about" returns "ozone drill..." unchanged, and the HTML page header shows OFFLINE with zero network requests in DevTools.' }
     ],
     data: 'Test seed: ozone drill grab fiber curtain grace pudding thank cruise elder eight picnic' },
+  { id: 'COMP-07', sec: 'COMP', rev: 1, req: 'SR-BAK-011 SR-VLT-009', title: 'Seed card read by the backup tool',
+    about: 'Reads an image of a real seed card in the offline recovery page (Seedmate_HTML_backup/index.html, tabs SD card and Encrypted): a user without a device can still recover the seed slots and the vault. Test seeds only: the card goes into a computer.',
+    need: 'A seed card with test data only, a computer with a card reader',
+    flow: [
+      { do: 'SD CARD > INITIALIZE CARD on a card with nothing of value. Load the test seed "abandon" x11 + "about", without passphrase. SEED BACKUP > ENCRYPTED (KEF) with the key "abc", SAVE TO SD CARD to slot 2 (with UNENCRYPTED SD SAVE on, also UNENCRYPTED SD to slot 3).' },
+      { do: 'WALLET > VAULT: save a NOTE (title "test note") and, with a multisig descriptor loaded (MSDESC.TXT), NEW ENTRY > MULTISIG DESCRIPTOR > CURRENT MS DESCRIPTOR. Delete one more entry made for it. Then load the passphrase "a  b" (two spaces) and save another NOTE.' },
+      { do: 'Put the card in the computer, say no to any offer to format it, and make the image as the page says (SD card > How to make the image). Open the image in the page.' },
+      { check: 'The page lists slot 2 as ENCRYPTED (KEF) (and slot 3 as 12 WORDS), and a vault. The card still works in the device afterwards: its slots and its vault open.' },
+      { do: 'Press DECRYPT on slot 2 and give the key "abd", then "abc". Press SHOW WORDS on slot 3.' },
+      { check: 'The page shows ID 73c5da0a and the iterations the device showed; "abd" is refused as a wrong key, "abc" gives "abandon" x11 + "about", as slot 3 does.' },
+      { do: 'Open the vault with the 12 words and no passphrase, then with the passphrase "a  b".' },
+      { check: 'Without passphrase: the note with its exact text and the descriptor, the same line as MSDESC.TXT; the deleted entry is not there. With "a  b": only the other note. With another passphrase, no entry opens.' },
+      { do: 'Type the text of the encrypted QR (QR READER of a phone, or SHOW QR) in the tab Encrypted.' },
+      { check: 'It opens with the same key and gives the same words.' }
+    ],
+    data: 'Test seed: "abandon" x11 + "about", fingerprint 73c5da0a' },
   { id: 'COMP-05', sec: 'COMP', rev: 2, title: 'Nunchuk',
     about: 'End-to-end interoperability check with Nunchuk (Testnet/Signet) across all four single-sig script types and 2-of-3 BSMS/descriptor multisig over UR, BBQr, and SD files.',
     flow: [
@@ -2129,7 +2244,7 @@ const TESTS = [
 
   // ---------------------------------------------------------------- HOST
   { id: 'HOST-01', sec: 'HOST', rev: 4, req: 'SR-IF-002', title: 'Host test benches', need: 'PC compiler (gcc)',
-    about: 'Runs all 20 standalone C/JS unit & cryptographic test suites directly on the host PC, compiling the actual firmware and bootloader C modules against independent reference test vectors (including OPSEC, malformed HEX files, and bootloader Petit FatFs disk images).',
+    about: 'Runs all the standalone C/JS unit & cryptographic test suites directly on the host PC, compiling the actual firmware and bootloader C modules against independent reference test vectors (including OPSEC, malformed HEX files, and bootloader Petit FatFs disk images).',
     flow: [
       { do: 'On a PC with gcc (and Node.js for lms) installed, build and run every test bench under SW/test/ (psbt, bbqr, vault, kef, kdf, derive, words, eff, settings, sdfiles, entropy, opsec, bootfiles, bootflow with a release of signatures/, qr, ur_anim, lms, recovery, and repro/build_twice.sh) and under bootloader/test/ (boot_sha, hex_flash, boot_lms, and gen_cards followed by test_pff) from the exact sources of the version under test.' },
       { check: 'Every single host test bench exits with code 0 and ends in "ALL TESTS PASSED" (or its own pass summary line); record the execution date in the note.' }
@@ -2156,11 +2271,11 @@ const TESTS = [
       { do: 'After git add of the new folder: git ls-files --eol SW/signatures/<idx>_*/ and git show :SW/signatures/<idx>_*/UPDATE.HEX | sha256sum (audit Carbon SM-NEW-02).' },
       { check: 'git shows attr/-text for UPDATE.HEX and UPDATE.SIG, and the hash of the staged UPDATE.HEX is the one recorded in SIGNATURES.md (the CRLF line ends kept).' }
     ] },
-  { id: 'HOST-04', sec: 'HOST', rev: 1, req: 'SR-ENT-010 SR-SSS-006 SR-OBF-003 SR-CRD-004 SR-XOR-003', title: 'Backup tool page against the firmware', need: 'PC tools (Python + gcc + Node)',
+  { id: 'HOST-04', sec: 'HOST', rev: 3, req: 'SR-ENT-010 SR-SSS-006 SR-OBF-003 SR-CRD-004 SR-XOR-003 SR-BAK-011 SR-VLT-009', title: 'Backup tool page against the firmware', need: 'PC tools (Python + gcc + Node)',
     about: 'Runs the automated cross-language equivalence test (SW/test/backup/build_test.bat) comparing the firmware\'s C implementations directly against Seedmate_HTML_backup/index.html\'s JavaScript and an independent specification-only Python checker (check_spec.py).',
     flow: [
       { do: 'Ensure Seedmate_HTML_backup is cloned at ../HTMLbackup (or pass the path to its index.html) and run SW/test/backup/build_test.bat on a PC with Python, gcc, and Node.js.' },
-      { check: 'Prints "0 failed" across obfuscations, card permutations, poker/dice entropy, dice hashes, and all k-of-n Shamir subsets.' },
+      { check: 'Prints "0 failed" across obfuscations, card permutations, poker/dice entropy, dice hashes, word picks, stopwatch seeds (all their values, or all but the last, looked for with the words), triple mnemonics, all k-of-n Shamir subsets, encrypted seeds (KEF), SD seed slots and the vault of a card, and on the cards of the simulator (run SW/test/sim/build_sim.bat first, or it says which images are missing).' },
       { check: 'Prints "user vectors current" and check_spec.py passes with "0 failed" (record total check count and HTML backup commit hash in the note).' }
     ] },
   { id: 'HOST-05', sec: 'HOST', rev: 2, title: 'Memory map, QA specifications, flash read-back and privacy check', need: 'PC tools + PICkit',
@@ -2175,23 +2290,23 @@ const TESTS = [
       { do: 'Scan all tracked and release files (including PDF/STEP/image metadata) to ensure zero real wallet data (Rule 5) and zero personal names or local user paths (Rule 10).' },
       { check: 'Zero real wallet data or personal paths/metadata appear anywhere in the release (SR-SEC-007).' }
     ] },
-  { id: 'HOST-06', sec: 'HOST', rev: 28, req: 'SR-QR-004 SR-DAT-001', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
+  { id: 'HOST-06', sec: 'HOST', rev: 32, req: 'SR-QR-004 SR-DAT-001', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
     about: 'Runs the firmware sources, unchanged, on a simulated device (display, keys, timers, SD card, QR scanner, settings, battery) and compares a screenshot of every screen of its scripts with a reference the owner looked at; PSBTs signed in those flows are compared with the independent Python signer. It checks screens and flows on the code of the PC compiler: it supports the device tests, it does not replace them.',
     flow: [
       { do: 'From SW/test/sim run build_sim.bat on the commit of the release.' },
-      { check: 'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (714 in 149 scripts at rev 28), five check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, six check_vault lines (the vaults of the card images opened with the Python reference, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) and the wipe line (the wiped card image is all 0xAA).' },
+      { check: 'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (792 in 165 scripts at rev 32), eight check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, six check_vault lines (the vaults of the card images opened with the Python reference, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), two check_stopwatch lines (stopwatch seeds made again from the values on screen, without the firmware, one of them after another was left half way), the line "sectors changed: [2, 3]" (two saves with a wrong bit on the way to the card wrote their own slots only), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) and the wipe line (the wiped card image is all 0xAA).' },
       { check: 'No line "curve multiplication(s) with nothing shown": every curve multiplication after a key happens with the activity LED lit since that key (the check of sim.c, 2026-12-18; SIM_SLOW_TRACE=1 names the caller).' },
       { do: 'If a screenshot differs, open it in out and decide whether the change is wanted; only then run build_sim.bat accept and look at git status of ref.' },
       { check: 'git status shows no changed file in SW/test/sim/ref.' }
     ] },
-  { id: 'HOST-07', sec: 'HOST', rev: 2, req: 'SR-SEC-002 SR-SEC-003 SR-SET-005', title: 'Secrets left in RAM after unloading', need: 'PC tools (gcc + Python); MPLAB X for step 2',
+  { id: 'HOST-07', sec: 'HOST', rev: 4, req: 'SR-SEC-002 SR-SEC-003 SR-SET-005 SR-RES-002 SR-REL-002 SR-REL-004', title: 'Secrets left in RAM after unloading', need: 'PC tools (gcc + Python); MPLAB X for step 2',
     about: 'Searches the whole RAM, variables and stack, for anything of the seed after it is unloaded: the entropy (also XORed with one byte), the words, their indexes, the SeedQR digits, the BIP39 seed, every private key and chain code of the paths the device derives (also reversed and as the 29 bit numbers of the curve code), the BIP85 and vault keys, the passphrase and texts given (a password, an nsec, a KEF key). A secret must be found while the flow runs (the search works) and nowhere once the main menu is back.',
     flow: [
       { do: 'From SW/test/sim, after build_sim.bat: python ram_flows.py (about 40 flows: every way to load or create a seed, the wallet, signing, OPSEC, BIP85, KEF, the vault, each left with BACK, WIPE or OK).' },
       { check: 'ram_flows.py ends with ALL TESTS PASSED: every flow finds secrets while it runs where it should, and 0 after it is left.' },
-      { do: 'From SW/test/mplab: python run_binary.py ram (the binary of XC32 in the MPLAB X simulator: two transactions signed and unloaded, then the ozone seed with a passphrase loaded and unloaded).' },
-      { check: 'run_binary.py ram prints 0 secrets after the two transactions, about 11 with the seed loaded (vault key, passphrase, root and account keys, entropy), and 0 after unloading it.' },
-      { do: 'From SW/test/sim: python idle_sweep.py (about an hour and a half: every flow of ram_flows.py stopped at each of its keys, then ten minutes without a key, so AUTO UNLOAD fires on every screen that waits for one, about 1,500 points).' },
+      { do: 'From SW/test/mplab: python run_binary.py ram (the binary of XC32 in the MPLAB X simulator: two transactions signed and unloaded, then the ozone seed with a passphrase loaded and unloaded; and that seed loaded again before each stop of the device: STACK OVERFLOW, FAULT DETECTED, and DEVICE ERROR after two real exceptions, a bus error and an unaligned load with the stack pointer lost).' },
+      { check: 'run_binary.py ram prints 0 secrets after the two transactions, about 11 with the seed loaded (vault key, passphrase, root and account keys, entropy), and 0 after unloading it. At the screens STACK OVERFLOW and FAULT DETECTED it prints 0 secrets and 0 bytes not zero, with 11 secrets just before. At the two DEVICE ERROR screens the same, but for the line with the cause ("CPU ERROR 7 AT ..." and "CPU ERROR 4 AT ..."), which is written after the wipe.' },
+      { do: 'From SW/test/sim: python idle_sweep.py (about an hour and a half: every flow of ram_flows.py stopped at each of its keys, then ten minutes without a key, thirty in the flows of a Shamir split, so AUTO UNLOAD fires on every screen that waits for one, about 1,500 points).' },
       { check: 'idle_sweep.py ends with ALL TESTS PASSED: at every point the screen is the AUTO UNLOAD message (or the main menu or start screen, where it does not run) and no secret of the flow is left in RAM.' }
     ] },
   { id: 'HOST-08', sec: 'HOST', rev: 1, req: 'SR-SIG-001 SR-BL-004', title: 'Device binaries on the MPLAB X simulator', need: 'MPLAB X v6.35 + XC32 v6.00 + Python',
@@ -2202,11 +2317,11 @@ const TESTS = [
       { do: 'Run python run_boot.py (the bootloader; its signature check takes long in the simulator).' },
       { check: 'run_boot.py ends with ALL TESTS PASSED on the SHA-256 of the bootloader hex: SHA-256 right three ways, the release signature accepted and one with a bit changed refused, and a note that the simulator loses bytes of unaligned stores.' }
     ] },
-  { id: 'HOST-09', sec: 'HOST', rev: 1, req: 'SR-SD-001 SR-SD-002 SR-SD-008 SR-REL-001 SR-QR-004', title: 'SD card and scanner failures on the simulator', need: 'PC tools (gcc + Python)',
-    about: 'Makes the simulated SD card fail at every read and write of every operation that uses it (read error, write refused, a block stored changed, the card taken out; once, and ten times in a row), and the scanner fail (no answer, a line error) on every screen that reads a code. The firmware must say so or do it after all, never hang or stay silent, and the card must hold what the screen says.',
+  { id: 'HOST-09', sec: 'HOST', rev: 2, req: 'SR-SD-001 SR-SD-002 SR-SD-008 SR-SD-010 SR-REL-001 SR-QR-004', title: 'SD card and scanner failures on the simulator', need: 'PC tools (gcc + Python)',
+    about: 'Makes the simulated SD card fail at every read and write of every operation that uses it (read error, write refused, a block stored changed, the card taken out, one wrong bit on the way in what is read, in an address or in what is written; once, and ten times in a row), and the scanner fail (no answer, a line error) on every screen that reads a code. The firmware must say so or do it after all, never hang or stay silent, and the card must hold what the screen says. One wrong bit, once, must change nothing: the CRC of the card finds it and it is sent again.',
     flow: [
-      { do: 'From SW/test/sim, after build_sim.bat: python sd_faults.py (about two hours).' },
-      { check: 'sd_faults.py ends with ALL TESTS PASSED (636 cases at rev 1).' },
+      { do: 'From SW/test/sim, after build_sim.bat: python sd_faults.py (several hours; with the name of an operation it runs that one alone, and several can run at once).' },
+      { check: 'sd_faults.py ends with ALL TESTS PASSED (1224 cases at rev 2).' },
       { do: 'python scan_faults.py.' },
       { check: 'scan_faults.py ends with ALL TESTS PASSED (22 cases: no code taken, BACK always leaves).' }
     ] },
@@ -2308,16 +2423,26 @@ function latest(id) {
   return h && h.length ? h[h.length - 1] : null;
 }
 
+// A result counts for the build under test only if its version and its SHA-256
+// are the ones entered above ("v2.0rc1" stays while the build changes); a BOOT
+// test needs the same bootloader too. A field left empty above is not compared.
+function sameBuild(t, r) {
+  const s = state.session;
+  const same = k => !norm(s[k]) || norm(r[k]) === norm(s[k]);
+  return same('version') && same('sha256') && (t.sec !== 'BOOT' || same('bootloader_sha256'));
+}
+const norm = x => String(x || '').replace(/\s/g, '').toLowerCase();
+
 // none | pass | old | fail | changed
 function category(t) {
   const r = latest(t.id);
   if (!r) return 'none';
   if ((r.rev || 1) < t.rev) return 'changed';
   if (r.status === 'fail') return 'fail';
-  return (state.session.version && r.version !== state.session.version) ? 'old' : 'pass';
+  return sameBuild(t, r) ? 'pass' : 'old';
 }
 
-const CAT_LABEL = { none: 'NOT TESTED', pass: 'PASSED', old: 'OLDER VERSION', fail: 'FAILED', changed: 'TEST CHANGED' };
+const CAT_LABEL = { none: 'NOT TESTED', pass: 'PASSED', old: 'OTHER BUILD', fail: 'FAILED', changed: 'TEST CHANGED' };
 const CAT_CLASS = { none: 'none', pass: 'pass', old: 'old', fail: 'fail', changed: 'old' };
 
 function localStamp(iso) {
@@ -2533,15 +2658,15 @@ function renderSummary() {
     eq.options[1].textContent = `Standard user kit only (${stdCount} tests)`;
     eq.options[2].textContent = `Needs extra gear / PC build (${extraCount} tests)`;
   }
-  const tiles = [['all', 'All tests', n, '#1f2328'], ['pass', 'Passed on this version', c.pass, 'var(--pass)'],
-                 ['old', 'Passed on an older version', c.old, 'var(--old)'], ['fail', 'Failed', c.fail, 'var(--fail)'],
+  const tiles = [['all', 'All tests', n, '#1f2328'], ['pass', 'Passed on this build', c.pass, 'var(--pass)'],
+                 ['old', 'Passed on another build', c.old, 'var(--old)'], ['fail', 'Failed', c.fail, 'var(--fail)'],
                  ['changed', 'Test changed, repeat', c.changed, 'var(--old)'], ['none', 'Not tested', c.none, 'var(--none)']];
   $('summary').innerHTML = tiles.map(([k, label, v, col]) =>
     `<div class="tile${statusFilter === k ? ' sel' : ''}" data-filter="${k}"><b style="color:${col}">${v}</b>${label}</div>`).join('');
   const pct = v => (100 * v / n).toFixed(2) + '%';
   $('bar').innerHTML = `<i style="width:${pct(c.pass)};background:var(--pass)"></i><i style="width:${pct(c.old)};background:#e3b341"></i>` +
                        `<i style="width:${pct(c.changed)};background:#f0d58a"></i><i style="width:${pct(c.fail)};background:var(--fail)"></i>`;
-  $('sumVersion').textContent = state.session.version ? `(version under test: ${state.session.version})` : '';
+  $('sumVersion').textContent = state.session.version ? `(under test: ${state.session.version}${state.session.sha256 ? ', ' + state.session.sha256.slice(0, 8) : ''})` : '';
   const up = state.updated ? 'Results last updated ' + localStamp(state.updated) + '. ' : '';
   $('footInfo').textContent = up + TESTS.length + ' tests in ' + SECTIONS.length + ' sections.';
 }
@@ -2574,7 +2699,7 @@ function testHtml(t) {
   const cat = category(t);
   const r = latest(t.id);
   const hist = state.results[t.id] || [];
-  const badge = r ? `${CAT_LABEL[cat]}<small>${esc(r.version)} &middot; ${esc(localStamp(r.date))}</small>` : CAT_LABEL[cat];
+  const badge = r ? `${CAT_LABEL[cat]}<small>${esc(r.version)}${r.sha256 ? ' ' + esc(r.sha256.slice(0, 8)) : ''} &middot; ${esc(localStamp(r.date))}</small>` : CAT_LABEL[cat];
   const needPill = t.need ? `<span class="need-tag">Needs: ${esc(t.need)}</span>` : '';
   const list = (a, tag) => `<${tag}>${a.map(x => `<li>${esc(x)}</li>`).join('')}</${tag}>`;
   let h = `<details class="test ${cat}" id="t-${t.id}" data-id="${t.id}">
@@ -2629,7 +2754,7 @@ function render(keepOpen) {
     const shown = tests.filter(visible);
     if (!shown.length) continue;
     const passed = tests.filter(t => category(t) === 'pass').length;
-    html += `<section class="sec"><h2>${esc(name)} <small>${passed} of ${tests.length} passed on this version</small></h2>` +
+    html += `<section class="sec"><h2>${esc(name)} <small>${passed} of ${tests.length} passed on this build</small></h2>` +
             (desc ? `<p class="sec-desc">${esc(desc)}</p>` : '') +
             shown.map(testHtml).join('') + '</section>';
   }

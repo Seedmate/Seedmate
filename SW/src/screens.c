@@ -429,6 +429,8 @@ void print_titled_menu(const char *title, const char* const *options, int n_opt,
     }
     const char* const *help = menu_help(options);
     if (help != NULL) { draw_help(help[sel], ST7735_CYAN); }
+    // A phone that is online opens the page where the shares are typed (audit OP-24)
+    if (options == menu_resource) { draw_help((sel == cRESOURCE_backup) ? "USE IT OFFLINE" : NULL, ST7735_YELLOW); }
     grid_menu2();
 }
 
@@ -813,7 +815,7 @@ void print_TMR_screen(int size_TMR){
     draw_title("STOP TIMER TO SET ENTROPY", ST7735_LIGHTGREY);
     char *text_TMR_SEED = size_TMR ? "000/256 bits" : "000/128 bits";
     text_at(45,15, text_TMR_SEED, ST7735_WHITE);
-    grid_labels(NULL, NULL, "STOP", NULL, NULL, NULL);
+    grid_labels("BACK", NULL, "STOP", NULL, NULL, NULL);
 }
 
 void print_child_config_screen(void) {
@@ -1501,6 +1503,11 @@ void print_selkn_screen(int k, int n, int sel){
     int color_n = (sel==1) ? ST7735_ORANGE : ST7735_WHITE;
     drawtext(60,30, k_text, color_k, ST7735_BLACK, 2);
     drawtext(85,30, n_text, color_n, ST7735_BLACK, 2);
+    // Before the split: nothing on a share says which split it is of (audit OP-02)
+    char line[28];
+    text_at(5, 56, "LABEL EVERY SHARE WITH", ST7735_WHITE);
+    text_at(5, 66, fmt(line, "%u OF %u, ITS ID AND A DATE", (uint32_t)k, (uint32_t)n), ST7735_WHITE);
+    text_lines(5, 80, 10, "SHARES FROM ANOTHER SPLIT\nDO NOT WORK WITH THESE", ST7735_YELLOW);
     grid_nbits_LR();
 
 }
@@ -1763,30 +1770,37 @@ void print_slot_in_use(int slot, bool erase) {
 
 // The seeds found on a card about to be erased: red "n SEEDS WILL BE ERASED",
 // or white "NO SEEDS FOUND ON IT"
-static void draw_seeds_found(int y, uint32_t seeds) {
+// and, under it, the records of the vault when there is any (-1: its map is damaged)
+static void draw_seeds_found(int y, uint32_t seeds, int records) {
     char text[28];
     if (seeds == 0) {
         text_at(1, y, "NO SEEDS FOUND ON IT", ST7735_WHITE);
-        return;
+    } else {
+        (void)fmt(text, "%u SEED%s WILL BE ERASED", seeds, (seeds == 1) ? "" : "S");
+        text_at(1, y, text, ST7735_RED);
     }
-    (void)u16_to_str((unsigned int)seeds, text);
-    (void)strcat(text, (seeds == 1) ? " SEED WILL BE ERASED" : " SEEDS WILL BE ERASED");
-    text_at(1, y, text, ST7735_RED);
+    if (records == 0) { return; }
+    if (records < 0) {
+        (void)strcpy(text, "VAULT MAP DAMAGED");
+    } else {
+        (void)fmt(text, "VAULT: %u RECORD%s IN USE", (uint32_t)records, (records == 1) ? "" : "S");
+    }
+    text_at(1, y + 10, text, ST7735_RED);
 }
 
 // Red warning before the first 1 MB of the card is erased and it is marked as
 // ready for seeds (INITIALIZE CARD), with the seeds found on it; BACK cancels
-void print_sd_init_warning(uint32_t seeds) {
+void print_sd_init_warning(uint32_t seeds, int records) {
     black_screen();
     draw_title((char*)menu_erase[cERASE_INIT], ST7735_LIGHTGREY);
     text_lines(1, 14, 10, "ERASES THE FIRST 1 MB OF\nTHE CARD: ALL SEEDS, THE\nVAULT AND THE FILE SYSTEM\n(FORMAT). CANNOT BE UNDONE", ST7735_RED);
-    text_lines(1, 62, 10, "THEN THE CARD ACCEPTS\nSEEDS FROM THIS DEVICE", ST7735_WHITE);
-    draw_seeds_found(88, seeds);
+    text_lines(1, 60, 10, "THEN THE CARD ACCEPTS\nSEEDS FROM THIS DEVICE", ST7735_WHITE);
+    draw_seeds_found(85, seeds, records);
     grid_confirm("INIT");
 }
 
 // Red warning before the whole card is overwritten (WIPE ALL CARD); BACK cancels
-void print_sd_wipe_warning(uint32_t mb_total, uint32_t seeds) {
+void print_sd_wipe_warning(uint32_t mb_total, uint32_t seeds, int records) {
     char text[24];
     black_screen();
     draw_title((char*)menu_erase[cERASE_WIPE], ST7735_LIGHTGREY);
@@ -1795,7 +1809,7 @@ void print_sd_wipe_warning(uint32_t mb_total, uint32_t seeds) {
     (void)strcat(text, " MB");
     text_at(1, 14, text, ST7735_CYAN);
     text_lines(1, 30, 10, "ERASES THE WHOLE SD CARD:\nALL SEEDS, THE VAULT AND\nTHE FILE SYSTEM (FORMAT)\nTHIS CANNOT BE UNDONE", ST7735_RED);
-    draw_seeds_found(78, seeds);
+    draw_seeds_found(78, seeds, records);
     grid_confirm("WIPE");
 }
 

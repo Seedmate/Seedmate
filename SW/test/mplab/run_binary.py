@@ -1,9 +1,11 @@
-# Requirements (SRS): SR-SIG-005, SR-SIG-010, SR-SIG-014, SR-WAL-002, SR-VLT-001, SR-BAK-005, SR-SEC-009
+# Requirements (SRS): SR-SIG-005, SR-SIG-010, SR-SIG-014, SR-WAL-002, SR-VLT-001, SR-BAK-005, SR-SEC-009, SR-SEC-002, SR-RES-002, SR-REL-002, SR-REL-004
 """The application as XC32 built it, on the MPLAB X simulator.
 
   python run_binary.py            (from any folder; the application must be built)
   python run_binary.py ram        what is left in its RAM after the seed is unloaded, the stack
-                                  included, searched with test/sim/check_ram.py
+                                  included, searched with test/sim/check_ram.py, and at the
+                                  screens STACK OVERFLOW, FAULT DETECTED and DEVICE ERROR (after
+                                  real exceptions), where all is zero
   python run_binary.py ct         the time each operation on a secret takes, for 16 secrets: the
                                   curve multiplication, the inverse and product modulo n, AES-256,
                                   the GHASH multiplication, consteq() and HMAC-SHA512
@@ -96,12 +98,12 @@ symbols = {}
 for line in run([XC32 + 'xc32-nm', APP + '.elf']).split('\n'):
     p = line.split()
     if len(p) == 3:
-        symbols.setdefault(re.sub(r'\.lto_priv\.\d+$', '', p[2]), int(p[0], 16))
+        symbols.setdefault(re.sub(r'(\.(lto_priv|constprop)\.\d+)+$', '', p[2]), int(p[0], 16))
 SFR = ['%s%s' % (r, p) for r in ('ANSEL', 'LAT', 'TRIS') for p in 'ABC']      # Their addresses, below
 names = ['sha256_init', 'sha256_update', 'sha256_final', 'HmacSha512', 'kef_unwrap', 'kef_open', 'bip84_derive_keys',
          'bip84_master_fingerprint', 'vault_key', 'fountain_ram', 'config_apply', 'psbt_review_and_sign',
          '_splim', '_stack'] + (['transition_to_main', 'data_array_256b', 'bip84_passphrase', 'wipe_shares', 'wipe_shares_input',
-                                'wipe_sss_result', 'wipe_word', 'wipe_result'] if RAM else []) + \
+                                'wipe_sss_result', 'wipe_word', 'wipe_result', 'stack_stop', 'tc_fault_handler', 'stopped_screen'] if RAM else []) + \
     (['secp256k1', 'bn_read_be', 'bn_write_be', 'point_multiply', 'bn_inverse', 'bn_multiply', 'bn_mod', 'aes_encrypt_key256',
       'aes_encrypt', 'gf_mul', 'consteq'] if CT else [])
 missing = [n for n in names + ['main', 'psbt_wait_key', 'export_choice', 'delay_ms', 'command', 'send_data', 'rectan', 'drawtext']
@@ -257,31 +259,54 @@ for name, code in [('psbt_wait_key', b'\x01\xED' + RETURN), ('export_choice', b'
 write_hex(os.path.join(OUT, 'image.hex'), mem)
 
 if RAM:
-    with open(os.path.join(OUT, 'ram.mdb'), 'w') as f:
-        f.write('device PIC32MM0256GPM036\nhwtool sim\nprogram "%s"\n' % os.path.abspath(os.path.join(OUT, 'image.hex')).replace('\\', '/'))
-        for m in ('mark1', 'mark2', 'mark3'):
-            f.write('break *0x%x\n' % (own[m] & ~1))
-        f.write('run\n' + 'wait 1500000\nx /trn8188xw 0x80000000\ncontinue\n' * 3 + 'quit\n')
-    log = subprocess.run([MPLAB + '/mplab_platform/bin/mdb.bat', os.path.join(OUT, 'ram.mdb')], capture_output=True, text=True, cwd=OUT).stdout
-    open(os.path.join(OUT, 'ram.log'), 'w').write(log)
     sys.path.insert(0, os.path.join(SW, 'test', 'sim'))
     import check_ram
     where = sorted((a, n) for n, a in symbols.items() if 0x80000000 <= a < 0x80008000)
     bad = False
-    for part, (what, expect) in zip(log.split('x /trn')[1:], [('after two transactions and unloading', 0), ('with a seed and its passphrase loaded', 1), ('after unloading it', 0)]):
-        w = [int(x, 16) for x in re.findall(r'\b[0-9a-f]{8}\b', part[12:])][:8188]
-        data = b''.join(x.to_bytes(4, 'little') for x in w)
-        finds = []
-        for words, pw in (('abandon ' * 11 + 'about', ''), (OZONE, PASSPHRASE)):
-            for at, n, name in check_ram.look(data, check_ram.secrets(words, pw)):
-                a = 0x80000000 + at
-                s = [x for x in where if x[0] <= a]
-                place = 'the stack, %d bytes below its top' % (symbols['_stack'] - a) if a >= symbols['_splim'] else '%s+%d' % (s[-1][1], a - s[-1][0]) if s else hex(a)
-                finds.append('    %s: %d bytes of %s' % (place, n, name))
-        wrong = len(w) != 8188 or bool(finds) != bool(expect)
-        bad |= wrong
-        print('%-5s %s: %d secrets in %d bytes of RAM' % ('WRONG' if wrong else 'ok', what, len(finds), 4 * len(w)))
-        print('\n'.join(finds))
+    # Each run: stop_which of harness.c, where it halts, and what the RAM must hold there (secrets or none)
+    for which, stops in ((0, [('mark1', 'after two transactions and unloading', 0), ('mark2', 'with a seed and its passphrase loaded', 1),
+                              ('mark3', 'after unloading it', 0)]),
+                         (1, [('mark2', 'the same seed loaded again', 1), ('stopped_screen', 'at the STACK OVERFLOW screen', 0)]),
+                         (2, [('mark2', 'the same seed loaded again', 1), ('stopped_screen', 'at the FAULT DETECTED screen', 0)]),
+                         (3, [('mark2', 'the same seed loaded again', 1), ('stopped_screen', 'at the DEVICE ERROR screen, a bus error', 0)]),
+                         (4, [('mark2', 'the same seed loaded again', 1), ('stopped_screen', 'at the DEVICE ERROR screen, an unaligned load and no stack', 0)])):
+        for i in range(4):
+            mem[(own['stop_which'] & 0x1FFFFFFF) + i] = which if i == 0 else 0
+        image, script = os.path.join(OUT, 'image%d.hex' % which), os.path.join(OUT, 'ram%d.mdb' % which)
+        write_hex(image, mem)
+        with open(script, 'w') as f:
+            f.write('device PIC32MM0256GPM036\nhwtool sim\nprogram "%s"\n' % os.path.abspath(image).replace('\\', '/'))
+            for name, _, _ in stops:
+                f.write('break *0x%x\n' % (own.get(name, symbols.get(name)) & ~1))
+            f.write('run\n' + 'wait 1500000\nx /trn8188xw 0x80000000\ncontinue\n' * (len(stops) - 1) + 'wait 1500000\nx /trn8188xw 0x80000000\nquit\n')
+        log = subprocess.run([MPLAB + '/mplab_platform/bin/mdb.bat', script], capture_output=True, text=True, cwd=OUT).stdout
+        open(os.path.join(OUT, 'ram%d.log' % which), 'w').write(log)
+        parts = log.split('x /trn')[1:]
+        bad |= len(parts) != len(stops)
+        for part, (name, what, expect) in zip(parts, stops):
+            w = [int(x, 16) for x in re.findall(r'\b[0-9a-f]{8}\b', part[12:])][:8188]
+            data = b''.join(x.to_bytes(4, 'little') for x in w)
+            finds = []
+            for words, pw in (('abandon ' * 11 + 'about', ''), (OZONE, PASSPHRASE)):
+                for at, n, secret in check_ram.look(data, check_ram.secrets(words, pw)):
+                    a = 0x80000000 + at
+                    s = [x for x in where if x[0] <= a]
+                    place = 'the stack, %d bytes below its top' % (symbols['_stack'] - a) if a >= symbols['_splim'] else '%s+%d' % (s[-1][1], a - s[-1][0]) if s else hex(a)
+                    finds.append('    %s: %d bytes of %s' % (place, n, secret))
+            wrong = len(w) != 8188 or bool(finds) != bool(expect)
+            if name == 'stopped_screen':            # Not only no secret: nothing at all up to the top of the stack
+                end = symbols['_stack'] - 0x80000000
+                if which >= 3:                      # But the line with the cause, which is written after the wipe
+                    said = re.search(rb'CPU ERROR (\d+) AT 9D0[0-9A-F]{5}\0', data[end - 192:end])
+                    wrong |= not said or int(said.group(1)) != {3: 7, 4: 4}[which]      # Data bus error; address error
+                    what += ', "%s"' % (said.group(0)[:-1].decode() if said else 'no cause')
+                    end -= 192
+                left = sum(1 for b in data[:end] if b)
+                what += ', %d bytes not zero' % left
+                wrong |= left != 0
+            bad |= wrong
+            print('%-5s %s: %d secrets in %d bytes of RAM' % ('WRONG' if wrong else 'ok', what, len(finds), 4 * len(w)), flush=True)
+            print('\n'.join(finds))
     sys.exit(bad)
 
 limit = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 1500

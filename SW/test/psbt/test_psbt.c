@@ -135,6 +135,27 @@ static void test_locks_and_duplicates(void) {
     CHECK(!psbt_relative_lock(&p, &value, &time));
     ins[41 + 37] = 144; p.tx_version = 1;           // Version 1: BIP68 does not apply
     CHECK(!psbt_relative_lock(&p, &value, &time));
+    // The longest of several counts, in any order, a block as 600 s (audit
+    // of 2026-12-22, OP-01)
+    p.tx_version = 2;
+    static const struct { uint32_t seq[3], value; bool time; } locks[] = {
+        { { 1, 65535, 0xFFFFFFFFu }, 65535, false },
+        { { 65535, 1, 2 }, 65535, false },
+        { { 0xFFFFFFFDu, 7, 0 }, 7, false },
+        { { 0x00400000u | 200, 100, 1 }, 200, true },       // 102,400 s against 60,000 s
+        { { 100, 0x00400000u | 200, 1 }, 200, true },
+        { { 0x00400000u | 117, 100, 1 }, 100, false },      // 59,904 s against 60,000 s
+        { { 100, 0x00400000u | 118, 1 }, 118, true },       // 60,416 s
+        { { 0x00400000u | 65535, 65535, 1 }, 65535, false },
+        { { 1, 1, 1 }, 1, false },
+    };
+    for (size_t k = 0; k < sizeof(locks) / sizeof(locks[0]); k++) {
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 4; j++) { ins[41 * i + 37 + j] = (uint8_t)(locks[k].seq[i] >> (8 * j)); }
+        }
+        value = 0;
+        CHECK(psbt_relative_lock(&p, &value, &time) && value == locks[k].value && time == locks[k].time);
+    }
 }
 
 static void test_metadata(void) {

@@ -1,6 +1,6 @@
 # Seedmate firmware - release notes
 
-## v2.0rc1 (release candidate 1, first built on 2026-12-02; this build of 2026-12-18)
+## v2.0rc1 (release candidate 1, first built on 2026-12-02; this build of 2026-12-22)
 
 The first release candidate of the firmware for Seedmate Lynx (v2 hardware,
 PIC32MM0256GPM036). It turns the offline seed calculator into an offline
@@ -25,7 +25,11 @@ it finds goes into the next candidate.
   and the unencrypted card slot (off by default).
 - OPSEC: Shamir shares, SEED WORD XOR, obfuscation and MNEMONIC TO CARDS,
   each with a warning that other wallets cannot read the result; the backup
-  tool page recovers them without the device.
+  tool page recovers them without the device, and since its version 3.0 also
+  the encrypted backups, the seed slots and the vault of a card image. A Shamir split says how to label
+  the shares and waits at least 30 minutes for them to be copied; opening the
+  wallet of a share the device knows to be one says first that it is not the
+  seed.
 - BIP85 child seeds.
 
 ### Wallet and signing
@@ -45,7 +49,8 @@ it finds goes into the next candidate.
   late in the animation or frames are missed. Every input and
   output is checked before the review: a flow diagram, one page per output
   with the whole address, the change verified against the keys, the fee and
-  its rate, and warnings for a high fee, burned coins or a far change index.
+  its rate, and warnings for a high fee (in proportion or over 1,000 sat/vB),
+  burned coins, a far index of an output of ours, or a time lock (the longest).
   Signatures are deterministic and verified before release; ECDSA follows the
   low R rule of embit, so they are byte-identical to SeedSigner and Krux and
   can be checked on testqrs.com. The signed PSBT goes out as animated QR or a
@@ -57,7 +62,8 @@ it finds goes into the next candidate.
   WITHOUT PREV TX allows it after a warning, with "AMOUNTS NOT VERIFIED" on
   the confirmation. Legacy inputs always need it.
 - REVIEW PSBT (TOOLS) shows a PSBT without a seed and without signing.
-- Passphrase from keyboard, QR or the vault.
+- Passphrase from keyboard, QR or the vault; spaces that a screen cannot show
+  are named before it is used.
 - DERIVE: BIP85 child seed and password, Nostr keys (NIP-06).
 
 ### Vault
@@ -78,7 +84,8 @@ it finds goes into the next candidate.
 ### SD cards
 
 - Seed cards are prepared with INITIALIZE CARD and can be wiped with WIPE ALL
-  CARD; seeds written by the first Seedmate still load. Files (PSBTs,
+  CARD; both say first how many seeds and vault records the card holds. Seeds
+  written by the first Seedmate still load. Files (PSBTs,
   descriptors, firmware updates) go on another card, FAT16 or FAT32: a card
   of 4 to 32 GB works as it comes from the shop.
 
@@ -88,7 +95,8 @@ it finds goes into the next candidate.
   before anything is erased, LMS signature ("OFFICIAL FIRMWARE" or a red
   warning that still allows other firmware), the whole file checked before
   the flash is touched; it reads FAT16 and FAT32 cards. At every boot it
-  checks that the app in the flash is still the one it installed. The bootloader and
+  checks that the app in the flash is still the one it installed, with a bar
+  and no text when all is right, so the decoy game is not given away. The bootloader and
   the app are write protected while the app runs, and the bootloader itself
   is only ever written with a programmer.
 - AUTO UNLOAD wipes everything after a time without a key (10 minutes from
@@ -97,6 +105,10 @@ it finds goes into the next candidate.
   they are (RAW OUTPUT) before every scan: from the factory it could change
   the bytes of a Compact SeedQR and load another seed. A scanner that does
   not keep RAW OUTPUT is not trusted with binary codes.
+- The SD card is read and written with its CRC on: a wrong bit on the way is
+  found and the block sent again, instead of giving another seed.
+- Any stop of the device by an error (stack, hardware fault, processor
+  exception) wipes the memory first and says so.
 - Low battery: a warning under 3.10 V, no writes to the SD card under 2.95 V.
 - The build is reproducible: the same `.hex` from any clone
   (`docs/reproducible-build.md`).
@@ -110,16 +122,18 @@ it finds goes into the next candidate.
 - Cards over 32 GB come formatted exFAT, which the device does not read:
   format them FAT32 first.
 - An older firmware can be installed (no version check, by decision).
+- With an unofficial firmware the bootloader says so at every start, also with
+  the decoy game on: the decoy hides nothing then.
 
 ### Build
 
 - SHA-256 of `UPDATE.HEX` (`BIP39_MCC.X.production.hex`) built from the
   sources of this release:
-  `67422e43b736e8f7124730df545d44f0c625e4ec19c7dbce5071e2719661c174`.
+  `5e874b53ad3e7355cdf4a4e3637562d728ff6880d13f15238fe9b899f78f0f0b`.
 - Built with XC32 v6.00, `-Os` and link time optimization (the bootloader
   `-O2`).
-- Flash 218,447 B of 243,712 (89.6 %), RAM 23,916 B of 32,768 (73.0 %), no heap, stack 8,792 B.
+- Flash 220,567 B of 243,712 (90.5 %), RAM 23,940 B of 32,768 (73.1 %), no heap, stack 8,768 B.
 - Bootloader (programmed at manufacturing; FAT32 and the boot check of the app):
   SHA-256 of `bootloader.production.hex`
-  `13edc2933ab0fed69590dfa2e728a7198757115edbd58d81afd6bc728f36e807`, with the release key of 2026-12-16 (`signatures/SIGNATURES.md`; the key of 2026-11-11, which signed only test builds, is retired to `signatures/old_keys/`).
+  `d4767e5ac9b0eb495b90a4cc32bba287baa921ccc7373d93bf1f31bfd0a7381d`, with the release key of 2026-12-16 (`signatures/SIGNATURES.md`; the key of 2026-11-11, which signed only test builds, is retired to `signatures/old_keys/`).
 - Signature: not signed yet (to be recorded in `signatures/SIGNATURES.md`).

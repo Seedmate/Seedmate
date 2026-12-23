@@ -57,7 +57,7 @@ for (const v of V.cards) seeds.push(v.in);
 const r12 = seeds[8], r24 = seeds[9], r12b = seeds[10], r24b = seeds[11];
 
 const out = {
-    about: 'Seedmate test vectors, version 1. Public test seeds with no funds. Computed with the Seedmate firmware\'s own code ' +
+    about: 'Seedmate test vectors, version 3. Public test seeds with no funds. Computed with the Seedmate firmware\'s own code ' +
            '(firmware repository, test/backup). Every mnemonic is BIP39 English. See the specification for the formats.',
     bip39: ['00000000000000000000000000000000', '7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f', r12, r24]
         .map(e => ({ entropy: e, mnemonic: mnemonic(e) })),
@@ -68,6 +68,9 @@ const out = {
     dice_hash: V.dicehash.filter(v => v.rolls.length === 50 || v.rolls.length === 99)
         .map(v => ({ rolls: v.rolls, mode: v.keystone ? '0-5' : '1-6', words: v.bytes === 16 ? 12 : 24, mnemonic: mnemonic(v.out) })),
     poker_cards: V.poker.slice(0, 2).map(v => ({ cards: v.cards.map(cardName).join(' '), words: v.bytes === 16 ? 12 : 24, mnemonic: mnemonic(v.out) })),
+    word_pick: V.wordpick.slice(0, 4).map(v => ({ picked: v.words.map(i => words[i]).join(' '), mnemonic: mnemonic(v.out) })),
+    stopwatch: V.stopwatch.slice(0, 2).map(v => ({ values: v.samples, words: v.bytes === 16 ? 12 : 24, mnemonic: mnemonic(v.out) })),
+    triple: V.triple.slice(0, 4).map(v => ({ start: mnemonic(v.in), all: mnemonic(v.all), first: mnemonic(v.first), second: mnemonic(v.second) })),
     obfuscation: [],
     xor: [],
     shamir: [],
@@ -114,6 +117,18 @@ for (const [k, n, seed] of [[2, 3, seeds[12]], [3, 5, seeds[9]], [6, 9, seeds[18
         coefficients_hex: v.coeffs, note: 'coefficient arrays c1..c(k-1); the device makes them random',
         shares: v.shares.map((s, i) => ({ id: i + 1, mnemonic: mnemonic(s) })) });
 }
+
+// Encrypted seeds, and a whole card: its sectors, its seed slots and its vault
+const ABANDON = mnemonic('00'.repeat(16));
+out.kef = V.kef.map(v => ({ text: v.text, key: v.key, id: v.id, version: v.version, iterations: v.iterations, mnemonic: mnemonic(v.out) }));
+out.sd_card = {
+    note: 'sectors: the ones that are not blank, by number, in hexadecimal; the zeros at the end of a sector are left out (each has 512 bytes)',
+    sectors: Object.fromEntries(V.card.map(s => [s.sector, s.data.replace(/(00)+$/, '')])),
+    seed_slots: V.slots.map(v => ({ slot: v.slot, share_id: v.share || null, encrypted: !!v.key, ...(v.key ? { key: v.key } : {}), mnemonic: mnemonic(v.out) })),
+    vault_mnemonic: ABANDON,
+    vault_entries: V.vault.map(v => ({ passphrase: v.passphrase, type: v.type, title: v.title, text: v.text }))
+};
+out.old_descriptors = V.wallets.slice(0, 1).map(v => ({ wallet_hex: v.old, note: 'format 1: the descriptor of this one with other xpub texts and the same keys', descriptor: v.text }));
 
 const json = JSON.stringify(out, null, 2);
 const prompt = block('byo-prompt').text, spec = block('byo-spec').text;

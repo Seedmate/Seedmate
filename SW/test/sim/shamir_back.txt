@@ -1,0 +1,47 @@
+# Requirements (SRS): SR-OPR-001, SR-SSS-004
+# The timer screen of a Shamir split from a QR left with BACK after three stops:
+# the source menu again, from which BACK goes on to K and N, and the split then asks for its
+# sixteen stops from zero (audit of 2026-12-22, OP-14).
+card file out/sd_card.img
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+key OK
+key OK
+key OK
+key DOWN
+key DOWN
+key OK
+key OK
+key OK
+key OK
+shot 1362_split_three_stops
+key BACK
+shot 1363_split_back_to_source
+key BACK
+shot 1364_split_back_to_k_n
+key OK
+key OK
+shot 1365_split_timer_from_zero
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+scan text 000000000000000000000000000000000000000000000003
+key OK
+shot 1366_split_share_1

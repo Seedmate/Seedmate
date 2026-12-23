@@ -305,7 +305,7 @@ int main(int argc, char **argv) {
     }
     CHECK(!touched_when_asked);
     CHECK(says("green UPDATE DONE") && app_is(image));
-    CHECK(power_on(false) == END_APP && says("green APP OK") && !says("UNOFFICIAL") && questions == 0);
+    CHECK(power_on(false) == END_APP && screen[0] == '\0' && questions == 0);   // A healthy boot: a bar, not one word
     CHECK((pwp & 0xFFFFFFu) == (HEXFLASH_APP_PHYS_END & 0xFFFFFFu) && pwp >> 31 == 0);
     CHECK((bwp & 0x8700u) == 0x700u);
     printf("ok   a signed update: hash and signature shown first, written, started\n");

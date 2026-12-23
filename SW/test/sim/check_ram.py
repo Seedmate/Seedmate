@@ -137,6 +137,8 @@ if __name__ == '__main__':
     data = open(args[0], 'rb').read()
     short = [(m.start(), len(t), 'text ' + t) for t in extra if len(t) < RUN for m in re.finditer(re.escape(t.encode()), data)]
     for at, n, name in look(data, wanted) + short:
+        if n == RUN and name == 'words' and data[at:at + n] == b'abandon ':
+            continue                        # The name of a test file ("abandon taproot.psbt"), not the seed: one word alone
         if at >= end - base:
             finds.append('a variable of main() or of a function running: %d bytes of %s' % (n, name))
             continue

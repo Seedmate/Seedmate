@@ -20,7 +20,7 @@ if errorlevel 1 exit /b 1
 rem main() of the firmware becomes firmware_main()
 gcc -std=gnu99 -O1 -w -Dmain=firmware_main -DNDEBUG -I. -I%S% -I%S%\SSS -I%S%\crypto ^
   -Wl,--image-base,0x10000000 -Wl,--disable-dynamicbase ^
-  -Wl,--wrap=point_multiply -Wl,--wrap=scalar_multiply -Wl,--wrap=ecdsa_get_public_key33 -o seedmate_sim.exe ^
+  -Wl,--wrap=point_multiply -Wl,--wrap=scalar_multiply -Wl,--wrap=ecdsa_get_public_key33 -Wl,--wrap=consteq -o seedmate_sim.exe ^
   sim.o %S%\main.c %S%\screens.c %S%\TFT.c %S%\snake.c %S%\EFF_short.c ^
   %S%\psbt.c %S%\psbt_sign.c %S%\descriptor.c %S%\ur_encode.c %S%\recovery.c %S%\vault.c %S%\kef.c ^
   %S%\bip85.c %S%\nostr.c %S%\kdf.c %S%\sha256.c %S%\sha512.c %S%\fountain.c %S%\sampler.c %S%\prng.c ^
@@ -57,6 +57,10 @@ set M=%P%\malicious
 if errorlevel 1 exit /b 1
 .\fat_card.exe make out\fat_locks.img 16 %M%\OWN-duplicate_input.psbt %M%\OWN-locktime_date.psbt ^
   %M%\OWN-locktime_height.psbt %M%\OWN-relative_lock_blocks.psbt %M%\OWN-relative_lock_time.psbt
+if errorlevel 1 exit /b 1
+.\fat_card.exe make out\fat_warn2.img 16 %M%\OWN-branch_receive_250.psbt %M%\OWN-branch_receive_over.psbt ^
+  %M%\OWN-fee_five_btc.psbt %M%\OWN-fee_nine_per_cent.psbt %M%\OWN-fee_rate_limit.psbt ^
+  %M%\OWN-relative_lock_longest.psbt %M%\OWN-relative_lock_mixed.psbt %M%\OWN-relative_lock_one.psbt
 if errorlevel 1 exit /b 1
 .\fat_card.exe make out\fat_test.img 16 "%P%\abandon testnet.psbt" "%P%\abandon high r.psbt"
 if errorlevel 1 exit /b 1
@@ -161,7 +165,10 @@ for %%s in (load_checks addresses passphrase seed24_backup xor_size card_full ma
             sdsc sdsc_read sdsc_large sdsc_sign confirm_pages review_mix review_large review_long_path bad_files ^
             no_free_name scan_types scan_ms_nested ur_scan desc_ur ur_fallback password_rows vault_pick_ms ^
             vault_map opsec_sd opsec_slots opsec_kbd cards_kbd shamir_kbd xor_slots kef_15 recovery_swap ^
-            recovery_right recovery_stop obfus_right editor_full xor_three scan_lossy bbqr_line_error) do (
+            recovery_right recovery_stop obfus_right editor_full xor_three scan_lossy bbqr_line_error ^
+            split_idle split_idle_all stack_stop warnings_2 spaces spaces_used ^
+            stopwatch_back shamir_back fault_stop cpu_stop sd_crc sd_nocrc share_wallet share_split_wallet ^
+            vault_only editor_cancel) do (
   if "%1"=="accept" (
     .\seedmate_sim.exe %%s.txt out 1
   ) else (
@@ -169,6 +176,9 @@ for %%s in (load_checks addresses passphrase seed24_backup xor_size card_full ma
   )
   if errorlevel 1 set FAILED=1
 )
+rem The seeds sd_crc.txt saved over wrong bits: only their slots (sectors 2 and 3) are new
+python -c "a, b = (open('out/' + n, 'rb').read() for n in ('sd_card.img', 'sd_card_crc.img')); d = [i for i in range(len(a) // 512) if a[i * 512:i * 512 + 512] != b[i * 512:i * 512 + 512]]; print('sectors changed:', d); raise SystemExit(d != [2, 3])"
+if errorlevel 1 set FAILED=1
 rem The KEF of kef_passphrase.txt: with a passphrase loaded the ID is the fingerprint of the seed alone
 python check_kef.py --qr out\1113_kef_qr_with_passphrase.png a 00000000000000000000000000000000 --id 73c5da0a
 if errorlevel 1 set FAILED=1
@@ -183,6 +193,13 @@ if errorlevel 1 set FAILED=1
 python check_address.py out\673_account_1_receive_3_qr.png native 1 3
 if errorlevel 1 set FAILED=1
 python check_address.py out\684_passphrase_receive_0_qr.png native 0 0 a
+if errorlevel 1 set FAILED=1
+rem The spaces of a passphrase are part of it, from the vault, the keyboard and a QR
+python check_address.py out\1347_space_first_receive_0_qr.png native 0 0 " a"
+if errorlevel 1 set FAILED=1
+python check_address.py out\1350_space_both_receive_0_qr.png native 0 0 " a "
+if errorlevel 1 set FAILED=1
+python check_address.py out\1353_space_last_receive_0_qr.png native 0 0 "TREZOR "
 if errorlevel 1 set FAILED=1
 rem Shares 1 and 3 of shamir_ids.txt joined without the firmware, and the QR of the vault note
 rem that is a seed: the title and the words
@@ -205,6 +222,12 @@ python -c "import re; print(re.search('scan text (.*)', open('text_qr.txt').read
 python qr_decode.py out\855_text_qr_300.png --file out\text_300.txt
 if errorlevel 1 set FAILED=1
 python check_coins.py coins_mixed.txt out\864_coins_words.png
+if errorlevel 1 set FAILED=1
+rem The stopwatch seed from the values on screen, its last one looked for
+python check_stopwatch.py out\456_stopwatch_15_stops.png out\458_stopwatch_words.png
+if errorlevel 1 set FAILED=1
+rem And the one made after leaving another half way: nothing of the stops left stays in it
+python check_stopwatch.py out\1360_stopwatch_15_stops.png out\1361_stopwatch_words.png
 if errorlevel 1 set FAILED=1
 rem The backups of the 24 word seed
 python qr_decode.py out\700_seedqr_24.png 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000102
@@ -250,11 +273,11 @@ if errorlevel 1 set FAILED=1
 rem The six links of RESOURCES
 python qr_decode.py out\611_user_manual_qr.png https://www.seedmate.net/lynx_um.html
 if errorlevel 1 set FAILED=1
-python qr_decode.py out\612_backup_tool_qr.png seedmate.github.io/Seedmate_HTML_backup/
+python qr_decode.py out\612_backup_tool_qr.png https://seedmate.github.io/Seedmate_HTML_backup/
 if errorlevel 1 set FAILED=1
-python qr_decode.py out\613_dice_tester_qr.png seedmate.github.io/Dice_tester/
+python qr_decode.py out\613_dice_tester_qr.png https://seedmate.github.io/Dice_tester/
 if errorlevel 1 set FAILED=1
-python qr_decode.py out\614_print_wordlist_qr.png seedmate.net/Printable%%20BIP39%%20wordlist.pdf
+python qr_decode.py out\614_print_wordlist_qr.png https://seedmate.net/Printable%%20BIP39%%20wordlist.pdf
 if errorlevel 1 set FAILED=1
 python qr_decode.py out\615_binary_wordlist_qr.png https://www.seedmate.net/Binary_BIP39_wordlist.pdf
 if errorlevel 1 set FAILED=1
@@ -328,7 +351,7 @@ if errorlevel 1 set FAILED=1
 python -c "import re; print(re.search('# BASE85: (.*)', open('password_rows.txt').read())[1], end='')" > out\password_85.txt
 python qr_decode.py out\1033_password_b85_qr.png --file out\password_85.txt
 if errorlevel 1 set FAILED=1
-python qr_decode.py out\1054_obfuscation_how_to.png seedmate.net/obfuscation.html
+python qr_decode.py out\1054_obfuscation_how_to.png https://seedmate.net/obfuscation.html
 if errorlevel 1 set FAILED=1
 rem The PSBT of scan_lossy.txt, and the UR encoder of ur_codes against the vectors of bc-ur
 .\fat_card.exe get out\fat_card_lossy.img signed.psbt out\signed_lossy.psbt

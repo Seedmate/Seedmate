@@ -1,0 +1,44 @@
+# Requirements (SRS): SR-SD-010
+# The CRC of the SD card (audit OP-07). The key byte of the slot read once with a
+# wrong bit: the block is read again and the right seed loads. Read wrong every
+# time: an error, never another seed. A wrong bit in the address of a read or a
+# write, or in a block on its way to the card: the card refuses it and it is sent
+# again (build_sim.bat compares the card with the one of a run without errors).
+card file out/sd_card.img
+key OK
+include sd_setting_on.txt
+key DOWN
+key OK
+key DOWN
+key OK
+key DOWN
+card fail flip,1
+key OK
+shot 1372_seed_after_a_wrong_bit
+key BACK
+key OK
+key OK
+key OK
+card fail flip,1,20
+key OK
+shot 1373_wrong_bits_no_seed
+key OK
+key OK
+key OK
+card fail addr,1
+key OK
+shot 1374_seed_after_a_wrong_address
+# The same seed saved to slot 3: the block, and then the address, with a wrong bit
+key LEFT
+key OK
+key OK
+shot 1375_slots
+key DOWN
+card fail wflip,1
+key OK
+shot 1376_saved_after_a_wrong_bit
+key DOWN
+card fail addr,2
+key OK
+shot 1377_saved_after_a_wrong_address
+card save out/sd_card_crc.img

@@ -875,20 +875,27 @@ bool psbt_locktime_active(const psbt_t *psbt) {
     return false;
 }
 
-// The first input with a BIP68 relative lock (tx version 2 or more, bit 31 of
-// its sequence clear, a value in the low 16 bits): its value, in blocks or,
-// with bit 22 set, in units of 512 seconds (*time). False when none (F-002)
+// The longest BIP68 relative lock of the inputs (tx version 2 or more, bit 31
+// of a sequence clear, a value in the low 16 bits): its value, in blocks or,
+// with bit 22 set, in units of 512 seconds (*time). False when none (F-002).
+// The transaction waits for the last lock to pass, so any other one shown would
+// say too little (audit OP-01); a block counts as 600 seconds to compare them.
 bool psbt_relative_lock(const psbt_t *psbt, uint32_t *value, bool *time) {
+    uint32_t longest = 0;
     if (psbt->tx_version < 2u) { return false; }
     for (uint32_t i = 0; i < psbt->input_count; i++) {
         uint32_t seq = input_sequence(psbt, i);
         if ((seq & 0x80000000u) == 0u && (seq & 0xFFFFu) != 0u) {
-            *value = seq & 0xFFFFu;
-            *time = (seq & 0x00400000u) != 0u;
-            return true;
+            bool units = (seq & 0x00400000u) != 0u;
+            uint32_t seconds = (seq & 0xFFFFu) * (units ? 512u : 600u);
+            if (seconds > longest) {
+                longest = seconds;
+                *value = seq & 0xFFFFu;
+                *time = units;
+            }
         }
     }
-    return false;
+    return longest != 0u;
 }
 
 bool psbt_get_totals(const psbt_t *psbt, uint64_t *in_total, uint64_t *out_total) {

@@ -68,7 +68,7 @@ def fault(rnd):
     """One change of the hardware, and whether it may come in the middle of an operation."""
     kind = rnd.randrange(12)
     if kind < 3:
-        what = rnd.choice(['read', 'write', 'garble', 'pull'])
+        what = rnd.choice(['read', 'write', 'garble', 'flip', 'addr', 'wflip', 'pull'])
         more = rnd.choice(['', '', ',%d' % rnd.randrange(1, 60)])
         return 'card fail %s,%d%s' % (what, rnd.choice([1, 2, 3, rnd.randrange(1, 40), rnd.randrange(1, 3000)]), more), True
     if kind < 5:

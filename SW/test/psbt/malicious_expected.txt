@@ -2033,6 +2033,171 @@ OWN-locktime_height	legacy	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
 OWN-locktime_height	testnet	REFUSE SWITCH TO MAINNET +SWITCH
 OWN-locktime_height	single+desc	SIGN 1/1 ours=1 send=500000 change=499000 fee=1000
 OWN-locktime_height	single+prevtx	SIGN 1/1 ours=1 send=500000 change=499000 fee=1000
+OWN-relative_lock_longest	single	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000
+OWN-relative_lock_longest	multi	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-relative_lock_longest	multi+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-relative_lock_longest	nested	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-relative_lock_longest	nmulti	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-relative_lock_longest	nmulti+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-relative_lock_longest	taproot	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-relative_lock_longest	legacy	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-relative_lock_longest	testnet	REFUSE SWITCH TO MAINNET +SWITCH
+OWN-relative_lock_longest	single+desc	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000
+OWN-relative_lock_longest	single+prevtx	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000
+OWN-relative_lock_mixed	single	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000
+OWN-relative_lock_mixed	multi	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-relative_lock_mixed	multi+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-relative_lock_mixed	nested	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-relative_lock_mixed	nmulti	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-relative_lock_mixed	nmulti+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-relative_lock_mixed	taproot	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-relative_lock_mixed	legacy	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-relative_lock_mixed	testnet	REFUSE SWITCH TO MAINNET +SWITCH
+OWN-relative_lock_mixed	single+desc	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000
+OWN-relative_lock_mixed	single+prevtx	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000
+OWN-relative_lock_one	single	SIGN 1/1 ours=1 send=500000 change=499000 fee=1000
+OWN-relative_lock_one	multi	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-relative_lock_one	multi+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-relative_lock_one	nested	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-relative_lock_one	nmulti	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-relative_lock_one	nmulti+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-relative_lock_one	taproot	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-relative_lock_one	legacy	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-relative_lock_one	testnet	REFUSE SWITCH TO MAINNET +SWITCH
+OWN-relative_lock_one	single+desc	SIGN 1/1 ours=1 send=500000 change=499000 fee=1000
+OWN-relative_lock_one	single+prevtx	SIGN 1/1 ours=1 send=500000 change=499000 fee=1000
+OWN-branch_receive_250	single	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000
+OWN-branch_receive_250	multi	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_receive_250	multi+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_receive_250	nested	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-branch_receive_250	nmulti	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_receive_250	nmulti+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_receive_250	taproot	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-branch_receive_250	legacy	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-branch_receive_250	testnet	REFUSE SWITCH TO MAINNET +SWITCH
+OWN-branch_receive_250	single+desc	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000
+OWN-branch_receive_250	single+prevtx	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000
+OWN-branch_receive_limit	single	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000
+OWN-branch_receive_limit	multi	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_receive_limit	multi+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_receive_limit	nested	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-branch_receive_limit	nmulti	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_receive_limit	nmulti+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_receive_limit	taproot	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-branch_receive_limit	legacy	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-branch_receive_limit	testnet	REFUSE SWITCH TO MAINNET +SWITCH
+OWN-branch_receive_limit	single+desc	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000
+OWN-branch_receive_limit	single+prevtx	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000
+OWN-branch_receive_over	single	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000 HIGH_CHANGE_INDEX
+OWN-branch_receive_over	multi	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_receive_over	multi+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_receive_over	nested	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-branch_receive_over	nmulti	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_receive_over	nmulti+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_receive_over	taproot	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-branch_receive_over	legacy	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-branch_receive_over	testnet	REFUSE SWITCH TO MAINNET +SWITCH
+OWN-branch_receive_over	single+desc	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000 HIGH_CHANGE_INDEX
+OWN-branch_receive_over	single+prevtx	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000 HIGH_CHANGE_INDEX
+OWN-branch_change_limit	single	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000
+OWN-branch_change_limit	multi	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_change_limit	multi+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_change_limit	nested	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-branch_change_limit	nmulti	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_change_limit	nmulti+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_change_limit	taproot	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-branch_change_limit	legacy	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-branch_change_limit	testnet	REFUSE SWITCH TO MAINNET +SWITCH
+OWN-branch_change_limit	single+desc	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000
+OWN-branch_change_limit	single+prevtx	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000
+OWN-branch_change_over	single	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000 HIGH_CHANGE_INDEX
+OWN-branch_change_over	multi	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_change_over	multi+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_change_over	nested	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-branch_change_over	nmulti	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_change_over	nmulti+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_change_over	taproot	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-branch_change_over	legacy	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-branch_change_over	testnet	REFUSE SWITCH TO MAINNET +SWITCH
+OWN-branch_change_over	single+desc	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000 HIGH_CHANGE_INDEX
+OWN-branch_change_over	single+prevtx	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000 HIGH_CHANGE_INDEX
+OWN-branch_highest_first	single	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000
+OWN-branch_highest_first	multi	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_highest_first	multi+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_highest_first	nested	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-branch_highest_first	nmulti	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_highest_first	nmulti+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_highest_first	taproot	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-branch_highest_first	legacy	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-branch_highest_first	testnet	REFUSE SWITCH TO MAINNET +SWITCH
+OWN-branch_highest_first	single+desc	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000
+OWN-branch_highest_first	single+prevtx	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000
+OWN-branch_parity	single	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000
+OWN-branch_parity	multi	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_parity	multi+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_parity	nested	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-branch_parity	nmulti	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_parity	nmulti+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-branch_parity	taproot	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-branch_parity	legacy	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-branch_parity	testnet	REFUSE SWITCH TO MAINNET +SWITCH
+OWN-branch_parity	single+desc	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000
+OWN-branch_parity	single+prevtx	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000
+OWN-ms_branch_parity	single	REFUSE SWITCH TO MULTI SIG +SWITCH
+OWN-ms_branch_parity	multi	SIGN 2/2 ours=0 send=999000 change=0 fee=1000 CHANGE_UNVERIFIED
+OWN-ms_branch_parity	multi+desc	SIGN 2/2 ours=1 send=500000 change=499000 fee=1000
+OWN-ms_branch_parity	nested	REFUSE SWITCH TO MULTI SIG +SWITCH
+OWN-ms_branch_parity	nmulti	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-ms_branch_parity	nmulti+desc	REFUSE SWITCH TO NATIVE SEGWIT
+OWN-ms_branch_parity	taproot	REFUSE SWITCH TO MULTI SIG +SWITCH
+OWN-ms_branch_parity	legacy	REFUSE SWITCH TO MULTI SIG +SWITCH
+OWN-ms_branch_parity	testnet	REFUSE SWITCH TO MAINNET +SWITCH
+OWN-ms_branch_parity	single+desc	REFUSE SWITCH TO MULTI SIG +SWITCH
+OWN-ms_branch_parity	single+prevtx	REFUSE SWITCH TO MULTI SIG +SWITCH
+OWN-fee_rate_limit	single	SIGN 1/1 ours=1 send=5000000 change=4859000 fee=141000
+OWN-fee_rate_limit	multi	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-fee_rate_limit	multi+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-fee_rate_limit	nested	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-fee_rate_limit	nmulti	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-fee_rate_limit	nmulti+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-fee_rate_limit	taproot	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-fee_rate_limit	legacy	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-fee_rate_limit	testnet	REFUSE SWITCH TO MAINNET +SWITCH
+OWN-fee_rate_limit	single+desc	SIGN 1/1 ours=1 send=5000000 change=4859000 fee=141000
+OWN-fee_rate_limit	single+prevtx	SIGN 1/1 ours=1 send=5000000 change=4859000 fee=141000
+OWN-fee_rate_over	single	SIGN 1/1 ours=1 send=5000000 change=4858999 fee=141001 HIGH_FEE
+OWN-fee_rate_over	multi	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-fee_rate_over	multi+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-fee_rate_over	nested	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-fee_rate_over	nmulti	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-fee_rate_over	nmulti+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-fee_rate_over	taproot	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-fee_rate_over	legacy	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-fee_rate_over	testnet	REFUSE SWITCH TO MAINNET +SWITCH
+OWN-fee_rate_over	single+desc	SIGN 1/1 ours=1 send=5000000 change=4858999 fee=141001 HIGH_FEE
+OWN-fee_rate_over	single+prevtx	SIGN 1/1 ours=1 send=5000000 change=4858999 fee=141001 HIGH_FEE
+OWN-fee_nine_per_cent	single	SIGN 1/1 ours=1 send=80000000 change=11000000 fee=9000000 HIGH_FEE
+OWN-fee_nine_per_cent	multi	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-fee_nine_per_cent	multi+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-fee_nine_per_cent	nested	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-fee_nine_per_cent	nmulti	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-fee_nine_per_cent	nmulti+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-fee_nine_per_cent	taproot	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-fee_nine_per_cent	legacy	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-fee_nine_per_cent	testnet	REFUSE SWITCH TO MAINNET +SWITCH
+OWN-fee_nine_per_cent	single+desc	SIGN 1/1 ours=1 send=80000000 change=11000000 fee=9000000 HIGH_FEE
+OWN-fee_nine_per_cent	single+prevtx	SIGN 1/1 ours=1 send=80000000 change=11000000 fee=9000000 HIGH_FEE
+OWN-fee_five_btc	single	SIGN 1/1 ours=1 send=5000000000 change=4500000000 fee=500000000 HIGH_FEE
+OWN-fee_five_btc	multi	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-fee_five_btc	multi+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-fee_five_btc	nested	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-fee_five_btc	nmulti	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-fee_five_btc	nmulti+desc	REFUSE SWITCH TO SINGLE SIG +SWITCH
+OWN-fee_five_btc	taproot	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-fee_five_btc	legacy	REFUSE SWITCH TO NATIVE SEGWIT +SWITCH
+OWN-fee_five_btc	testnet	REFUSE SWITCH TO MAINNET +SWITCH
+OWN-fee_five_btc	single+desc	SIGN 1/1 ours=1 send=5000000000 change=4500000000 fee=500000000 HIGH_FEE
+OWN-fee_five_btc	single+prevtx	SIGN 1/1 ours=1 send=5000000000 change=4500000000 fee=500000000 HIGH_FEE
 BIP174 Network transaction, not PSBT format	parser	NOT A PSBT
 BIP174 PSBT missing outputs	parser	TRUNCATED
 BIP174 PSBT where one input has a filled scriptSig in the unsigned tx	parser	BAD FORMAT

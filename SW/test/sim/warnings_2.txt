@@ -1,0 +1,60 @@
+# Requirements (SRS): SR-SIG-009
+# Files of the hostile PSBT test suite for the audit of 2026-12-22, picked from
+# a file card: an output of ours on the receive branch is no high change index
+# (OP-09); over 1,000 sat/vB is a high fee, and the rate is shown over 4 BTC of
+# fee too (OP-04); the longest relative lock of the inputs is the one shown, and
+# one block is "1 BLOCK" (OP-01).
+card file out/fat_warn2.img
+key OK
+include load_abandon.txt
+key OK
+key OK
+key DOWN
+key OK
+shot 1330_warnings_file_list
+key OK
+key OK
+key OK
+shot 1331_receive_250_no_warning
+key BACK
+key DOWN
+key OK
+key OK
+key OK
+shot 1332_receive_341_warning
+key BACK
+key DOWN
+key OK
+key OK
+key OK
+shot 1333_fee_5_btc
+key BACK
+key DOWN
+key OK
+key OK
+key OK
+shot 1334_fee_nine_per_cent
+key BACK
+key DOWN
+key OK
+key OK
+key OK
+shot 1335_fee_1000_sat_vb
+key BACK
+key DOWN
+key OK
+key OK
+key OK
+shot 1336_locked_65535_blocks
+key BACK
+key DOWN
+key OK
+key OK
+key OK
+shot 1337_locked_29_hours
+key BACK
+key DOWN
+key OK
+key OK
+key OK
+shot 1338_locked_1_block

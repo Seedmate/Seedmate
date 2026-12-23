@@ -1,0 +1,25 @@
+# Requirements (SRS): SR-REL-002
+# FAULT DETECTED: an encrypted seed is opened and the comparison of its
+# authentication tag does not end as it must, which no input can cause. The
+# device wipes the RAM, stops, and no key does anything (test/mplab/run_binary.py
+# ram looks at the RAM of the real binary at that screen).
+key OK
+key DOWN
+key OK
+key DOWN
+key DOWN
+key OK
+scan text 51GFLSCA:VCUKT7+T6E.60FDF3+GZOWP7G62+1H7*TT/01ZVXBML+F*:CW/Q/+:K+Y
+key OK
+key OK
+key OK
+key LEFT
+key DOWN
+key OK
+fault next
+key OK
+shot 1367_fault_detected
+key OK
+key BACK
+key DOWN
+shot 1368_fault_detected_no_key

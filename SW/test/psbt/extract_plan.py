@@ -14,6 +14,7 @@ REGIONS = [
      'static bool ms_account_cached = false;'),
     ('// Who owns an input or output, checked against the loaded seed',
      '// Ownership line at y and, when there is one'),
+    ('static uint32_t psbt_varint_size(', '// "~9.6 SAT/VB" for the fee'),      # The size HIGH FEE divides by
     ('#define PSBT_CHANGE_LOOKAHEAD',
      '// Shows what leaves the wallet and asks for OK'),
 ]

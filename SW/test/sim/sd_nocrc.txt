@@ -1,0 +1,20 @@
+# Requirements (SRS): SR-SD-010
+# A card that refuses CMD59 (no CRC) is used as before, without the check: the
+# seed of slot 2 loads and is saved to slot 3.
+card file out/sd_card.img
+card nocrc
+key OK
+include sd_setting_on.txt
+key DOWN
+key OK
+key DOWN
+key OK
+key DOWN
+key OK
+shot 1378_seed_from_a_card_without_crc
+key LEFT
+key OK
+key OK
+key DOWN
+key OK
+shot 1379_saved_on_a_card_without_crc

@@ -38,7 +38,7 @@ there), and checks them against independent references.
 | `test/eff/test_eff.c` | `EFF_short.c` | The official EFF list (SHA-256) | SR-TOOL-001, SR-DAT-003 | header |
 | `test/entropy/test_entropy_check.c` | `entropy_check_ok()` of `main.c` (`extract_check.py`) | Statistical rates of fair and rigged sources | SR-ENT-003, SR-ENT-008 | header |
 | `test/opsec/test_opsec.c` | XOR, triple, SD slot format of `main.c` (`extract_opsec.py`) | An independent search and the slot format built by hand | SR-XOR-001, SR-BAK-004, SR-ENT-012 | `build_test.bat` |
-| `test/backup/` | Obfuscations, cards, Shamir of `main.c` (`extract_backup.py`) | The backup tool page (`check_page.js`) and an implementation written from its specification alone (`check_spec.py`) | SR-ENT-010, SR-SSS-006, SR-OBF-003, SR-CRD-004, SR-XOR-003 | `build_test.bat` (HOST-04) |
+| `test/backup/` | Obfuscations, cards, Shamir, dice, word pick, stopwatch, triple mnemonic and SD seed slots of `main.c` (`extract_backup.py`), `kef.c`, and a vault written by `vault.c` and `descriptor.c` | The backup tool page (`check_page.js`; `check_cards.js` on the seed cards the simulator battery left in `test/sim/out/`, skipped without them) and an implementation written from its specification alone (`check_spec.py`) | SR-ENT-010, SR-SSS-006, SR-OBF-003, SR-CRD-004, SR-XOR-003, SR-BAK-011, SR-VLT-009 | `build_test.bat` (HOST-04) |
 | `test/settings/test_settings.c` | `settings.c` | A mock flash: double writes, cut writes and erases, unreadable double-words | SR-SET-001..006, SR-DAT-002 | header |
 | `test/sdfiles/test_sd_files.c` | `sd_files.c`, FatFs | RAM cards formatted FAT12/16/32 | SR-SD-005..008 | header |
 | `test/bbqr/test_bbqr.c` | `bbqr.c`, tinf | `gen_bbqr.py` (an encoder from the spec), 20,000 random deflate inputs | SR-QR-002, SR-SEC-008 | `build_test.bat` |
@@ -67,14 +67,14 @@ key presses; every screenshot is compared with its reference in `ref/`, and
 the outputs (signed PSBTs, card images, QR codes read back from the screen)
 with independent Python: `check_signed.py`, `check_vault.py`, `check_kef.py`,
 `check_shamir.py`, `check_address.py`, `check_descriptor.py`, `check_bip85.py`,
-`check_words.py`, `qr_decode.py`, `ur_read.py`. Each script names its
+`check_words.py`, `check_stopwatch.py`, `qr_decode.py`, `ur_read.py`. Each script names its
 requirements in its first line.
 
 | Run | What | Requirements (main) | Run | Test |
 |---|---|---|---|---|
-| `build_sim.bat` | 149 scripts, every flow of the firmware; no curve multiplication after a key before the activity LED is lit (rule 4) | SR-PERF-002 and most areas (see the scripts) | `test/sim/build_sim.bat` | HOST-06 |
-| `ram_flows.py`, `idle_sweep.py`, `check_ram.py` | No secret in RAM after each flow and after AUTO UNLOAD at every screen | SR-SEC-002, SR-SEC-003, SR-SET-005 | after `build_sim.bat` | HOST-07 |
-| `sd_faults.py`, `scan_faults.py` | Every card operation with each failure; the scanner off and with line errors | SR-SD-007, SR-SD-008, SR-SD-009, SR-REL-001, SR-QR-003 | after `build_sim.bat` | HOST-09 |
+| `build_sim.bat` | 165 scripts, every flow of the firmware; no curve multiplication after a key before the activity LED is lit (rule 4) | SR-PERF-002 and most areas (see the scripts) | `test/sim/build_sim.bat` | HOST-06 |
+| `ram_flows.py`, `idle_sweep.py`, `check_ram.py` | No secret in RAM after each flow and after AUTO UNLOAD at every screen | SR-SEC-002, SR-SEC-003, SR-SET-005, SR-SSS-008 | after `build_sim.bat` | HOST-07 |
+| `sd_faults.py`, `scan_faults.py` | Every card operation with each failure, a wrong bit on the way among them (found by the CRC and sent again); the scanner off and with line errors | SR-SD-007, SR-SD-008, SR-SD-009, SR-SD-010, SR-REL-001, SR-QR-003 | after `build_sim.bat` | HOST-09 |
 | `power_cuts.py` | A power cut at every write of each operation | SR-REL-001, SR-SD-008 | after `build_sim.bat` | HOST-11 |
 | `screen_rules.py`, `../ui/text_fit.py` | Rules 6 and 7 on every screenshot; texts that would not fit, from the sources | SR-IF-003, SR-OPR-005, SR-HF-001 | `python screen_rules.py` | HOST-12 |
 | `monkey_faults.py` (on `sim_ub.exe`) | Random keys with the card, scanner and battery failing; undefined behaviour as traps | SR-SEC-002, SR-SET-005, SR-REL-003 | after `dryrun/build_ub.sh` | HOST-13 |
@@ -88,7 +88,7 @@ requirements in its first line.
 | `test/fuzz/` | Mutated inputs through every reader of outside data and the signing decision, against a page that cannot be read, UB as traps | Crash and invariant checks | SR-MS-001, SR-MS-004, SR-SIG-013, SR-SEC-008 | `build_test.bat` | HOST-10 |
 | `test/mplab/run_binary.py` | The application binary as XC32 built it, on the MPLAB X simulator: keys, signing, vault, KEF | Byte-identical to the Python signers | SR-SIG-005, 010, 014, SR-WAL-002, SR-VLT-001, SR-BAK-005 | `python run_binary.py` | HOST-08 |
 | `run_binary.py ct` | Time of the functions that handle secrets on the binary | 16 secrets each, results checked in Python | SR-SEC-009 | `python run_binary.py ct` | HOST-15 |
-| `run_binary.py ram` | Secrets left in the RAM of the binary | `check_ram.py` | SR-SEC-002 | `python run_binary.py ram` | HOST-07 |
+| `run_binary.py ram` | Secrets left in the RAM of the binary after unloading, and at the screens STACK OVERFLOW, FAULT DETECTED and DEVICE ERROR (two real exceptions), where nothing may be left | `check_ram.py` | SR-SEC-002, SR-RES-002, SR-REL-002, SR-REL-004 | `python run_binary.py ram` | HOST-07 |
 | `test/repro/build_twice.sh` | Both builds from scratch in two folders give the same hex; no dynamic memory; stack size (`test/mem/check_memory.py`) | The other build | SR-CFG-001, SR-RES-002, SR-RES-003 | `bash build_twice.sh` | HOST-01 |
 | `test/coverage/` | Lines and decision outcomes of the device binary that no bench reaches | `justified.txt` for those justified by analysis | SR-QUA-002 | `coverage.py`, `report.py` | (record in `coverage/`) |
 | `test/misra/run_misra.py` | MISRA C:2012 (cppcheck), `gcc -Wvla`; the risky rules of the critical files reviewed one by one | `reviewed.txt`, `docs/misra.md` | SR-QUA-003 | `python run_misra.py` | HOST-16 |
@@ -105,5 +105,5 @@ requirements in its first line.
 | `docs/validation/mutation_tests.md` | Mutation tests: method, results, the tests they added, what survives |
 | `docs/misra.md` | MISRA compliance record, deviations, gcc analyzer |
 | `test/coverage/justified.txt` | Code not reached by any bench, with the reason |
-| `docs/security-audit.md`, `docs/security-audit-independent_LLM.md`, `docs/security-audit-Neon-2026-12-16.md`, `docs/security-audit_carbon.md` | Security reviews; each finding names the bench or test that checks its fix |
+| `docs/security-audit.md`, `docs/security-audit-independent_LLM.md`, `docs/security-audit-Neon-2026-12-16.md`, `docs/security-audit_carbon.md`, `docs/security-audit-skill-2026-12-20/`, `docs/security-audit_opus5_6.md` | Security reviews; each finding names the bench or test that checks its fix |
 | `docs/qa/security-analysis.md`, `docs/qa/dependability-analysis.md` | Analyses whose measures are verified by the benches named here |

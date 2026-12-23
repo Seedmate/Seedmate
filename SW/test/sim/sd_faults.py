@@ -1,17 +1,20 @@
-# Requirements (SRS): SR-SD-001, SR-SD-002, SR-SD-008, SR-SD-009, SR-REL-001
+# Requirements (SRS): SR-SD-001, SR-SD-002, SR-SD-008, SR-SD-009, SR-SD-010, SR-REL-001
 """SD card failures at every read and write of the operations that use the card.
 
   python sd_faults.py [OPERATION...]
 
 For each operation the simulator makes the Nth read or write of it go wrong
 ("card fail KIND,N": read error, write refused, a block stored with its first
-byte changed, the card taken out), for N = 1, 2... until the operation no
+byte changed, the card taken out, one bit changed on the way in what is read, in
+an address or in what is written), for N = 1, 2... until the operation no
 longer reaches an Nth one. What must hold every time:
 - the firmware says so on screen, in red, or says it did it after all (a
   write retried, a read again), and never hangs;
 - when it says it worked, what is on the card is right (decoded here,
   independently of the firmware); when it says it failed, nothing claims
-  otherwise afterwards.
+  otherwise afterwards;
+- one wrong bit on the way, once, changes nothing: the CRC finds it, it is sent
+  again and the operation ends as without it (audit OP-07).
 Run from test/sim after build_sim.bat (it needs out/sd_card.img and the
 FAT card images it makes). Results in out/sdf/.
 """
@@ -23,7 +26,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out', 'sdf')
 os.makedirs(OUT, exist_ok=True)
-KINDS = ('read', 'write', 'garble', 'pull')
+KINDS = ('read', 'write', 'garble', 'pull', 'flip', 'addr', 'wflip')
+WRONG_BIT = ('flip', 'addr', 'wflip')      # One bit changed on the way: the CRC finds it and it is sent again
 
 
 def sim(script, name):
@@ -128,7 +132,7 @@ def run_op(name, more=0):
                     os.remove(os.path.join(OUT, '%s_end%d.png' % (tag, k)))
             out = sim(setup + 'card fail %s,%d,%d\n' % (kind, n, more) + act.replace('shot end', 'shot %s_end' % tag) +
                       'card back\ncard save out/sdf/%s.img\n' % tag, tag)
-            fired = 'sim: card ' in out and ('fail ' + kind) in out
+            fired = '(card fail %s)' % kind in out
             ends = [text('%s_end%d' % (tag, k)) for k in (1, 2, 3) if os.path.exists(os.path.join(OUT, '%s_end%d.png' % (tag, k)))]
             last = ends[-1] if ends else ''
             said_done = any(any(w in e for w in done_words) for e in ends)
@@ -146,6 +150,8 @@ def run_op(name, more=0):
                     verdict = 'ok'      # A card that spoils every write: nothing can be saved, and it is said
                 if name == 'wipe' and kind == 'garble':
                     verdict = 'ok'      # Known: WIPE ALL CARD does not read back (decision of the user)
+            elif fired and kind in WRONG_BIT and not more and not said_done:
+                verdict = 'NOT SENT AGAIN'
             elif fired and not said_done and not said_fail:
                 verdict = 'SILENT'
             elif name == 'slot in use' and any('WRITE SUCCESS' in e for e in ends):

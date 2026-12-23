@@ -1207,3 +1207,46 @@ against the code on 2026-12-20; the decisions are the project owner's.
 | F-013, "(MINE IN)" by fingerprint only, no dust warning | Accepted in part (owner, 2026-12-20) | DETAILS says "(MY FP IN)": the global xpub is matched by fingerprint only. No dust warning: wallets do not make such outputs, a coordinator gains nothing by one, and the exact amount is shown. |
 
 Nothing is left open from this audit.
+
+## 19. Outside audit by Claude Opus 5.6 (2026-12-22)
+
+A review of the whole project at commit `6cada67`, asked for as if by someone
+outside it, though the same model helps to write the project. Kept as
+delivered in `docs/security-audit_opus5_6.md`: 29 findings, no critical or
+high one, 3 medium, 13 low (OP-04 to OP-16) and 13 smaller (OP-17 to OP-29),
+errors in the device tests and requirements that did not say what the
+firmware does. The decisions are the project owner's.
+
+| Finding | Verdict | Decision and what was done |
+|---|---|---|
+| OP-01, the first relative lock shown, not the longest | Confirmed | Fixed on 2026-12-22: `psbt_relative_lock()` gives the longest of all the inputs, blocks and time compared at 600 seconds a block; "1 BLOCK" in the singular (SR-SIG-009, vectors `OWN-relative_lock_*`, simulator `warnings_2.txt`, device test SIG-22). |
+| OP-02, shares of two splits cannot be told apart | Confirmed | Fixed on 2026-12-22 (owner's decision): before the split the screen asks for a label on every share, K OF N, its ID and a date, and says that shares of another split do not work with these; the shares are shown with K/N; while they are on the device AUTO UNLOAD waits at least 30 minutes, and its notice says whether the shares copied must be discarded. A code of the split on every share was proposed and rejected by the owner: the user labels the shares. The merge cannot detect a mix, as before (SR-SSS-008, device test OPS-10). |
+| OP-03, the bootloader seen before the decoy game | Confirmed (seen by the owner on the device) | Fixed on 2026-12-22 in the bootloader: a healthy start draws the bar and no text, on every unit. The warnings stay first, so with an unofficial firmware the decoy hides nothing (SR-BL-012, SR-DEC-001, security analysis R-25, device test BOOT-02). |
+| OP-04, HIGH FEE only proportional | Confirmed | Fixed on 2026-12-22: also over 1,000 sat/vB, and the rate is shown whatever the fee (SR-SIG-009, vectors `OWN-fee_*`, device test SIG-22). |
+| OP-05, an obfuscation that changes nothing | Confirmed, not changed (owner, 2026-12-22) | The user sees on screen that the words are the same. |
+| OP-06, spaces that cannot be seen | Confirmed | Fixed on 2026-12-22: where a passphrase is shown in full before it is used, a yellow line names the spaces at its start, at its end or together; nothing is trimmed (`draw_space_note()`, SR-WAL-012, simulator `spaces.txt` and `spaces_used.txt`, device test WAL-15). |
+| OP-08, letters one or two pixels apart | Confirmed, not changed (owner, 2026-12-22) | Accepted. The "l" had already lost its base on 2026-12-21. |
+| OP-09, HIGH CHANGE INDEX of a normal receive address | Confirmed | Fixed on 2026-12-22: an output of ours is compared with our inputs on its own branch, or with all of them when none is on it (SR-SIG-009, vectors `OWN-branch_*`, device test SIG-09). |
+| SR-ENT-010, seeds the backup page could not make again | Confirmed | Fixed on 2026-12-22 in the backup tool page (owner's decision): stopwatch, RANDOM WORD PICK and TRIPLE MNEMONIC too, with their specification and vectors (`test/backup/`, device test COMP-04). |
+| SR-RES-002, a stack overflow stopped without wiping | Confirmed | Fixed on 2026-12-22 (owner's decision): `stack_stop()` wipes every variable and the whole stack, from registers only, and then says "SECRETS WIPED" (simulator `stack_stop.txt`). |
+| OP-14, the stopwatch screen cannot be left | Confirmed | Fixed on 2026-12-22 (owner's decision): BACK leaves at any stop, to the size menu or, in a Shamir split, to where the seed comes from, and the stops are wiped (SR-OPR-001, simulator `stopwatch_back.txt` and `shamir_back.txt`, device tests NEW-13 and OPS-01). |
+| OP-15, "EXTERNAL ADDRESS" of an output nobody checked | Confirmed | Fixed on 2026-12-22 (owner's decision): "NO KEY INFO", as the inputs said already, and in REVIEW PSBT "NO KEY INFO, NOT CHECKED" in yellow (SR-SIG-012, device tests TOOL-04 and SIG-01). |
+| "FAULT DETECTED" stopped without wiping (found with SR-RES-002) | Confirmed | Fixed on 2026-12-22 (owner's decision): `tc_fault_handler()` wipes the RAM as `stack_stop()` does and says "SECRETS WIPED" (SR-REL-002, simulator `fault_stop.txt`). `run_binary.py ram` reads the RAM of the real binary at both screens: every byte up to the top of the stack is zero. |
+| Errors in device tests; requirements that did not match | Confirmed | Corrected on 2026-12-22 in the catalogue and in SRS 1.6. BOOT-19 is kept (owner): it needs a signed release and a later build. |
+| OP-07, SD reads without a CRC | Confirmed | Fixed on 2026-12-22 (owner's decision): the CRC of the card is turned on when it starts (CMD59), every command and block carries its CRC and every block read is checked; one with a wrong bit is sent again, three tries in all, and then is an error. Turned off again before the restart into the bootloader (SR-SD-010, simulator `sd_crc.txt`, `sd_nocrc.txt` and `sd_faults.py`, device test SD-12). |
+| OP-10, a share opened as if it were the seed | Confirmed | Fixed on 2026-12-22 (owner's decision): WALLET on the shares of a split, or on a share read from a slot that keeps its ID, says first that it is a share and how the seed is got back (SR-SSS-009, simulator `share_wallet.txt` and `share_split_wallet.txt`, device test OPS-11). A share typed or read by QR cannot be told from a seed. |
+| OP-11 | Rejected (owner, 2026-12-22) | Not wanted. |
+| OP-12 | Rejected (owner, 2026-12-22) | The user has to know what they are doing. |
+| OP-13, the erase warnings name only seeds | Confirmed | Fixed on 2026-12-22 (owner's decision): under the seeds, the records in use in the vault, or that its map is damaged (SR-SD-001, SR-SD-002, simulator `vault_only.txt`, device test SD-13). |
+| OP-16, the notice of ENCRYPTED (KEF) | Rejected (owner, 2026-12-22) | It is there because the envelope carries a fingerprint, the one of the seed without the passphrase. |
+| OP-17, OP-18, OP-19, OP-21, OP-22 | Rejected (owner, 2026-12-22) | Minor; left as they are. |
+| OP-20, "YOUR PAPER COPY IS GOOD" | Confirmed | Fixed on 2026-12-22: only "ALL n WORDS MATCH" is said, which is what the device knows. |
+| OP-23, CANCEL next to SAVE loses a long note | Confirmed | Fixed on 2026-12-22 (owner's decision): with something typed, CANCEL asks "DISCARD THE CHANGES?"; EDIT goes back to the text (SR-TOOL-002, simulator `editor_cancel.txt`, device test TOOL-07). |
+| OP-24, links without https and the backup tool online | Confirmed | Fixed on 2026-12-22: the four links that had none start with "https://", and BACKUP TOOL says "USE IT OFFLINE" in yellow (SR-TOOL-007, device test TOOL-05). |
+| OP-25, the cosigners' keys are not on the review of a descriptor | Confirmed | In the user manual since 2026-12-22: compare receive address 0 on the device of every other cosigner. |
+| OP-26, the seeds of TRIPLE MNEMONIC are not independent | Confirmed | In the user manual since 2026-12-22. |
+| OP-27, OP-29 | Not changed (owner, 2026-12-22) | Left as they are. |
+| OP-28, a comment that did not say what the code does | Confirmed | Corrected on 2026-12-22. |
+| A processor exception stopped with the last screen shown, without wiping (found while answering when "FAULT DETECTED" appears) | Confirmed | Fixed on 2026-12-22 (owner's decision): any exception that is not the settings page wipes the RAM, with the stack taken from its top in case the stack pointer is the cause, and stops with "DEVICE ERROR", its kind and address, and "SECRETS WIPED" (SR-REL-004, simulator `cpu_stop.txt`). `run_binary.py ram` raises two real ones on the binary, a bus error and an unaligned load with the stack pointer lost: nothing is left in the RAM but that line of text. |
+
+Nothing is open.

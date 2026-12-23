@@ -107,9 +107,11 @@ application since 2026-11-28 (one generated file, `plib_evic.c`, adds
 `-Wno-array-bounds`: its register arithmetic is a false positive at `-O2`).
 `bootloader/Makefile` must be in git: without it a clone cannot build.
 
-Built on 2026-12-21 after the lower case "l" of the shared font lost its
-base (`TFT.c`, so it does not look like "1"; working tree, not a release;
-the two copy check is repeated on the release tag). Before, on 2026-12-17,
+Built on 2026-12-22 after the check of a healthy start was left without text
+(audit of 2026-12-22, OP-03; working tree, not a release; two copies, one in
+a folder whose path has a space, gave the same file). Before, on 2026-12-21,
+after the lower case "l" of the shared font lost its base, 13edc293...6e807;
+on 2026-12-17,
 after the `pf_mount()` checks of audits Neon AUD-L1 and Carbon SM-NEW-08,
 e19cc1bb...fdd7c9, which two copies, one in a folder whose path has a
 space, gave alike (2026-12-16, the new release key, 2f08a95d...464e;
@@ -117,7 +119,7 @@ space, gave alike (2026-12-16, the new release key, 2f08a95d...464e;
 and 2026-12-09, the change to XC32 v6.00):
 
 ```
-13edc2933ab0fed69590dfa2e728a7198757115edbd58d81afd6bc728f36e807  bootloader.production.hex  (45,220 bytes)
+d4767e5ac9b0eb495b90a4cc32bba287baa921ccc7373d93bf1f31bfd0a7381d  bootloader.production.hex  (45,003 bytes)
 ```
 
 The bootloader and the application of a release come from the same commit
@@ -164,7 +166,7 @@ of the release. Nothing secret is read: the device keeps no seed or key.
    (the user's preferences).
 
 The bootloader also checks the application area at every boot against the
-hash it recorded when it installed it ("CHECKING THE APP", audit IND-C2), but
+hash it recorded when it installed it (the bar at power on, audit IND-C2), but
 a unit that was tampered with could lie about that; reading it with a
 programmer does not depend on the unit.
 

@@ -1,0 +1,50 @@
+# Requirements (SRS): SR-SSS-008, SR-SET-005
+# SHAMIR > SPLIT, 2 of 3 (audit of 2026-12-22, OP-02): the K, N screen says what
+# to write on every share, the words screen shows K/N beside the ID, and AUTO
+# UNLOAD (10 minutes) waits 30 minutes while the shares are on the device. With
+# a share not shown yet it says that the split was not finished (with all of
+# them shown it asks: split_idle_all.txt). The abandon seed, read as a SeedQR.
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+key OK
+key OK
+key OK
+key RIGHT
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+shot 1310_split_2_of_3_label
+key OK
+key DOWN
+key DOWN
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+key OK
+scan text 000000000000000000000000000000000000000000000003
+key OK
+key DOWN
+shot 1311_share_2_of_3
+wait 1780000
+shot 1312_share_after_29_minutes
+wait 25000
+shot 1313_unload_split_not_finished

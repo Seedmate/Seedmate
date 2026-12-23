@@ -23,12 +23,16 @@
 //   card copy FROM,TO                     copy one sector of the card over another
 //   card sdsc | card v1                   the card in the slot is a standard capacity one (addresses in bytes,
 //                                         CSD version 1), v1 also from before CMD8; a card put in is SDHC
+//   card nocrc                            the card in the slot refuses CMD59 (no CRC), as an odd one may
+//   card fail KIND,N[,M]                  see sd_fail_kind below
 //   later MS COMMAND                      a set-up command MS after this line, without waiting for the firmware
 //                                         (written before the key that starts what it interrupts)
 //   later none                            forget those still to come
 //   settings damaged                      the flash page could not be read and was erased
 //   settings PATH                         keep the permanent settings in this file
 //   battery MV                            supply voltage the ADC measures (3300 by default)
+//   fault next                            the next check of an authentication tag fails as no software can make it
+//   fault cpu                             the processor raises an exception now (a data bus error)
 //   hold KEY | release KEY                a key kept down, e.g. while the device is turned on
 //   scan text TEXT | hex BYTES | none     the code in front of the QR scanner (text to the end of the line)
 //   scan off | on | noraw                 a sensor that does not answer, or one without RAW OUTPUT
@@ -74,16 +78,21 @@ static void scanner_step(void);
 static bool long_wait;
 static uint64_t long_wait_end;
 
+static bool fault_cpu;                  // "fault cpu": met at the next pin, timer or wait
 static void advance(uint32_t us) {
     if (long_wait && now_us < long_wait_end) us *= 50u;
     else long_wait = false;
     now_us += us;
     scanner_step();
     script_step();
+    if (fault_cpu) { fault_cpu = false; cpu_error_stop(); }
 }
 
 static uint32_t n_tick, n_count, n_tmr1;       // Reads of pins, the core timer and TMR1 (SIM_CLOCK)
-void sim_tick(void) { n_tick++; advance(READ_US); }
+void sim_tick(void) {
+    n_tick++;
+    advance(READ_US);
+}
 
 uint32_t sim_count(void) {
     n_count++;
@@ -541,6 +550,7 @@ static sim_porta_t porta = {0, 1};
 // the device on 2026-12-17: a single sig address took a second with nothing
 // on screen.
 #include "crypto/ecdsa.h"
+#include "crypto/fault_handler.h"
 static unsigned slow_hidden;                // Since the last key, before the LED
 static bool slow_led_seen;
 static char slow_key[160];
@@ -574,6 +584,14 @@ int __wrap_scalar_multiply(const ecdsa_curve *curve, const bignum256 *k, curve_p
 int __wrap_ecdsa_get_public_key33(const ecdsa_curve *curve, const uint8_t *priv_key, uint8_t *pub_key) {
     slow_op(__builtin_return_address(0));
     return __real_ecdsa_get_public_key33(curve, priv_key, pub_key);
+}
+// "fault": the next comparison of an authentication tag meets the fault that only
+// broken hardware or a glitch gives, as consteq() reports it
+static bool fault_next;
+bool __real_consteq(const void *s1, const void *s2, size_t n);
+bool __wrap_consteq(const void *s1, const void *s2, size_t n) {
+    if (fault_next) tc_fault_handler("simulated");
+    return __real_consteq(s1, s2, n);
 }
 // Before the next key, and at the end: what the last one started
 static void slow_check(void) {
@@ -610,7 +628,9 @@ static void set_key(int key, bool down) {
 // The firmware writes SPI3BUF, polls SPI3STATbits.SPIRBF once and reads
 // SPI3BUF: the byte is exchanged at that poll. Commands answered: CMD0, CMD8,
 // CMD55 + ACMD41, CMD58, CMD16, CMD9 (CSD version 2), CMD17 (read one block),
-// CMD24 (write one block). No card: the line stays high (0xFF).
+// CMD24 (write one block), CMD59 (CRC on or off; CMD0 turns it off). With the CRC
+// on it refuses a command or a block whose CRC is wrong and sends the CRC of what is
+// read; off, it sends zeros. No card: the line stays high (0xFF).
 uint32_t SPI3BUF;
 static uint8_t *card;                   // NULL: no card in the slot
 static uint32_t card_sectors;
@@ -624,10 +644,13 @@ static bool sd_idle_state;
 // "write error" and keeps the old data; garble: it answers "accepted" but
 // stores the block with its first byte changed (only a read back finds it); pull:
 // the card is taken out as the block arrives (nothing written, no answer).
+// flip: the block read arrives with one bit changed (byte 66, the key of a seed slot),
+// its CRC as it was; addr: the command of the Nth read or write arrives with one bit
+// of its address changed; wflip: the block written arrives with one bit changed.
 // cut: the power fails as the block arrives (nothing of it written); torn: it fails
 // half way (its first 256 bytes new, the rest old). Both end the run at once, the
 // card image written to OUT_DIR/cut.img, for a run that powers on again with it.
-enum { FAIL_NONE, FAIL_READ, FAIL_WRITE, FAIL_GARBLE, FAIL_PULL, FAIL_CUT, FAIL_TORN };
+enum { FAIL_NONE, FAIL_READ, FAIL_FLIP, FAIL_ADDR, FAIL_WRITE, FAIL_GARBLE, FAIL_PULL, FAIL_CUT, FAIL_TORN, FAIL_WFLIP };
 static void finish(const char *why, int code);
 static const char *out_dir = ".";
 static int sd_fail_kind;
@@ -636,6 +659,7 @@ static bool card_pulled;
 static bool card_started;               // Got a CMD0 since it has power: until then a card does not answer in SPI mode
 
 static bool card_sdsc, card_v1;         // Standard capacity; made before version 2.00 (CMD8 unknown)
+static bool card_crc, card_nocrc;       // CMD59 turned it on; the card does not know CMD59
 static uint32_t sd_block_len;           // CMD16 of a standard capacity card
 
 // READ_BL_LEN of a standard capacity card: 512 bytes up to 1 GB, 1024 over it
@@ -648,8 +672,42 @@ static void sd_answer(const uint8_t *p, uint32_t n) {
     sd_out_at = 0;
 }
 
+// The CRC of a list of bytes, bit by bit as the specification draws it: a shift
+// register of 'width' bits with the polynomial 'poly' (CRC7 0x09, CRC16 0x1021)
+static uint32_t sd_crc_bits(const uint8_t *p, size_t n, int width, uint32_t poly) {
+    uint32_t reg = 0;
+    for (size_t i = 0; i < n * 8u; i++) {
+        uint32_t in = (p[i / 8u] >> (7u - i % 8u)) & 1u, out = (reg >> (width - 1)) & 1u;
+        reg = (reg << 1) & ((1u << width) - 1u);
+        if (in ^ out) reg ^= poly;
+    }
+    return reg;
+}
+
+static void sd_answer_csd(uint8_t out[20]) {    // R1, token, 16 bytes, CRC16
+    uint32_t crc = card_crc ? sd_crc_bits(out + 2, 16, 16, 0x1021) : 0;
+    out[18] = (uint8_t)(crc >> 8);
+    out[19] = (uint8_t)crc;
+    sd_answer(out, 20);
+}
+
+static bool sd_fail_now(int kind) {     // The one of "card fail", when its turn comes
+    if (sd_fail_kind != kind || --sd_fail_left != 0) return false;
+    if (sd_fail_more > 0) { sd_fail_more--; sd_fail_left = 1; } else sd_fail_kind = FAIL_NONE;
+    return true;
+}
+
 static void sd_execute(void) {
+    if (((sd_cmd[0] & 0x3F) == 17 || (sd_cmd[0] & 0x3F) == 24) && sd_fail_now(FAIL_ADDR)) {
+        sd_cmd[4] ^= card_sdsc ? 0 : 0x04;              // Four sectors away
+        sd_cmd[3] ^= card_sdsc ? 0x08 : 0;
+        printf("sim: an address arrived with a wrong bit (card fail addr)\n");
+    }
     uint8_t cmd = sd_cmd[0] & 0x3F, r[8] = {0};
+    if (card_started && (card_crc || cmd == 0 || cmd == 8) &&
+        sd_cmd[5] != (uint8_t)(sd_crc_bits(sd_cmd, 5, 7, 0x09) << 1 | 1u)) {
+        r[0] = 0x08; sd_answer(r, 1); return;           // Command CRC error
+    }
     uint32_t arg = (uint32_t)sd_cmd[1] << 24 | (uint32_t)sd_cmd[2] << 16 | (uint32_t)sd_cmd[3] << 8 | sd_cmd[4];
     if (cmd == 0) card_started = true;
     if (!card_started) return;
@@ -658,7 +716,10 @@ static void sd_execute(void) {
         arg /= 512u;
     }
     switch (cmd) {
-        case 0:  sd_idle_state = true; sd_block_len = card_sdsc ? 1u << sdsc_bl_len() : 512u; r[0] = 0x01; sd_answer(r, 1); break;
+        case 59:
+            if (card_nocrc) { r[0] = 0x04; sd_answer(r, 1); break; }                // Illegal command
+            card_crc = (arg & 1u) != 0; sd_answer(r, 1); break;
+        case 0:  sd_idle_state = true; card_crc = false; sd_block_len = card_sdsc ? 1u << sdsc_bl_len() : 512u; r[0] = 0x01; sd_answer(r, 1); break;
         case 8:
             if (card_v1) { r[0] = 0x05; sd_answer(r, 1); break; }                  // Illegal command
             r[0] = 0x01; r[3] = 0x01; r[4] = 0xAA; sd_answer(r, 5); break;
@@ -678,13 +739,13 @@ static void sd_execute(void) {
                 out[2 + 8] = (uint8_t)(c_size << 6);
                 out[2 + 9] = 0x03;
                 out[2 + 10] = 0x80;
-                sd_answer(out, 20);
+                sd_answer_csd(out);
                 break;
             }
             out[2 + 7] = (uint8_t)(c_size >> 16 & 0x3F);
             out[2 + 8] = (uint8_t)(c_size >> 8);
             out[2 + 9] = (uint8_t)c_size;
-            sd_answer(out, 20);
+            sd_answer_csd(out);
             break;
         }
         case 17:
@@ -698,7 +759,15 @@ static void sd_execute(void) {
             }
             sd_out[0] = 0xFF; sd_out[1] = 0x00; sd_out[2] = 0xFF; sd_out[3] = 0xFE;
             memcpy(sd_out + 4, card + (size_t)arg * 512u, 512);
-            sd_out[516] = sd_out[517] = 0;
+            {
+                uint32_t crc = card_crc ? sd_crc_bits(sd_out + 4, 512, 16, 0x1021) : 0;
+                sd_out[516] = (uint8_t)(crc >> 8);
+                sd_out[517] = (uint8_t)crc;
+            }
+            if (sd_fail_now(FAIL_FLIP)) {
+                sd_out[4 + 66] ^= 0x01;
+                printf("sim: sector %u read with a wrong bit (card fail flip)\n", (unsigned)arg);
+            }
             sd_out_n = 518;
             sd_out_at = 0;
             break;
@@ -729,8 +798,20 @@ static uint8_t sd_exchange(uint8_t tx) {
         if (sd_in_n == 514) {                   // The block and its two CRC bytes
             static const uint8_t done[3] = {0x05, 0x00, 0xFF};      // Accepted, busy, ready
             static const uint8_t error[3] = {0x0D, 0x00, 0xFF};     // Write error, busy, ready
+            static const uint8_t wrong_crc[2] = {0x0B, 0xFF};
+            if (sd_fail_now(FAIL_WFLIP)) {
+                sd_in[66] ^= 0x01;
+                printf("sim: the block for sector %u arrived with a wrong bit (card fail wflip)\n", (unsigned)sd_write_sector);
+            }
+            if (card_crc && sd_crc_bits(sd_in, 512, 16, 0x1021) != ((uint32_t)sd_in[512] << 8 | sd_in[513])) {
+                memcpy(sd_out, wrong_crc, 2);           // Refused, nothing stored
+                sd_out_n = 2;
+                sd_out_at = 0;
+                sd_write_state = 0;
+                return 0xFF;
+            }
             int fail = FAIL_NONE;
-            if (sd_fail_kind >= FAIL_WRITE && --sd_fail_left == 0) {
+            if (sd_fail_kind >= FAIL_WRITE && sd_fail_kind <= FAIL_TORN && --sd_fail_left == 0) {
                 fail = sd_fail_kind;
                 if (sd_fail_more > 0) { sd_fail_more--; sd_fail_left = 1; } else sd_fail_kind = FAIL_NONE;
             }
@@ -779,7 +860,7 @@ sim_spistat_t *sim_spi3stat(void) {
 }
 
 static void card_set(uint8_t *data, uint32_t sectors) {
-    card_sdsc = card_v1 = false;
+    card_sdsc = card_v1 = card_nocrc = card_crc = false;
     card_pulled = card_started = false;     // A card just put in: what the other was doing is gone
     sd_cmd_n = sd_out_n = sd_out_at = 0;
     sd_write_state = 0;
@@ -812,14 +893,17 @@ static void card_command(const char *what, const char *arg) {
         card_sdsc = true;
         card_v1 = what[0] == 'v';
         card_started = false;
+    } else if (strcmp(what, "nocrc") == 0) {
+        card_nocrc = true;
+        card_started = false;
     } else if (strcmp(what, "fail") == 0) {
         char kind[16];
         unsigned n, more = 0;
-        static const char *names[] = {"", "read", "write", "garble", "pull", "cut", "torn"};
+        static const char *names[] = {"", "read", "flip", "addr", "write", "garble", "pull", "cut", "torn", "wflip"};
         if (sscanf(arg, "%15[^,],%u,%u", kind, &n, &more) < 2 || n == 0) { printf("sim: card fail KIND,N[,M]\n"); exit(3); }
         sd_fail_kind = FAIL_NONE;
-        for (int k = FAIL_READ; k <= FAIL_TORN; k++) if (strcmp(kind, names[k]) == 0) sd_fail_kind = k;
-        if (sd_fail_kind == FAIL_NONE) { printf("sim: card fail read|write|garble|pull,N\n"); exit(3); }
+        for (int k = FAIL_READ; k <= FAIL_WFLIP; k++) if (strcmp(kind, names[k]) == 0) sd_fail_kind = k;
+        if (sd_fail_kind == FAIL_NONE) { printf("sim: card fail read|flip|addr|write|garble|pull|cut|torn|wflip,N\n"); exit(3); }
         sd_fail_left = n;
         sd_fail_more = more;
     } else if (strcmp(what, "back") == 0) {
@@ -886,6 +970,17 @@ uint32_t sim_adc(void) { return 1200u * 4095u / battery_mv; }
 // this file's) and, after them, the stack in use (the variables of main() and of
 // the functions running) into a file, for check_ram.py to look for secrets in it
 extern char __data_start__[], __data_end__[], __bss_start__[], __bss_end__[];
+extern char _splim[];                        // The lowest word of the stack the firmware guards
+extern char _stack_top[] __asm__("_stack");   // And its top
+
+// The top of the block that stands for the stack, for stack_paint(), which wipes
+// the dead frames of the device: those of the PC are cleared here, 128 KB below
+// the caller. A live frame (main() and what runs in it) is not touched.
+void __attribute__((noinline)) *sim_stack_top(void) {
+    volatile char dead[128 * 1024];
+    for (size_t i = 0; i < sizeof(dead); i++) dead[i] = 0;
+    return _stack_top;
+}
 
 static void ram_command(const char *path) {
     FILE *f = fopen(path, "wb");
@@ -903,6 +998,9 @@ static bool setup_command(const char *word, const char *arg, const char *arg2, c
     if (strcmp(word, "card") == 0) card_command(arg, arg2);
     else if (strcmp(word, "scan") == 0) scan_command(arg, arg2, line);
     else if (strcmp(word, "ram") == 0) ram_command(arg);
+    else if (strcmp(word, "stack") == 0 && strcmp(arg, "break") == 0) *(volatile uint32_t *)_splim = 0;  // As an overflow
+    else if (strcmp(word, "fault") == 0 && strcmp(arg, "cpu") == 0) fault_cpu = true;
+    else if (strcmp(word, "fault") == 0) fault_next = true;
     else if (strcmp(word, "settings") == 0 && strcmp(arg, "damaged") == 0) settings_reset = true;
     else if (strcmp(word, "settings") == 0) settings_file(arg);
     else if (strcmp(word, "battery") == 0) battery_mv = (uint32_t)strtoul(arg, NULL, 10);
