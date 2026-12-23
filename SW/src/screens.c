@@ -63,7 +63,7 @@ const char* const menu_mix[]      = {"2 INPUTS", "3 INPUTS", "4 INPUTS"};    // 
 const char* const menu_sss[]      = {"SPLIT", "MERGE"};
 const char* const menu_resource[] = {"USER MANUAL", "BACKUP TOOL", "DICE TESTER", "PRINT WORDLIST", "BINARY WORDLIST", "SECURITY"};
 const char* const menu_obfus[]    = {"CIRCULAR SHIFT", "NOT OPERATOR", "WORDS ADD/SUB","1 WORD XOR","BYTE SWAP","HOW TO"};
-const char* const menu_erase[]    = {"ERASE SECTOR", "INITIALIZE CARD", "WIPE ALL CARD"};
+const char* const menu_erase[]    = {"ERASE SECTOR", "INITIALIZE CARD", "WIPE ALL CARD", "FORMAT FILES CARD"};
 const char* const menu_bip84[] = {"SIGN", "ADD PASSPHRASE", "DERIVE", "VAULT", "XPUB/ZPUB", "ADDRESSES", "CONFIG", "UNLOAD SEED"};
 const char* const menu_addresses[] = {"RECEIVE ADDRESS", "CHANGE ADDRESS", "SCAN ADDRESS", "EXPORT DESCRIPTOR", "IMPORT DESCRIPTOR"};
 const char* const menu_sign[]     = {"FROM QR", "FROM SD"};
@@ -81,7 +81,8 @@ static const char* const help_opsec[] = {"SPLIT, E.G. 2 OF 3 SHARES", "RECOVERY 
     "HIDE SEED IN A CARD DECK"};
 static const char* const help_tools[] = {"SEE WHAT A QR CONTAINS", "TURN A TEXT INTO A QR", "A PASSWORD FROM DICE",
     "CHECK A TX WITHOUT A SEED", "FIX A WRONG OR MOVED WORD"};
-static const char* const help_erase[] = {"DELETE SLOT BY SLOT", "REQUIRED FOR VAULT & SEEDS", "OVERWRITE EVERY SECTOR"};
+static const char* const help_erase[] = {"DELETE SLOT BY SLOT", "REQUIRED FOR VAULT & SEEDS", "OVERWRITE EVERY SECTOR",
+    "FAT32, FOR PSBT & FIRMWARE"};
 static const char* const help_backup[] = {"SAVE SEED INTO SD", "GENERATE A QR OF THE SEED", "SMALLER SEED QR",
     "DON'T LOSE THE PASSWORD", "QUIZ TO VALIDATE A BACKUP"};
 // By SETTINGS id: the main list, then the SEED SETTINGS submenu
@@ -1799,15 +1800,27 @@ void print_sd_init_warning(uint32_t seeds, int records) {
     grid_confirm("INIT");
 }
 
+// The title of an entry of the SD CARD menu and the size of the card
+static void draw_card_size(int entry, uint32_t mb_total) {
+    char text[28];
+    black_screen();
+    draw_title((char*)menu_erase[entry], ST7735_LIGHTGREY);
+    (void)fmt(text, "CARD SIZE: %u MB", mb_total);
+    text_at(1, 14, text, ST7735_CYAN);
+}
+
+// Red warning before the card is formatted for files (FORMAT FILES CARD, never
+// a card with seeds or a vault); BACK cancels
+void print_sd_format_warning(uint32_t mb_total) {
+    draw_card_size(cERASE_FORMAT, mb_total);
+    text_lines(1, 30, 10, "ERASES ALL THE FILES ON\nTHE CARD\nTHIS CANNOT BE UNDONE", ST7735_RED);
+    text_lines(1, 66, 10, "THEN IT IS A FAT32 CARD\nFOR PSBTS AND FIRMWARE,\nNOT FOR SEEDS", ST7735_WHITE);
+    grid_confirm("FMT");
+}
+
 // Red warning before the whole card is overwritten (WIPE ALL CARD); BACK cancels
 void print_sd_wipe_warning(uint32_t mb_total, uint32_t seeds, int records) {
-    char text[24];
-    black_screen();
-    draw_title((char*)menu_erase[cERASE_WIPE], ST7735_LIGHTGREY);
-    (void)strcpy(text, "CARD SIZE: ");
-    (void)u16_to_str((unsigned int)mb_total, &text[11]);
-    (void)strcat(text, " MB");
-    text_at(1, 14, text, ST7735_CYAN);
+    draw_card_size(cERASE_WIPE, mb_total);
     text_lines(1, 30, 10, "ERASES THE WHOLE SD CARD:\nALL SEEDS, THE VAULT AND\nTHE FILE SYSTEM (FORMAT)\nTHIS CANNOT BE UNDONE", ST7735_RED);
     draw_seeds_found(78, seeds, records);
     grid_confirm("WIPE");

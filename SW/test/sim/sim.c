@@ -50,6 +50,7 @@
 //
 // Usage: seedmate_sim SCRIPT OUTPUT_FOLDER [SCALE [REFERENCE_FOLDER]]
 #include <stdio.h>
+#include <io.h>
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
@@ -691,6 +692,20 @@ static void sd_answer_csd(uint8_t out[20]) {    // R1, token, 16 bytes, CRC16
     sd_answer(out, 20);
 }
 
+// The whole card to a file; the blank sectors at its end only as its length, so
+// the image of a large card is not hundreds of MB of zeros written to the disk
+static void card_save(const char *path) {
+    uint32_t n = card_sectors;
+    while (n > 0 && card[(size_t)n * 512u - 1u] == 0 && memcmp(&card[(size_t)(n - 1u) * 512u], &card[(size_t)(n - 1u) * 512u + 1u], 511) == 0) n--;
+    FILE *f = fopen(path, "wb");
+    if (f == NULL || fwrite(card, 512, n, f) != n || fflush(f) != 0 ||
+        _lseeki64(_fileno(f), (int64_t)card_sectors * 512, SEEK_SET) < 0 || !SetEndOfFile((void *)_get_osfhandle(_fileno(f)))) {
+        printf("sim: cannot write %s\n", path);
+        exit(3);
+    }
+    fclose(f);
+}
+
 static bool sd_fail_now(int kind) {     // The one of "card fail", when its turn comes
     if (sd_fail_kind != kind || --sd_fail_left != 0) return false;
     if (sd_fail_more > 0) { sd_fail_more--; sd_fail_left = 1; } else sd_fail_kind = FAIL_NONE;
@@ -819,9 +834,7 @@ static uint8_t sd_exchange(uint8_t tx) {
                 if (fail == FAIL_TORN) memcpy(card + (size_t)sd_write_sector * 512u, sd_in, 256);
                 char path[400];
                 snprintf(path, sizeof(path), "%s/cut.img", out_dir);
-                FILE *f = fopen(path, "wb");
-                if (f == NULL || fwrite(card, 512, card_sectors, f) != card_sectors) { printf("sim: cannot write %s\n", path); exit(3); }
-                fclose(f);
+                card_save(path);
                 printf("sim: power cut while sector %u was written%s\n", (unsigned)sd_write_sector, fail == FAIL_TORN ? ", half of it new" : "");
                 finish("POWER CUT", 0);
             }
@@ -916,9 +929,7 @@ static void card_command(const char *what, const char *arg) {
         }
         memcpy(card + (size_t)to * 512u, card + (size_t)from * 512u, 512);
     } else if (strcmp(what, "save") == 0 && card != NULL) {
-        FILE *f = fopen(arg, "wb");
-        if (f == NULL || fwrite(card, 512, card_sectors, f) != card_sectors) { printf("sim: cannot write %s\n", arg); exit(3); }
-        fclose(f);
+        card_save(arg);
     } else {
         printf("sim: unknown card command: %s\n", what);
         exit(3);

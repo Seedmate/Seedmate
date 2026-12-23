@@ -2,7 +2,7 @@
 
 | Document | SM-SRS |
 |---|---|
-| Issue | 1.9 (approved by the project owner on 2026-12-23) |
+| Issue | 1.10 (approved by the project owner on 2026-12-23) |
 | Date | 2026-12-23 |
 | Software item | Seedmate Lynx application firmware (`SW/src`) and bootloader (`bootloader/src`) |
 | Criticality category | B (`software-product-assurance-plan.md`, section 4) |
@@ -33,7 +33,7 @@ As `software-product-assurance-plan.md`, section 3, and:
 | Session | From loading a seed to the return to the main menu, AUTO UNLOAD or power off |
 | Wallet | The keys derived from the loaded seed and passphrase: single sig (BIP44, BIP49, BIP84, BIP86) or multisig (BIP48) |
 | Seed card | An SD card initialized by the device to hold seeds and the vault (marker in sector 2047) |
-| File card | An SD card with a FAT file system, for PSBTs, descriptors and firmware: FAT12, FAT16 or FAT32 for the application, FAT16 or FAT32 for a firmware update by the bootloader (not exFAT) |
+| File card | An SD card with a FAT file system, for PSBTs, descriptors and firmware: FAT12, FAT16 or FAT32 for the application, FAT16 or FAT32 for a firmware update by the bootloader (not exFAT: FORMAT FILES CARD makes such a card FAT32, SR-SD-011) |
 | Grid | The 2 x 3 button grid at the bottom right of the screen (BACK, UP, OK / LEFT, DOWN, RIGHT) |
 
 ## 4. Software overview
@@ -155,6 +155,7 @@ system specification above it).
 | SR-SD-008 | Every file written shall be read back and compared, and a file that does not match shall be removed and the failure reported, saying so when it could not be removed; a file name taken from the card shall have no path separator, drive colon, wildcard or control character. | T | R | Feature |
 | SR-SD-009 | Every SD command shall be bounded in time (a block write in 500 ms); a card removed or changed during an operation shall be reported ("SD CARD ERROR", "CARD REMOVED OR CHANGED") and nothing taken from it; standard and high capacity cards (byte and block addressing) shall both work. | T | T | Dependability analysis FM-25, HS-08 |
 | SR-SD-010 | The firmware shall turn on the CRC of the SD card (CMD59) when it starts it, send the right CRC with every command and block, and check the CRC of every block read: one that arrives wrong, in either direction, shall be sent again, three tries in all, and then reported as an error, with nothing of it used. A card that refuses CMD59 shall be used without this check. The CRC shall be turned off in the card before the restart into the bootloader, which does not use it. | T | T | Audit 2026-12-22, OP-07 |
+| SR-SD-011 | FORMAT FILES CARD shall format a card of 512 MB or more, of any capacity the device reads, as one FAT32 volume that the application, the bootloader and a computer read. It shall refuse a card with the marker of a seed card, with a seed in its first 1 MB or with a vault, before the confirmation and again on the card in the slot after it, and a card of another size put in meanwhile, writing nothing. It shall warn in red with the card size that every file is lost, show its progress, stop on BACK, read back every block it writes, write the partition table last so that a stop, an error or a power cut never leaves a volume half made, and say so when the card was not formatted. | T | T | Feature (owner, 2026-12-23) |
 
 #### 5.2.5 Shamir secret sharing (SSS)
 
@@ -505,6 +506,9 @@ independent QA review and what was done with each are in
 | Project owner | Approved, issue 1.4 (decisions on the AI audit of 2026-12-20) | 2026-12-20 |
 | Project owner | Approved, issue 1.5 (SR-WAL-005, an index per branch) | 2026-12-21 |
 | Project owner | Approved, issue 1.6 (decisions on the audit of 2026-12-22) | 2026-12-22 |
+| Project owner | Approved, issues 1.7 and 1.8 (the last decisions on the same audit) | 2026-12-23 |
+| Project owner | Approved, issue 1.9 (SR-BAK-011 and SR-VLT-009) | 2026-12-23 |
+| Project owner | Approved, issue 1.10 (SR-SD-011, FORMAT FILES CARD) | 2026-12-23 |
 
 ## 11. Change record
 
@@ -522,3 +526,4 @@ independent QA review and what was done with each are in
 | 1.7 | 2026-12-22 | Further decisions of the owner on the same audit: SR-SIG-012 (an input or output without key data says "NO KEY INFO", never an address of someone else, OP-15); SR-REL-002 (the memory wiped at "FAULT DETECTED", verified by analysis of the memory of the real binary, HOST-07). SR-OPR-001 keeps its text and is now true on the stopwatch screen (OP-14). |
 | 1.8 | 2026-12-22 | The last decisions of the owner on the same audit: new SR-SD-010 (CRC of the SD card, OP-07), SR-SSS-009 (WALLET on a Shamir share, OP-10) and SR-REL-004 (a processor exception wipes the memory and says so); SR-SD-001 and SR-SD-002 (the vault records in the warnings, OP-13), SR-TOOL-002 (CANCEL asks, OP-23), SR-TOOL-007 (complete links, "USE IT OFFLINE", OP-24), SR-SET-006 (names SR-REL-004). Issues 1.7 and 1.8 approved by the owner on 2026-12-23, with SR-SD-010 worded as three tries in all. |
 | 1.9 | 2026-12-23 | The backup tool page reads the seed card (asked by the owner): new SR-BAK-011 (encrypted seeds and seed slots) and SR-VLT-009 (the vault). No change of the firmware. Approved by the owner on 2026-12-23. |
+| 1.10 | 2026-12-23 | New SR-SD-011, FORMAT FILES CARD (asked by the owner for the first release); the file card term names it. Approved by the owner on 2026-12-23. |

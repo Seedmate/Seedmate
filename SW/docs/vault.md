@@ -32,7 +32,8 @@ Same raw card as the seeds (see the SD layout in `CLAUDE.md`):
 
 The vault needs a valid card marker to write, like the seeds. It does not
 depend on the SD WRITE setting (that one is only about seeds). INITIALIZE CARD
-and WIPE ALL CARD destroy the vault (their warnings say so, and how many records are in use).
+and WIPE ALL CARD destroy the vault (their warnings say so, and how many records are in use);
+FORMAT FILES CARD refuses a card that has one.
 
 ERASE SECTOR (SD CARD menu) only takes the seed slots 2..200 (sectors 1..199,
 "NOT A SEED" otherwise), so it cannot break vault records, the header or the

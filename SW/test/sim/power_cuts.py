@@ -1,4 +1,4 @@
-# Requirements (SRS): SR-REL-001, SR-SD-008, SR-VLT-002
+# Requirements (SRS): SR-REL-001, SR-SD-008, SR-VLT-002, SR-SD-011
 """Power cuts during every write of the operations that write the seed card or a
 file card, then a power on with the card as it was left.
 
@@ -133,6 +133,16 @@ def psbt_check(img, seen):
     return True, 'a partial signed file, refused when loaded: ' + seen[:60]
 
 
+def format_check(img, seen):
+    if sector(img, 0)[510:] != b'\x55\xAA':
+        if 'NOT FAT16/32' in seen:
+            return True, 'no file system (the partition table is written last), named'
+        return False, 'no file system and the firmware does not say so'
+    if tool(['../sdfiles/check_fat32.py', '--empty', img]):
+        return True, 'formatted, complete'
+    return False, 'a partition table over a file system that is not complete'
+
+
 # name: (card, set-up up to the key that writes, that key, script that powers on again and looks, check)
 OPS = {
     'seed slot': ('out/sdf/init.img', SLOT_BACKUP + 'include load_abandon.txt\n' + SLOTS, 'key OK\n', LOAD_SLOT2, slot_check(None, ZERO)),
@@ -151,6 +161,9 @@ OPS = {
                           'key OK\n', OPEN_VAULT.replace('include load_abandon.txt\n', 'include load_abandon.txt\n'),
                           vault_check(['ab'], ['ab', 'MULTISIG 4 OF 7 99C2'])),
     'initialize': (None, 'card blank 8\n' + SDMENU + 'key OK\n', 'key OK\n', OPEN_VAULT, init_check, (1, 2, 1000, 2047, 2048, 2049, 2050)),
+    'format': (None, 'card blank 512\n' + SDMENU + 'key DOWN\nkey DOWN\nkey OK\n', 'key OK\n',
+               'key OK\ninclude load_abandon.txt\nkey OK\nkey OK\nkey DOWN\nkey OK\nshot v1\n', format_check,
+               (1, 2, 1000, 2048, 2049, 4100) + tuple(range(4117, 4128))),
     'psbt save': ('out/fat_card.img', 'key OK\ninclude load_abandon.txt\nkey OK\nkey OK\nkey DOWN\nkey OK\nkey OK\nkey OK\nkey OK\nkey OK\n'
                   'key DOWN\nkey OK\n', 'key OK\n', 'key OK\ninclude load_abandon.txt\nkey OK\nkey OK\nkey DOWN\nkey OK\nshot v1\nkey OK\nshot v2\n',
                   psbt_check),
@@ -183,6 +196,8 @@ def run_op(name):
                 ok, why = False, 'the firmware did not finish powering on and opening it'
             else:
                 ok, why = check(img, seen)
+            if name == 'format':
+                os.remove(img)          # 512 MB each
             bad += not ok
             print('%-5s %-17s %-4s %-3d %s' % ('ok' if ok else 'BAD', name, kind, n, why if ok else why + ' || ' + seen[:160]), flush=True)
     return bad

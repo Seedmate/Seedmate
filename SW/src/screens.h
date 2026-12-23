@@ -133,6 +133,7 @@ void print_blocked(const char *l1, const char *l2, const char *l3);
 void print_slot_in_use(int slot, bool erase);
 void print_sd_init_warning(uint32_t seeds, int records);
 void print_sd_wipe_warning(uint32_t mb_total, uint32_t seeds, int records);
+void print_sd_format_warning(uint32_t mb_total);
 void print_sd_initialized(void);
 void print_derive_info(uint32_t fingerprint);
 void print_unload_confirm(void);

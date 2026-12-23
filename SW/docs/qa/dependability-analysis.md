@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Item | Seedmate Lynx firmware: application and bootloader, on the Lynx board |
-| Issue | 1.3 (approved by the project owner on 2026-12-23) |
-| Date | 2026-12-22 |
+| Issue | 1.4 (approved by the project owner on 2026-12-23) |
+| Date | 2026-12-23 |
 | Status | Approved |
 
 ## 1. Purpose and scope
@@ -113,8 +113,8 @@ words: why the failure matters and why the provision is enough.
 | FM-17 | Vault | Entry unreadable after a power cut | Write cut | Entry lost (the seed is not) | III | Header copy, nonces recorded first, read back (SR-REL-001, SR-VLT-003) | `power_cuts.py` (HOST-11) |
 | FM-18 | Vault | Entry of another passphrase overwritten | Shared map of used records | That entry lost | III | The map is common to every key, so a record in use is never reused (SR-VLT-008) | `test_vault.c` |
 | FM-19 | SD file save | Signed PSBT written wrong | Card fault | Wallet refuses it; sign again | IV | Read back and compared, removed if wrong (SR-SD-008) | `sd_faults.py` |
-| FM-20 | SD writes | Seed card treated as a file card, or the other way | Card changed between check and write | Seeds erased | II | Card marker checked again after the confirmation (SR-SEC-004, SR-BAK-007) | `card_swap.txt`; SD-04 |
-| FM-21 | INITIALIZE / WIPE | Seeds erased by mistake | User error | Seeds lost if no other copy | II | Seeds counted and named in red, and the vault records in use; explicit confirmation with its own key, BACK cancels (SR-SD-001, SR-SD-002) | `init_card.txt`, `wipe.txt`; SD-01, SD-02 |
+| FM-20 | SD writes | Seed card treated as a file card, or the other way | Card changed between check and write | Seeds erased | II | Card marker checked again after the confirmation (SR-SEC-004, SR-BAK-007) | `card_swap.txt`, `format_refused.txt`; SD-04, SD-14 |
+| FM-21 | INITIALIZE / WIPE | Seeds erased by mistake | User error | Seeds lost if no other copy | II | Seeds counted and named in red, and the vault records in use; explicit confirmation with its own key, BACK cancels (SR-SD-001, SR-SD-002); FORMAT FILES CARD refuses a card with the marker, a seed or a vault (SR-SD-011) | `init_card.txt`, `wipe.txt`, `format_refused.txt`; SD-01, SD-02, SD-14 |
 | FM-22 | Settings | Setting lost or changed | Power cut in a write | A setting back to its default (the defaults are the safe ones) | IV | Log with complements, defaults on a blank page, ECC recovery (SR-SET-004, SR-SET-006) | `test_settings.c`; SET-08 |
 | FM-23 | AUTO UNLOAD | Fires in an operation and leaves a write half done | Long wait | As FM-17 | III | Fires only while a key is awaited; writes never wait for a key (SR-SET-005) | `idle_sweep.py`, `idle_scan.txt` |
 | FM-24 | Wipes | A secret left in RAM after UNLOAD | Missing wipe | Seed or key readable by whoever gets the device on | II | Every copy wiped, dead stack wiped, at every return to the main menu (SR-SEC-002, SR-SEC-003) | `check_ram.py`, `ram_flows.py`, `idle_sweep.py`, `run_binary.py ram` (HOST-07); SEC-01, SEC-03 |
@@ -293,6 +293,15 @@ UNDONE") and how many records its vault has in use, and waits for an explicit co
 or WIPE on that screen; BACK cancels and nothing is written. WIPE ALL CARD
 can also be stopped half way with BACK, and says where it stopped.
 
+FORMAT FILES CARD, which makes a card for files, never erases seeds: a card
+with the marker, with a seed in any slot (also one of the first Seedmate,
+which has no marker) or with a vault is refused, and the same checks run
+again on the card in the slot after the confirmation. What it can lose is
+the files of a file card, copies of what a computer holds, and the red
+warning says so before anything is written. A power cut or an error half way
+leaves a card without a volume, which is formatted again: the partition
+table is written last (`power_cuts.py`, `sd_faults.py`, `test_format.c`).
+
 **FM-22, a setting lost.** Settings are records in a log with their
 complements; a half written record is ignored and the previous one wins. A
 page that the flash's error correction cannot read is erased and the device
@@ -343,7 +352,7 @@ there is, they would overwrite other data. Several measures, each checked:
   binary).
 - By analysis: `stack_paths.py` adds the frame sizes the compiler reports
   along every path of the call graph of the device build; the deepest path
-  is 7,328 B of the 8,768 B stack (the requirement asks for at least 8,176 B
+  is 7,304 B of the 8,768 B stack (the requirement asks for at least 8,176 B
   of stack).
 - By measurement on the device: at power on the free stack is filled with a
   pattern, and SETTINGS > MCU SERIAL NUMBER shows the deepest point reached.
@@ -358,7 +367,7 @@ there is, they would overwrite other data. Several measures, each checked:
   traps.
 
 **FM-27, a warning hidden under the button grid.** Every screenshot of the
-simulator (792) is checked for anything drawn in the grid area, and
+simulator (812) is checked for anything drawn in the grid area, and
 the sources for texts that would not fit; when the warnings of a signature
 do not fit above the grid, a WARNINGS page lists them before SIGN.
 
@@ -476,6 +485,8 @@ checked against an implementation written apart from the firmware.
 | Project owner | Approved, issue 1.0 (v1.0 documentation baseline) | 2026-12-17 |
 | Project owner | Approved, issue 1.1 (corrections of the documentation review) | 2026-12-18 |
 | Project owner | Approved, issue 1.2 (decisions on the audit of 2026-12-22) | 2026-12-22 |
+| Project owner | Approved, issue 1.3 (the last decisions on the same audit) | 2026-12-23 |
+| Project owner | Approved, issue 1.4 (FORMAT FILES CARD) | 2026-12-23 |
 
 ## 9. Change record
 
@@ -487,3 +498,4 @@ checked against an implementation written apart from the firmware.
 | 1.1 | 2026-12-18 | After the documentation review (`SW/docs/documentation-review-2026-12-17.md`; dispositions in `SW/docs/documentation-review-dispositions.md`), approved by the project owner on 2026-12-18: the approval table brought up to date; DR-REC-02 names steps 4, 5, 7 and 9 of the acceptance procedure; FM-03, FM-06 and FM-18 name their requirements (SR-ENT-015, SR-BAK-004, SR-VLT-008, the first and last new in SRS 1.1) (DOC-18). |
 | 1.2 | 2026-12-22 | FM-09: shares of two splits mixed and a split cut by AUTO UNLOAD (SR-SSS-008, device test OPS-10; audit of 2026-12-22, OP-02); a stack overflow and FAULT DETECTED wipe the memory before stopping (SR-RES-002, SR-REL-002); FM-14 and HS-07 corrected: FAULT DETECTED comes from the comparison of an authentication tag, not from the curve arithmetic; the stack and the hostile PSBT figures brought up to date. |
 | 1.3 | 2026-12-22 | HS-08: the CRC of the SD card (SR-SD-010); HS-19 new: a processor exception wipes the memory and says so (SR-REL-004); FM-05: the CRC there too; FM-09: a share taken for the seed (SR-SSS-009); FM-21: the vault records in the erase warnings; the stack and screenshot figures brought up to date (audit of 2026-12-22, `SW/docs/security-audit.md` section 19). Approved by the owner on 2026-12-23. |
+| 1.4 | 2026-12-23 | FM-20 and FM-21: FORMAT FILES CARD (SR-SD-011), which refuses a card with seeds or a vault. Approved by the owner on 2026-12-23. |

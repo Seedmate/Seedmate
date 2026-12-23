@@ -65,10 +65,11 @@
 // marker written by INITIALIZE CARD. Seeds are written only if the marker is valid.
 #define cSD_MARKER_SECTOR 2047
 #define cSD_FORMAT_VERSION 1
-#define cERASE_n_opt 3              // SD CARD menu: ERASE SECTOR, INITIALIZE CARD, WIPE ALL CARD
+#define cERASE_n_opt 4              // SD CARD menu: ERASE SECTOR, INITIALIZE CARD, WIPE ALL CARD, FORMAT FILES CARD
 #define cERASE_SECTOR 0
 #define cERASE_INIT 1
 #define cERASE_WIPE 2
+#define cERASE_FORMAT 3
 #define cSELINPUT_n_opt 3
 #define cDICE_MODE_n_opt 2
 #define cHASH_MODE_n_opt 2

@@ -194,6 +194,7 @@ if __name__ == '__main__':
     bench('vault', ['test_vault.c', '@vault.c', '@bip85.c', '@ur_encode.c', '@bytewords.c', '@crypto/consteq.c', '@crypto/fault_handler_noop.c'] + HASH + AES)
     bench('derive', ['test_derive.c', '@bip85.c', '@nostr.c'] + EC + HASH)
     bench('sdfiles', ['test_sd_files.c', '@sd_files.c', '@fatfs/ff.c', '@ff_ascii.c'], flags=['-DSD_FILES_HOST_TEST', '-DFF_USE_MKFS=1'])
+    bench('sdfiles', ['test_format.c', '@sd_files.c', '@fatfs/ff.c', '@ff_ascii.c'], flags=['-DSD_FILES_HOST_TEST', '-DFF_USE_MKFS=1'])
     bench('settings', ['test_settings.c'], flags=['-DSETTINGS_HOST_TEST'])
     bench('eff', ['test_eff.c', '@EFF_short.c', '@sha256.c', '@SSS/memzero.c'])
     bench('words', ['test_wordlists.c', '@EFF_short.c', '@sha256.c', '@SSS/memzero.c'])

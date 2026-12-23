@@ -88,6 +88,9 @@ it finds goes into the next candidate.
   written by the first Seedmate still load. Files (PSBTs,
   descriptors, firmware updates) go on another card, FAT16 or FAT32: a card
   of 4 to 32 GB works as it comes from the shop.
+- FORMAT FILES CARD makes any card of 512 MB or more a FAT32 card for files,
+  without a computer: the way to use a card over 32 GB, which comes in
+  exFAT. It refuses a card with seeds or a vault.
 
 ### Security
 
@@ -120,7 +123,7 @@ it finds goes into the next candidate.
 - A PSBT up to 8,750 bytes; animated UR codes of low density only (BBQr low
   and medium); at most 35 UR parts.
 - Cards over 32 GB come formatted exFAT, which the device does not read:
-  format them FAT32 first.
+  use SD CARD > FORMAT FILES CARD first (it erases the card).
 - An older firmware can be installed (no version check, by decision).
 - With an unofficial firmware the bootloader says so at every start, also with
   the decoy game on: the decoy hides nothing then.
@@ -129,10 +132,10 @@ it finds goes into the next candidate.
 
 - SHA-256 of `UPDATE.HEX` (`BIP39_MCC.X.production.hex`) built from the
   sources of this release:
-  `5e874b53ad3e7355cdf4a4e3637562d728ff6880d13f15238fe9b899f78f0f0b`.
+  `7130020c1b5da6eeae7dbc1bdc1420d3a9a9f0e3a08b71b2a4457d999b7ab81c`.
 - Built with XC32 v6.00, `-Os` and link time optimization (the bootloader
   `-O2`).
-- Flash 220,567 B of 243,712 (90.5 %), RAM 23,940 B of 32,768 (73.1 %), no heap, stack 8,768 B.
+- Flash 222,327 B of 243,712 (91.2 %), RAM 23,940 B of 32,768 (73.1 %), no heap, stack 8,768 B.
 - Bootloader (programmed at manufacturing; FAT32 and the boot check of the app):
   SHA-256 of `bootloader.production.hex`
   `d4767e5ac9b0eb495b90a4cc32bba287baa921ccc7373d93bf1f31bfd0a7381d`, with the release key of 2026-12-16 (`signatures/SIGNATURES.md`; the key of 2026-11-11, which signed only test builds, is retired to `signatures/old_keys/`).

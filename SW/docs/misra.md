@@ -27,7 +27,8 @@ findings ("Tool artifacts" below); it is not a certified checker. The
 directives are outside the tool: Dir 4.12 (no dynamic memory) is checked by
 `test/mem/check_memory.py` on every reproducible build. Rule 18.8 is also checked with `gcc -Wvla`, since cppcheck misses arrays sized by a function call or a `const` variable: it found 15 on 2026-12-15, fixed the same day, and finds none since.
 
-**5,381 findings** on 2026-12-22 (5,221 on 2026-12-15 after the clean-up,
+**5,428 findings** on 2026-12-23, in the same rules as the table below
+(5,381 on 2026-12-22, 5,221 on 2026-12-15 after the clean-up,
 7,016 on 2026-12-12).
 
 ## Clean-up of 2026-12-15 (no change of the binary)

@@ -168,7 +168,7 @@ for %%s in (load_checks addresses passphrase seed24_backup xor_size card_full ma
             recovery_right recovery_stop obfus_right editor_full xor_three scan_lossy bbqr_line_error ^
             split_idle split_idle_all stack_stop warnings_2 spaces spaces_used ^
             stopwatch_back shamir_back fault_stop cpu_stop sd_crc sd_nocrc share_wallet share_split_wallet ^
-            vault_only editor_cancel) do (
+            vault_only editor_cancel format format_refused format_fails) do (
   if "%1"=="accept" (
     .\seedmate_sim.exe %%s.txt out 1
   ) else (
@@ -176,6 +176,18 @@ for %%s in (load_checks addresses passphrase seed24_backup xor_size card_full ma
   )
   if errorlevel 1 set FAILED=1
 )
+rem The card format.txt formatted, against the FAT specification, and the descriptor saved on it;
+rem the seed cards FORMAT FILES CARD refused: not one byte written
+python ..\sdfiles\check_fat32.py out\card_formatted.img
+if errorlevel 1 set FAILED=1
+.\fat_card.exe get out\card_formatted.img 73c5da0a-wpkh-acc0.txt out\formatted_desc.txt
+if errorlevel 1 set FAILED=1
+python -c "raise SystemExit(not open('out/formatted_desc.txt').read().startswith('wpkh([73c5da0a/84h/0h/0h]xpub6CatWdiZiodmUeTDp8LT5or8nmbKNcuyvz7WyksVFkKB4RHwCD3XyuvPEbvqAQY3rAPshWcMLoP2fMFMKHPJ4ZeZXYVUhLv1VMrjPC7PW6V/<0;1>/*)#'))"
+if errorlevel 1 set FAILED=1
+fc /b out\sd_card.img out\sd_card_not_formatted.img >nul
+if errorlevel 1 set FAILED=1
+fc /b out\sd_card.img out\sd_card_not_formatted_2.img >nul
+if errorlevel 1 set FAILED=1
 rem The seeds sd_crc.txt saved over wrong bits: only their slots (sectors 2 and 3) are new
 python -c "a, b = (open('out/' + n, 'rb').read() for n in ('sd_card.img', 'sd_card_crc.img')); d = [i for i in range(len(a) // 512) if a[i * 512:i * 512 + 512] != b[i * 512:i * 512 + 512]]; print('sectors changed:', d); raise SystemExit(d != [2, 3])"
 if errorlevel 1 set FAILED=1

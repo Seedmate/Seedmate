@@ -1,0 +1,51 @@
+# Requirements (SRS): SR-SD-011
+# FORMAT FILES CARD never takes a card with seeds or a vault: the seed card of
+# sd.txt, a card of the first Seedmate (seeds, no marker), one whose vault is
+# left with neither marker nor seeds, and the seed card put in once the question
+# for another card was on screen. Also refused: no card, one too small, a card
+# of another size put in at the question. Not a byte of the seed cards changes.
+card none
+key OK
+key UP
+key UP
+key UP
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 1410_no_card
+key OK
+card file out/sd_card.img
+key OK
+shot 1411_seed_card
+card save out/sd_card_not_formatted.img
+key OK
+card file out/sd_card_legacy.img
+key OK
+shot 1412_first_seedmate_card
+key OK
+card file out/sd_card.img
+card copy 3,1
+card copy 3,2047
+key OK
+shot 1413_vault_without_marker
+key OK
+card blank 8
+key OK
+shot 1414_too_small
+key OK
+card blank 512
+key OK
+shot 1415_format_question
+card file out/sd_card.img
+key OK
+shot 1416_seed_card_at_the_question
+card save out/sd_card_not_formatted_2.img
+key OK
+card blank 512
+key OK
+card blank 600
+key OK
+shot 1417_other_card_at_the_question
+key OK

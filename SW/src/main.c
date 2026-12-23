@@ -12361,6 +12361,76 @@ static int vault_records_found(void) {
     return n;
 }
 
+// Screen of an operation on the whole card that BACK stops (WIPE ALL CARD and
+// FORMAT FILES CARD): its title, what it does, the empty bar and STOP
+static void card_work_screen(int entry, const char *what) {
+    black_screen();
+    draw_title((char *)menu_erase[entry], ST7735_RED);
+    text_at(5, 25, what, ST7735_CYAN);
+    rectan(9, 92, 151, 97, WHITE);
+    grid_labels("STOP", NULL, NULL, NULL, NULL, NULL);
+}
+
+static bool format_step(uint32_t done, uint32_t total) {
+    char line[28];
+    SYS_Tasks();
+    led_busy();                             // Also keeps AUTO UNLOAD away
+    (void)fmt(line, "SECTOR %u OF %u", done, total);
+    progress_line(40, line);
+    rectan(10, 93, 10 + 140u * done / total, 96, ST7735_GREEN);
+    return BT1 != 0;                        // STOP
+}
+
+// The sectors of the card in the slot if FORMAT FILES CARD may erase it, or 0
+// with the reason on screen: a card with the marker, a seed (one of the first
+// Seedmate has no marker) or a vault goes through WIPE ALL CARD first
+static uint32_t format_card_check(void) {
+    uint32_t sectors = sd_card_sectors();
+    int marker = (sectors == 0) ? 2 : sd_marker_state();
+    int seeds = (marker == 1) ? sd_count_seeds(menu_erase[cERASE_FORMAT]) : 0;
+    if (marker == 2 || seeds < 0) {
+        psbt_sd_message("SD READ ERROR", "CHECK THE SD CARD");
+    } else if (marker == 0 || seeds > 0 || vault_records_found() != 0) {
+        psbt_sd_message((marker == 0) ? "THIS IS A SEED CARD" : (seeds > 0) ? "THIS CARD HAS SEEDS" :
+                        "THIS CARD HAS A VAULT", "USE WIPE ALL CARD FIRST");
+    } else if (sectors < SD_FORMAT_MIN_SECTORS) {
+        psbt_sd_message("CARD TOO SMALL", "IT NEEDS 512 MB");
+    } else {
+        return sectors;
+    }
+    return 0;
+}
+
+// FORMAT FILES CARD: FAT32, so a card over 32 GB, which comes in exFAT, works
+// with the device without a computer (sd_files_format())
+static void format_files_card(void) {
+    uint32_t sectors = format_card_check();
+    if (sectors == 0) { return; }
+    print_sd_format_warning(sectors / 2048u);
+    int bt;
+    do { bt = psbt_wait_key(); } while (bt != OK_BT && bt != BACK_BT);
+    if (bt == BACK_BT) { return; }
+    // The card may have been changed while the question was on screen
+    uint32_t now = format_card_check();
+    if (now == 0) { return; }
+    if (now != sectors) {
+        psbt_sd_message("CARD CHANGED", "NOTHING WAS WRITTEN");
+        return;
+    }
+    card_work_screen(cERASE_FORMAT, "FORMATTING");
+    sd_format_t r = sd_files_format(sectors, _CP0_GET_COUNT(), buffer, format_step);
+    if (r != SD_FORMAT_OK) {
+        psbt_sd_message((r == SD_FORMAT_STOPPED) ? "FORMAT STOPPED" :
+                        battery_refused_write() ? "BATTERY TOO LOW" : "FORMAT FAILED", "NOT USABLE: FORMAT AGAIN");
+        return;
+    }
+    black_screen();
+    draw_title("CARD FORMATTED", ST7735_GREEN);
+    text_lines(5, 25, 10, "READY FOR FILES (FAT32)\nPSBTS, DESCRIPTORS AND\nFIRMWARE UPDATES", ST7735_WHITE);
+    grid_OK_only();
+    while (psbt_wait_key() != OK_BT) { }
+}
+
 // The share ID of the seed on screen: the words of a Shamir split are share
 // selected_share_id; anything else is not a share (0)
 static uint8_t screen_share_id(void) {
@@ -13561,6 +13631,10 @@ int SSS_N = 9;
                             estado = END_MODE;
                         } else if (erase_pointer == cERASE_SECTOR) {
                             transition_to_sd_block(SDblock_pointer);
+                        } else if (erase_pointer == cERASE_FORMAT) {
+                            format_files_card();
+                            black_screen();
+                            print_generic_menu(menu_erase, cERASE_n_opt, erase_pointer);
                         } else {                            // INITIALIZE CARD or WIPE ALL CARD
                             black_screen();
                             wipe_total_sectors = sd_card_sectors();
@@ -13688,11 +13762,7 @@ int SSS_N = 9;
                 char line[32];
                 uint32_t sector = 0, step = wipe_total_sectors / 140u + 1u;
                 bool write_error = false;
-                black_screen();
-                draw_title("WIPE ALL CARD", ST7735_RED);
-                text_at(5, 25, "WRITING EVERY SECTOR", ST7735_CYAN);
-                rectan(9, 92, 151, 97, WHITE);
-                grid_labels("STOP", NULL, NULL, NULL, NULL, NULL);
+                card_work_screen(cERASE_WIPE, "WRITING EVERY SECTOR");
                 (void)memset(buffer, 0xAA, sizeof(buffer));
                 for (; sector < wipe_total_sectors && BT1 != 0; sector++) {
                     SYS_Tasks();

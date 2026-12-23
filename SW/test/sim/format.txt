@@ -1,0 +1,42 @@
+# Requirements (SRS): SR-SD-011, SR-SD-006
+# SD CARD > FORMAT FILES CARD on a card of 512 MB that holds no file system:
+# the warning, BACK writes nothing, then the card formatted. The wallet
+# descriptor is saved on it at once; build_sim.bat checks the image against the
+# FAT specification and takes the file out.
+card blank 512
+key OK
+key UP
+key UP
+key UP
+key OK
+key DOWN
+key DOWN
+key DOWN
+shot 1400_format_menu
+key OK
+shot 1401_format_warning
+key BACK
+shot 1402_format_cancelled
+key OK
+key OK
+shot 1403_card_formatted
+key OK
+shot 1404_after_format
+key BACK
+key UP
+key UP
+key UP
+key UP
+key UP
+include load_abandon.txt
+key OK
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key OK
+key RIGHT
+shot 1405_save_question
+key OK
+shot 1406_saved_on_it
+card save out/card_formatted.img

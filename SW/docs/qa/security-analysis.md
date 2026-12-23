@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Item | Seedmate Lynx firmware: application and bootloader |
-| Issue | 1.4 (approved by the project owner on 2026-12-23) |
-| Date | 2026-12-22 |
+| Issue | 1.5 (approved by the project owner on 2026-12-23) |
+| Date | 2026-12-23 |
 | Status | Approved |
 
 ## 1. Purpose and scope
@@ -162,7 +162,7 @@ what stays after it, and is accepted by the project owner's decision named.
 |---|---|---|---|---|---|---|
 | R-01 | A PSBT makes the device sign a payment other than the one shown (change to a foreign key, hidden output, fee inflated) | T-1, EP-1 | A / 1 | Every key claimed ours derived again (SR-SIG-006); change only when ours in the mode signed (SR-SIG-007); every destination, the fee and warnings shown before SIGN (SR-SIG-008, SR-SIG-009); multisig change and inputs checked against the descriptor (SR-MS-007, SR-SIG-016) | Hostile PSBT test suite, 200 hostile PSBTs and the 20 invalid BIP174 vectors in 11 modes, frozen outcomes (SR-SIG-013); simulator `hostile.txt`, `ms_attack.txt`, `ms_other.txt` | None known. The user must read the address on screen (E-3) |
 | R-02 | Fee attack on segwit v0 inputs without their previous tx | T-1, EP-1 | A / 1 | Previous tx required except taproot (SR-SIG-005, IND-H7); with the setting SIGN WITHOUT PREV TX on, "AMOUNTS NOT VERIFIED" in yellow | `OWN-segwit_no_prev_tx`, `single+prevtx` mode | With the setting on, the user accepts unverified amounts (owner, 2026-12-01) |
-| R-03 | Malformed input overflows a buffer or loops (code execution, crash, stack overflow) | T-1, EP-1..EP-7 | A / 1 | Bounds before every copy (SR-SEC-008); CompactSize and CBOR counts checked (SR-MS-004, SR-SIG-002); sector budgets (SR-SD-007); stack guard (SR-RES-002); no dynamic memory, no recursion, no VLA (SR-RES-003, SR-QUA-003) | Fuzz HOST-10 with undefined behaviour traps; `scan_fuzz.py`; monkey HOST-13; MISRA HOST-16; call graph stack 7,328 of 8,776 B | None known; the stack guard wipes the memory and stops the device |
+| R-03 | Malformed input overflows a buffer or loops (code execution, crash, stack overflow) | T-1, EP-1..EP-7 | A / 1 | Bounds before every copy (SR-SEC-008); CompactSize and CBOR counts checked (SR-MS-004, SR-SIG-002); sector budgets (SR-SD-007); stack guard (SR-RES-002); no dynamic memory, no recursion, no VLA (SR-RES-003, SR-QUA-003) | Fuzz HOST-10 with undefined behaviour traps; `scan_fuzz.py`; monkey HOST-13; MISRA HOST-16; call graph stack 7,328 of 8,768 B | None known; the stack guard wipes the memory and stops the device |
 | R-04 | A QR code reconfigures the scanner (e.g. to transcode bytes, change the output) | T-1, EP-5 | A / 1 (a Compact SeedQR read as another seed) | Setting codes closed before every scan, RAW OUTPUT set and read back (SR-QR-005); seed QR with bytes over 0x7F refused while RAW is not confirmed | `faults.txt` (`scan noraw`), device test QR-07 | An older sensor without RAW OUTPUT: refusal on screen |
 | R-05 | A descriptor with a foreign key makes change go to another wallet | T-1, EP-3 | A / 1 | Our key must be in it (SR-MS-002); review with fingerprints and receive address 0 (SR-MS-003) | `test_descriptor.c`, `ms_refusals.txt` | The user compares address 0 with the coordinator, which may be the one that lies, and on the device of every other cosigner, as the user manual says |
 | R-06 | A secret stays in RAM after UNLOAD, AUTO UNLOAD or a return to the main menu | T-3, T-6 | A / 2 | Wipes of every copy (SR-SEC-002, SR-SEC-003); stack wipe at every return to the main menu; AUTO UNLOAD (SR-SET-005) | `ram_flows.py`, `idle_sweep.py`, `run_binary.py ram` (HOST-07) | Data remanence in SRAM after power off is not addressed (no secret is kept by design, E-2) |
@@ -177,7 +177,7 @@ what stays after it, and is accepted by the project owner's decision named.
 | R-15 | Vault tampered: rollback, splice, bitmap changed, counter wrapped | T-4, EP-6 | B / 2 | Records authenticated with their sector (AAD); counter that would wrap refused (IND-H12); every write checks marker, ID, counter (SR-VLT-004); header copy (SR-REL-001) | `test_vault.c`, `power_cuts.py` | Accepted (owner, 2026-12-05): whoever holds the card can destroy it anyway; never a read or a forged entry |
 | R-16 | Unencrypted SD slot read | T-4 | A / 2 | Off by default; yellow warning before use (SR-BAK-002 for SeedQR, `print_sd_warning()`) | SET tests, BAK tests | Accepted: the user chooses it knowing it is obfuscation only |
 | R-17 | KEF backup brute forced | T-4 | A / 2 | 100,000 iterations by default and a protection level shown (IND-H13); the key is the user's | `test_kef.c` | Krux format kept (4 byte tag, v15): compatibility (owner, 2026-12-05); a weak key is the user's risk |
-| R-18 | Card swapped between check and write (seed written to a file card or file to a seed card) | T-4, EP-6 | B / 2 | Marker checked again after the confirmation (IND-H14, SR-SEC-004, SR-BAK-007) | `card_swap.txt` | None known |
+| R-18 | Card swapped between check and write (seed written to a file card or file to a seed card) | T-4, EP-6 | B / 2 | Marker checked again after the confirmation (IND-H14, SR-SEC-004, SR-BAK-007); FORMAT FILES CARD looks for the marker, seeds and a vault again after its question (SR-SD-011) | `card_swap.txt`, `format_refused.txt` | None known |
 | R-19 | Old copies left in the card's flash after WIPE ALL CARD | T-4 | A / 2 | The screen says so in yellow, "DESTROY IT TO BE SURE" (IND-M13, SR-SD-002) | SD-02 | Accepted: SPI cannot reach the card's spare blocks |
 | R-20 | Weak or predictable entropy | T-5 (biased dice), firmware bug | A / 1 | The user's entropy only, reproducible elsewhere (SR-ENT-010, SR-ENT-011, SR-ENT-013); entropy check warns (SR-ENT-008); no hardware RNG used for seeds, and the values that only need to be unique hashed from the key press pool, timers and a counter (SR-ENT-014) | `test_entropy_check.c`, backup bench, `check_spec.py` | The user's source is the user's responsibility; a hardware noise source is noted for a future board (`pending.md`, not decided) |
 | R-21 | Shamir shares predictable from the key press pool | T-1/T-5 | A / 2 | Coefficients hash the secret, the core timer and the pool (SR-SSS-004, IND-C3); the KEF IV and the vault ID hash the pool too (SR-ENT-014) | backup bench | None known |
@@ -293,6 +293,8 @@ to a risk here:
 | Project owner | Approved, issue 1.1 (corrections of the documentation review) | 2026-12-18 |
 | Project owner | Approved, issue 1.2 (R-12 without BOOT-20) | 2026-12-19 |
 | Project owner | Approved, issue 1.3 (decisions on the audit of 2026-12-22) | 2026-12-22 |
+| Project owner | Approved, issue 1.4 (the last decisions on the same audit) | 2026-12-23 |
+| Project owner | Approved, issue 1.5 (FORMAT FILES CARD) | 2026-12-23 |
 
 ## 15. Change record
 
@@ -305,3 +307,4 @@ to a risk here:
 | 1.2 | 2026-12-19 | R-12 and REC-01: no unit was delivered before the release key of 2026-12-16, so device test BOOT-20 (a delivered unit against a build of the retired key) was removed (owner, 2026-12-19); SR-CFG-005 validated by inspection. |
 | 1.3 | 2026-12-22 | R-25: the start of the bootloader without text and what the decoy cannot hide (audit of 2026-12-22, OP-03); R-01: the size of the hostile PSBT test suite. |
 | 1.4 | 2026-12-22 | R-05: address 0 compared on every other cosigner's device (OP-25); R-09: a processor exception wipes the RAM too (SR-REL-004). Approved by the owner on 2026-12-23. |
+| 1.5 | 2026-12-23 | R-18: FORMAT FILES CARD (SR-SD-011) and the card changed at its question; R-03: the size of the stack. Approved by the owner on 2026-12-23. |

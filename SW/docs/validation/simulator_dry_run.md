@@ -932,3 +932,23 @@ exception, the new questions and warnings), all passed:
 
 Not repeated on this build: the fuzz benches, `scan_faults.py`,
 `lossy_scans.py`, the coverage and the mutation tests.
+
+## FORMAT FILES CARD (2026-12-23)
+
+Run on the application 7130020c, all passed: `build_sim.bat` (168 scripts, 812
+screenshots, 20 of them new), `test/sdfiles/`, `run_binary.py` (with `ram` and
+`ct`), `build_twice.sh`, and
+`sd_faults.py format` and `power_cuts.py format`, both new. The rest of
+`sd_faults.py` and `power_cuts.py`, `scan_faults.py`, `ram_flows.py`,
+`idle_sweep.py` (1,581 points), `monkey_faults.py` (300 runs), the fuzz
+benches and the other host benches ran earlier the same day on the same code but for the fix below, which
+only touches `sd_files_format()`.
+
+- Found by `sd_faults.py format`: a card that keeps another byte than the one
+  sent, without saying so, was called formatted. Every block is now read back
+  (+68 B), and the format says it failed.
+- `run_binary.py` no longer fitted: its harness sat at 0x9D03A000, where the
+  application now ends. Moved to 0x9D03A800, up to the settings page.
+
+Not repeated: `lossy_scans.py`, the coverage, the mutation tests, and the
+benches of the bootloader, whose binary did not change.

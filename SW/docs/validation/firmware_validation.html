@@ -195,7 +195,7 @@
         <h3>2. Two microSD cards (never mix them)</h3>
         <ul>
           <li><b>Seeds card (raw sectors, no filesystem):</b> Initialize once on Seedmate via <code>SD CARD &gt; INITIALIZE CARD</code>. Holds encrypted (<code>KEF</code>) or obfuscated seed slots (<code>2..200</code>) and the encrypted <code>VAULT</code>. <b>Never format it on a PC</b> (computers see raw sectors as unformatted).</li>
-          <li><b>Files card (<code>FAT32</code> or <code>FAT16</code>):</b> Standard PC card (4&ndash;32 GB SDHC cards come <code>FAT32</code>; cards over 32 GB come <code>exFAT</code> and must be formatted <code>FAT32</code> first). Copy to it:
+          <li><b>Files card (<code>FAT32</code> or <code>FAT16</code>):</b> Standard PC card (4&ndash;32 GB SDHC cards come <code>FAT32</code>; cards over 32 GB come <code>exFAT</code>: format them first with <code>SD CARD &gt; FORMAT FILES CARD</code>, or as <code>FAT32</code> on the PC). Copy to it:
             <ul>
               <li><code>UPDATE.HEX</code> and <code>UPDATE.SIG</code> in the root folder (for <code>BOOT</code> update tests).</li>
               <li>All files from <code>SW/test/psbt/</code>, including <code>sparrow/</code> and <code>malicious/</code> (for <code>MS</code>, <code>SIG</code>, <code>NET</code>).</li>
@@ -1301,6 +1301,33 @@ const TESTS = [
       { do: 'INITIALIZE CARD to the end, and open its warning once more.' },
       { check: 'The warning of the empty card has no line about the vault.' }
     ] },
+  { id: 'SD-14', sec: 'SD', rev: 1, req: 'SR-SD-011 SR-SD-006 SR-BL-001', title: 'FORMAT FILES CARD: a card from exFAT to a signed file and an update', need: 'A card over 32 GB as it comes (exFAT) with nothing of value, and a PC',
+    about: 'Makes a card for files without a computer: a card over 32 GB comes in exFAT, which neither the app nor the bootloader reads. The simulator checks the format against the specification and with both readers; this checks a real card, its time and that a PC takes it.',
+    flow: [
+      { do: 'With the exFAT card in, load the 12-word test seed ("abandon" x11 + "about") and open WALLET > SIGN > FROM SD.' },
+      { check: 'Red "SD CARD ERROR / NO CARD OR NOT FAT16/32".' },
+      { do: 'From the main menu open SD CARD > FORMAT FILES CARD. Read the warning and press BACK; open it again and press FMT, with a watch.' },
+      { check: 'A bar "LOOKING FOR SEEDS", then the red warning with the size of the card in MB ("ERASES ALL THE FILES ON THE CARD"). After FMT the card is looked at once more, then "FORMATTING" with "SECTOR n OF m", the bar, STOP and the LED blinking.' },
+      { check: 'It ends in green "CARD FORMATTED". Write in the note the size of the card and the time it took.' },
+      { do: 'Put the card in the PC. In Windows, right button on the drive, Properties, then Tools > Check (or chkdsk with its letter). Copy "abandon high r.psbt", UPDATE.HEX and UPDATE.SIG to it.' },
+      { check: 'The PC opens the card without offering to format it, as FAT32 with about its whole size free, and the check finds no errors.' },
+      { do: 'Sign "abandon high r.psbt" from the card, save the signed file on it, and open it on the PC. Then SETTINGS > UPDATE FIRMWARE with the card in, and BACK at the question.' },
+      { check: 'The signed file is written and the PC opens it; the bootloader finds UPDATE.HEX and shows its SHA-256 (as certutil gives it).' }
+    ] },
+  { id: 'SD-15', sec: 'SD', rev: 1, req: 'SR-SD-011 SR-SEC-004', title: 'FORMAT FILES CARD refuses a seed card, and STOP', need: 'A seed card with a seed or a vault entry, and a file card with nothing of value',
+    about: 'The option erases a card, so it must never take one that holds seeds, also when the card is changed while the question is on screen.',
+    flow: [
+      { do: 'Put the seed card in and open SD CARD > FORMAT FILES CARD.' },
+      { check: 'Red "THIS IS A SEED CARD / USE WIPE ALL CARD FIRST", with no question.' },
+      { do: 'Put the file card in, open FORMAT FILES CARD and, at the red warning, change it for the seed card. Press FMT.' },
+      { check: 'Red "THIS IS A SEED CARD" (or "SD READ ERROR"), and nothing is formatted.' },
+      { do: 'Load a seed from the seed card, or open its vault.' },
+      { check: 'Everything on the seed card is as it was.' },
+      { do: 'Put the file card in, FORMAT FILES CARD, FMT, and press BACK (STOP) at once. Then format it again to the end.' },
+      { check: 'Red "FORMAT STOPPED / NOT USABLE: FORMAT AGAIN"; the second time it ends in "CARD FORMATTED".' },
+      { do: 'If you have a card of the first Seedmate with a seed, open FORMAT FILES CARD with it.' },
+      { check: 'Red "THIS CARD HAS SEEDS / USE WIPE ALL CARD FIRST".', opt: true }
+    ] },
 
   // ---------------------------------------------------------------- WAL
   { id: 'WAL-01', sec: 'WAL', rev: 1, req: 'SR-WAL-001', title: 'Load the wallet keys',
@@ -2145,7 +2172,7 @@ const TESTS = [
       { do: 'Run WALLET > SIGN > FROM QR scanning a zlib-compressed BBQr Z PSBT from SW/tools/ur_psbt_animator.html.' },
       { do: 'Insert the Seeds card and run WALLET > VAULT > NEW ENTRY > MULTISIG DESCRIPTOR > FROM QR scanning MSDESC.TXT encoded as a BBQr Z QR in the animator; repeat with the wallet as an animated UR:CRYPTO-OUTPUT (EXPORT DESCRIPTOR > SHOW QR of a second unit with the abandon seed, or MSDESC.TXT imported into Sparrow and shown as its Output Descriptor QR; the animator does not make this UR type): the UR scan is one of the deepest stack paths the call graph shows.' },
       { do: 'Open SETTINGS > MCU SERIAL NUMBER and record the exact "STACK PEAK used/size B" numbers in the test note.' },
-      { check: 'The size after the slash is 8776 B (the whole stack: what the variables leave of the RAM, with no heap since 2026-12-12; it was 8792 until 2026-12-22).' },
+      { check: 'The size after the slash is 8768 B (the whole stack: what the variables leave of the RAM, with no heap since 2026-12-12; it was 8792 until 2026-12-22).' },
       { check: 'STACK PEAK remains comfortably below 7/8 of total allocated stack (displayed in normal white/cyan, never turning yellow).' },
       { check: 'No "STACK OVERFLOW" halt occurs at any point.' }
     ] },
@@ -2243,7 +2270,7 @@ const TESTS = [
     ] },
 
   // ---------------------------------------------------------------- HOST
-  { id: 'HOST-01', sec: 'HOST', rev: 4, req: 'SR-IF-002', title: 'Host test benches', need: 'PC compiler (gcc)',
+  { id: 'HOST-01', sec: 'HOST', rev: 5, req: 'SR-IF-002 SR-SD-011', title: 'Host test benches', need: 'PC compiler (gcc)',
     about: 'Runs all the standalone C/JS unit & cryptographic test suites directly on the host PC, compiling the actual firmware and bootloader C modules against independent reference test vectors (including OPSEC, malformed HEX files, and bootloader Petit FatFs disk images).',
     flow: [
       { do: 'On a PC with gcc (and Node.js for lms) installed, build and run every test bench under SW/test/ (psbt, bbqr, vault, kef, kdf, derive, words, eff, settings, sdfiles, entropy, opsec, bootfiles, bootflow with a release of signatures/, qr, ur_anim, lms, recovery, and repro/build_twice.sh) and under bootloader/test/ (boot_sha, hex_flash, boot_lms, and gen_cards followed by test_pff) from the exact sources of the version under test.' },
@@ -2290,11 +2317,11 @@ const TESTS = [
       { do: 'Scan all tracked and release files (including PDF/STEP/image metadata) to ensure zero real wallet data (Rule 5) and zero personal names or local user paths (Rule 10).' },
       { check: 'Zero real wallet data or personal paths/metadata appear anywhere in the release (SR-SEC-007).' }
     ] },
-  { id: 'HOST-06', sec: 'HOST', rev: 32, req: 'SR-QR-004 SR-DAT-001', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
+  { id: 'HOST-06', sec: 'HOST', rev: 33, req: 'SR-QR-004 SR-DAT-001 SR-SD-011', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
     about: 'Runs the firmware sources, unchanged, on a simulated device (display, keys, timers, SD card, QR scanner, settings, battery) and compares a screenshot of every screen of its scripts with a reference the owner looked at; PSBTs signed in those flows are compared with the independent Python signer. It checks screens and flows on the code of the PC compiler: it supports the device tests, it does not replace them.',
     flow: [
       { do: 'From SW/test/sim run build_sim.bat on the commit of the release.' },
-      { check: 'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (792 in 165 scripts at rev 32), eight check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, six check_vault lines (the vaults of the card images opened with the Python reference, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), two check_stopwatch lines (stopwatch seeds made again from the values on screen, without the firmware, one of them after another was left half way), the line "sectors changed: [2, 3]" (two saves with a wrong bit on the way to the card wrote their own slots only), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) and the wipe line (the wiped card image is all 0xAA).' },
+      { check: 'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (812 in 168 scripts at rev 33), eight check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, six check_vault lines (the vaults of the card images opened with the Python reference, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), two check_stopwatch lines (stopwatch seeds made again from the values on screen, without the firmware, one of them after another was left half way), the line "sectors changed: [2, 3]" (two saves with a wrong bit on the way to the card wrote their own slots only), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) and the wipe line (the wiped card image is all 0xAA).' },
       { check: 'No line "curve multiplication(s) with nothing shown": every curve multiplication after a key happens with the activity LED lit since that key (the check of sim.c, 2026-12-18; SIM_SLOW_TRACE=1 names the caller).' },
       { do: 'If a screenshot differs, open it in out and decide whether the change is wanted; only then run build_sim.bat accept and look at git status of ref.' },
       { check: 'git status shows no changed file in SW/test/sim/ref.' }
@@ -2317,11 +2344,11 @@ const TESTS = [
       { do: 'Run python run_boot.py (the bootloader; its signature check takes long in the simulator).' },
       { check: 'run_boot.py ends with ALL TESTS PASSED on the SHA-256 of the bootloader hex: SHA-256 right three ways, the release signature accepted and one with a bit changed refused, and a note that the simulator loses bytes of unaligned stores.' }
     ] },
-  { id: 'HOST-09', sec: 'HOST', rev: 2, req: 'SR-SD-001 SR-SD-002 SR-SD-008 SR-SD-010 SR-REL-001 SR-QR-004', title: 'SD card and scanner failures on the simulator', need: 'PC tools (gcc + Python)',
+  { id: 'HOST-09', sec: 'HOST', rev: 3, req: 'SR-SD-001 SR-SD-002 SR-SD-008 SR-SD-010 SR-SD-011 SR-REL-001 SR-QR-004', title: 'SD card and scanner failures on the simulator', need: 'PC tools (gcc + Python)',
     about: 'Makes the simulated SD card fail at every read and write of every operation that uses it (read error, write refused, a block stored changed, the card taken out, one wrong bit on the way in what is read, in an address or in what is written; once, and ten times in a row), and the scanner fail (no answer, a line error) on every screen that reads a code. The firmware must say so or do it after all, never hang or stay silent, and the card must hold what the screen says. One wrong bit, once, must change nothing: the CRC of the card finds it and it is sent again.',
     flow: [
       { do: 'From SW/test/sim, after build_sim.bat: python sd_faults.py (several hours; with the name of an operation it runs that one alone, and several can run at once).' },
-      { check: 'sd_faults.py ends with ALL TESTS PASSED (1224 cases at rev 2).' },
+      { check: 'sd_faults.py ends with ALL TESTS PASSED (1462 cases at rev 3, 238 of them of FORMAT FILES CARD).' },
       { do: 'python scan_faults.py.' },
       { check: 'scan_faults.py ends with ALL TESTS PASSED (22 cases: no code taken, BACK always leaves).' }
     ] },
@@ -2331,11 +2358,11 @@ const TESTS = [
       { do: 'From SW/test/fuzz run build_test.bat (after build_sim.bat, whose frames it reads); for a longer run: build_test.bat 500000 100000.' },
       { check: 'fuzz_parsers prints 0 problems and ALL TESTS PASSED; fuzz_psbt prints "0 problems" (no stop, the same outcome twice, and what it would sign adds up).' }
     ] },
-  { id: 'HOST-11', sec: 'HOST', rev: 2, req: 'SR-REL-001 SR-SD-008', title: 'Power cuts during every card write, on the simulator', need: 'PC tools (gcc + Python)',
+  { id: 'HOST-11', sec: 'HOST', rev: 3, req: 'SR-REL-001 SR-SD-008 SR-SD-011', title: 'Power cuts during every card write, on the simulator', need: 'PC tools (gcc + Python)',
     about: 'Cuts the power of the simulated device at every write of the operations that write a card (nothing of that block written, or half of it), then powers on with the card as it was left and opens what was written. Seed and KEF slots, the vault, INITIALIZE CARD and PSBT files must read as the state before or after, or be refused by name, never as something else.',
     flow: [
       { do: 'From SW/test/sim, after build_sim.bat: python power_cuts.py.' },
-      { check: 'It ends with ALL TESTS PASSED: a cut half way through the vault header write opens from its copy (sector 500) with the state after, one half way through the copy with the state before.' }
+      { check: 'It ends with ALL TESTS PASSED: a cut half way through the vault header write opens from its copy (sector 500) with the state after, one half way through the copy with the state before; a FORMAT FILES CARD cut before its last write leaves no file system.' }
     ] },
   { id: 'HOST-12', sec: 'HOST', rev: 2, req: 'SR-IF-003 SR-OPR-005', title: 'Screen rules on every screenshot', need: 'PC tools (Python)',
     about: 'Checks rules 6 and 7 on every reference screenshot of the simulator: only the colours of rule 7 (the start screen and the decoy game excepted), nothing drawn inside the button grid but its lines and labels, titles light grey (red or green on error and success screens) and centred.',

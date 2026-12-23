@@ -1,0 +1,34 @@
+# Requirements (SRS): SR-SD-011, SR-REL-003
+# FORMAT FILES CARD stopped with BACK, on a card that refuses a write, with the
+# cells failing in the middle, and at last done on the same card.
+card blank 512
+key OK
+key UP
+key UP
+key UP
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+later 5000 hold BACK
+key OK
+release BACK
+shot 1420_format_stopped
+key OK
+key OK
+card fail write,3000
+key OK
+snap 1421_formatting 5000
+shot 1422_write_refused
+card back
+key OK
+key OK
+later 5000 battery 2900
+key OK
+shot 1423_battery_too_low
+battery 3300
+key OK
+key OK
+key OK
+shot 1424_formatted_at_last

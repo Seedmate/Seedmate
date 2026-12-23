@@ -130,11 +130,11 @@ data, S4 the rest.
 | | |
 |---|---|
 | Files | `SW/src/fatfs/ff.c`, `ff.h`, `diskio.h`; `ffconf.h` is the project's configuration; `ffunicode.c` kept as distributed but not built (the project's `ff_ascii.c` instead) |
-| Used for | Reading PSBTs and descriptors from a file card and writing signed PSBTs |
+| Used for | Reading PSBTs and descriptors from a file card and writing signed PSBTs; checking a card just formatted |
 | Class | S3 |
 | Upstream and version | ChaN, https://elm-chan.org/fsw/ff/, R0.16 (July 2025); byte-identical to the official `ff16.zip` |
 | Changes | None in the module |
-| Verification | `test/sdfiles/` on RAM cards formatted FAT12 / 16 / 32 (names, saves, full card, failed and wrong writes, a looping directory within the budget); SD fault bench (HOST-09); fuzz of the slot and file readers (HOST-10); simulator scripts with FAT cards; SD device tests |
+| Verification | `test/sdfiles/` on RAM cards formatted FAT12 / 16 / 32 (names, saves, full card, failed and wrong writes, a looping directory within the budget); a card formatted by FORMAT FILES CARD (`sd_files_format()`, own code: `f_mkfs()` is not built) mounted, its free space counted and a file written on it (`test_format.c`); SD fault bench (HOST-09); fuzz of the slot and file readers (HOST-10); simulator scripts with FAT cards; SD device tests |
 | Licence | ChaN's BSD-style 1-clause licence |
 | Known issues | A card that answers garbage could make FatFs read a large directory for a long time; the firmware bounds every call with a sector budget (SR-SD-007) |
 

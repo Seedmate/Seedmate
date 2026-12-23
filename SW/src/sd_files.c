@@ -311,3 +311,101 @@ sd_save_t sd_files_save(const char *name, const uint8_t *data, uint32_t len,
     }
     return result;
 }
+
+// ============================================================================
+// Formatting (FORMAT FILES CARD)
+// ============================================================================
+
+#define FMT_WIPED    2048u      // The first 1 MB: seed slots, vault, marker, old partition table
+#define FMT_START    8192u      // The volume starts at 4 MB, as on a card from the shop
+#define FMT_RESERVED 32u        // Sectors before the first FAT: boot sector, FSInfo and their copies
+
+static void put32(uint8_t *p, uint32_t v) {
+    for (uint32_t i = 0; i < 4u; i++) { p[i] = (uint8_t)(v >> (8u * i)); }
+}
+
+static uint32_t block_sum(const uint8_t *p) {
+    uint32_t sum = 0;
+    for (uint32_t i = 0; i < 512u; i++) { sum = sum * 31u + p[i]; }
+    return sum;
+}
+
+// Writes a block and reads it back into work, which is the same after it: a
+// card that keeps something else without saying so is found
+static bool format_write(uint32_t sector, uint8_t *work) {
+    const uint32_t sum = block_sum(work);
+    return sd_write_block(sector, work) && sd_read_partial(sector, 0, 512, work) && block_sum(work) == sum;
+}
+
+// Writes work with the 55 AA of a boot record when asked, and clears it
+static bool format_put(uint32_t sector, uint8_t *work, bool boot) {
+    if (boot) {
+        work[510] = 0x55;
+        work[511] = 0xAA;
+    }
+    bool ok = format_write(sector, work);
+    (void)memset(work, 0, 512);
+    return ok;
+}
+
+sd_format_t sd_files_format(uint32_t sectors, uint32_t serial, uint8_t *work,
+                            bool (*step)(uint32_t done, uint32_t total)) {
+    static const uint8_t head[] = {0xEB, 0x58, 0x90, 'M', 'S', 'D', 'O', 'S', '5', '.', '0', 0, 2};
+    static const uint8_t part[] = {0xFE, 0xFF, 0xFF, 0x0C, 0xFE, 0xFF, 0xFF};  // FAT32, by sector number
+    if (sectors < SD_FORMAT_MIN_SECTORS) { return SD_FORMAT_ERROR; }
+    const uint32_t volume = sectors - FMT_START;
+    // 32 KB clusters, as cards of 4 to 32 GB come, so the FATs are short; 4 KB under 3 GB
+    const uint32_t cluster = (sectors < 6291456u) ? 8u : 64u;
+    // Sectors of a FAT: 128 entries each, one a cluster and two reserved, for
+    // the clusters that fit once both FATs are taken out of the volume
+    const uint32_t per_fat = 128u * cluster + 2u;
+    const uint32_t fat = (volume - FMT_RESERVED + 2u * cluster + per_fat - 1u) / per_fat;
+    const uint32_t first_fat = FMT_START + FMT_RESERVED;
+    const uint32_t total = FMT_WIPED + FMT_RESERVED + 2u * fat + cluster;
+
+    sd_files_unmount();
+    (void)memset(work, 0, 512);
+    for (uint32_t i = 0; i < total; i++) {
+        if ((i % 64u) == 0 && !step(i, total)) { return SD_FORMAT_STOPPED; }
+        if (!format_write((i < FMT_WIPED) ? i : FMT_START + i - FMT_WIPED, work)) { return SD_FORMAT_ERROR; }
+    }
+    for (uint32_t i = 0; i < 2u; i++) {             // Cluster 2 is the root directory, one cluster
+        put32(&work[0], 0x0FFFFFF8u);
+        put32(&work[4], 0x0FFFFFFFu);
+        put32(&work[8], 0x0FFFFFFFu);
+        if (!format_put(first_fat + i * fat, work, false)) { return SD_FORMAT_ERROR; }
+    }
+    for (uint32_t copy = 0; copy < 2u; copy++) {    // Boot sector and FSInfo at 0 and 1, copies at 6 and 7
+        (void)memcpy(work, head, sizeof(head));
+        work[13] = (uint8_t)cluster;
+        work[14] = FMT_RESERVED;
+        work[16] = 2;                               // FATs
+        work[21] = 0xF8;                            // Media
+        work[24] = 63;                              // Geometry, not used
+        work[26] = 255;
+        put32(&work[28], FMT_START);
+        put32(&work[32], volume);
+        put32(&work[36], fat);
+        work[44] = 2;                               // Cluster of the root directory
+        work[48] = 1;                               // FSInfo
+        work[50] = 6;                               // Copy of the boot sector
+        work[64] = 0x80;
+        work[66] = 0x29;
+        put32(&work[67], serial);
+        (void)memcpy(&work[71], "NO NAME    FAT32   ", 19);
+        if (!format_put(FMT_START + 6u * copy, work, true)) { return SD_FORMAT_ERROR; }
+        put32(&work[0], 0x41615252u);
+        put32(&work[484], 0x61417272u);
+        put32(&work[488], (volume - FMT_RESERVED - 2u * fat) / cluster - 1u);   // Free clusters
+        put32(&work[492], 3u);                                                  // The first of them
+        if (!format_put(FMT_START + 6u * copy + 1u, work, true)) { return SD_FORMAT_ERROR; }
+    }
+    (void)memcpy(&work[447], part, sizeof(part));
+    put32(&work[454], FMT_START);
+    put32(&work[458], volume);
+    if (!format_put(0, work, true)) { return SD_FORMAT_ERROR; }
+
+    bool ok = sd_files_mount();
+    sd_files_unmount();
+    return ok ? SD_FORMAT_OK : SD_FORMAT_ERROR;
+}

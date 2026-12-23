@@ -1,4 +1,4 @@
-# Requirements (SRS): SR-SD-001, SR-SD-002, SR-SD-008, SR-SD-009, SR-SD-010, SR-REL-001
+# Requirements (SRS): SR-SD-001, SR-SD-002, SR-SD-008, SR-SD-009, SR-SD-010, SR-REL-001, SR-SD-011
 """SD card failures at every read and write of the operations that use the card.
 
   python sd_faults.py [OPERATION...]
@@ -88,6 +88,18 @@ def wiped_ok(img, done):
     return data == b'\xAA' * len(data) if done else True
 
 
+def formatted_ok(img, done):
+    # Done: a right FAT32 card; failed: the partition table is written last, so with it all the rest is there
+    if not done:
+        first = sector(img, 0)
+        if first[510:] != b'\x55\xAA':
+            return True
+        if first[0] != 0:               # "garble" on the table itself: a byte nobody reads, and the format says it failed
+            with open(img, 'r+b') as f:
+                f.write(b'\0')
+    return run_tool(['../sdfiles/check_fat32.py', '--empty', img])
+
+
 SLOTS = 'card file out/sd_card.img\nkey OK\ninclude sd_setting_on.txt\ninclude load_abandon.txt\nkey LEFT\nkey OK\nkey OK\nkey DOWN\n'
 VAULT = 'card file out/sd_card.img\nkey OK\ninclude load_abandon.txt\nkey OK\nkey DOWN\nkey DOWN\nkey DOWN\n'
 SIGN = 'card file out/fat_card.img\nkey OK\ninclude load_abandon.txt\nkey OK\nkey OK\nkey DOWN\n'
@@ -116,6 +128,9 @@ OPS = {
     'initialize': ('card blank 8\n' + SDMENU + 'key OK\n', 'key OK\nshot end1\n', ['INITIALIZED', 'CARD READY'], initialized_ok, None),
     'wipe': ('card file out/sd_card.img\n' + SDMENU + 'key DOWN\nkey OK\n', 'key OK\nshot end1\n', ['WIPE FINISHED'], wiped_ok,
              (1, 2, 1000, 2047, 2048, 16383, 16384)),
+    # 4,118 sectors in all with zeros, then the first ones of the FATs, the boot sectors and, last, the partition table
+    'format': ('card blank 512\n' + SDMENU + 'key DOWN\nkey DOWN\nkey OK\n', 'key OK\nshot end1\n', ['CARD FORMATTED'], formatted_ok,
+               (1, 2, 1000, 2048, 2049, 4100) + tuple(range(4117, 4128))),
 }
 
 INIT = 'card blank 8\nkey OK\ninclude sd_setting_on.txt\ninclude init_card.txt\ncard save out/sdf/init.img\n'
@@ -140,6 +155,8 @@ def run_op(name, more=0):
             hung = 'script done' not in out
             img = os.path.join(OUT, tag + '.img')
             right = check(img, said_done) if os.path.exists(img) else False
+            if name == 'format' and os.path.exists(img):
+                os.remove(img)          # 512 MB each
             verdict = 'ok'
             if hung:
                 verdict = 'HUNG'

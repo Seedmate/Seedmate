@@ -87,4 +87,24 @@ typedef enum {
 sd_save_t sd_files_save(const char *name, const uint8_t *data, uint32_t len,
                         void (*progress)(bool verifying, uint32_t done, uint32_t total));
 
+// Fewest sectors sd_files_format() takes (a card sold as 512 MB has a few
+// less): FAT32 needs 65,525 clusters, of 4 KB on a card this small
+#define SD_FORMAT_MIN_SECTORS 900000u
+
+typedef enum {
+    SD_FORMAT_OK = 0,
+    SD_FORMAT_STOPPED,      // step() asked to stop: no file system on the card
+    SD_FORMAT_ERROR         // A write refused or read back wrong, or the card does not mount
+} sd_format_t;
+
+// Formats the whole card (sectors, at least SD_FORMAT_MIN_SECTORS) as one
+// FAT32 volume, erasing what it had: the first 1 MB is written with zeros,
+// then two empty FATs and the root directory, the boot sector, and last the
+// partition table, so a cut or a stop leaves no file system, never half of
+// one. Every block is read back. The files are not overwritten, only out of
+// reach. The card is mounted at the end to check it. serial: any number, the volume's; work: 512 bytes;
+// step() gets the sectors written, every 64, and returns false to stop.
+sd_format_t sd_files_format(uint32_t sectors, uint32_t serial, uint8_t *work,
+                            bool (*step)(uint32_t done, uint32_t total));
+
 #endif // SD_FILES_H
