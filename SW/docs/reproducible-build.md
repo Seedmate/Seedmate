@@ -176,7 +176,9 @@ ba847c7f9586f811e6cd4a0b74645aa8314af427eca793697d439a45426caa9f  bootloader.pro
 
 So the git settings of the computer do not matter.
 
-Not checked yet: another computer with a clean installation of the same tools.
+The same day the owner of the project built it on another computer, from the
+.zip of GitHub and with the tools of the table above: the same three hashes.
+So the computer does not matter either.
 
 On 2026-12-09, after the change to XC32 v6.00 with `-Os` and link time
 optimization (working tree, not a release): the project folder, a copy of it
