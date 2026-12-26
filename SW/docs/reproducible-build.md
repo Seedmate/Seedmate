@@ -21,7 +21,73 @@ On a new computer, install MPLAB X and XC32 first, then open the IDE once so
 that it finds the compiler (Tools > Options > Embedded > Build Tools, XC32
 v6.00 in the list; "Scan for Build Tools" if it is not), and close it.
 
-From a clean clone (Git Bash on Windows), at the release tag, or at the commit
+There are two ways, with the same result: PowerShell, with nothing else to
+install, or Git Bash.
+
+### Option A: PowerShell, without Git
+
+1. On the GitHub page of the project, choose the release tag (or the commit to
+   check while there is no release), then Code > Download ZIP.
+2. Extract it. The extracted folder is often inside another of the same name:
+   the one needed holds `SW` and `bootloader`.
+3. Open that folder in the File Explorer, type `powershell` in its address bar
+   and press Enter. Use that same window for all the steps.
+4. Tell it where the tools are:
+
+   ```powershell
+   $mplab = "C:\Program Files\Microchip\MPLABX\v6.35"
+   $env:PATH = "$mplab\gnuBins\GnuWin32\bin;C:\Program Files\Microchip\xc32\v6.00\bin;$env:PATH"
+   ```
+
+5. Make the makefiles of the application, which are not in git. The last line
+   must say `v6.00`; if it does not, stop (see "What to expect"):
+
+   ```powershell
+   cd SW
+   & "$mplab\mplab_platform\bin\prjMakefilesGenerator.bat" "BIP39_MCC.X@v2"
+   Select-String "^MP_CC=" BIP39_MCC.X\nbproject\Makefile-local-v2.mk
+   ```
+
+6. Build the application and get its hash:
+
+   ```powershell
+   cd BIP39_MCC.X
+   make -B -f nbproject/Makefile-v2.mk SUBPROJECTS= .build-conf
+   Get-FileHash dist\v2\production\BIP39_MCC.X.production.hex
+   ```
+
+7. Build the bootloader, always after the application, and get its hashes:
+
+   ```powershell
+   cd ..\..
+   & "$mplab\mplab_platform\bin\prjMakefilesGenerator.bat" "bootloader@default"
+   cd bootloader
+   make -B -f nbproject/Makefile-default.mk BUILD_SUBPROJECTS= .build-conf
+   Get-FileHash dist\default\production\*.hex
+   ```
+
+Checked on 2026-12-26 with a .zip of the repository and no Git in the PATH:
+the same three files. `Get-FileHash` writes the hash in capitals; it is the
+same one.
+
+### Option B: Git Bash
+
+Git Bash is the terminal that comes with Git for Windows. These commands fail
+in PowerShell or CMD. To install it:
+
+1. Download the 64-bit installer from the official page,
+   https://git-scm.com/download/win, or run this in PowerShell:
+   `winget install --id Git.Git -e --source winget`
+2. Run it and keep the options it proposes; the one about line endings does
+   not change the result.
+3. Open "Git Bash" from the Start menu, or right-click a folder and choose
+   "Open Git Bash here" (in Windows 11, under "Show more options"). The
+   prompt ends in `$`, and `git --version` answers with the version.
+
+In Git Bash the drive `C:\` is written `/c/`, and text is pasted with
+Shift+Insert or the right button, not with Ctrl+V.
+
+From a clean clone, at the release tag, or at the commit
 to check while there is no release:
 
 ```bash
@@ -39,6 +105,19 @@ make -B -f nbproject/Makefile-v2.mk SUBPROJECTS= .build-conf
 
 sha256sum dist/v2/production/BIP39_MCC.X.production.hex
 ```
+
+With the source downloaded as a .zip from GitHub instead of cloned, extract
+it, leave out the `git` lines and start in its `SW` folder. The extracted
+folder is often inside another of the same name; for example, in Downloads:
+
+```bash
+cd ~/Downloads/Seedmate-master/Seedmate-master/SW
+```
+
+Then the same commands, from `prjMakefilesGenerator` on. The bootloader is
+built after the application, with the commands of the section "Bootloader".
+
+### What to expect
 
 The link prints "lto-wrapper.exe: warning: using serial compilation of 6
 LTRANS jobs": it only says the link time step runs on one core, and does not
