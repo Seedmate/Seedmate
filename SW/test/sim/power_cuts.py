@@ -1,4 +1,4 @@
-# Requirements (SRS): SR-REL-001, SR-SD-008, SR-VLT-002, SR-SD-011
+# Requirements (SRS): SR-REL-001, SR-SD-008, SR-VLT-002, SR-SD-011, SR-SD-012
 """Power cuts during every write of the operations that write the seed card or a
 file card, then a power on with the card as it was left.
 
@@ -143,6 +143,14 @@ def format_check(img, seen):
     return False, 'a partition table over a file system that is not complete'
 
 
+def clone_check(img, seen):
+    if sector(img, 2047)[:8] != b'SEEDMATE':
+        return True, 'not a seed card (the marker is written last)'
+    if tool(['check_clone.py', 'out/sd_card.img', img]):
+        return True, 'the copy, complete'
+    return False, 'marker on a copy that is not complete'
+
+
 # name: (card, set-up up to the key that writes, that key, script that powers on again and looks, check)
 OPS = {
     'seed slot': ('out/sdf/init.img', SLOT_BACKUP + 'include load_abandon.txt\n' + SLOTS, 'key OK\n', LOAD_SLOT2, slot_check(None, ZERO)),
@@ -161,9 +169,11 @@ OPS = {
                           'key OK\n', OPEN_VAULT.replace('include load_abandon.txt\n', 'include load_abandon.txt\n'),
                           vault_check(['ab'], ['ab', 'MULTISIG 4 OF 7 99C2'])),
     'initialize': (None, 'card blank 8\n' + SDMENU + 'key OK\n', 'key OK\n', OPEN_VAULT, init_check, (1, 2, 1000, 2047, 2048, 2049, 2050)),
-    'format': (None, 'card blank 512\n' + SDMENU + 'key DOWN\nkey DOWN\nkey OK\n', 'key OK\n',
+    'format': (None, 'card blank 512\n' + SDMENU + 'key DOWN\nkey DOWN\nkey DOWN\nkey OK\n', 'key OK\n',
                'key OK\ninclude load_abandon.txt\nkey OK\nkey OK\nkey DOWN\nkey OK\nshot v1\n', format_check,
                (1, 2, 1000, 2048, 2049, 4100) + tuple(range(4117, 4128))),
+    'clone': (None, 'card file out/sd_card.img\nkey OK\ninclude sd_setting_on.txt\n' + SDMENU[len('key OK\n'):] + 'key DOWN\nkey OK\nkey OK\n'
+              'card blank 8\nkey OK\n', 'key OK\n', LOAD_SLOT2, clone_check, (1, 2, 1000) + tuple(range(2046, 2058))),
     'psbt save': ('out/fat_card.img', 'key OK\ninclude load_abandon.txt\nkey OK\nkey OK\nkey DOWN\nkey OK\nkey OK\nkey OK\nkey OK\nkey OK\n'
                   'key DOWN\nkey OK\n', 'key OK\n', 'key OK\ninclude load_abandon.txt\nkey OK\nkey OK\nkey DOWN\nkey OK\nshot v1\nkey OK\nshot v2\n',
                   psbt_check),

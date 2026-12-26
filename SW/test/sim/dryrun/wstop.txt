@@ -43,6 +43,7 @@ shot e_erased_200
 key BACK
 key DOWN
 key DOWN
+key DOWN
 key OK
 shot f_wipe_warning
 key OK

@@ -24,14 +24,14 @@ gcc -std=gnu99 -O1 -w -Dmain=firmware_main -DNDEBUG -I. -I%S% -I%S%\SSS -I%S%\cr
   sim.o %S%\main.c %S%\screens.c %S%\TFT.c %S%\snake.c %S%\EFF_short.c ^
   %S%\psbt.c %S%\psbt_sign.c %S%\descriptor.c %S%\ur_encode.c %S%\recovery.c %S%\vault.c %S%\kef.c ^
   %S%\bip85.c %S%\nostr.c %S%\kdf.c %S%\sha256.c %S%\sha512.c %S%\fountain.c %S%\sampler.c %S%\prng.c ^
-  %S%\bytewords.c %S%\bbqr.c %S%\sd_files.c %S%\ff_ascii.c %S%\fatfs\ff.c %S%\QRCode-master\src\qrcode.c ^
+  %S%\bytewords.c %S%\bbqr.c %S%\sd_files.c %S%\sd_clone.c %S%\ff_ascii.c %S%\fatfs\ff.c %S%\QRCode-master\src\qrcode.c ^
   %S%\SSS\shamir.c %S%\SSS\memzero.c ^
   %S%\crypto\bip32.c %S%\crypto\bignum.c %S%\crypto\ecdsa.c %S%\crypto\secp256k1.c %S%\crypto\ripemd160.c ^
   %S%\crypto\segwit_addr.c %S%\crypto\consteq.c %S%\crypto\aes\aescrypt.c %S%\crypto\aes\aeskey.c ^
   %S%\crypto\aes\aestab.c %S%\crypto\aes\aesgcm.c %S%\crypto\aes\gf128mul.c
 if errorlevel 1 exit /b 1
-gcc -std=c99 -O1 -Wall -DSD_FILES_HOST_TEST -DFF_USE_MKFS=1 -I%S% -o fat_card.exe fat_card.c ^
-  %S%\sd_files.c %S%\fatfs\ff.c %S%\ff_ascii.c
+gcc -std=c99 -O1 -Wall -DSD_FILES_HOST_TEST -DFF_USE_MKFS=1 -I%S% -I%S%\SSS -o fat_card.exe fat_card.c ^
+  %S%\sd_files.c %S%\fatfs\ff.c %S%\ff_ascii.c %S%\SSS\memzero.c
 if errorlevel 1 exit /b 1
 gcc -std=c99 -O1 -Wall -I%S% -o ur_frames.exe ur_frames.c %S%\ur_encode.c %S%\bytewords.c %S%\descriptor.c %S%\sha256.c
 if errorlevel 1 exit /b 1
@@ -153,6 +153,9 @@ if errorlevel 1 set FAILED=1
 rem The same card with its vault header and the copy both damaged
 python -c "d = bytearray(open('out/sd_card.img', 'rb').read()); d[500 * 512 + 20] ^= 255; d[501 * 512 + 20] ^= 255; open('out/sd_card_map.img', 'wb').write(d)"
 if errorlevel 1 set FAILED=1
+rem A card with 12 seeds and 50 notes for clone_passes.txt
+python clone_card.py out\clone_big.img 12 50
+if errorlevel 1 set FAILED=1
 rem The shares shamir_ids.txt saved (slots 4 and 5) and the seed of slot 2 as a card of the
 rem first Seedmate: from sector 0, no marker, no vault, no share ID
 python legacy_card.py out\sd_card_ids.img out\sd_card_legacy.img 4 5 2
@@ -167,8 +170,9 @@ for %%s in (load_checks addresses passphrase seed24_backup xor_size card_full ma
             vault_map opsec_sd opsec_slots opsec_kbd cards_kbd shamir_kbd xor_slots kef_15 recovery_swap ^
             recovery_right recovery_stop obfus_right editor_full xor_three scan_lossy bbqr_line_error ^
             split_idle split_idle_all stack_stop warnings_2 spaces spaces_used ^
-            stopwatch_back shamir_back fault_stop cpu_stop sd_crc sd_nocrc share_wallet share_split_wallet ^
-            vault_only editor_cancel format format_refused format_fails) do (
+            stopwatch_back shamir_back fault_stop cpu_stop sd_crc sd_nocrc late_card share_wallet share_split_wallet ^
+            vault_only editor_cancel format format_refused format_fails ^
+            clone clone_passes clone_refused clone_fails) do (
   if "%1"=="accept" (
     .\seedmate_sim.exe %%s.txt out 1
   ) else (
@@ -176,6 +180,19 @@ for %%s in (load_checks addresses passphrase seed24_backup xor_size card_full ma
   )
   if errorlevel 1 set FAILED=1
 )
+rem The copies of CLONE SEED CARD against their originals, and the original not changed
+python check_clone.py out\sd_card.img out\clone.img
+if errorlevel 1 set FAILED=1
+python check_clone.py out\sd_card.img out\clone_seeds.img --seeds-only
+if errorlevel 1 set FAILED=1
+python check_clone.py out\sd_card.img out\clone_after_faults.img
+if errorlevel 1 set FAILED=1
+python check_clone.py out\clone_big.img out\clone_big_copy.img
+if errorlevel 1 set FAILED=1
+python check_vault.py out\clone_two_notes.img ab ab
+if errorlevel 1 set FAILED=1
+fc /b out\sd_card.img out\clone_original.img >nul
+if errorlevel 1 set FAILED=1
 rem The card format.txt formatted, against the FAT specification, and the descriptor saved on it;
 rem the seed cards FORMAT FILES CARD refused: not one byte written
 python ..\sdfiles\check_fat32.py out\card_formatted.img

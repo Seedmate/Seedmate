@@ -1,0 +1,47 @@
+# Requirements (SRS): SR-SD-012
+# What CLONE SEED CARD does not copy, or not from: no card, an empty card, a
+# card whose vault map is damaged (its seeds only), a copy that was stopped;
+# and not onto: a card with a vault only, one of another size put in at the
+# question. The copy stopped is not a seed card.
+card none
+key OK
+include sd_setting_on.txt
+key UP
+key UP
+key UP
+key OK
+key DOWN
+key DOWN
+key OK
+shot 1460_no_card
+key OK
+card blank 8
+key OK
+shot 1461_nothing_to_copy
+key OK
+card file out/sd_card_map.img
+key OK
+shot 1462_map_damaged
+key BACK
+card file out/clone_big.img
+key OK
+key OK
+card file out/sd_card.img
+card copy 3,1
+key OK
+shot 1463_card_with_a_vault
+card blank 8
+key OK
+card blank 9
+key OK
+shot 1464_other_size_at_the_question
+card blank 8
+key OK
+key OK
+key BACK
+key OK
+shot 1465_stopped
+card save out/clone_stopped.img
+key OK
+key OK
+shot 1466_unfinished_copy

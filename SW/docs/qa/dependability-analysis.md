@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Item | Seedmate Lynx firmware: application and bootloader, on the Lynx board |
-| Issue | 1.4 (approved by the project owner on 2026-12-23) |
-| Date | 2026-12-23 |
-| Status | Approved |
+| Issue | 1.5 (approved by the project owner on 2026-12-25) |
+| Date | 2026-12-25 |
+| Status | Awaiting the project owner |
 
 ## 1. Purpose and scope
 
@@ -99,7 +99,7 @@ words: why the failure matters and why the provision is enough.
 | FM-03 | Seed creation | Bits of a previous flow mixed in | Counter not reset | Wrong seed or memory overrun | II | Count and history reset before drawing, wipes on entry (SR-ENT-015) | Monkey on the undefined behaviour build, `dice.txt`; NEW-13 |
 | FM-04 | Transcript | The user copies a word wrongly | User error | The backup does not restore | II | VERIFY TRANSCRIPT asked before the wallet (SR-SEED-006, SR-SEED-007) | `transcript*.txt`; NEW-11 |
 | FM-05 | Seed load | A QR or a slot loads another seed than the one it holds | Scanner changing bytes; a wrong bit on the way from the card | Wrong wallet in use | II | RAW OUTPUT set and checked, bytes over 0x7F refused otherwise (SR-QR-005); Compact SeedQR only with its end (SR-SEED-003); every block of the card checked by its CRC (SR-SD-010) | `faults.txt`, `sd_crc.txt`, QR tests; LOAD-05 |
-| FM-06 | Backup to SD slot | Slot written wrong, success shown | Card fault, write lost | Backup unusable | II | Read back and decoded before "WRITE SUCCESS" (SR-BAK-004) | `sd_faults.py` (HOST-09); BAK-02 |
+| FM-06 | Backup to SD slot | Slot written wrong, success shown | Card fault, write lost | Backup unusable | II | Read back and decoded before "WRITE SUCCESS" (SR-BAK-004); a cloned card read again whole and compared before its marker is written (SR-SD-012) | `sd_faults.py` (HOST-09), `test_sdclone.c`; BAK-02, SD-16 |
 | FM-07 | Backup to SD slot | Another seed overwritten | The user picks a used slot | Seed lost if it was the only copy | II | "SLOT n IS IN USE" asked first (SR-BAK-006) | `sd.txt` |
 | FM-08 | KEF backup | Encrypted backup cannot be opened | Defect, card fault | Backup unusable | II | Opened again and compared before it is offered (SR-BAK-005); slot read back | `test_kef.c` against Krux vectors, `kef*.txt` |
 | FM-09 | Shamir split | Shares do not recombine, or one is taken for the seed | Defect, k over n; shares of two splits mixed; a share opened as a wallet | Seed not recoverable from the shares | II | k <= n (SR-SSS-002); the user told to label them, 30 minutes to copy them (SR-SSS-008); WALLET says that a share is one (SR-SSS-009); shares readable by the backup page (SR-SSS-006); merge checked in Python | Backup bench, `shamir*.txt`, `check_shamir.py`; OPS-01, OPS-02, OPS-10 |
@@ -113,8 +113,8 @@ words: why the failure matters and why the provision is enough.
 | FM-17 | Vault | Entry unreadable after a power cut | Write cut | Entry lost (the seed is not) | III | Header copy, nonces recorded first, read back (SR-REL-001, SR-VLT-003) | `power_cuts.py` (HOST-11) |
 | FM-18 | Vault | Entry of another passphrase overwritten | Shared map of used records | That entry lost | III | The map is common to every key, so a record in use is never reused (SR-VLT-008) | `test_vault.c` |
 | FM-19 | SD file save | Signed PSBT written wrong | Card fault | Wallet refuses it; sign again | IV | Read back and compared, removed if wrong (SR-SD-008) | `sd_faults.py` |
-| FM-20 | SD writes | Seed card treated as a file card, or the other way | Card changed between check and write | Seeds erased | II | Card marker checked again after the confirmation (SR-SEC-004, SR-BAK-007) | `card_swap.txt`, `format_refused.txt`; SD-04, SD-14 |
-| FM-21 | INITIALIZE / WIPE | Seeds erased by mistake | User error | Seeds lost if no other copy | II | Seeds counted and named in red, and the vault records in use; explicit confirmation with its own key, BACK cancels (SR-SD-001, SR-SD-002); FORMAT FILES CARD refuses a card with the marker, a seed or a vault (SR-SD-011) | `init_card.txt`, `wipe.txt`, `format_refused.txt`; SD-01, SD-02, SD-14 |
+| FM-20 | SD writes | Seed card treated as a file card, or the other way | Card changed between check and write | Seeds erased | II | Card marker checked again after the confirmation (SR-SEC-004, SR-BAK-007); CLONE SEED CARD tells its two cards by their content in every pass (SR-SD-012) | `card_swap.txt`, `format_refused.txt`; SD-04, SD-14, SD-18 |
+| FM-21 | INITIALIZE / WIPE | Seeds erased by mistake | User error | Seeds lost if no other copy | II | Seeds counted and named in red, and the vault records in use; explicit confirmation with its own key, BACK cancels (SR-SD-001, SR-SD-002); FORMAT FILES CARD refuses a card with the marker, a seed or a vault (SR-SD-011), and CLONE SEED CARD one with seeds or a vault as its copy (SR-SD-012) | `init_card.txt`, `wipe.txt`, `format_refused.txt`; SD-01, SD-02, SD-14, SD-18 |
 | FM-22 | Settings | Setting lost or changed | Power cut in a write | A setting back to its default (the defaults are the safe ones) | IV | Log with complements, defaults on a blank page, ECC recovery (SR-SET-004, SR-SET-006) | `test_settings.c`; SET-08 |
 | FM-23 | AUTO UNLOAD | Fires in an operation and leaves a write half done | Long wait | As FM-17 | III | Fires only while a key is awaited; writes never wait for a key (SR-SET-005) | `idle_sweep.py`, `idle_scan.txt` |
 | FM-24 | Wipes | A secret left in RAM after UNLOAD | Missing wipe | Seed or key readable by whoever gets the device on | II | Every copy wiped, dead stack wiped, at every return to the main menu (SR-SEC-002, SR-SEC-003) | `check_ram.py`, `ram_flows.py`, `idle_sweep.py`, `run_binary.py ram` (HOST-07); SEC-01, SEC-03 |
@@ -302,6 +302,16 @@ warning says so before anything is written. A power cut or an error half way
 leaves a card without a volume, which is formatted again: the partition
 table is written last (`power_cuts.py`, `sd_faults.py`, `test_format.c`).
 
+CLONE SEED CARD never writes on the original: the card to write on is refused
+if it holds a seed or a vault record in use, before its red question and again after it, so
+putting the original in again by mistake changes nothing. The copy carries
+from its first write a mark of its own instead of the marker of a seed card;
+the device writes only on the card with that mark, and changes it for the
+marker only after reading the whole copy again and comparing it with the
+hash of the original. A stop, an error or a power cut before that leaves a
+card the device says is an unfinished copy, never one that looks complete
+(`test_sdclone.c`, a cut at every write; `power_cuts.py`, `sd_faults.py`).
+
 **FM-22, a setting lost.** Settings are records in a log with their
 complements; a half written record is ignored and the previous one wins. A
 page that the flash's error correction cannot read is erased and the device
@@ -352,7 +362,7 @@ there is, they would overwrite other data. Several measures, each checked:
   binary).
 - By analysis: `stack_paths.py` adds the frame sizes the compiler reports
   along every path of the call graph of the device build; the deepest path
-  is 7,304 B of the 8,768 B stack (the requirement asks for at least 8,176 B
+  is 7,304 B of the 8,776 B stack (the requirement asks for at least 8,176 B
   of stack).
 - By measurement on the device: at power on the free stack is filled with a
   pattern, and SETTINGS > MCU SERIAL NUMBER shows the deepest point reached.
@@ -499,3 +509,4 @@ checked against an implementation written apart from the firmware.
 | 1.2 | 2026-12-22 | FM-09: shares of two splits mixed and a split cut by AUTO UNLOAD (SR-SSS-008, device test OPS-10; audit of 2026-12-22, OP-02); a stack overflow and FAULT DETECTED wipe the memory before stopping (SR-RES-002, SR-REL-002); FM-14 and HS-07 corrected: FAULT DETECTED comes from the comparison of an authentication tag, not from the curve arithmetic; the stack and the hostile PSBT figures brought up to date. |
 | 1.3 | 2026-12-22 | HS-08: the CRC of the SD card (SR-SD-010); HS-19 new: a processor exception wipes the memory and says so (SR-REL-004); FM-05: the CRC there too; FM-09: a share taken for the seed (SR-SSS-009); FM-21: the vault records in the erase warnings; the stack and screenshot figures brought up to date (audit of 2026-12-22, `SW/docs/security-audit.md` section 19). Approved by the owner on 2026-12-23. |
 | 1.4 | 2026-12-23 | FM-20 and FM-21: FORMAT FILES CARD (SR-SD-011), which refuses a card with seeds or a vault. Approved by the owner on 2026-12-23. |
+| 1.5 | 2026-12-25 | FM-06, FM-20 and FM-21: CLONE SEED CARD (SR-SD-012). Approved by the project owner on 2026-12-25. |

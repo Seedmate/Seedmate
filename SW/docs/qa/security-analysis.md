@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Item | Seedmate Lynx firmware: application and bootloader |
-| Issue | 1.5 (approved by the project owner on 2026-12-23) |
-| Date | 2026-12-23 |
-| Status | Approved |
+| Issue | 1.6 (approved by the project owner on 2026-12-25) |
+| Date | 2026-12-25 |
+| Status | Awaiting the project owner |
 
 ## 1. Purpose and scope
 
@@ -175,9 +175,9 @@ what stays after it, and is accepted by the project owner's decision named.
 | R-13 | Signing key leaked or an index used twice | T-7, AS-7 | A / 3 | 24 words only (IND-M5); `lms_sign.html` refuses an index without its row or used for another file (IND-H16); offline signing computer, live system without persistence (SIG) | `test_lms.js` HOST-03 | Depends on the owner following SIG (section 9) |
 | R-14 | Vault read by the holder of the card | T-4, EP-6 | A / 2 | AES-256-GCM with the key from the seed (SR-VLT-002); nonces never repeated (SR-VLT-003) | `test_vault.c` against the Python reference | None without the seed |
 | R-15 | Vault tampered: rollback, splice, bitmap changed, counter wrapped | T-4, EP-6 | B / 2 | Records authenticated with their sector (AAD); counter that would wrap refused (IND-H12); every write checks marker, ID, counter (SR-VLT-004); header copy (SR-REL-001) | `test_vault.c`, `power_cuts.py` | Accepted (owner, 2026-12-05): whoever holds the card can destroy it anyway; never a read or a forged entry |
-| R-16 | Unencrypted SD slot read | T-4 | A / 2 | Off by default; yellow warning before use (SR-BAK-002 for SeedQR, `print_sd_warning()`) | SET tests, BAK tests | Accepted: the user chooses it knowing it is obfuscation only |
+| R-16 | Unencrypted SD slot read | T-4 | A / 2 | Off by default; yellow warning before use (SR-BAK-002 for SeedQR, `print_sd_warning()`); CLONE SEED CARD copies such slots only with that setting on, and says that the copy opens the same wallets (SR-SD-012) | SET tests, BAK tests | Accepted: the user chooses it knowing it is obfuscation only |
 | R-17 | KEF backup brute forced | T-4 | A / 2 | 100,000 iterations by default and a protection level shown (IND-H13); the key is the user's | `test_kef.c` | Krux format kept (4 byte tag, v15): compatibility (owner, 2026-12-05); a weak key is the user's risk |
-| R-18 | Card swapped between check and write (seed written to a file card or file to a seed card) | T-4, EP-6 | B / 2 | Marker checked again after the confirmation (IND-H14, SR-SEC-004, SR-BAK-007); FORMAT FILES CARD looks for the marker, seeds and a vault again after its question (SR-SD-011) | `card_swap.txt`, `format_refused.txt` | None known |
+| R-18 | Card swapped between check and write (seed written to a file card or file to a seed card) | T-4, EP-6 | B / 2 | Marker checked again after the confirmation (IND-H14, SR-SEC-004, SR-BAK-007); FORMAT FILES CARD looks for the marker, seeds and a vault again after its question (SR-SD-011); CLONE SEED CARD the same for the copy, then tells each card by its content in every pass (SR-SD-012) | `card_swap.txt`, `format_refused.txt`, `clone_refused.txt`, `test_sdclone.c` | None known |
 | R-19 | Old copies left in the card's flash after WIPE ALL CARD | T-4 | A / 2 | The screen says so in yellow, "DESTROY IT TO BE SURE" (IND-M13, SR-SD-002) | SD-02 | Accepted: SPI cannot reach the card's spare blocks |
 | R-20 | Weak or predictable entropy | T-5 (biased dice), firmware bug | A / 1 | The user's entropy only, reproducible elsewhere (SR-ENT-010, SR-ENT-011, SR-ENT-013); entropy check warns (SR-ENT-008); no hardware RNG used for seeds, and the values that only need to be unique hashed from the key press pool, timers and a counter (SR-ENT-014) | `test_entropy_check.c`, backup bench, `check_spec.py` | The user's source is the user's responsibility; a hardware noise source is noted for a future board (`pending.md`, not decided) |
 | R-21 | Shamir shares predictable from the key press pool | T-1/T-5 | A / 2 | Coefficients hash the secret, the core timer and the pool (SR-SSS-004, IND-C3); the KEF IV and the vault ID hash the pool too (SR-ENT-014) | backup bench | None known |
@@ -308,3 +308,4 @@ to a risk here:
 | 1.3 | 2026-12-22 | R-25: the start of the bootloader without text and what the decoy cannot hide (audit of 2026-12-22, OP-03); R-01: the size of the hostile PSBT test suite. |
 | 1.4 | 2026-12-22 | R-05: address 0 compared on every other cosigner's device (OP-25); R-09: a processor exception wipes the RAM too (SR-REL-004). Approved by the owner on 2026-12-23. |
 | 1.5 | 2026-12-23 | R-18: FORMAT FILES CARD (SR-SD-011) and the card changed at its question; R-03: the size of the stack. Approved by the owner on 2026-12-23. |
+| 1.6 | 2026-12-25 | R-16 and R-18: CLONE SEED CARD (SR-SD-012); two cards with the same vault get different vault IDs, and their nonces are hashes of the counter and the text, so entries written later on each never share one with another text. Approved by the project owner on 2026-12-25. |

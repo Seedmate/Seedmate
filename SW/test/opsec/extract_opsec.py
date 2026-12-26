@@ -20,7 +20,7 @@ FUNCS = [
     'static void sd_seed_encode(',
     'static int sd_seed_decode(',
     'static bool sd_slot_in_use(',
-    'static bool sd_sector_is_seed(',
+    'bool sd_sector_is_seed(',
 ]
 DEFINES = ['#define SD_KEF_MAGIC ', '#define SD_KEF_MAGIC_LEN', '#define SD_KEF_VERSION',
            '#define SD_KEF_TEXT_AT', '#define SD_KEF_TEXT_MAX', '#define SD_KEF_ID_AT']

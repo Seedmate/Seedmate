@@ -251,6 +251,13 @@ vault_status_t vault_header_create(uint8_t s[512], const uint8_t vault_id[VAULT_
     return memcmp(&s[VAULT_HDR_ID], vault_id, VAULT_ID_LEN) == 0 ? VAULT_OK : VAULT_ERR_WRITE;
 }
 
+vault_status_t vault_header_clone(uint8_t s[512], const uint8_t vault_id[VAULT_ID_LEN]) {
+    uint8_t used[HDR_USED];
+    (void)memcpy(&s[VAULT_HDR_ID], vault_id, VAULT_ID_LEN);
+    (void)memcpy(used, s, HDR_USED);
+    return (store_one(s, used, VAULT_HEADER_COPY_SECTOR) && store_one(s, used, VAULT_HEADER_SECTOR)) ? VAULT_OK : VAULT_ERR_WRITE;
+}
+
 vault_status_t vault_read_record(uint8_t s[512], const uint8_t key[32], uint16_t sector_no) {
     if (!record_sector_ok(sector_no)) { return VAULT_ERR_NOT_OURS; }
     if (!vault_io_read(sector_no, s)) { return VAULT_ERR_READ; }

@@ -2,8 +2,8 @@
 
 | Document | SM-SRS |
 |---|---|
-| Issue | 1.10 (approved by the project owner on 2026-12-23) |
-| Date | 2026-12-23 |
+| Issue | 1.11 (approved by the project owner on 2026-12-25) |
+| Date | 2026-12-25 |
 | Software item | Seedmate Lynx application firmware (`SW/src`) and bootloader (`bootloader/src`) |
 | Criticality category | B (`software-product-assurance-plan.md`, section 4) |
 
@@ -153,9 +153,10 @@ system specification above it).
 | SR-SD-006 | The firmware shall write only new files, never replacing one, and only on a file card: a seed card shall be refused with "THIS IS A SEED CARD", checked again on the card in the slot after the confirmation. | T | T | Feature, audit IND-H14 |
 | SR-SD-007 | Every file system operation shall have a sector budget, so a card removed or answering garbage cannot keep the device busy. | T | T | Feature |
 | SR-SD-008 | Every file written shall be read back and compared, and a file that does not match shall be removed and the failure reported, saying so when it could not be removed; a file name taken from the card shall have no path separator, drive colon, wildcard or control character. | T | R | Feature |
-| SR-SD-009 | Every SD command shall be bounded in time (a block write in 500 ms); a card removed or changed during an operation shall be reported ("SD CARD ERROR", "CARD REMOVED OR CHANGED") and nothing taken from it; standard and high capacity cards (byte and block addressing) shall both work. | T | T | Dependability analysis FM-25, HS-08 |
+| SR-SD-009 | Every SD command shall be bounded in time (a block write in 500 ms); a card removed or changed during an operation shall be reported ("SD CARD ERROR", "CARD REMOVED OR CHANGED") and nothing taken from it; standard and high capacity cards (byte and block addressing) shall both work, and a card put in after the power-on shall work at the first try. | T | T | Dependability analysis FM-25, HS-08 |
 | SR-SD-010 | The firmware shall turn on the CRC of the SD card (CMD59) when it starts it, send the right CRC with every command and block, and check the CRC of every block read: one that arrives wrong, in either direction, shall be sent again, three tries in all, and then reported as an error, with nothing of it used. A card that refuses CMD59 shall be used without this check. The CRC shall be turned off in the card before the restart into the bootloader, which does not use it. | T | T | Audit 2026-12-22, OP-07 |
 | SR-SD-011 | FORMAT FILES CARD shall format a card of 512 MB or more, of any capacity the device reads, as one FAT32 volume that the application, the bootloader and a computer read. It shall refuse a card with the marker of a seed card, with a seed in its first 1 MB or with a vault, before the confirmation and again on the card in the slot after it, and a card of another size put in meanwhile, writing nothing. It shall warn in red with the card size that every file is lost, show its progress, stop on BACK, read back every block it writes, write the partition table last so that a stop, an error or a power cut never leaves a volume half made, and say so when the card was not formatted. | T | T | Feature (owner, 2026-12-23) |
+| SR-SD-012 | CLONE SEED CARD shall copy the seed slots and, at the user's choice, the vault of a seed card, or the slots of a card of the first Seedmate, to another card, through the RAM, in as many passes as they need, saying first what the card holds, how many times the cards are changed and that the copy opens the same wallets. It shall write nothing on the original; refuse to copy slots that are not encrypted while UNENCRYPTED SD SAVE is off; refuse as the copy a card with seeds or a vault, before a red confirmation and again after it; in every pass tell the original by its content and the copy by a mark of its own, naming any other card and writing nothing on it; read back every sector it writes and, at the end, read and compare the whole copy with the original; give the copy a vault ID of its own; and write the marker of a seed card last, so that a stop, an error or a power cut never leaves a card taken for a complete copy, and say that such a card may hold seeds. The seeds read shall be wiped when it ends, by any way out. | T | T | Feature (owner, 2026-12-25) |
 
 #### 5.2.5 Shamir secret sharing (SSS)
 
@@ -527,3 +528,4 @@ independent QA review and what was done with each are in
 | 1.8 | 2026-12-22 | The last decisions of the owner on the same audit: new SR-SD-010 (CRC of the SD card, OP-07), SR-SSS-009 (WALLET on a Shamir share, OP-10) and SR-REL-004 (a processor exception wipes the memory and says so); SR-SD-001 and SR-SD-002 (the vault records in the warnings, OP-13), SR-TOOL-002 (CANCEL asks, OP-23), SR-TOOL-007 (complete links, "USE IT OFFLINE", OP-24), SR-SET-006 (names SR-REL-004). Issues 1.7 and 1.8 approved by the owner on 2026-12-23, with SR-SD-010 worded as three tries in all. |
 | 1.9 | 2026-12-23 | The backup tool page reads the seed card (asked by the owner): new SR-BAK-011 (encrypted seeds and seed slots) and SR-VLT-009 (the vault). No change of the firmware. Approved by the owner on 2026-12-23. |
 | 1.10 | 2026-12-23 | New SR-SD-011, FORMAT FILES CARD (asked by the owner for the first release); the file card term names it. Approved by the owner on 2026-12-23. |
+| 1.11 | 2026-12-25 | New SR-SD-012, CLONE SEED CARD (asked by the owner for the first release); SR-SD-009 says that a card put in after the power-on works at the first try (found on the device). Approved by the project owner on 2026-12-25. |

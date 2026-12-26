@@ -9,6 +9,7 @@ key UP
 key OK
 key DOWN
 key DOWN
+key DOWN
 key OK
 shot 330_wipe_warning
 key OK

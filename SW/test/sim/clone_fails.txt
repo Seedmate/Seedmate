@@ -1,0 +1,46 @@
+# Requirements (SRS): SR-SD-012, SR-REL-003, SR-SET-005
+# Cards that fail in the middle: a write refused, the card taken out, the cells
+# too low; each is named, the same card is asked for again and the copy ends
+# right. A block stored changed is found. AUTO UNLOAD at the question for a card.
+card file out/sd_card.img
+key OK
+include sd_setting_on.txt
+key UP
+key UP
+key UP
+key OK
+key DOWN
+key DOWN
+key OK
+key OK
+card blank 8
+card fail write,1000
+key OK
+key OK
+shot 1470_write_refused
+card fail pull,1500
+key OK
+shot 1471_card_taken_out
+card back
+later 3000 battery 2900
+key OK
+shot 1472_battery_too_low
+battery 3300
+key OK
+shot 1473_cloned_at_last
+card save out/clone_after_faults.img
+key OK
+card file out/sd_card.img
+key OK
+key OK
+card blank 8
+card fail garble,1700
+key OK
+key OK
+shot 1474_stored_changed
+key OK
+card file out/sd_card.img
+key OK
+key OK
+wait 601000
+shot 1475_auto_unload

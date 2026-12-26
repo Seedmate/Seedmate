@@ -1,4 +1,4 @@
-# Requirements (SRS): SR-SD-001, SR-SD-002, SR-SD-008, SR-SD-009, SR-SD-010, SR-REL-001, SR-SD-011
+# Requirements (SRS): SR-SD-012, SR-SD-001, SR-SD-002, SR-SD-008, SR-SD-009, SR-SD-010, SR-REL-001, SR-SD-011
 """SD card failures at every read and write of the operations that use the card.
 
   python sd_faults.py [OPERATION...]
@@ -100,6 +100,13 @@ def formatted_ok(img, done):
     return run_tool(['../sdfiles/check_fat32.py', '--empty', img])
 
 
+def cloned_ok(img, done):
+    # Done: equal to the original; failed: not a seed card, the marker is written last
+    if done:
+        return run_tool(['check_clone.py', 'out/sd_card.img', img])
+    return sector(img, 2047)[:8] != b'SEEDMATE'
+
+
 SLOTS = 'card file out/sd_card.img\nkey OK\ninclude sd_setting_on.txt\ninclude load_abandon.txt\nkey LEFT\nkey OK\nkey OK\nkey DOWN\n'
 VAULT = 'card file out/sd_card.img\nkey OK\ninclude load_abandon.txt\nkey OK\nkey DOWN\nkey DOWN\nkey DOWN\n'
 SIGN = 'card file out/fat_card.img\nkey OK\ninclude load_abandon.txt\nkey OK\nkey OK\nkey DOWN\n'
@@ -126,11 +133,16 @@ OPS = {
     'psbt save': (SIGN + 'key OK\nkey OK\nkey OK\nkey OK\nkey OK\nkey DOWN\nkey OK\n', 'key OK\nshot end1\n', ['SAVED TO SD CARD'],
                   signed_ok, None),
     'initialize': ('card blank 8\n' + SDMENU + 'key OK\n', 'key OK\nshot end1\n', ['INITIALIZED', 'CARD READY'], initialized_ok, None),
-    'wipe': ('card file out/sd_card.img\n' + SDMENU + 'key DOWN\nkey OK\n', 'key OK\nshot end1\n', ['WIPE FINISHED'], wiped_ok,
+    'wipe': ('card file out/sd_card.img\n' + SDMENU + 'key DOWN\nkey DOWN\nkey OK\n', 'key OK\nshot end1\n', ['WIPE FINISHED'], wiped_ok,
              (1, 2, 1000, 2047, 2048, 16383, 16384)),
     # 4,118 sectors in all with zeros, then the first ones of the FATs, the boot sectors and, last, the partition table
-    'format': ('card blank 512\n' + SDMENU + 'key DOWN\nkey DOWN\nkey OK\n', 'key OK\nshot end1\n', ['CARD FORMATTED'], formatted_ok,
+    'format': ('card blank 512\n' + SDMENU + 'key DOWN\nkey DOWN\nkey DOWN\nkey OK\n', 'key OK\nshot end1\n', ['CARD FORMATTED'], formatted_ok,
                (1, 2, 1000, 2048, 2049, 4100) + tuple(range(4117, 4128))),
+    # From the red question: the check of the new card, its marker, the zeros, the two sectors, the two headers, the
+    # comparison and the marker (reads 1 to about 4,310, writes 1 to 2,053)
+    'clone': ('card file out/sd_card.img\nkey OK\ninclude sd_setting_on.txt\n' + SDMENU[len('key OK\n'):] + 'key DOWN\nkey OK\nkey OK\n'
+              'card blank 8\nkey OK\n', 'key OK\nshot end1\n', ['CARD CLONED'], cloned_ok,
+              (1, 2, 1000) + tuple(range(2046, 2060)) + (2150, 2255, 2256, 3000, 4000, 4300)),
 }
 
 INIT = 'card blank 8\nkey OK\ninclude sd_setting_on.txt\ninclude init_card.txt\ncard save out/sdf/init.img\n'

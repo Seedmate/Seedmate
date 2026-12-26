@@ -16,6 +16,7 @@ shot c_init_no_card
 key OK
 shot d
 key DOWN
+key DOWN
 key OK
 shot e_wipe_no_card
 key OK

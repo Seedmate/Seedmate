@@ -6,6 +6,7 @@ key UP
 key OK
 key DOWN
 key DOWN
+key DOWN
 key OK
 later 3000 battery 2900
 key OK

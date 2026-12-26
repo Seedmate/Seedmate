@@ -13,7 +13,8 @@ hold at every one of those points:
 - nothing of the seeds of the flow, nor its other secrets, is left in RAM
   (check_ram.py clean), whatever the flow was doing when it fired.
 AUTO UNLOAD leaves the flow with longjmp() to the loop of main(), the
-riskiest way out for the wipe. Results in out/idle/.
+riskiest way out for the wipe. Results in out/idle/. Several runs at once, each
+with its flows: give each its own folder with IDLE_OUT.
 """
 import os
 import re
@@ -21,7 +22,8 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, 'out', 'idle')
+NAME = os.environ.get('IDLE_OUT', 'idle')           # Another folder of out/ for each run at the same time
+OUT = os.path.join(HERE, 'out', NAME)
 PY = sys.executable
 os.makedirs(OUT, exist_ok=True)
 src = open(os.path.join(HERE, 'ram_flows.py'), encoding='utf-8').read()
@@ -58,7 +60,7 @@ for name, (script, seeds, texts, alone) in FLOWS.items():
         # Up to this key, then ten minutes with no key; a "shot" or "snap" of the flow is left out
         body = [l for l in lines[:at + 1] if not re.match(r'(shot|snap) ', l)]
         path = os.path.join(OUT, 'flow.txt')
-        open(path, 'w', newline='\n').write('\n'.join(body) + '\nwait %d\nshot idle\nram out/idle/idle.bin\n' % wait)
+        open(path, 'w', newline='\n').write('\n'.join(body) + '\nwait %d\nshot idle\nram out/%s/idle.bin\n' % (wait, NAME))
         r = subprocess.run([os.path.join(HERE, 'seedmate_sim.exe'), path, OUT, '1'], cwd=HERE, capture_output=True, text=True, timeout=900)
         total += 1
         screen = text(os.path.join(OUT, 'idle.png'))

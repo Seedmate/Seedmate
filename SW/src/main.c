@@ -91,6 +91,7 @@
 #include "EFF_short.h"
 #include "bip85.h"
 #include "vault.h"
+#include "sd_clone.h"
 #include "nostr.h"
 #include "crypto/fault_handler.h"
 #include "kef.h"
@@ -4009,17 +4010,17 @@ uint8_t spi_recv(void) {
 
 }
 
-uint8_t sd_get_response(void) {
-    uint8_t r;
-    uint32_t timeout = 20000; // Adjust for the SPI speed in use.
-
+static uint8_t sd_wait_response(uint32_t timeout) {
     while (timeout > 0) {
-        r = spi_recv();
+        uint8_t r = spi_recv();
         if (r != 0xFF) { return r; } // Response received
         timeout--;
     }
     return 0xFF; // Timeout
+}
 
+uint8_t sd_get_response(void) {
+    return sd_wait_response(20000); // Adjust for the SPI speed in use.
 }
 
 
@@ -4040,15 +4041,20 @@ static bool sd_set_crc(bool on) {
 bool sd_init(void) {
         SPI3BRG = 0x0004;     // SLOW speed for initialization (sd_init)
     sd_crc_on = false;    // CMD0 turns it off in the card
-    // 74+ clocks with CS held high
-    SD_CS = 1;
-    for (int i = 0; i < 10; i++) { spi_send(0xFF); } // 80 clocks
-
     // ---- CMD0: GO_IDLE_STATE ----
-    SD_CS = 0;
-    sd_send_cmd(0, 0);
-    uint8_t r1 = sd_get_response();               // Read R1
-    SD_CS = 1; spi_send(0xFF);                    // Release + extra clocks
+    // Several times: a card just put in may not answer the first one, or answer
+    // it with the error of a command it got before (a read, when the card was put
+    // in after the power-on: "SD READ ERROR" on the first save, 2026-12-25). An
+    // answer takes 8 bytes at most; without a card, ten waits are about 100 ms
+    uint8_t r1 = 0xFF;
+    for (int tries = 0; tries < 10 && r1 != 0x01; tries++) {
+        SD_CS = 1;                                // 74+ clocks with CS held high
+        for (int i = 0; i < 10; i++) { spi_send(0xFF); } // 80 clocks
+        SD_CS = 0;
+        sd_send_cmd(0, 0);
+        r1 = sd_wait_response(2000);              // Read R1
+        SD_CS = 1; spi_send(0xFF);                // Release + extra clocks
+    }
     if (r1 != 0x01) {                             // Card must be in IDLE
         return false;
     }
@@ -12173,7 +12179,7 @@ static uint32_t sd_card_sectors(void) {
 // Marker of an initialized card, in the last sector of the first 1 MB:
 // "SEEDMATE", format version, and the complement of the sum of those 9 bytes.
 // Older firmware never writes there; seeds are written only if it is valid.
-static void sd_marker_build(uint8_t *b) {
+void sd_marker_build(uint8_t *b) {
     uint8_t sum = 0;
     memzero(b, 512);
     (void)memcpy(b, "SEEDMATE", 8);
@@ -12312,7 +12318,7 @@ static bool sd_slot_in_use(void) {
 // Stricter, for counting over any sector: also a known size and every other
 // byte zero, as this firmware and the first one write a seed. A sector of
 // files passes the one byte checksum alone once in 256.
-static bool sd_sector_is_seed(void) {
+bool sd_sector_is_seed(void) {
     if (sd_sector_is_kef(buffer)) { return true; }
     if (!sd_slot_in_use() || buffer[cSD_SIZE_ADDR] >= cSIZE_n_opt) { return false; }
     for (int i = 16 + 16 * buffer[cSD_SIZE_ADDR]; i < 512; i++) {
@@ -12427,6 +12433,189 @@ static void format_files_card(void) {
     black_screen();
     draw_title("CARD FORMATTED", ST7735_GREEN);
     text_lines(5, 25, 10, "READY FOR FILES (FAT32)\nPSBTS, DESCRIPTORS AND\nFIRMWARE UPDATES", ST7735_WHITE);
+    grid_OK_only();
+    while (psbt_wait_key() != OK_BT) { }
+}
+
+// CLONE SEED CARD (sd_clone.c does the copying): the progress of each step
+void sd_clone_progress(const char *step, uint32_t done, uint32_t total) {
+    if (done == 0) { psbt_progress_begin(menu_erase[cERASE_CLONE]); }
+    if ((done % 16u) == 0 || done >= total) { psbt_progress_step(NULL, NULL, step, done, total); }
+    else { led_busy(); }
+}
+
+// The card in the slot, started again: it may have just been put in
+static uint32_t clone_card_sectors(void) {
+    SD_ready = false;
+    return sd_card_sectors();
+}
+
+// Asks for the original or the copy, with what was wrong with the last card.
+// Once the copy has begun BACK asks first: a copy left half done is no use.
+// False: the user stops
+static bool clone_ask_card(bool copy, bool started, uint32_t pass, uint32_t passes, const char *why) {
+    char line[28];
+    while (1) {
+        black_screen();
+        draw_title((char *)menu_erase[cERASE_CLONE], ST7735_LIGHTGREY);
+        (void)fmt(line, "PASS %u OF %u", pass, passes);
+        text_at(5, 16, line, ST7735_CYAN);
+        text_lines(5, 32, 10, !copy ? "PUT IN THE ORIGINAL CARD" : started ? "PUT IN THE COPY" :
+                   "TAKE THE CARD OUT AND\nPUT IN THE NEW ONE", ST7735_WHITE);
+        if (why != NULL) { text_at(5, 62, why, ST7735_RED); }
+        grid_labels(started ? "STOP" : "BACK", NULL, "NEXT", NULL, NULL, NULL);
+        int bt;
+        do { bt = psbt_wait_key(); } while (bt != OK_BT && bt != BACK_BT);
+        if (bt == OK_BT) { return true; }
+        if (!started) { return false; }
+        black_screen();
+        draw_title("STOP THE COPY?", ST7735_RED);
+        text_lines(5, 25, 10, "THE COPY IS NOT FINISHED\nAND CANNOT GO ON LATER", ST7735_WHITE);
+        grid_labels("BACK", NULL, "STOP", NULL, NULL, NULL);
+        do { bt = psbt_wait_key(); } while (bt != OK_BT && bt != BACK_BT);
+        if (bt == OK_BT) { return false; }
+    }
+}
+
+// Why the card in the slot cannot become the copy, or NULL with its sectors. An
+// initialized card is taken when it is empty; the original never is
+static const char *clone_target_refusal(uint32_t *sectors) {
+    *sectors = clone_card_sectors();
+    if (*sectors == 0) { return "SD READ ERROR"; }
+    if (*sectors <= cSD_MARKER_SECTOR) { return "CARD TOO SMALL"; }
+    int seeds = sd_count_seeds(menu_erase[cERASE_CLONE]);
+    if (seeds < 0) { return "SD READ ERROR"; }
+    if (seeds > 0) { return "THIS CARD HAS SEEDS"; }
+    return (vault_records_found() != 0) ? "THIS CARD HAS A VAULT" : NULL;
+}
+
+// The new card, checked, confirmed in red and checked again, then marked as an
+// unfinished copy. NULL: done; otherwise why not ("" when the user said no)
+static const char *clone_take_target(const sd_clone_t *c) {
+    uint32_t sectors, now;
+    const char *why = clone_target_refusal(&sectors);
+    if (why != NULL) { return why; }
+    print_clone_target_warning(sectors / 2048u);
+    int bt;
+    do { bt = psbt_wait_key(); } while (bt != OK_BT && bt != BACK_BT);
+    if (bt == BACK_BT) { return ""; }
+    why = clone_target_refusal(&now);               // It may have been changed meanwhile
+    if (why != NULL) { return why; }
+    if (now != sectors) { return "CARD CHANGED"; }
+    if (sd_clone_mark(c) == SD_CLONE_OK) { return NULL; }
+    return battery_refused_write() ? "BATTERY TOO LOW" : "SD WRITE ERROR";
+}
+
+typedef enum { CLONE_DONE, CLONE_REFUSED, CLONE_CANCELLED, CLONE_STOPPED, CLONE_FAILED } clone_end_t;
+
+// The passes: the original, the copy, the original... Every failure of a card is
+// named and the card asked for again, so a bad contact does not lose the copy
+static clone_end_t clone_passes(sd_clone_t *c) {
+    const uint32_t passes = c->with_vault ? c->passes_all : c->passes_seeds;
+    bool started = false;
+    for (uint32_t pass = 1; ; pass++) {
+        const char *why = NULL;
+        sd_clone_result_t r = SD_CLONE_READ;
+        while (r != SD_CLONE_OK) {                  // The original (the first time it is still in the slot)
+            if ((pass > 1 || why != NULL) && !clone_ask_card(false, started, pass, passes, why)) {
+                return started ? CLONE_STOPPED : CLONE_CANCELLED;
+            }
+            r = (clone_card_sectors() != 0) ? sd_clone_load(c) : SD_CLONE_READ;
+            why = (r == SD_CLONE_OTHER) ? "NOT THE ORIGINAL CARD" : "SD READ ERROR";
+        }
+        why = NULL;
+        r = SD_CLONE_READ;
+        while (r != SD_CLONE_OK) {                  // The copy
+            if (!clone_ask_card(true, started, pass, passes, why)) { return started ? CLONE_STOPPED : CLONE_CANCELLED; }
+            r = SD_CLONE_READ;
+            if (!started) {
+                why = clone_take_target(c);
+                if (why != NULL) {
+                    if (why[0] == '\0') { why = NULL; }
+                    continue;
+                }
+                started = true;
+            } else if (clone_card_sectors() == 0) {
+                why = "SD READ ERROR";
+                continue;
+            } else if (!sd_clone_is_copy(c)) {
+                why = "NOT THE COPY";
+                continue;
+            } else { /* The copy: goes on */ }
+            r = sd_clone_write(c);
+            if (r == SD_CLONE_OK && c->from == SD_CLONE_END) {
+                r = sd_clone_finish(c);
+                if (r == SD_CLONE_OK) { return CLONE_DONE; }
+                if (r == SD_CLONE_OTHER) { return CLONE_FAILED; }
+            }
+            why = battery_refused_write() ? "BATTERY TOO LOW" : "SD WRITE ERROR";
+        }
+    }
+}
+
+// Scan of the original and what to copy, then the passes
+static clone_end_t clone_run(sd_clone_t *c, uint32_t size) {
+    if (clone_card_sectors() == 0 || sd_clone_scan(c, size) != SD_CLONE_OK) {
+        psbt_sd_message("SD READ ERROR", "CHECK THE SD CARD");
+        return CLONE_REFUSED;
+    }
+    if (c->unfinished) {
+        psbt_sd_message("UNFINISHED COPY", "CLONE THE ORIGINAL CARD");
+        return CLONE_REFUSED;
+    }
+    if (c->seeds == 0 && c->records == 0) {
+        psbt_sd_message("NOTHING TO COPY", c->map_damaged ? "VAULT MAP DAMAGED" : "NO SEEDS OR VAULT ENTRIES");
+        return CLONE_REFUSED;
+    }
+    if (c->plain > 0 && !sdwrite_enabled) {         // The copy is a write of unencrypted seeds (SR-BAK-004)
+        print_blocked("UNENCRYPTED SD SAVE OFF", "SETTINGS TURNS IT ON;", "THIS CARD HAS SUCH SEEDS");
+        psbt_wait_key();
+        return CLONE_REFUSED;
+    }
+    const bool choice = c->seeds > 0 && c->records > 0;
+    print_clone_found(c->seeds, c->records, c->damaged, c->map_damaged, choice);
+    int bt;
+    do {
+        draw_clone_choice(choice, c->with_vault, 2u * (c->with_vault ? c->passes_all : c->passes_seeds) - 1u);
+        bt = psbt_wait_key();
+        if (bt == BACK_BT) { return CLONE_REFUSED; }
+        if (choice && bt != OK_BT) { c->with_vault = !c->with_vault; }
+    } while (bt != OK_BT);
+    uint64_t counter;
+    vault_new_id(c->id, &counter);
+    c->counter[0] = (uint32_t)(counter >> 32);
+    c->counter[1] = (uint32_t)counter;
+    return clone_passes(c);
+}
+
+// CLONE SEED CARD: a second card with the same seeds and vault. The sectors of
+// each pass are in the part buffer of the QR decoder, wiped at the end (and by
+// session_wipe() when AUTO UNLOAD leaves from one of the waits)
+static void clone_seed_card(void) {
+    uint32_t size;
+    char line[28];
+    sd_clone_t *c = (sd_clone_t *)(void *)fountain_large_buffer(&size);
+    clone_end_t end = clone_run(c, size);
+    uint32_t seeds = c->seeds, records = c->with_vault ? c->records : 0u;
+    memzero(c, size);
+    memzero(buffer, sizeof(buffer));
+    if (end == CLONE_CANCELLED) { psbt_sd_message("CLONE CANCELLED", "NO SEEDS WERE WRITTEN"); }
+    if (end == CLONE_STOPPED || end == CLONE_FAILED) {
+        black_screen();
+        draw_title((end == CLONE_STOPPED) ? "COPY NOT FINISHED" : "THE COPY IS WRONG", ST7735_RED);
+        text_lines(5, 25, 10, "DO NOT USE THAT CARD:\nINITIALIZE OR WIPE IT", ST7735_WHITE);
+        text_at(5, 55, "IT MAY HOLD SEEDS", ST7735_YELLOW);
+        grid_OK_back();
+        psbt_wait_key();
+    }
+    if (end != CLONE_DONE) { return; }
+    black_screen();
+    draw_title("CARD CLONED", ST7735_GREEN);
+    (void)fmt(line, "SEEDS: %u", seeds);
+    text_at(5, 20, line, ST7735_WHITE);
+    (void)fmt(line, "VAULT RECORDS: %u", records);
+    text_at(5, 30, line, ST7735_WHITE);
+    text_at(5, 45, "COPY READ AND COMPARED", ST7735_GREEN);
     grid_OK_only();
     while (psbt_wait_key() != OK_BT) { }
 }
@@ -12546,6 +12735,7 @@ static void session_wipe(uint8_t **shares, uint8_t **shares_input, uint8_t *sss_
     (void)append_checksum(data_array_256b, 32);     // Its static copy, now zeros
     memzero(buffer, sizeof(buffer));
     memzero(scan_rx_ring, sizeof(scan_rx_ring));    // The last QR read
+    sd_files_unmount();                             // The last sector read through FatFs
     memzero(eff_index, sizeof(eff_index));
     memzero(eff_digit, sizeof(eff_digit));
     memzero(eff_dice, sizeof(eff_dice));
@@ -13631,8 +13821,8 @@ int SSS_N = 9;
                             estado = END_MODE;
                         } else if (erase_pointer == cERASE_SECTOR) {
                             transition_to_sd_block(SDblock_pointer);
-                        } else if (erase_pointer == cERASE_FORMAT) {
-                            format_files_card();
+                        } else if (erase_pointer == cERASE_FORMAT || erase_pointer == cERASE_CLONE) {
+                            if (erase_pointer == cERASE_FORMAT) { format_files_card(); } else { clone_seed_card(); }
                             black_screen();
                             print_generic_menu(menu_erase, cERASE_n_opt, erase_pointer);
                         } else {                            // INITIALIZE CARD or WIPE ALL CARD
@@ -16063,7 +16253,7 @@ int SSS_N = 9;
                         
                         delay_ms(1000);
                         // The card keeps its power: left as the bootloader expects it
-                        if (SD_ready) { (void)sd_set_crc(false); }
+                        if (sd_crc_on) { (void)sd_set_crc(false); }
                         
                         // 1. Write the magic word to the predefined RAM address
                         *UPDATE_FLAG_ADDR = MAGIC_WORD_UPDATE;

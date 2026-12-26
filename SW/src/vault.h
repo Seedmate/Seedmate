@@ -107,6 +107,12 @@ bool vault_header_valid(const uint8_t sector[512]);
 // s holds the header afterwards.
 vault_status_t vault_header_create(uint8_t s[512], const uint8_t vault_id[VAULT_ID_LEN], uint64_t counter);
 
+// Writes the header in s (magic to bitmap, of another card) to this card with a
+// vault_id of its own, the copy first, each read back (CLONE SEED CARD). The
+// records are sealed without the vault_id, so they open under the new one; two
+// cards that share it could be taken one for the other between two writes
+vault_status_t vault_header_clone(uint8_t s[512], const uint8_t vault_id[VAULT_ID_LEN]);
+
 // Encrypts the plaintext in sector[VAULT_REC_DATA..] in place and fills the
 // plain header, nonce and tag: record number 'sector_no' (VAULT_FIRST_SECTOR
 // ..VAULT_LAST_SECTOR), write counter 'counter' (never reused), part byte

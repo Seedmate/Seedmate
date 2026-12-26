@@ -63,7 +63,7 @@ const char* const menu_mix[]      = {"2 INPUTS", "3 INPUTS", "4 INPUTS"};    // 
 const char* const menu_sss[]      = {"SPLIT", "MERGE"};
 const char* const menu_resource[] = {"USER MANUAL", "BACKUP TOOL", "DICE TESTER", "PRINT WORDLIST", "BINARY WORDLIST", "SECURITY"};
 const char* const menu_obfus[]    = {"CIRCULAR SHIFT", "NOT OPERATOR", "WORDS ADD/SUB","1 WORD XOR","BYTE SWAP","HOW TO"};
-const char* const menu_erase[]    = {"ERASE SECTOR", "INITIALIZE CARD", "WIPE ALL CARD", "FORMAT FILES CARD"};
+const char* const menu_erase[]    = {"ERASE SECTOR", "INITIALIZE CARD", "CLONE SEED CARD", "WIPE ALL CARD", "FORMAT FILES CARD"};
 const char* const menu_bip84[] = {"SIGN", "ADD PASSPHRASE", "DERIVE", "VAULT", "XPUB/ZPUB", "ADDRESSES", "CONFIG", "UNLOAD SEED"};
 const char* const menu_addresses[] = {"RECEIVE ADDRESS", "CHANGE ADDRESS", "SCAN ADDRESS", "EXPORT DESCRIPTOR", "IMPORT DESCRIPTOR"};
 const char* const menu_sign[]     = {"FROM QR", "FROM SD"};
@@ -81,8 +81,8 @@ static const char* const help_opsec[] = {"SPLIT, E.G. 2 OF 3 SHARES", "RECOVERY 
     "HIDE SEED IN A CARD DECK"};
 static const char* const help_tools[] = {"SEE WHAT A QR CONTAINS", "TURN A TEXT INTO A QR", "A PASSWORD FROM DICE",
     "CHECK A TX WITHOUT A SEED", "FIX A WRONG OR MOVED WORD"};
-static const char* const help_erase[] = {"DELETE SLOT BY SLOT", "REQUIRED FOR VAULT & SEEDS", "OVERWRITE EVERY SECTOR",
-    "FAT32, FOR PSBT & FIRMWARE"};
+static const char* const help_erase[] = {"DELETE SLOT BY SLOT", "REQUIRED FOR VAULT & SEEDS", "COPY SEEDS AND VAULT",
+    "OVERWRITE EVERY SECTOR", "FAT32, FOR PSBT & FIRMWARE"};
 static const char* const help_backup[] = {"SAVE SEED INTO SD", "GENERATE A QR OF THE SEED", "SMALLER SEED QR",
     "DON'T LOSE THE PASSWORD", "QUIZ TO VALIDATE A BACKUP"};
 // By SETTINGS id: the main list, then the SEED SETTINGS submenu
@@ -358,9 +358,13 @@ void draw_title_pair(const char *a, uint16_t color_a, const char *b, uint16_t co
     if (len_b > 0) { text_at(x + 6 * (len_a + 1), 1, (char *)b, color_b); }
 }
 
+#define LOGO_ORANGE     0xEC27      // #E8873D, the logo's own color (brand, this screen only)
+
 void version_display(void){
-    // Bottom right of the start screen
-    text_at(SCREEN_WIDTH - 1 - 6 * (int)strlen(cVersion), 119, cVersion, ST7735_CYAN);
+    // Bottom right of the start screen: the model, in the logo's orange, and the version
+    int x = SCREEN_WIDTH - 1 - 6 * (int)strlen(cVersion);
+    text_at(x - 6 * 5, 119, "LYNX", LOGO_ORANGE);
+    text_at(x, 119, cVersion, ST7735_CYAN);
 }
 
 // ============================================================================
@@ -1230,7 +1234,6 @@ void update_dice_bit_count_display(int bit_count_dice_local){
 #define LOGO_SIZE       64
 #define LOGO_X          ((SCREEN_WIDTH - LOGO_SIZE) / 2)
 #define LOGO_Y          10
-#define LOGO_ORANGE     0xEC27      // #E8873D, the logo's own color (brand, this screen only)
 #define LOGO_FRAMES     26
 #define LOGO_TRAVEL     (LOGO_X + LOGO_SIZE)    // From fully outside the screen to the middle
 
@@ -1264,8 +1267,8 @@ static void logo_piece_move(const logo_rect_t *r, int from, int to) {
 }
 
 // Black screen, the two halves slide in from the sides and lock in the middle
-// (ease out), then the name, the prompt below the logo and the firmware
-// version at the bottom right. The start screen has no button grid on purpose.
+// (ease out), then the name, the prompt below the logo, the model and
+// the firmware version at the bottom right. The start screen has no button grid on purpose.
 void print_logo(void) {
     int left = LOGO_X - LOGO_TRAVEL, right = LOGO_X + LOGO_TRAVEL;
 
@@ -1816,6 +1819,44 @@ void print_sd_format_warning(uint32_t mb_total) {
     text_lines(1, 30, 10, "ERASES ALL THE FILES ON\nTHE CARD\nTHIS CANNOT BE UNDONE", ST7735_RED);
     text_lines(1, 66, 10, "THEN IT IS A FAT32 CARD\nFOR PSBTS AND FIRMWARE,\nNOT FOR SEEDS", ST7735_WHITE);
     grid_confirm("FMT");
+}
+
+// "SEEDS AND VAULT" / "SEEDS ONLY", and what each takes (CLONE SEED CARD): only
+// this part is drawn again when the choice changes
+void draw_clone_choice(bool choice, bool with_vault, uint32_t changes) {
+    char text[28];
+    if (choice) {
+        text_at(1, 38, "SEEDS AND VAULT", with_vault ? ST7735_ORANGE : ST7735_WHITE);
+        text_at(1, 48, "SEEDS ONLY", with_vault ? ST7735_WHITE : ST7735_ORANGE);
+    }
+    (void)fmt(text, "CARD CHANGES: %u   ", changes);
+    text_at(1, 60, text, ST7735_CYAN);
+}
+
+// What was found on the card to clone, before anything else; 'choice': there
+// are seeds and a vault, so the user says what to copy
+void print_clone_found(uint32_t seeds, uint32_t records, uint32_t damaged, bool map_damaged, bool choice) {
+    char text[28];
+    black_screen();
+    draw_title((char*)menu_erase[cERASE_CLONE], ST7735_LIGHTGREY);
+    (void)fmt(text, "SEEDS: %u", seeds);
+    text_at(1, 14, text, ST7735_WHITE);
+    (void)fmt(text, "VAULT RECORDS: %u", records);
+    text_at(1, 24, map_damaged ? "VAULT MAP DAMAGED" : text, map_damaged ? ST7735_YELLOW : ST7735_WHITE);
+    text_lines(1, 72, 10, "THE COPY OPENS THE SAME\nWALLETS: KEEP IT SAFE", ST7735_YELLOW);
+    if (damaged > 0) {
+        (void)fmt(text, "%u BAD SLOTS NOT COPIED", damaged);
+        text_at(1, 92, text, ST7735_YELLOW);
+    }
+    if (choice) { grid_pager("NEXT"); } else { grid_confirm("NEXT"); }
+}
+
+// Red warning before the new card is erased and gets the copy; BACK cancels
+void print_clone_target_warning(uint32_t mb_total) {
+    draw_card_size(cERASE_CLONE, mb_total);
+    text_lines(1, 30, 10, "THIS CARD WILL BE ERASED:\nITS FILES WILL BE LOST\nTHIS CANNOT BE UNDONE", ST7735_RED);
+    text_lines(1, 66, 10, "THEN IT BECOMES A COPY OF\nTHE SEED CARD", ST7735_WHITE);
+    grid_confirm("COPY");
 }
 
 // Red warning before the whole card is overwritten (WIPE ALL CARD); BACK cancels

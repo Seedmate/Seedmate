@@ -7,7 +7,7 @@ MEMORY
 {
     boot (rx) : ORIGIN = 0xBFC00000, LENGTH = 0x40
     entry (rx) : ORIGIN = MAIN_AT, LENGTH = 0x20
-    flash (rx) : ORIGIN = 0x9D03A800, LENGTH = 0x5000
+    flash (rx) : ORIGIN = 0x9D03B800, LENGTH = 0x4000
 }
 SECTIONS
 {

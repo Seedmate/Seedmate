@@ -10,6 +10,7 @@ key OK
 key DOWN
 key DOWN
 key DOWN
+key DOWN
 key OK
 later 5000 hold BACK
 key OK

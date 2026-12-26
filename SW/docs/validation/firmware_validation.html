@@ -310,13 +310,13 @@ const ABANDON = 'abandon abandon abandon abandon abandon abandon abandon abandon
 
 const TESTS = [
   // ---------------------------------------------------------------- BOOT
-  { id: 'BOOT-01', sec: 'BOOT', rev: 1, req: 'SR-CFG-003', title: 'Start screen',
+  { id: 'BOOT-01', sec: 'BOOT', rev: 2, req: 'SR-CFG-003', title: 'Start screen',
     about: 'Verifies that the device boots cleanly into the main application, runs the display driver and splash animation, reports the expected firmware version string, and responds to any physical button to open the 8-item main menu.',
     flow: [
       { do: 'Switch the device power on without holding any buttons.' },
       { check: 'The two halves of the Seedmate logo slide in smoothly from left and right and lock in the center.' },
       { do: 'Watch the start animation and read the firmware version printed at the bottom right of the screen.' },
-      { check: '"S E E D M A T E" and "PRESS ANY BUTTON" appear, and the firmware version at the bottom right matches the version entered in "Firmware under test" at the top of this page.' },
+      { check: '"S E E D M A T E" and "PRESS ANY BUTTON" appear, and at the bottom right an orange "LYNX" and, next to it, the firmware version, which matches the version entered in "Firmware under test" at the top of this page.' },
       { do: 'Press any of the six buttons to enter the main menu.' },
       { check: 'Pressing any button opens the main menu titled "SEEDMATE" with 8 entries: CREATE NEW SEED WORDS, LOAD SEED WORDS, BIP85 CHILD SEED, OPSEC, TOOLS, SD CARD, RESOURCES, and SETTINGS.' }
     ] },
@@ -1328,6 +1328,59 @@ const TESTS = [
       { do: 'If you have a card of the first Seedmate with a seed, open FORMAT FILES CARD with it.' },
       { check: 'Red "THIS CARD HAS SEEDS / USE WIPE ALL CARD FIRST".', opt: true }
     ] },
+  { id: 'SD-16', sec: 'SD', rev: 1, req: 'SR-SD-012 SR-VLT-004', title: 'CLONE SEED CARD: a second card that opens the same', need: 'A seed card with the 12-word test seed in slot 2 and a note in its vault, and another card with nothing of value',
+    about: 'Makes a second seed card through the memory of the device. The copy must hold the same seeds and vault, and each card must go on working on its own.',
+    flow: [
+      { do: 'With UNENCRYPTED SD SAVE on and the seed card in, open SD CARD > CLONE SEED CARD.' },
+      { check: '"SEEDS: 1", "VAULT RECORDS: 1", SEEDS AND VAULT in orange, "CARD CHANGES: 1" and, in yellow, that the copy opens the same wallets.' },
+      { do: 'Press NEXT, take the card out when it asks, put in the other card and press NEXT; read the red warning and press COPY.' },
+      { check: 'The warning gives the size of that card. After COPY each step is named with its bar and the LED blinks; it ends in green "CARD CLONED / COPY READ AND COMPARED". Write in the note the time it took.' },
+      { do: 'With the copy in, load the seed from slot 2, open the VAULT, read the note and write another one.' },
+      { check: '73C5DA0A, the note as written, and the new note saved.' },
+      { do: 'Leave the vault, put the original card in and open the VAULT.' },
+      { check: 'Only its first note: the original did not change.' },
+      { do: 'Wipe the copy with INITIALIZE CARD and clone again, choosing SEEDS ONLY with the arrows. Open the VAULT of the seed on the new copy.' },
+      { check: 'It ends in "CARD CLONED" with "VAULT RECORDS: 0"; the seed loads from slot 2 and the vault is empty.' }
+    ] },
+  { id: 'SD-17', sec: 'SD', rev: 1, req: 'SR-SD-012', title: 'CLONE SEED CARD in several passes', need: 'A card kept only for tests with the image of SW/test/sim/clone_card.py on it (public test seeds), another card with nothing of value, and a PC',
+    about: 'A vault that does not fit in the memory of the device is copied in several passes, changing the cards. The image has 12 test seeds and 50 notes in the vault of the test seed: three passes. Writing an image erases the whole disk chosen: check that it is the test card.',
+    flow: [
+      { do: 'On the PC, in SW/test/sim: python clone_card.py clone_test.img 12 50, and write clone_test.img to the test card with a program that writes disk images.' },
+      { do: 'With UNENCRYPTED SD SAVE on and that card in, open SD CARD > CLONE SEED CARD.' },
+      { check: '"SEEDS: 12", "VAULT RECORDS: 50" and "CARD CHANGES: 5".' },
+      { do: 'Clone it. In pass 2, leave the copy in when it asks for the original and press NEXT; when it asks for the copy, leave the original in and press NEXT.' },
+      { check: 'Red "NOT THE ORIGINAL CARD" and "NOT THE COPY"; each time the right card goes on.' },
+      { do: 'Go on to the end, changing the cards as it asks.' },
+      { check: '"PASS n OF 3" on every request; it ends in green "CARD CLONED" with 12 seeds and 50 records.' },
+      { do: 'With the copy in, load slot 2 and open the VAULT; look at the first and the last note.' },
+      { check: '73C5DA0A, "50 ENTRIES"; NOTE 001 says "text of note 1" and NOTE 050 "text of note 50".' }
+    ] },
+  { id: 'SD-18', sec: 'SD', rev: 1, req: 'SR-SD-012 SR-BAK-004', title: 'CLONE SEED CARD: what it refuses, and STOP', need: 'The seed card of SD-16, a second card with a seed, and a card with nothing of value',
+    about: 'The copy erases a card, so it must never take one with seeds, nor leave a half made copy that looks complete.',
+    flow: [
+      { do: 'With UNENCRYPTED SD SAVE off, open CLONE SEED CARD with the seed card in.' },
+      { check: 'Red "UNENCRYPTED SD SAVE OFF", and nothing is copied.' },
+      { do: 'Turn it on. Open CLONE SEED CARD, NEXT, and when it asks for the new card press NEXT without taking the original out; then put the second card with a seed in and press NEXT.' },
+      { check: 'Red "THIS CARD HAS SEEDS" both times.' },
+      { do: 'Press BACK, then load the seed of each of the two cards.' },
+      { check: '"CLONE CANCELLED / NO SEEDS WERE WRITTEN", and both cards are as they were.' },
+      { do: 'Clone to the card with nothing of value and, as soon as the first bar moves after COPY, take the card out.' },
+      { check: 'Red "SD WRITE ERROR" on the request for the copy; nothing hangs.' },
+      { do: 'Press BACK and OK (STOP). With that card in, open CLONE SEED CARD.' },
+      { check: 'It asks before it stops, then red "COPY NOT FINISHED" and "IT MAY HOLD SEEDS". The card is refused, "UNFINISHED COPY" (or "NOTHING TO COPY" if it came out before anything was written).' }
+    ] },
+  { id: 'SD-19', sec: 'SD', rev: 1, req: 'SR-SD-009', title: 'A card put in after the power-on', need: 'An initialized seed card; UNENCRYPTED SD SAVE on; a file card with a PSBT',
+    about: 'Found on the device on 2026-12-25: with the device started without a card, the first save said "SD READ ERROR" and the second one worked. Every part of this test starts from power-off, with no card in.',
+    flow: [
+      { do: 'Power on without a card. Make or load a seed, put the seed card in, then SEED BACKUP > UNENCRYPTED SD and OK on the warning.' },
+      { check: 'The slot list comes up at the first try, without "SD READ ERROR".' },
+      { do: 'Save to a free slot.' },
+      { check: '"WRITE SUCCESS" at the first try.' },
+      { do: 'Power off, take the card out and power on. Put the seed card in, then load the seed of that slot from the SD card.' },
+      { check: 'The slot list shows it and the seed loads at the first try.' },
+      { do: 'Power off, take the card out and power on. Put the file card in, then TOOLS > REVIEW PSBT > FROM SD.' },
+      { check: 'The list of files comes up at the first try.' }
+    ] },
 
   // ---------------------------------------------------------------- WAL
   { id: 'WAL-01', sec: 'WAL', rev: 1, req: 'SR-WAL-001', title: 'Load the wallet keys',
@@ -2270,10 +2323,10 @@ const TESTS = [
     ] },
 
   // ---------------------------------------------------------------- HOST
-  { id: 'HOST-01', sec: 'HOST', rev: 5, req: 'SR-IF-002 SR-SD-011', title: 'Host test benches', need: 'PC compiler (gcc)',
+  { id: 'HOST-01', sec: 'HOST', rev: 6, req: 'SR-IF-002 SR-SD-011 SR-SD-012', title: 'Host test benches', need: 'PC compiler (gcc)',
     about: 'Runs all the standalone C/JS unit & cryptographic test suites directly on the host PC, compiling the actual firmware and bootloader C modules against independent reference test vectors (including OPSEC, malformed HEX files, and bootloader Petit FatFs disk images).',
     flow: [
-      { do: 'On a PC with gcc (and Node.js for lms) installed, build and run every test bench under SW/test/ (psbt, bbqr, vault, kef, kdf, derive, words, eff, settings, sdfiles, entropy, opsec, bootfiles, bootflow with a release of signatures/, qr, ur_anim, lms, recovery, and repro/build_twice.sh) and under bootloader/test/ (boot_sha, hex_flash, boot_lms, and gen_cards followed by test_pff) from the exact sources of the version under test.' },
+      { do: 'On a PC with gcc (and Node.js for lms) installed, build and run every test bench under SW/test/ (psbt, bbqr, vault, kef, kdf, derive, words, eff, settings, sdfiles, sdclone, entropy, opsec, bootfiles, bootflow with a release of signatures/, qr, ur_anim, lms, recovery, and repro/build_twice.sh) and under bootloader/test/ (boot_sha, hex_flash, boot_lms, and gen_cards followed by test_pff) from the exact sources of the version under test.' },
       { check: 'Every single host test bench exits with code 0 and ends in "ALL TESTS PASSED" (or its own pass summary line); record the execution date in the note.' }
     ] },
   { id: 'HOST-02', sec: 'HOST', rev: 1, req: 'SR-SIG-013', title: 'Hostile PSBT test suite', need: 'PC tools (Python + gcc)',
@@ -2317,19 +2370,19 @@ const TESTS = [
       { do: 'Scan all tracked and release files (including PDF/STEP/image metadata) to ensure zero real wallet data (Rule 5) and zero personal names or local user paths (Rule 10).' },
       { check: 'Zero real wallet data or personal paths/metadata appear anywhere in the release (SR-SEC-007).' }
     ] },
-  { id: 'HOST-06', sec: 'HOST', rev: 33, req: 'SR-QR-004 SR-DAT-001 SR-SD-011', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
+  { id: 'HOST-06', sec: 'HOST', rev: 35, req: 'SR-QR-004 SR-DAT-001 SR-SD-011 SR-SD-012', title: 'Firmware simulator: screens and flows on the PC', need: 'PC tools (gcc + Python)',
     about: 'Runs the firmware sources, unchanged, on a simulated device (display, keys, timers, SD card, QR scanner, settings, battery) and compares a screenshot of every screen of its scripts with a reference the owner looked at; PSBTs signed in those flows are compared with the independent Python signer. It checks screens and flows on the code of the PC compiler: it supports the device tests, it does not replace them.',
     flow: [
       { do: 'From SW/test/sim run build_sim.bat on the commit of the release.' },
-      { check: 'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (812 in 168 scripts at rev 33), eight check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, six check_vault lines (the vaults of the card images opened with the Python reference, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), two check_stopwatch lines (stopwatch seeds made again from the values on screen, without the firmware, one of them after another was left half way), the line "sectors changed: [2, 3]" (two saves with a wrong bit on the way to the card wrote their own slots only), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) and the wipe line (the wiped card image is all 0xAA).' },
+      { check: 'It ends with ALL SIMULATOR TESTS PASSED: every screenshot equal to its reference (854 in 173 scripts at rev 35), eight check_address lines (receive addresses against an independent derivation), eighteen qr_decode lines (the QR codes on screen read back: receive address, SeedQR, Compact SeedQR, a text, the account key, the BIP85 password, the npub), two ur_read lines (the animated QR of the signed PSBT and of the exported descriptor, every frame read and joined), the check_descriptor and erase lines, seven check_vault lines (the vaults of the card images opened with the Python reference, one of them the copy of CLONE SEED CARD with a new note, two of them the 4 of 7 descriptor in two records and the vault after deleting it), the software reset line of UPDATE FIRMWARE with the bootloader flag 55AA1234, eight check_signed lines, one per signed file (native segwit from SD, from a base64 file and from an animated QR, taproot from SD and from BBQr, legacy, nested segwit, nested multisig), three check_kef lines (the encrypted seed, from its QR code and from its SD slot, opened with the Python reference), one check_shamir line (two shares joined without the firmware), two check_stopwatch lines (stopwatch seeds made again from the values on screen, without the firmware, one of them after another was left half way), the line "sectors changed: [2, 3]" (two saves with a wrong bit on the way to the card wrote their own slots only), one check_bip85 line (the child words of WALLET > DERIVE against the BIP85 entropy worked out in Python) the wipe line (the wiped card image is all 0xAA), and four check_clone lines (the copies of CLONE SEED CARD equal to their originals, sector by sector).' },
       { check: 'No line "curve multiplication(s) with nothing shown": every curve multiplication after a key happens with the activity LED lit since that key (the check of sim.c, 2026-12-18; SIM_SLOW_TRACE=1 names the caller).' },
       { do: 'If a screenshot differs, open it in out and decide whether the change is wanted; only then run build_sim.bat accept and look at git status of ref.' },
       { check: 'git status shows no changed file in SW/test/sim/ref.' }
     ] },
-  { id: 'HOST-07', sec: 'HOST', rev: 4, req: 'SR-SEC-002 SR-SEC-003 SR-SET-005 SR-RES-002 SR-REL-002 SR-REL-004', title: 'Secrets left in RAM after unloading', need: 'PC tools (gcc + Python); MPLAB X for step 2',
+  { id: 'HOST-07', sec: 'HOST', rev: 5, req: 'SR-SEC-002 SR-SEC-003 SR-SET-005 SR-RES-002 SR-REL-002 SR-REL-004', title: 'Secrets left in RAM after unloading', need: 'PC tools (gcc + Python); MPLAB X for step 2',
     about: 'Searches the whole RAM, variables and stack, for anything of the seed after it is unloaded: the entropy (also XORed with one byte), the words, their indexes, the SeedQR digits, the BIP39 seed, every private key and chain code of the paths the device derives (also reversed and as the 29 bit numbers of the curve code), the BIP85 and vault keys, the passphrase and texts given (a password, an nsec, a KEF key). A secret must be found while the flow runs (the search works) and nowhere once the main menu is back.',
     flow: [
-      { do: 'From SW/test/sim, after build_sim.bat: python ram_flows.py (about 40 flows: every way to load or create a seed, the wallet, signing, OPSEC, BIP85, KEF, the vault, each left with BACK, WIPE or OK).' },
+      { do: 'From SW/test/sim, after build_sim.bat: python ram_flows.py (48 flows: every way to load or create a seed, the wallet, signing, OPSEC, BIP85, KEF, the vault, CLONE SEED CARD, a card of the first Seedmate looked at for files, each left with BACK, WIPE or OK).' },
       { check: 'ram_flows.py ends with ALL TESTS PASSED: every flow finds secrets while it runs where it should, and 0 after it is left.' },
       { do: 'From SW/test/mplab: python run_binary.py ram (the binary of XC32 in the MPLAB X simulator: two transactions signed and unloaded, then the ozone seed with a passphrase loaded and unloaded; and that seed loaded again before each stop of the device: STACK OVERFLOW, FAULT DETECTED, and DEVICE ERROR after two real exceptions, a bus error and an unaligned load with the stack pointer lost).' },
       { check: 'run_binary.py ram prints 0 secrets after the two transactions, about 11 with the seed loaded (vault key, passphrase, root and account keys, entropy), and 0 after unloading it. At the screens STACK OVERFLOW and FAULT DETECTED it prints 0 secrets and 0 bytes not zero, with 11 secrets just before. At the two DEVICE ERROR screens the same, but for the line with the cause ("CPU ERROR 7 AT ..." and "CPU ERROR 4 AT ..."), which is written after the wipe.' },
@@ -2344,11 +2397,11 @@ const TESTS = [
       { do: 'Run python run_boot.py (the bootloader; its signature check takes long in the simulator).' },
       { check: 'run_boot.py ends with ALL TESTS PASSED on the SHA-256 of the bootloader hex: SHA-256 right three ways, the release signature accepted and one with a bit changed refused, and a note that the simulator loses bytes of unaligned stores.' }
     ] },
-  { id: 'HOST-09', sec: 'HOST', rev: 3, req: 'SR-SD-001 SR-SD-002 SR-SD-008 SR-SD-010 SR-SD-011 SR-REL-001 SR-QR-004', title: 'SD card and scanner failures on the simulator', need: 'PC tools (gcc + Python)',
+  { id: 'HOST-09', sec: 'HOST', rev: 4, req: 'SR-SD-001 SR-SD-002 SR-SD-008 SR-SD-010 SR-SD-011 SR-SD-012 SR-REL-001 SR-QR-004', title: 'SD card and scanner failures on the simulator', need: 'PC tools (gcc + Python)',
     about: 'Makes the simulated SD card fail at every read and write of every operation that uses it (read error, write refused, a block stored changed, the card taken out, one wrong bit on the way in what is read, in an address or in what is written; once, and ten times in a row), and the scanner fail (no answer, a line error) on every screen that reads a code. The firmware must say so or do it after all, never hang or stay silent, and the card must hold what the screen says. One wrong bit, once, must change nothing: the CRC of the card finds it and it is sent again.',
     flow: [
       { do: 'From SW/test/sim, after build_sim.bat: python sd_faults.py (several hours; with the name of an operation it runs that one alone, and several can run at once).' },
-      { check: 'sd_faults.py ends with ALL TESTS PASSED (1462 cases at rev 3, 238 of them of FORMAT FILES CARD).' },
+      { check: 'sd_faults.py ends with ALL TESTS PASSED (1784 cases at rev 4, 238 of them of FORMAT FILES CARD and 322 of CLONE SEED CARD).' },
       { do: 'python scan_faults.py.' },
       { check: 'scan_faults.py ends with ALL TESTS PASSED (22 cases: no code taken, BACK always leaves).' }
     ] },
@@ -2358,11 +2411,11 @@ const TESTS = [
       { do: 'From SW/test/fuzz run build_test.bat (after build_sim.bat, whose frames it reads); for a longer run: build_test.bat 500000 100000.' },
       { check: 'fuzz_parsers prints 0 problems and ALL TESTS PASSED; fuzz_psbt prints "0 problems" (no stop, the same outcome twice, and what it would sign adds up).' }
     ] },
-  { id: 'HOST-11', sec: 'HOST', rev: 3, req: 'SR-REL-001 SR-SD-008 SR-SD-011', title: 'Power cuts during every card write, on the simulator', need: 'PC tools (gcc + Python)',
+  { id: 'HOST-11', sec: 'HOST', rev: 4, req: 'SR-REL-001 SR-SD-008 SR-SD-011 SR-SD-012', title: 'Power cuts during every card write, on the simulator', need: 'PC tools (gcc + Python)',
     about: 'Cuts the power of the simulated device at every write of the operations that write a card (nothing of that block written, or half of it), then powers on with the card as it was left and opens what was written. Seed and KEF slots, the vault, INITIALIZE CARD and PSBT files must read as the state before or after, or be refused by name, never as something else.',
     flow: [
       { do: 'From SW/test/sim, after build_sim.bat: python power_cuts.py.' },
-      { check: 'It ends with ALL TESTS PASSED: a cut half way through the vault header write opens from its copy (sector 500) with the state after, one half way through the copy with the state before; a FORMAT FILES CARD cut before its last write leaves no file system.' }
+      { check: 'It ends with ALL TESTS PASSED: a cut half way through the vault header write opens from its copy (sector 500) with the state after, one half way through the copy with the state before; a FORMAT FILES CARD cut before its last write leaves no file system, and a CLONE SEED CARD cut before its marker no seed card.' }
     ] },
   { id: 'HOST-12', sec: 'HOST', rev: 2, req: 'SR-IF-003 SR-OPR-005', title: 'Screen rules on every screenshot', need: 'PC tools (Python)',
     about: 'Checks rules 6 and 7 on every reference screenshot of the simulator: only the colours of rule 7 (the start screen and the decoy game excepted), nothing drawn inside the button grid but its lines and labels, titles light grey (red or green on error and success screens) and centred.',

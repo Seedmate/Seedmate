@@ -1,0 +1,23 @@
+# Requirements (SRS): SR-SD-009
+# Power-on without a card, put in just before it is used: the first save works
+# (found on the device on 2026-12-25: "SD READ ERROR", and right the second time).
+# The card got a read before its CMD0, which it reports as an illegal command.
+card none
+key OK
+include sd_setting_on.txt
+include load_abandon.txt
+card file out/sd_card.img
+key LEFT
+key OK
+key OK
+shot 1480_slots_card_put_in
+key DOWN
+key DOWN
+key OK
+shot 1481_saved
+key BACK
+# The same with a card that does not answer its first three CMD0
+card file out/sd_card.img
+card lazy 3
+key OK
+shot 1482_slots_lazy_card

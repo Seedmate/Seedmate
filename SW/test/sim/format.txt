@@ -12,6 +12,7 @@ key OK
 key DOWN
 key DOWN
 key DOWN
+key DOWN
 shot 1400_format_menu
 key OK
 shot 1401_format_warning

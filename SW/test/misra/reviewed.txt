@@ -396,3 +396,18 @@ descriptor.c	10.4	if (count > 0u && desc_cbor_head(&peek, &major, &arg) && major
 descriptor.c	10.4	if (arg != CBOR_FALSE) { return DESC_ERR_PATH; }	CBOR major type (uint8_t, <= 7) or value compared with a small non-negative constant: no sign change (audit 2026-12-20, F-004)
 descriptor.c	10.4	} else if (major == CBOR_ARRAY && arg == 0u) {  // The wildcard, last	CBOR major type (uint8_t, <= 7) or value compared with a small non-negative constant: no sign change (audit 2026-12-20, F-004)
 descriptor.c	10.4	major != CBOR_SIMPLE || arg != CBOR_FALSE) { return DESC_ERR_PATH; }	CBOR major type (uint8_t, <= 7) or value compared with a small non-negative constant: no sign change (audit 2026-12-20, F-004)
+sd_clone.c	10.4	while (n > 0 && buffer[n - 1u] == 0) { n--; }	n and the byte are unsigned, compared with non-negative literals; n > 0 is tested before buffer[n - 1]
+sd_clone.c	10.4	return (c->slots[sector >> 3] & (1u << (sector & 7u))) != 0;	A mask of an unsigned byte compared with 0
+sd_clone.c	21.14	c->unfinished = memcmp(buffer, COPY_MAGIC, COPY_MAGIC_LEN) == 0;	memcmp() of n constant bytes, not of strings; both sides hold at least n (buffer is 512 bytes, the literal its own length)
+sd_clone.c	21.16	c->unfinished = memcmp(buffer, COPY_MAGIC, COPY_MAGIC_LEN) == 0;	memcmp() of n constant bytes, not of strings; both sides hold at least n (buffer is 512 bytes, the literal its own length)
+sd_clone.c	10.4	const bool slot = part == 0;	Unsigned part (0 or 1) compared with 0
+sd_clone.c	10.4	if (len > 0 && marker) { c->damaged++; }	Unsigned length compared with 0
+sd_clone.c	21.14	c->map_damaged = memcmp(buffer, "SMVAULT", 7) == 0;	memcmp() of n constant bytes, not of strings; both sides hold at least n (buffer is 512 bytes, the literal its own length)
+sd_clone.c	21.16	c->map_damaged = memcmp(buffer, "SMVAULT", 7) == 0;	memcmp() of n constant bytes, not of strings; both sides hold at least n (buffer is 512 bytes, the literal its own length)
+sd_clone.c	21.14	c->map_damaged = c->map_damaged || memcmp(buffer, "SMVAULT", 7) == 0;	memcmp() of n constant bytes, not of strings; both sides hold at least n (buffer is 512 bytes, the literal its own length)
+sd_clone.c	21.16	c->map_damaged = c->map_damaged || memcmp(buffer, "SMVAULT", 7) == 0;	memcmp() of n constant bytes, not of strings; both sides hold at least n (buffer is 512 bytes, the literal its own length)
+sd_clone.c	10.4	c->with_vault = c->records > 0;	uint16_t count compared with 0
+sd_clone.c	21.14	return card_read(SD_CLONE_MARKER) && memcmp(buffer, COPY_MAGIC, COPY_MAGIC_LEN) == 0 &&	memcmp() of n constant bytes, not of strings; both sides hold at least n (buffer is 512 bytes, the literal its own length)
+sd_clone.c	21.16	return card_read(SD_CLONE_MARKER) && memcmp(buffer, COPY_MAGIC, COPY_MAGIC_LEN) == 0 &&	memcmp() of n constant bytes, not of strings; both sides hold at least n (buffer is 512 bytes, the literal its own length)
+sd_clone.c	14.2	for (uint32_t at = 0; at < c->used; ) {	The counter moves in the body by the length of the entry just written (at least ENTRY_HEAD, 4), so it always ends at c->used
+sd_clone.c	10.4	if (sector_length() != 0) { return SD_CLONE_OTHER; }	uint32_t length compared with 0

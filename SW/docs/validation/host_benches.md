@@ -42,6 +42,7 @@ there), and checks them against independent references.
 | `test/settings/test_settings.c` | `settings.c` | A mock flash: double writes, cut writes and erases, unreadable double-words | SR-SET-001..006, SR-DAT-002 | header |
 | `test/sdfiles/test_sd_files.c` | `sd_files.c`, FatFs | RAM cards formatted FAT12/16/32 | SR-SD-005..008 | `build_test.bat` |
 | `test/sdfiles/test_format.c`, `test_format_boot.c`, `check_fat32.py` | `sd_files_format()` (FORMAT FILES CARD) on 17 cards of 512 MB to 1 TB; every kind of write refused, stored wrong or stopped | FatFs and the bootloader's `pff.c` reading the card, and a check of every field written from the FAT specification | SR-SD-011 | `build_test.bat` |
+| `test/sdclone/test_sdclone.c` | `sd_clone.c` (CLONE SEED CARD) with `vault.c`, on two cards in memory: 1,000 random cards by default (up to 200 slots and 1,545 records, blocks exactly full), another card put in, one bit changed in the original, reads and writes that fail or store something else, a power cut at every write; a page after the work block that cannot be written, undefined behaviour as traps | The copy compared sector by sector with the original by the bench | SR-SD-012, SR-VLT-004 | `build_test.bat` |
 | `test/bbqr/test_bbqr.c` | `bbqr.c`, tinf | `gen_bbqr.py` (an encoder from the spec), 20,000 random deflate inputs | SR-QR-002, SR-SEC-008 | `build_test.bat` |
 | `test/ur_anim/test_ur_anim.c` | `ur_encode.c`, `fountain.c`, `qrcode.c` | The animator page's own script (`gen_frames.js`) | SR-QR-001 | `build_test.bat` |
 | `test/recovery/test_recovery.c` | `recovery.c` | `gen_recovery.py` (independent derivation, published BIP44/49/84/86 addresses) | SR-TOOL-003, SR-TOOL-004 | `build_test.bat` |
@@ -73,10 +74,10 @@ requirements in its first line.
 
 | Run | What | Requirements (main) | Run | Test |
 |---|---|---|---|---|
-| `build_sim.bat` | 168 scripts, every flow of the firmware; no curve multiplication after a key before the activity LED is lit (rule 4) | SR-PERF-002 and most areas (see the scripts) | `test/sim/build_sim.bat` | HOST-06 |
+| `build_sim.bat` | 173 scripts, every flow of the firmware; no curve multiplication after a key before the activity LED is lit (rule 4) | SR-PERF-002 and most areas (see the scripts) | `test/sim/build_sim.bat` | HOST-06 |
 | `ram_flows.py`, `idle_sweep.py`, `check_ram.py` | No secret in RAM after each flow and after AUTO UNLOAD at every screen | SR-SEC-002, SR-SEC-003, SR-SET-005, SR-SSS-008 | after `build_sim.bat` | HOST-07 |
-| `sd_faults.py`, `scan_faults.py` | Every card operation with each failure, a wrong bit on the way among them (found by the CRC and sent again); the scanner off and with line errors | SR-SD-007, SR-SD-008, SR-SD-009, SR-SD-010, SR-SD-011, SR-REL-001, SR-QR-003 | after `build_sim.bat` | HOST-09 |
-| `power_cuts.py` | A power cut at every write of each operation | SR-REL-001, SR-SD-008, SR-SD-011 | after `build_sim.bat` | HOST-11 |
+| `sd_faults.py`, `scan_faults.py` | Every card operation with each failure, a wrong bit on the way among them (found by the CRC and sent again); the scanner off and with line errors | SR-SD-007, SR-SD-008, SR-SD-009, SR-SD-010, SR-SD-011, SR-SD-012, SR-REL-001, SR-QR-003 | after `build_sim.bat` | HOST-09 |
+| `power_cuts.py` | A power cut at every write of each operation | SR-REL-001, SR-SD-008, SR-SD-011, SR-SD-012 | after `build_sim.bat` | HOST-11 |
 | `screen_rules.py`, `../ui/text_fit.py` | Rules 6 and 7 on every screenshot; texts that would not fit, from the sources | SR-IF-003, SR-OPR-005, SR-HF-001 | `python screen_rules.py` | HOST-12 |
 | `monkey_faults.py` (on `sim_ub.exe`) | Random keys with the card, scanner and battery failing; undefined behaviour as traps | SR-SEC-002, SR-SET-005, SR-REL-003 | after `dryrun/build_ub.sh` | HOST-13 |
 | `lossy_scans.py` | Animated UR and BBQr read with missed and damaged frames | SR-QR-001, SR-QR-004 | after `dryrun/build_ub.sh` | HOST-14 |

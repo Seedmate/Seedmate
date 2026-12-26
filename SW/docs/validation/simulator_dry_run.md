@@ -952,3 +952,68 @@ only touches `sd_files_format()`.
 
 Not repeated: `lossy_scans.py`, the coverage, the mutation tests, and the
 benches of the bootloader, whose binary did not change.
+
+## CLONE SEED CARD (2026-12-25)
+
+The function has its own bench, `test/sdclone/`, four scripts of the simulator
+(`clone*.txt`, their copies compared with the originals by `check_clone.py`),
+and an operation of `sd_faults.py` (322 cases) and of `power_cuts.py`.
+
+- Found by `monkey_faults.py` (run 41136), in code of before: looking for files
+  on a card of the first Seedmate, whose sector 0 is a seed slot, left that
+  slot in the sector buffer of FatFs after the seed was unloaded (its entropy
+  with the one byte XOR of the slots). `sd_files_unmount()` now wipes the
+  volume and the file, a card that does not mount included, and
+  `session_wipe()` calls it. New flow of `ram_flows.py`, "files of an old
+  card", which found that wiping in `session_wipe()` alone was not enough.
+- Found reading the code: after "NOT THE ORIGINAL CARD", an empty slot said the
+  same again instead of "SD READ ERROR"; and a copy cancelled after another
+  card was marked cannot say "NOTHING WAS WRITTEN": it says "NO SEEDS WERE
+  WRITTEN".
+- `run_binary.py`: its harness moved to 0x9D03B800, over the settings page,
+  since the application now ends past 0x9D03A800.
+
+Run on the application c04625a2, all passed:
+`build_sim.bat` (172 scripts, 851 screenshots), `build_twice.sh`, `sd_faults.py
+clone`, `power_cuts.py clone`, `ram_flows.py` (48 flows), `idle_sweep.py` on 11
+flows (the three of the clone among them), 300 runs of `monkey_faults.py`,
+`test/sdclone/`, `run_misra.py` and `run_binary.py` (with `ram` and `ct`).
+
+Run on 3796262c, the same code but for the two messages above: every operation
+of `sd_faults.py` (1,784 cases) and `power_cuts.py`, `scan_faults.py`,
+`idle_sweep.py` on the other flows (1,657 waiting points in all), 600 runs of
+`monkey_faults.py`, the fuzz benches (1,598,674 inputs), and the benches of the
+backup tool, the PSBTs, the SD files and the EFF list.
+
+The vault, KEF, word and entropy benches ran on an earlier build of the day;
+what they test did not change after it.
+
+Not repeated: `lossy_scans.py`, the coverage, the mutation tests, and the
+benches of the bootloader, whose binary did not change.
+
+## The first save with a card put in late (2026-12-25)
+
+Found by the user on the device: started without a card, the first save to SD
+said "SD READ ERROR" and the second one worked. The simulator had not shown
+it because its card forgot what it got before CMD0. A card that was just put
+in is in its native mode: it ignores a command with a wrong CRC, as the read
+sent before the start was until 2026-12-22, but one with a right CRC that does
+not belong to that state is an illegal command, which the answer to the next
+CMD0 reports (0x05). `sd_init()` took it for a card that does not start. The
+card of the simulator now does the same, and the fault came out at once;
+`sd_init()` sends CMD0 up to ten times (`late_card.txt`, also with a card that
+does not answer the first three).
+
+Run on the application bfcdb39b, all passed: `build_sim.bat` (173 scripts, 854
+screenshots; 20 of them, with values of the timer, taken again since a start
+without a card lasts a little longer), `build_twice.sh`, every operation of
+`sd_faults.py` (1,784 cases) and `power_cuts.py`, `ram_flows.py`, 300 runs of
+`monkey_faults.py`, `run_binary.py` (with `ram`), `run_misra.py` and
+`test/opsec/`. Not repeated: `run_binary.py ct`, `idle_sweep.py`,
+`scan_faults.py`, the fuzz benches, and those left out above.
+
+After those runs only two texts changed: "LYNX" beside the version of the start
+screen and the note of CARD CLONED removed (application caa966f2). Run again on
+it: `build_sim.bat` (8 screenshots taken again), `build_twice.sh`,
+`run_misra.py`, `screen_rules.py`, `test/opsec/`, `test/words/` and
+`test/entropy/`.

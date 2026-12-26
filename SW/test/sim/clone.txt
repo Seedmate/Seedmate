@@ -1,0 +1,107 @@
+# Requirements (SRS): SR-SD-012, SR-VLT-004
+# CLONE SEED CARD on the card of sd.txt (a seed in slot 2 and a note in the
+# vault): refused while UNENCRYPTED SD SAVE is off, then what it holds, the
+# choice, the new card and its question, and the copy, whose seed loads and
+# whose vault opens and takes a new note. A copy of the seeds only. An
+# initialized empty card is taken too. build_sim.bat compares the images.
+card file out/sd_card.img
+key OK
+key UP
+key UP
+key UP
+key OK
+key DOWN
+key DOWN
+shot 1430_clone_menu
+key OK
+shot 1431_setting_off
+key OK
+key BACK
+key UP
+key UP
+key UP
+key UP
+key UP
+include sd_setting_on.txt
+key UP
+key UP
+key UP
+key OK
+key OK
+shot 1432_seeds_and_vault
+key DOWN
+shot 1433_seeds_only
+key UP
+key OK
+shot 1434_new_card
+card blank 8
+key OK
+shot 1435_new_card_question
+key OK
+shot 1436_cloned
+card save out/clone.img
+key OK
+shot 1437_after_clone
+# INITIALIZE CARD on a blank one, then the copy of the seeds only on it
+card blank 8
+key UP
+key OK
+key OK
+key OK
+card save out/clone_empty.img
+card file out/sd_card.img
+key OK
+key DOWN
+key OK
+key DOWN
+key OK
+card save out/clone_original.img
+key OK
+shot 1438_original_as_the_copy
+key BACK
+shot 1439_cancelled
+key OK
+key OK
+key DOWN
+key OK
+card file out/clone_empty.img
+key OK
+key BACK
+shot 1440_back_from_the_question
+key OK
+key OK
+shot 1441_seeds_cloned
+card save out/clone_seeds.img
+key OK
+key BACK
+# The copy: its seed, its vault, and a new note in it
+card file out/clone.img
+key UP
+key UP
+key UP
+key UP
+key OK
+key DOWN
+key OK
+key DOWN
+key OK
+shot 1442_words_from_the_copy
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 1443_vault_of_the_copy
+key DOWN
+key OK
+key OK
+key OK
+key RIGHT
+key OK
+key LEFT
+key LEFT
+key DOWN
+key OK
+key OK
+shot 1444_new_note_on_the_copy
+card save out/clone_two_notes.img

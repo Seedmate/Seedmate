@@ -1,0 +1,61 @@
+# Requirements (SRS): SR-SD-012
+# A card with 12 seeds and 50 notes (clone_card.py): three passes, five card
+# changes. Another card in place of the original and of the copy is refused, a
+# STOP is asked first and can be taken back, and the copy ends the same as the
+# original (build_sim.bat). Its vault opens and lists the notes.
+card file out/clone_big.img
+key OK
+include sd_setting_on.txt
+key UP
+key UP
+key UP
+key OK
+key DOWN
+key DOWN
+key OK
+shot 1450_twelve_and_fifty
+key OK
+shot 1451_pass_1_new_card
+card blank 8
+key OK
+key OK
+shot 1452_pass_2_original
+card save out/clone_part.img
+key OK
+shot 1453_not_the_original
+# With no card after that, the message is about the card, not the last one
+card none
+key OK
+shot 1448_no_card_in_pass_2
+card file out/clone_big.img
+key OK
+shot 1454_pass_2_copy
+key OK
+shot 1455_not_the_copy
+key BACK
+shot 1456_stop_question
+key BACK
+card file out/clone_part.img
+key OK
+shot 1457_pass_3_original
+card save out/clone_part.img
+card file out/clone_big.img
+key OK
+card file out/clone_part.img
+key OK
+shot 1458_cloned
+card save out/clone_big_copy.img
+key OK
+key BACK
+key UP
+key UP
+key UP
+key UP
+key UP
+include load_abandon.txt
+key OK
+key DOWN
+key DOWN
+key DOWN
+key OK
+shot 1459_fifty_notes

@@ -35,6 +35,15 @@ depend on the SD WRITE setting (that one is only about seeds). INITIALIZE CARD
 and WIPE ALL CARD destroy the vault (their warnings say so, and how many records are in use);
 FORMAT FILES CARD refuses a card that has one.
 
+CLONE SEED CARD (`src/sd_clone.c`, SR-SD-012) copies the records in use byte
+for byte to the same sectors of another card, with the same map and counter
+but a **new `vault_id`** (`vault_header_clone()`), so a change begun on one card
+is never finished on the other ("CARD CHANGED"). No key is needed and none is
+used: the records of every seed and passphrase are copied. The two cards go on
+from the same counter, which is safe since the nonce is
+HMAC-SHA256(key, counter, header, plaintext): two different texts never share
+one. A copy of the seeds only gets an empty vault.
+
 ERASE SECTOR (SD CARD menu) only takes the seed slots 2..200 (sectors 1..199,
 "NOT A SEED" otherwise), so it cannot break vault records, the header or the
 marker behind the vault's back.

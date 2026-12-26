@@ -32,7 +32,7 @@ if 'scripts' in opts:
     SCRIPTS = opts['scripts'].split(',')
 FILES = opts.get('files', 'psbt.c,psbt_sign.c,descriptor.c,main.c').split(',')
 SIMFILES = ('main.c screens.c TFT.c snake.c EFF_short.c psbt.c psbt_sign.c descriptor.c ur_encode.c recovery.c vault.c '
-            'kef.c bip85.c nostr.c kdf.c sha256.c sha512.c fountain.c sampler.c prng.c bytewords.c bbqr.c sd_files.c '
+            'kef.c bip85.c nostr.c kdf.c sha256.c sha512.c fountain.c sampler.c prng.c bytewords.c bbqr.c sd_files.c sd_clone.c '
             'ff_ascii.c fatfs/ff.c QRCode-master/src/qrcode.c SSS/shamir.c SSS/memzero.c crypto/bip32.c crypto/bignum.c '
             'crypto/ecdsa.c crypto/secp256k1.c crypto/ripemd160.c crypto/segwit_addr.c crypto/consteq.c '
             'crypto/aes/aescrypt.c crypto/aes/aeskey.c crypto/aes/aestab.c crypto/aes/aesgcm.c crypto/aes/gf128mul.c').split()

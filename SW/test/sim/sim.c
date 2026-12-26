@@ -658,6 +658,11 @@ static int sd_fail_kind;
 static uint32_t sd_fail_left, sd_fail_more;  // sd_fail_more: how many more after it fail too
 static bool card_pulled;
 static bool card_started;               // Got a CMD0 since it has power: until then a card does not answer in SPI mode
+// A card just put in is in its native mode: it ignores a command with a wrong CRC,
+// but one with a right CRC that is not for that state is an illegal command, which
+// the answer to the next CMD0 reports (0x05, not 0x01)
+static bool card_illegal;
+static uint32_t card_lazy;              // "card lazy N": the next N CMD0 get no answer
 
 static bool card_sdsc, card_v1;         // Standard capacity; made before version 2.00 (CMD8 unknown)
 static bool card_crc, card_nocrc;       // CMD59 turned it on; the card does not know CMD59
@@ -724,8 +729,12 @@ static void sd_execute(void) {
         r[0] = 0x08; sd_answer(r, 1); return;           // Command CRC error
     }
     uint32_t arg = (uint32_t)sd_cmd[1] << 24 | (uint32_t)sd_cmd[2] << 16 | (uint32_t)sd_cmd[3] << 8 | sd_cmd[4];
+    if (cmd == 0 && card_lazy > 0) { card_lazy--; return; }
+    if (!card_started && cmd != 0) {
+        if (sd_cmd[5] == (uint8_t)(sd_crc_bits(sd_cmd, 5, 7, 0x09) << 1 | 1u)) card_illegal = true;
+        return;
+    }
     if (cmd == 0) card_started = true;
-    if (!card_started) return;
     if (card_sdsc && (cmd == 17 || cmd == 24)) {            // Its addresses are in bytes
         if (arg % 512u != 0 || sd_block_len != 512u) { r[0] = 0x20; sd_answer(r, 1); return; }
         arg /= 512u;
@@ -734,7 +743,7 @@ static void sd_execute(void) {
         case 59:
             if (card_nocrc) { r[0] = 0x04; sd_answer(r, 1); break; }                // Illegal command
             card_crc = (arg & 1u) != 0; sd_answer(r, 1); break;
-        case 0:  sd_idle_state = true; card_crc = false; sd_block_len = card_sdsc ? 1u << sdsc_bl_len() : 512u; r[0] = 0x01; sd_answer(r, 1); break;
+        case 0:  sd_idle_state = true; card_crc = false; sd_block_len = card_sdsc ? 1u << sdsc_bl_len() : 512u; r[0] = card_illegal ? 0x05 : 0x01; card_illegal = false; sd_answer(r, 1); break;
         case 8:
             if (card_v1) { r[0] = 0x05; sd_answer(r, 1); break; }                  // Illegal command
             r[0] = 0x01; r[3] = 0x01; r[4] = 0xAA; sd_answer(r, 5); break;
@@ -874,6 +883,8 @@ sim_spistat_t *sim_spi3stat(void) {
 
 static void card_set(uint8_t *data, uint32_t sectors) {
     card_sdsc = card_v1 = card_nocrc = card_crc = false;
+    card_illegal = false;
+    card_lazy = 0;
     card_pulled = card_started = false;     // A card just put in: what the other was doing is gone
     sd_cmd_n = sd_out_n = sd_out_at = 0;
     sd_write_state = 0;
@@ -884,7 +895,7 @@ static void card_set(uint8_t *data, uint32_t sectors) {
 }
 
 // "card none", "card blank MB", "card file PATH", "card save PATH", "card copy FROM,TO",
-// "card fail read|write|garble|pull|cut|torn,N[,M]", "card back"
+// "card fail read|write|garble|pull|cut|torn,N[,M]", "card back", "card lazy N"
 static void card_command(const char *what, const char *arg) {
     if (strcmp(what, "none") == 0) {
         card_set(NULL, 0);
@@ -909,6 +920,8 @@ static void card_command(const char *what, const char *arg) {
     } else if (strcmp(what, "nocrc") == 0) {
         card_nocrc = true;
         card_started = false;
+    } else if (strcmp(what, "lazy") == 0) {
+        card_lazy = (uint32_t)strtoul(arg, NULL, 10);
     } else if (strcmp(what, "fail") == 0) {
         char kind[16];
         unsigned n, more = 0;

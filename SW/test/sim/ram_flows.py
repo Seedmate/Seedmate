@@ -26,6 +26,7 @@ OPSEC = 'key OK\nkey DOWN\nkey DOWN\nkey DOWN\nkey OK\n'
 FROM_QR = 'key DOWN\nkey DOWN\nkey OK\n'
 D = 'key DOWN\n'
 OK = 'key OK\n'
+CLONE = 'card file out/clone_big.img\n' + OK + 'include sd_setting_on.txt\n' + 'key UP\n' * 3 + OK + D + D + OK + OK
 
 def screen_words(shot):
     # The 12 words of a screenshot of build_sim.bat (the shares of shamir_ids.txt change with its timing)
@@ -82,6 +83,12 @@ FLOWS = {
                                [(SHARE, '')], [], 0),
     'share, wallet': ('card file out/sd_card_ids.img\n' + OK + D + OK + D + OK + D * 3 + OK + OK + OK,
                       [(SHARE, '')], [], 0),
+    # A card of the first Seedmate looked at for files: its sector 0 is a seed slot, which FatFs reads (2026-12-25)
+    'files of an old card': (OK.join(['card file out/sd_card_legacy.img\n', D * 4, D * 3, D, '']), [(SHARE, '')], [], 0),
+    # CLONE SEED CARD with the seeds of a card in RAM: at the question for the copy, and once it is done
+    'clone, new card asked': (CLONE, [(OZONE, '')], [], 0),
+    'cloned': (CLONE + 'card blank 8\n' + OK + OK + 'card save out/ram/part.img\ncard file out/clone_big.img\n' + OK + 'card file out/ram/part.img\n' + OK +
+               'card save out/ram/part.img\ncard file out/clone_big.img\n' + OK + 'card file out/ram/part.img\n' + OK + OK, [(OZONE, '')], [], 0),
     'passphrase dropped': (WALLET + OK + D + OK + OK + 'key LEFT\n' + D + D + 'key RIGHT\n' + 'scan text %s\n' % PW + OK + OK + OK +
                            'key LEFT\nkey UP\nkey UP\n' + OK + OK, [(OZONE, '')], [PW], 0),
     'idle, nsec': (WALLET + PASS + D + OK + D + D + OK + 'key RIGHT\n' + OK + 'wait 601000\n', [(OZONE, PW)],
@@ -91,6 +98,7 @@ FLOWS = {
     'idle, typed': (OK + 'include load_abandon.txt\nwait 601000\n', [(ABANDON, '')], ['about'], 1),
     # The shares of a split wait 30 minutes at least (SR-SSS-008)
     'idle, shamir': (OPSEC + OK + OK + OK + OK + FROM_QR + OK * 16 + QR + OK + 'wait 1801000\n', [(OZONE, '')], [], 1),
+    'idle, clone': (CLONE + 'wait 601000\n', [(OZONE, '')], [], 1),
     'idle, QR reader': (OK + D * 4 + OK + OK + 'scan text %s\n' % OZONE + OK + 'wait 601000\n', [(OZONE, '')], [], 1),
 }
 
@@ -127,7 +135,7 @@ for name, (script, seeds, texts, alone) in FLOWS.items():
     full, screen, steps = script, first, 0
     title = lambda t: re.sub(r'^[\s\d,]*', '', re.sub(r'\{[^}]*\}', '', (t.split('\n') + ['', ''])[1])).strip()
     while steps < 14:
-        if 'WIPE' in screen or 'UNLOAD THE SEED' in screen or 'UNLOAD SEED?' in screen:
+        if title(screen) not in ('SD CARD', 'SEEDMATE') and 'WIPE IT' not in screen and ('WIPE' in screen or 'UNLOAD THE SEED' in screen or 'UNLOAD SEED?' in screen):
             full += 'key OK\n'
         elif title(screen).endswith('SEEDMATE') or title(screen).endswith('OPSEC') or title(screen).endswith('TOOLS') or 'S E E D M A T E' in screen:
             break

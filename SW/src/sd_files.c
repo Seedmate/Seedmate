@@ -12,6 +12,7 @@
 #include "sd_files.h"
 #include "fatfs/ff.h"
 #include "fatfs/diskio.h"
+#include "memzero.h"
 
 // SD driver in main.c (a RAM card in the host test)
 bool sd_init(void);
@@ -109,11 +110,16 @@ bool sd_files_mount(void) {
         card_ready = false;
         if (f_mount(&fs, "", 1) == FR_OK) { return true; }  // Initializes the card and reads the volume now
     }
+    sd_files_unmount();                     // Not a file card: nothing of it is kept
     return false;
 }
 
+// The last sector read stays in fs: on a card of the first Seedmate, looked at for
+// files, it is its first seed slot (found by monkey_faults.py, 2026-12-25)
 void sd_files_unmount(void) {
     f_mount(NULL, "", 0);
+    memzero(&fs, sizeof(fs));
+    memzero(&file, sizeof(file));
 }
 
 // True if the name ends in one of the wanted extensions, in any case

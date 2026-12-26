@@ -177,6 +177,7 @@
       <itemPath>../src/kef.c</itemPath>
       <itemPath>../src/nostr.c</itemPath>
       <itemPath>../src/recovery.c</itemPath>
+      <itemPath>../src/sd_clone.c</itemPath>
     </logicalFolder>
   </logicalFolder>
   <sourceRootList>
@@ -453,6 +454,23 @@
         </C32Global>
       </item>
       <item path="../src/screens.c" ex="false" overriding="true">
+        <C32>
+          <appendMe value="-mmemcpy -G 1024 -fcrossjumping -foptimize-sibling-calls -fcode-hoisting -ftree-tail-merge -fno-tree-ch -fno-move-loop-invariants -fno-tree-loop-im"/>
+        </C32>
+        <C32-AR>
+        </C32-AR>
+        <C32-AS>
+        </C32-AS>
+        <C32-CO>
+        </C32-CO>
+        <C32-LD>
+        </C32-LD>
+        <C32CPP>
+        </C32CPP>
+        <C32Global>
+        </C32Global>
+      </item>
+      <item path="../src/sd_clone.c" ex="false" overriding="true">
         <C32>
           <appendMe value="-mmemcpy -G 1024 -fcrossjumping -foptimize-sibling-calls -fcode-hoisting -ftree-tail-merge -fno-tree-ch -fno-move-loop-invariants -fno-tree-loop-im"/>
         </C32>
