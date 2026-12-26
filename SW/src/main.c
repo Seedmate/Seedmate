@@ -13208,10 +13208,10 @@ int main ( void ){
 #if DECOY_SNAKE
     // Decoy: the device is a snake game unless OK + RIGHT are held at power-on
     if (decoy_enabled && (BT_OK != 0 || BT6 != 0)) { snake_run(); }     // Never returns
-    while (BT_OK == 0 || BT6 == 0) { SYS_Tasks(); }     // Keys released before the app reads them
 #endif
 
     if (settings_were_reset()) {            // See settings.h
+        while (BT_OK == 0 || BT6 == 0) { SYS_Tasks(); }     // The keys that skip the decoy are not read here
         draw_title("SETTINGS RESET", ST7735_YELLOW);
         text_lines(5, 25, 10, "THEY WERE DAMAGED, AS A\nPOWER CUT CAN DO. NOW\nTHE FACTORY SETTINGS\nARE IN USE.", ST7735_WHITE);
         grid_OK_only();
@@ -13222,6 +13222,8 @@ int main ( void ){
     }
 
     print_logo();       // Animated logo, prompt and version (start screen: no grid)
+    // The logo tells that the decoy was skipped: its keys are let go before one opens the menu
+    while (BT_OK == 0 || BT6 == 0) { SYS_Tasks(); }
 
     PULSED_BT_t pulsed_bt = NONE;
 

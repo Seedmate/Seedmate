@@ -135,8 +135,8 @@ nothing of the session is left once it is shut down.
 
 ## Indexes used
 
-No index of this key is used yet: the first row is the first release
-candidate signed with it.
+The first row is the first release candidate signed with this key.
 
 | Index | Date | Version | Language | SHA-256 of UPDATE.HEX | Notes |
 |---|---|---|---|---|---|
+| 0 | 2026-12-26 | v2.0rc1 | English | AFBF7D52D13F7276A9EFC5FBFCAEF80C1F851AB7F7A68C4E60EC928297949019 | Release candidate 1 |
