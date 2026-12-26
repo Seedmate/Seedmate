@@ -344,16 +344,21 @@ const TESTS = [
       { do: 'Press OK.' },
       { check: 'The MCU restarts, a bar with no text fills while the application is checked, and the updated firmware starts with no warning screen.' }
     ] },
-  { id: 'BOOT-04', sec: 'BOOT', rev: 4, req: 'SR-BL-004 SR-SEC-005 SR-BL-006', title: 'Unsigned or wrongly signed firmware',
+  { id: 'BOOT-04', sec: 'BOOT', rev: 5, req: 'SR-BL-004 SR-SEC-005 SR-BL-006', title: 'Unsigned or wrongly signed firmware',
     about: 'Checks that custom, self-built, or tampered firmware without a valid Seedmate LMS signature is clearly flagged in red before flashing AND on every subsequent boot, allowing open-source self-builds while preventing silent installation of malicious firmware.',
     flow: [
       { do: 'Put UPDATE.HEX on the FAT Files card WITHOUT any UPDATE.SIG file, then run SETTINGS > UPDATE FIRMWARE.' },
-      { check: 'Without UPDATE.SIG the bootloader shows red "UNOFFICIAL FIRMWARE" with "NO UPDATE.SIG" and asks "INSTALL IT ANYWAY?"; with a mismatched signature file it shows red "UNOFFICIAL FIRMWARE" with "BAD SIGNATURE".' },
-      { do: 'At the red warning prompt ("INSTALL IT ANYWAY?"), first press BACK to cancel and verify the existing firmware starts untouched.' },
-      { check: 'Pressing BACK cancels before erasing anything and boots the previously installed firmware normally.' },
-      { do: 'Repeat with UPDATE.HEX plus an UPDATE.SIG taken from a different firmware build; test cancelling with BACK, then repeat once choosing OK to install anyway and power-cycle the device.' },
-      { check: 'If installed anyway with OK, every power-on first checks the application (a bar with no text) and then halts on a warning screen ("WARNING / UNOFFICIAL FIRMWARE / NOT SIGNED BY SEEDMATE") displaying "SHA-256 OF UPDATE.HEX" and the exact hash, requiring OK before starting.' },
-      { do: 'Re-install the official signed UPDATE.HEX + UPDATE.SIG afterwards (BOOT-03) to restore official state.' }
+      { check: 'Red "UNOFFICIAL FIRMWARE" with "NO UPDATE.SIG", the SHA-256 of UPDATE.HEX, and red "INSTALL IT ANYWAY?".' },
+      { do: 'Press BACK, then OK.' },
+      { check: '"UPDATE CANCELLED / APP NOT TOUCHED", and the firmware that was installed starts as before.' },
+      { do: 'Add to the card an UPDATE.SIG made for another firmware (SW/signatures/old_keys/2026-11-11/001_2026-11-17_v2.0-beta17112026_test/UPDATE.SIG), keeping the same UPDATE.HEX, and run SETTINGS > UPDATE FIRMWARE.' },
+      { check: 'After "VERIFYING SIGNATURE", red "UNOFFICIAL FIRMWARE" with "BAD SIGNATURE" (not "NO UPDATE.SIG"), and red "INSTALL IT ANYWAY?".' },
+      { do: 'Press BACK, then OK.' },
+      { check: '"UPDATE CANCELLED / APP NOT TOUCHED", and the firmware that was installed starts as before.' },
+      { do: 'Run the update again with the same two files, press OK at "INSTALL IT ANYWAY?" and, when it ends, OK. Then switch the device off and on.' },
+      { check: 'Both starts, after the bar with no text, stop at "WARNING / UNOFFICIAL FIRMWARE / NOT SIGNED BY SEEDMATE" with "SHA-256 OF UPDATE.HEX" and its hash; the application starts only after OK.' },
+      { do: 'Install the official UPDATE.HEX with its own UPDATE.SIG (as in BOOT-03) and switch the device off and on.' },
+      { check: 'Green "OFFICIAL FIRMWARE" before installing, and afterwards the device starts with no warning.' }
     ] },
   { id: 'BOOT-05', sec: 'BOOT', rev: 1, req: 'SR-BL-001', title: 'Forced update (OK + BACK at power-on)',
     about: 'Verifies the hardware recovery button combination handled directly by the bootloader before any application code runs, ensuring a user can always recover or update the device even if the installed application is broken or decoy mode is active.',
@@ -532,6 +537,16 @@ const TESTS = [
       { check: 'Every start reaches "WARNING / UNOFFICIAL FIRMWARE / NO RECORD" (the unreadable state page was erased) and OK goes on; the device never stays black, stopped, or restarting without end.' },
       { do: 'Program the normal unified hex again and install the signed update from SD.' },
       { check: 'The normal bootloader and the signed update work as before (the bar with no text, then the start screen).' }
+    ] },
+  { id: 'BOOT-25', sec: 'BOOT', rev: 1, req: 'SR-BL-012', title: 'No white flash at power-on or before the logo',
+    about: 'The display shows white while it is reset and set up if its backlight is on, so the bootloader and the application light it only once the display is black.',
+    flow: [
+      { do: 'With an official firmware installed (as in BOOT-03) and the decoy game off, switch the device off and on, looking at the screen from the first moment. Repeat three times.' },
+      { check: 'The screen goes from dark to black with the bar of the bootloader, then dark again, then the logo: it is never white.' },
+      { do: 'Open SETTINGS > UPDATE FIRMWARE with the files card in the slot and press OK.' },
+      { check: 'The screen goes dark and then shows the bootloader screens, never white; the texts are bright and easy to read, as before.' },
+      { do: 'Press BACK at the confirmation, then OK.' },
+      { check: 'The device starts again up to the logo, never white, and the logo and the menus have their normal brightness.' }
     ] },
 
   // ---------------------------------------------------------------- SET

@@ -13184,7 +13184,7 @@ int main ( void ){
         kef_steps = kef_steps_from(saved);
     }
     R_LCD=1;
-    LED_LCD =1;
+    LED_LCD =0;                             // Dark until the display is black: it shows white while it is set up
     A0_LCD=0;
     LED = 0;
         // --- SPI1 Configuration (TFT LCD) ---
@@ -13196,14 +13196,13 @@ int main ( void ){
         SPI3CON = 0x10000120; // Off, Master Mode, 8-bit
         SPI3CON = 0x10008120; // On (ON = 1)
         SPI3BRG = 0x0004;     // SLOW speed for initialization (sd_init)
-    LED_LCD =1;
     SD_CS =1;
-
 
     LCDinit1();
     black_screen();
     LCDinit2();
     black_screen();
+    LED_LCD =1;
 
 #if DECOY_SNAKE
     // Decoy: the device is a snake game unless OK + RIGHT are held at power-on

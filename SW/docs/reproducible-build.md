@@ -17,15 +17,21 @@ version of any of them can give another `.hex`.
 
 ## Steps
 
-From a clean clone of the release tag (Git Bash on Windows):
+On a new computer, install MPLAB X and XC32 first, then open the IDE once so
+that it finds the compiler (Tools > Options > Embedded > Build Tools, XC32
+v6.00 in the list; "Scan for Build Tools" if it is not), and close it.
+
+From a clean clone (Git Bash on Windows), at the release tag, or at the commit
+to check while there is no release:
 
 ```bash
 git clone <repository> seedmate && cd seedmate
-git checkout <release tag>
+git checkout <release tag or commit>
 cd SW
 
 # The makefiles are not in git: MPLAB generates them from the project
 "/c/Program Files/Microchip/MPLABX/v6.35/mplab_platform/bin/prjMakefilesGenerator.bat" "BIP39_MCC.X@v2"
+grep ^MP_CC= BIP39_MCC.X/nbproject/Makefile-local-v2.mk     # must say v6.00
 
 cd BIP39_MCC.X
 export PATH="/c/Program Files/Microchip/MPLABX/v6.35/gnuBins/GnuWin32/bin:/c/Program Files/Microchip/xc32/v6.00/bin:$PATH"
@@ -42,7 +48,7 @@ change the result. The makefiles name the compiler of the project
 Options > Embedded > Build Tools; it is found on its own or with "Scan for
 Build Tools"). A generator that does not know it falls back to another
 installed version and writes its folder in `nbproject/Makefile-local-v2.mk`;
-check that file names `xc32/v6.00`.
+check that file names XC32 `v6.00`.
 
 The HEX file ends its lines with CR LF, as XC32 writes it on Windows, and
 the hash (the one signed, and the one the bootloader shows) is of those
@@ -50,8 +56,9 @@ bytes: a copy whose line ends were changed, by a tool or by a git checkout,
 gives another hash. Git keeps the signed files in `SW/signatures/` as they
 are (`SW/signatures/.gitattributes`, audit Carbon SM-NEW-02).
 
-The hash must be the one published for that release (table below, and the
-release notes, `docs/release-notes.md`), which is also the SHA-256 the
+The hash must be the one of the release notes of that same commit
+(`docs/release-notes.md`, "Build"; the table at the end of this document, for
+a release), which is also the SHA-256 the
 bootloader shows before it installs `UPDATE.HEX` (`certutil -hashfile
 UPDATE.HEX SHA256` gives it on Windows). The signature `UPDATE.SIG` signs
 that hash; its LMS index is recorded in `../signatures/SIGNATURES.md`.
@@ -77,6 +84,19 @@ build: no date, time or file path ends up in the firmware (the code has no
 stays in the `.elf`, not in the `.hex`), and every file the build needs is in
 git.
 
+On 2026-12-26 (`v2.0rc2`, not signed): the files as git gives them, written
+once with CR LF line ends and once with LF (`core.autocrlf` true and false),
+the second in a folder whose path has a space, both built with the steps of
+this document from the makefile generator on, gave the same three files:
+
+```
+8cf41556d2f8dfcf316ae4cd8f4daa3d42dda5dc5ca8d1642e0444cbaa22e913  BIP39_MCC.X.production.hex
+b6b70723840b4a13d05094042fd0f721da4be2fcbba035fe772af8191b511aaa  bootloader.production.hex
+ba847c7f9586f811e6cd4a0b74645aa8314af427eca793697d439a45426caa9f  bootloader.production.unified.hex
+```
+
+So the git settings of the computer do not matter.
+
 Not checked yet: another computer with a clean installation of the same tools.
 
 On 2026-12-09, after the change to XC32 v6.00 with `-Os` and link time
@@ -90,16 +110,15 @@ randomness.
 The bootloader (`bootloader/`, programmed on every unit at manufacturing)
 builds the same way. Its build also writes `bootloader.production.unified.hex`
 (the bootloader and the application together, for the programmer), so the
-application must be built first:
+application must be built first, with the steps above. Then, from the root of
+the clone (`cd ../..` from `BIP39_MCC.X`):
 
 ```bash
-cd seedmate
 export PATH="/c/Program Files/Microchip/MPLABX/v6.35/gnuBins/GnuWin32/bin:/c/Program Files/Microchip/xc32/v6.00/bin:$PATH"
 "/c/Program Files/Microchip/MPLABX/v6.35/mplab_platform/bin/prjMakefilesGenerator.bat" "bootloader@default"
-# the application first, as above, then:
 cd bootloader
 make -B -f nbproject/Makefile-default.mk BUILD_SUBPROJECTS= .build-conf
-sha256sum dist/default/production/bootloader.production.hex
+sha256sum dist/default/production/*.hex
 ```
 
 It uses `-O2` (not `-Os` or link time optimization: its linker script places code in the boot flash by object file name, which link time optimization removes, and `-O2` keeps the speed of the boot check), and `-Wall -Werror` like the
@@ -107,9 +126,11 @@ application since 2026-11-28 (one generated file, `plib_evic.c`, adds
 `-Wno-array-bounds`: its register arithmetic is a false positive at `-O2`).
 `bootloader/Makefile` must be in git: without it a clone cannot build.
 
-Built on 2026-12-22 after the check of a healthy start was left without text
-(audit of 2026-12-22, OP-03; working tree, not a release; two copies, one in
-a folder whose path has a space, gave the same file). Before, on 2026-12-21,
+Built on 2026-12-26 after the backlight was left off while the display is set
+up (working tree, not a release; two copies, one in a folder whose path has a
+space, gave the same file). Before, on 2026-12-22, after the check of a healthy
+start was left without text (audit of 2026-12-22, OP-03), d4767e5a...7381d; on
+2026-12-21,
 after the lower case "l" of the shared font lost its base, 13edc293...6e807;
 on 2026-12-17,
 after the `pf_mount()` checks of audits Neon AUD-L1 and Carbon SM-NEW-08,
@@ -119,7 +140,7 @@ space, gave alike (2026-12-16, the new release key, 2f08a95d...464e;
 and 2026-12-09, the change to XC32 v6.00):
 
 ```
-d4767e5ac9b0eb495b90a4cc32bba287baa921ccc7373d93bf1f31bfd0a7381d  bootloader.production.hex  (45,003 bytes)
+b6b70723840b4a13d05094042fd0f721da4be2fcbba035fe772af8191b511aaa  bootloader.production.hex  (45,048 bytes)
 ```
 
 The bootloader and the application of a release come from the same commit

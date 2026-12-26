@@ -25,7 +25,7 @@ the outside world only through QR codes and an SD card, and it forgets
 everything when the seed is unloaded: the seed is entered from your own
 backup each session, and nothing secret is ever written to the device.
 
-> **Status: release candidate `v2.0rc1`. No unit has shipped yet.**
+> **Status: release candidate `v2.0rc2`. No unit has shipped yet.**
 > The first release waits until the device validation is complete and the
 > design has been verified independently. Every known risk and every problem
 > found is public, and new reviewers are welcome: see [AUDIT.md](AUDIT.md).

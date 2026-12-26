@@ -19,10 +19,11 @@
 // the app can show which bootloader is installed: "BOOT 1.0". 16 bytes.
 const char boot_version_tag[16] __attribute__((section(".boot_version"), used)) = "BOOT " BOOT_VERSION;
 
-// Same sequence as the app's main() before the LCD
+// Same sequence as the app's main() before the LCD: the backlight stays off
+// until the display is black, since it shows white while it is set up
 void ui_init(void) {
     R_LCD = 1;
-    LED_LCD = 1;
+    LED_LCD = 0;
     A0_LCD = 0;
     SPI1CON = 0x10000120;           // Off, master, 8-bit
     SPI1CON = 0x10008120;           // On
@@ -31,6 +32,7 @@ void ui_init(void) {
     LCDinit1();
     rectan(0, 0, 159, 127, ST7735_BLACK);
     LCDinit2();
+    LED_LCD = 1;
 }
 
 void ui_screen(const char *title) {

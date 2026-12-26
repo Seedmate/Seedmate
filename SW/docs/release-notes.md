@@ -1,8 +1,15 @@
 # Seedmate firmware - release notes
 
-## v2.0rc1 (release candidate 1, first built on 2026-12-02; this build of 2026-12-25)
+## v2.0rc2 (release candidate 2, in progress; this build of 2026-12-26)
 
-The first release candidate of the firmware for Seedmate Lynx (v2 hardware,
+Changes since v2.0rc1 (application `afbf7d52...9019`, signed with index 0 on
+2026-12-26, `signatures/000_2026-12-26_v2.0rc1/`):
+
+- The screen no longer flashes white at power-on, nor when the application
+  starts after the bootloader: the backlight is lit once the display is black
+  (application and bootloader).
+
+A release candidate of the firmware for Seedmate Lynx (v2 hardware,
 PIC32MM0256GPM036). It turns the offline seed calculator into an offline
 Bitcoin signer: the device keeps no secrets, every seed is typed, scanned or
 read from a card each session and wiped when it is unloaded.
@@ -136,11 +143,11 @@ it finds goes into the next candidate.
 
 - SHA-256 of `UPDATE.HEX` (`BIP39_MCC.X.production.hex`) built from the
   sources of this release:
-  `afbf7d52d13f7276a9efc5fbfcaef80c1f851ab7f7a68c4e60ec928297949019`.
+  `8cf41556d2f8dfcf316ae4cd8f4daa3d42dda5dc5ca8d1642e0444cbaa22e913`.
 - Built with XC32 v6.00, `-Os` and link time optimization (the bootloader
   `-O2`).
 - Flash 227,127 B of 243,712 (93.2 %), RAM 23,932 B of 32,768 (73.1 %), no heap, stack 8,776 B.
 - Bootloader (programmed at manufacturing; FAT32 and the boot check of the app):
   SHA-256 of `bootloader.production.hex`
-  `d4767e5ac9b0eb495b90a4cc32bba287baa921ccc7373d93bf1f31bfd0a7381d`, with the release key of 2026-12-16 (`signatures/SIGNATURES.md`; the key of 2026-11-11, which signed only test builds, is retired to `signatures/old_keys/`).
+  `b6b70723840b4a13d05094042fd0f721da4be2fcbba035fe772af8191b511aaa`, with the release key of 2026-12-16 (`signatures/SIGNATURES.md`; the key of 2026-11-11, which signed only test builds, is retired to `signatures/old_keys/`).
 - Signature: not signed yet (to be recorded in `signatures/SIGNATURES.md`).
