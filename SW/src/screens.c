@@ -52,7 +52,7 @@ const uint8_t opsec_menu_ids[cOPSEC_n_opt] = {cMAIN_SSS, cMAIN_XOR, cMAIN_OBFUS,
 const char* const menu_tools[]    = {"QR READER", "QR FROM TEXT", "EFF PASSWORD", "REVIEW PSBT", "SEED RECOVERY"};
 const char* const menu_backup[]   = {"UNENCRYPTED SD", "SEEDQR", "COMPACT SEEDQR", "ENCRYPTED (KEF)", "VERIFY TRANSCRIPT"};
 const char* const menu_passphrase[] = {"FROM KEYBOARD", "FROM QR", "FROM VAULT"};
-const char* const menu_create[]   = {"THROW COINS", "ROLL DICE", "RANDOM WORD PICK", "POKER CARDS", "TRIPLE MNEMONIC", "STOPWATCH TEST ONLY",
+const char* const menu_create[]   = {"THROW COINS", "ROLL DICE", "RANDOM WORD PICK", "POKER CARDS", "TRIPLE MNEMONIC", "STOPWATCH",
                                      "MIX ENTROPY"};
 const char* const menu_dice[]     = {"RAW ENTROPY BITS", "STRING HASH"};
 const char* const menu_hash[]     = {"1-6 MODE", "0-5 MODE (KEYSTONE)"};

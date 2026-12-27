@@ -31,7 +31,7 @@ Same raw card as the seeds (see the SD layout in `CLAUDE.md`):
 | 2047 | Card marker (INITIALIZE CARD) |
 
 The vault needs a valid card marker to write, like the seeds. It does not
-depend on the SD WRITE setting (that one is only about seeds). INITIALIZE CARD
+depend on the UNENCRYPTED SD SAVE setting (that one is only about seeds). INITIALIZE CARD
 and WIPE ALL CARD destroy the vault (their warnings say so, and how many records are in use);
 FORMAT FILES CARD refuses a card that has one.
 
@@ -417,7 +417,7 @@ vault written by the firmware's code from that text alone.
 ## 11. Cost estimate
 
 - Flash: AES + GCM from trezor-crypto, the vault screens and the format, around
-  10-14 KB (169.4 KB of 238 KB used when this was written; 215 KB today).
+  10-14 KB (169.4 KB of 238 KB used when this was written; 222 KB on 2026-12-27).
   Measured with step 7: about 16 KB
   (AES-GCM 6.5 KB, format 2 KB, screens 6 KB, the rest editor and EFF keys).
 - RAM: none new (see 8).

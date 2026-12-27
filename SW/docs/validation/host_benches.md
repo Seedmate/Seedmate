@@ -58,8 +58,9 @@ there), and checks them against independent references.
 | `bootloader/test/test_boot_lms.c` | `boot_lms.c` | Signatures made by the page's script (`gen_lms_vectors.js`) | SR-BL-004 | header |
 | `bootloader/test/test_pff.c`, `gen_cards.c` | `pff.c` | FAT16 and FAT32 cards made by the application's FatFs; bad boot sectors (FAT size 0, a system area that wraps, the FAT32 root cluster since 2026-12-17) | SR-BL-001, SR-BL-002, SR-BL-009 | header |
 | `test/bootfiles/` | First pass of `hex_flash.c` | Bad update files from `gen_bad_hex.py`, `out/expected.txt` | SR-BL-002 | `build_test.bat` |
-| `test/bootflow/test_boot_flow.c` | The bootloader's `main.c`, `hex_flash.c`, `boot_sha.c`, `boot_lms.c` | A mock flash, card and screen; a release of `signatures/` signed with the key in use (none yet since the key of 2026-12-16: its two checks of an official update fail until the first signing); power cuts | SR-BL-002..008, 012, 013 | `build_test.bat FOLDER` |
-| `test/mplab/run_boot.py` | The bootloader binary on the MPLAB X simulator | The newest release signature of the key in use (none yet since the key of 2026-12-16: the script stops and says so) | SR-BL-004 | HOST-08 |
+| `test/bootfiles/lab/` | Hex files of the lab steps of BOOT-16, BOOT-22 and BOOT-24, for the PICkit (not a bench) | A copy without changes must give the real unified hex; the one of BOOT-22 is started by the bootflow bench | SR-BL-007, SR-BL-012, SR-BL-013, SR-SEC-006 | `build_lab.sh` |
+| `test/bootflow/test_boot_flow.c` | The bootloader's `main.c`, `hex_flash.c`, `boot_sha.c`, `boot_lms.c` | A mock flash, card and screen; a release of `signatures/` signed with the key in use (`000_2026-12-26_v2.0rc1`, the first); power cuts | SR-BL-002..008, 012, 013 | `build_test.bat FOLDER` |
+| `test/mplab/run_boot.py` | The bootloader binary on the MPLAB X simulator | The newest release signature of the key in use | SR-BL-004 | HOST-08 |
 
 ## 3. The firmware simulator (HOST-06 and the runs on it)
 

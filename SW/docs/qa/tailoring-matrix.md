@@ -2,9 +2,9 @@
 
 | Document | SM-TAILOR |
 |---|---|
-| Issue | 1.1 (approved) |
-| Date | 2026-12-18 |
-| Applies to | `software-product-assurance-plan.md` (SPAP), issue 1.2, section 9 |
+| Issue | 1.2 (approved) |
+| Date | 2026-12-27 |
+| Applies to | `software-product-assurance-plan.md` (SPAP), issue 1.3, section 9 |
 | Standards | AD1 ECSS-E-ST-40C Rev.1 and AD2 ECSS-Q-ST-80C Rev.2 (30 April 2025), category B |
 
 ## 1. Purpose
@@ -65,7 +65,7 @@ rows explicit.
 
 | Group | Requirements | What is missing | Suggestion |
 |---|---|---|---|
-| Analyses (O-SA) | Q-80 6.1.4b; E-40 5.11.5.6h-i (3 rows left) | Written on 2026-12-15 as drafts to approve: `security-analysis.md` (SSA) and `dependability-analysis.md` (DSA, with the HSIA); 43 rows now point to them. Left: the sanitisation of the media of the signing computer and its records (SSA 9, REC-04). | Add the sanitisation step and its record line to `SW/signatures/SIGNATURES.md` (owner's decision). |
+| Analyses (O-SA) | Q-80 6.1.4b; E-40 5.11.5.6h-i (3 rows left) | Written on 2026-12-15, approved on 2026-12-17: `security-analysis.md` (SSA) and `dependability-analysis.md` (DSA, with the HSIA); 43 rows now point to them. Left: the sanitisation of the media of the signing computer and its records (SSA 9, REC-04). | Add the sanitisation step and its record line to `SW/signatures/SIGNATURES.md` (owner's decision). |
 | SPAP wording (O-W) | Q-80 6.3.5.18, 7.1.5, 7.2.3.5; E-40 5.3.5.4, 5.11.5.4b-c | Small additions: a compiler or device pack change reruns every bench and the full validation; code size and complexity in the metrics; the hardware revision of the board in the validation records; the test readiness review names the review of the validation catalogue, the security test results and the test security measures (test seeds only). | Add to the next SPAP issue, and the board revision to the validation page. |
 | Other (O) | Q-80 5.5.6, 6.3.3.5-6, 7.5.2a | Export classification of a cryptographic device (dual use rules) not assessed; no design complexity measure; the firmware version is not marked on the device (it can be updated, and is shown on screen). | Assess the export question; add complexity to phase 2; take the marking as a deviation or a waiver. |
 
@@ -805,6 +805,7 @@ rows.
 |---|---|---|
 | Project owner | Approved, issue 1.0 (v1.0 documentation baseline) | 2026-12-17 |
 | Project owner | Approved, issue 1.1 (corrections of the documentation review) | 2026-12-18 |
+| Project owner | Approved, issue 1.2 (brought up to date) | 2026-12-27 |
 
 ## 9. Change record
 
@@ -814,3 +815,4 @@ rows.
 | 0.1 (draft changes) | 2026-12-14 to 2026-12-16 | Phase 2 rows (static analysis, coverage) brought up to date; 43 of the 46 "Open, analyses" rows Applied with the security and dependability analyses (2026-12-15); the 8 "Open, reuse file" and 11 "Open, user support" rows Applied with `software-reuse-file.md`, `SECURITY.md` and `field-security-reports.md` (2026-12-16). |
 | 1.0 | 2026-12-17 | Approved by the project owner on 2026-12-17 as part of the v1.0 documentation baseline, published ahead of the device tests for the audit campaign of `AUDIT.md`; what the device tests change raises the issue. The rows "Proposed D7" and "Proposed D8" and the rows "Open" are approved as what they say: proposals and open points still to decide, not deviations granted. |
 | 1.1 | 2026-12-18 | After the documentation review (`SW/docs/documentation-review-2026-12-17.md`; dispositions in `SW/docs/documentation-review-dispositions.md`), approved by the project owner on 2026-12-18: the 8 rows "Planned, phase 1" (traceability by `SW/test/qa/trace.py`, the SRS approved) and the 12 rows "Planned, phase 2" (MISRA, coverage) Applied with their evidence, and row 0860786 with the register of field security reports (DOC-07, DOC-18); row 0720106 says how the generated files are edited (DOC-06); row 0860098 150 of 186 validation methods T; the user manual named as SPAP 6.1 names it; approval table added. |
+| 1.2 | 2026-12-27 | Brought up to date, no status changed: the SPAP issue it applies to, and the security and dependability analyses, approved and no longer drafts (section 4). Approved by the project owner on 2026-12-27. |

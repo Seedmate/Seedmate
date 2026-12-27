@@ -1250,3 +1250,15 @@ firmware does. The decisions are the project owner's.
 | A processor exception stopped with the last screen shown, without wiping (found while answering when "FAULT DETECTED" appears) | Confirmed | Fixed on 2026-12-22 (owner's decision): any exception that is not the settings page wipes the RAM, with the stack taken from its top in case the stack pointer is the cause, and stops with "DEVICE ERROR", its kind and address, and "SECRETS WIPED" (SR-REL-004, simulator `cpu_stop.txt`). `run_binary.py ram` raises two real ones on the binary, a bus error and an unaligned load with the stack pointer lost: nothing is left in the RAM but that line of text. |
 
 Nothing is open.
+
+## 20. IND-C2 again: a changed app is not started (2026-12-27)
+
+The check of the app at every boot (IND-C2, decided on 2026-12-05) warned
+"APP CHANGED IN FLASH" and OK started the app. On 2026-12-27, while running
+device test BOOT-22, the owner decided that such an app is not started: OK
+leads to the update from the SD card (SR-BL-012). No legitimate use is lost: a
+firmware of the user's own installed from the card has its right record, and
+one programmed whole with a programmer has none ("NO RECORD"). What it adds is
+against damaged flash; someone with a programmer can still erase or forge the
+record, or replace the bootloader (R-10). Unofficial firmware is still
+installed and started with its warning, as decided before.

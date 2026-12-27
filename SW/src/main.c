@@ -14071,7 +14071,7 @@ int SSS_N = 9;
                             print_word_number_top(word_number, word_number_text);
                             print_previous_confirmed_word(word_number, word_number_text);
                             print_keyboard_with_validation(lt_idx, found_bool, word);
-                        }   else if (seed_pointer==cSEED_timer){// Stopwatch test only
+                        }   else if (seed_pointer==cSEED_timer){// Stopwatch
                             sha256_init(&stopwatch_ctx);
                             sha256_update(&stopwatch_ctx, (const BYTE *)"SEEDMATE STOPWATCH", 18);
                             memzero(data_array_256b, sizeof(data_array_256b));

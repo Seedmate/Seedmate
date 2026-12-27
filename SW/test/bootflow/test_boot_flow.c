@@ -8,14 +8,16 @@
 //     flash is touched; BACK, a damaged file and a file for another device
 //     leave it as it was;
 //   - a signed update is written whole and recorded as official; the next
-//     boot starts it with no warning, and a changed flash is told;
+//     boot starts it with no warning, and a changed flash is told and never
+//     started: OK goes on to the update, which installs it again;
 //   - a missing, short or wrong signature is named, and installs as unofficial;
 //   - a file that changes between the check and the writing is never started;
 //   - a power cut at any flash operation never starts a half written app, also
 //     when it leaves double-words the ECC of the flash cannot correct: reading
 //     one raises an exception, which the bootloader must get out of by itself;
 //   - the bootloader and the settings page are never written;
-//   - an app is not started when the write protection did not take.
+//   - an app is not started when the write protection did not take;
+//   - the hex of the lab step of BOOT-22 gives the warning that test asks for.
 //
 // The bootloader reads the flash at its KSEG1 addresses (0xBD000000) and
 // jumps to 0x9D003801: both, and the RAM flag, are mapped there with
@@ -23,7 +25,7 @@
 //
 //   gcc -std=gnu99 -O2 -w -DHEXFLASH_HOST_TEST -Istub -I../../../bootloader/src
 //       -o test_boot_flow test_boot_flow.c ../../../bootloader/src/hex_flash.c ../../../bootloader/src/boot_sha.c
-//   test_boot_flow UPDATE.HEX UPDATE.SIG      (build_test.bat)
+//   test_boot_flow UPDATE.HEX UPDATE.SIG [BOOT-22.unified.hex]      (build_test.bat)
 #include <windows.h>
 #include <stdio.h>
 #include <setjmp.h>
@@ -312,12 +314,29 @@ int main(int argc, char **argv) {
 
     // 2. The flash changed afterwards
     flash[OFS(0x1D010000u)] ^= 1;
-    CHECK(power_on(false) == END_APP && says("red APP CHANGED IN FLASH") && questions >= 1);
-    flash[OFS(0x1D010000u)] ^= 1;
+    CHECK(power_on(false) == END_FINISH && strstr(asked, "ERASE APP AND WRITE?") && questions >= 2);
+    CHECK(says("green UPDATE DONE") && app_is(image));          // OK on the warning, OK on the update
+    CHECK(power_on(false) == END_APP && screen[0] == '\0' && questions == 0);
+    // The first and the last byte checked, and one of the record; no card, then BACK: never started
+    {
+        static const uint32_t at[4] = {HEXFLASH_APP_PHYS_BASE, 0x1D010000u, HEXFLASH_APP_PHYS_END - 1u, BOOT_STATE_PHYS + 40u};
+        for (int i = 0; i < 4; i++) {
+            flash[OFS(at[i])] ^= 1;
+            card_status = 1;
+            for (int again = 0; again < 2; again++) {
+                CHECK(power_on(false) == END_FINISH && says("red SD CARD NOT READY") && says("APP NOT TOUCHED") && questions >= 1 && operations == 0);
+            }
+            card_status = 0; press_ok = false;
+            CHECK(power_on(false) == END_FINISH && says("UPDATE CANCELLED") && operations == 0);
+            press_ok = true;
+            flash[OFS(at[i])] ^= 1;
+            CHECK(power_on(false) == END_APP && screen[0] == '\0');
+        }
+    }
     // and a protection that does not take: not started
     for (lock_fails = 1; lock_fails <= 2; lock_fails++) CHECK(power_on(false) == END_FINISH && says("red FLASH NOT LOCKED"));
     lock_fails = 0;
-    printf("ok   a changed flash is told, an unlocked one does not start the app\n");
+    printf("ok   a changed flash is told and not started, an unlocked one does not start the app\n");
 
     // 3. BACK
     old_unit(); press_ok = false;
@@ -444,6 +463,24 @@ int main(int argc, char **argv) {
     CHECK(outside == 0 && twice == 0);
     CHECK(memcmp(flash, before, OFS(BOOT_STATE_PHYS)) == 0 && page_is(HEXFLASH_APP_PHYS_END, 0x5E));
     printf("ok   the bootloader and the settings page are never written\n");
+
+    // The lab hex of BOOT-22, as the PICkit leaves the chip: one byte of the
+    // application differs from its record, and with that byte right it is healthy
+    if (argc > 3) {
+        hex = load(argv[3], &hex_len);
+        hex_image();
+        old_unit();
+        memcpy(flash, image, SIZE);
+        card_status = 1;
+        CHECK(power_on(false) == END_FINISH && says("red APP CHANGED IN FLASH") && says("REINSTALL IT FROM SD") && !says("UNOFFICIAL") && says("red SD CARD NOT READY"));
+        card_status = 0;
+        uint8_t *x = NULL;
+        for (uint32_t i = OFS(HEXFLASH_APP_PHYS_BASE); i < OFS(HEXFLASH_APP_PHYS_END); i++) if (memcmp(flash + i, "v2.0rcX", 8) == 0) x = flash + i + 6;
+        CHECK(x != NULL);
+        if (x != NULL) *x = '1';
+        CHECK(power_on(false) == END_APP && screen[0] == '\0' && questions == 0);
+        printf("ok   the lab hex of BOOT-22: APP CHANGED IN FLASH, by its one letter only\n");
+    }
 
     printf(failures ? "%d of %d CHECKS FAILED\n" : "ALL TESTS PASSED (%d checks)\n", failures ? failures : checks, checks);
     return failures != 0;

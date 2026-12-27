@@ -2,8 +2,8 @@
 
 | Document | SM-SRS |
 |---|---|
-| Issue | 1.11 (approved by the project owner on 2026-12-25) |
-| Date | 2026-12-25 |
+| Issue | 1.14 (approved by the project owner on 2026-12-27) |
+| Date | 2026-12-27 |
 | Software item | Seedmate Lynx application firmware (`SW/src`) and bootloader (`bootloader/src`) |
 | Criticality category | B (`software-product-assurance-plan.md`, section 4) |
 
@@ -332,8 +332,9 @@ system specification above it).
 | SR-BL-009 | The bootloader shall refuse a card that is not FAT16 or FAT32 with "NOT FAT16 OR FAT32", leaving the application as it was. | R | T | Feature |
 | SR-BL-010 | The bootloader shall read back every double word it programs and stop the update with a flash error when it differs. | R | A | Audit B4 |
 | SR-BL-011 | The bootloader shall install an older version as well as a newer one (no anti-rollback), the signature being the check of origin. | R | T | Audit IND-H3 |
-| SR-BL-012 | After an update, the bootloader shall record the SHA-256 of the application area as written; at every boot of an application it installed, it shall compute it again in under 5 seconds, drawing a progress bar and no text, start the application without a word when it matches (so that the start says nothing of the device, SR-DEC-001) and, when it differs, show "APP CHANGED IN FLASH" in red before OK starts it. | R | T | Audit IND-C2, decided by the user on 2026-12-05; audit 2026-12-22, OP-03 |
+| SR-BL-012 | After an update, the bootloader shall record the SHA-256 of the application area as written; at every boot of an application it installed, it shall compute it again, drawing a progress bar and no text, start the application without a word when it matches (so that the start says nothing of the device, SR-DEC-001), with the start screen in view within 6 seconds of the power-on, and, when it differs, show "APP CHANGED IN FLASH" in red and never start it: OK shall lead to the update from the SD card, which installs an application again. | R | T | Audit IND-C2, decided by the user on 2026-12-05; audit 2026-12-22, OP-03; a changed application not started, decided by the user on 2026-12-27 |
 | SR-BL-013 | At every start, before it trusts them, the bootloader shall read whole the page of the application reset block and its state page; one that cannot be read (an uncorrectable ECC error, as a power cut can leave) shall be erased and the device restarted, so it counts as no application or as no record of it, and one that stays unreadable shall be told ("FLASH READ ERROR"), never erased without end. | T | T | Power cut bench, 2026-12-13 |
+| SR-BL-014 | At power-on the display shall stay dark until its first image is drawn: no white or random screen shall be seen. | R | T | Owner, 2026-12-26 |
 
 ### 5.3 Performance requirements (PERF)
 
@@ -407,7 +408,7 @@ requirements and is not covered by this specification.
 |---|---|---|---|---|
 | SR-QUA-001 | Deleted in issue 0.3: a rule of the development process, not of the software; moved to `software-product-assurance-plan.md`, section 7.4. | - | - | Owner, 2026-11-28 |
 | SR-QUA-002 | Statement and decision coverage shall be 100 % as the SPAP states (category B), with analysis for code not run on the host. | A | A | ECSS-E-ST-40_0860135 |
-| SR-QUA-003 | The project's own code (not the third party code, adopted as published) shall build with `-Wall -Werror`, use no dynamic memory, and follow the rules of MISRA C:2012 as its compliance record states (`SW/docs/misra.md`): no violation of a mandatory rule, every required rule followed or covered by a deviation record of its own with its reason and compensation, every advisory rule applied or disapplied by name; and in the files that read outside data or handle secrets (`psbt.c`, `psbt_sign.c`, `descriptor.c`, `vault.c`, `kef.c`, `fountain.c`) every finding of the rules that can hide a defect shall be reviewed with its reason. | A | R | SPAP 7.3; owner, 2026-12-15 |
+| SR-QUA-003 | The project's own code (not the third party code, adopted as published) shall build with `-Wall -Werror`, use no dynamic memory, and follow the rules of MISRA C:2012 as its compliance record states (`SW/docs/misra.md`): no violation of a mandatory rule, every required rule followed or covered by a deviation record of its own with its reason and compensation, every advisory rule applied or disapplied by name; and in the files that read outside data or handle secrets (`psbt.c`, `psbt_sign.c`, `descriptor.c`, `vault.c`, `kef.c`, `fountain.c`, `sd_clone.c`) every finding of the rules that can hide a defect shall be reviewed with its reason. | A | R | SPAP 7.3; owner, 2026-12-15 |
 
 ### 5.11 Reliability requirements (REL)
 
@@ -510,6 +511,10 @@ independent QA review and what was done with each are in
 | Project owner | Approved, issues 1.7 and 1.8 (the last decisions on the same audit) | 2026-12-23 |
 | Project owner | Approved, issue 1.9 (SR-BAK-011 and SR-VLT-009) | 2026-12-23 |
 | Project owner | Approved, issue 1.10 (SR-SD-011, FORMAT FILES CARD) | 2026-12-23 |
+| Project owner | Approved, issue 1.11 (SR-SD-012, CLONE SEED CARD; SR-SD-009) | 2026-12-25 |
+| Project owner | Approved, issue 1.12 (SR-BL-014; `sd_clone.c` in SR-QUA-003) | 2026-12-27 |
+| Project owner | Approved, issue 1.13 (SR-BL-012, 6 seconds from the power-on to the start screen) | 2026-12-27 |
+| Project owner | Approved, issue 1.14 (SR-BL-012, a changed application is not started) | 2026-12-27 |
 
 ## 11. Change record
 
@@ -529,3 +534,6 @@ independent QA review and what was done with each are in
 | 1.9 | 2026-12-23 | The backup tool page reads the seed card (asked by the owner): new SR-BAK-011 (encrypted seeds and seed slots) and SR-VLT-009 (the vault). No change of the firmware. Approved by the owner on 2026-12-23. |
 | 1.10 | 2026-12-23 | New SR-SD-011, FORMAT FILES CARD (asked by the owner for the first release); the file card term names it. Approved by the owner on 2026-12-23. |
 | 1.11 | 2026-12-25 | New SR-SD-012, CLONE SEED CARD (asked by the owner for the first release); SR-SD-009 says that a card put in after the power-on works at the first try (found on the device). Approved by the project owner on 2026-12-25. |
+| 1.12 | 2026-12-27 | After the review of the validation page and the specifications: new SR-BL-014 (no white screen at power-on, which device test BOOT-25 already checked); SR-QUA-003 names `sd_clone.c` among the files whose findings are reviewed, as done since 2026-12-25. Approved by the project owner on 2026-12-27. |
+| 1.13 | 2026-12-27 | SR-BL-012: the time is counted from the power-on to the start screen, what a user can measure, and its limit is 6 seconds instead of 5 for the hash alone (about 5.5 s measured by the owner on the device in BOOT-22 on 2026-12-27; both the change and the limit asked by the owner). Approved by the project owner on 2026-12-27. |
+| 1.14 | 2026-12-27 | SR-BL-012: an application that is no longer what the update wrote is not started any more; until now OK started it after the warning. Decided by the owner on 2026-12-27: no legitimate use needs it (a firmware of the user's own, installed from the card, has its right record), and a device that handles seeds must not run damaged code. Unofficial firmware is still installed and started with its warning (SR-BL-006). Approved by the project owner on 2026-12-27. |

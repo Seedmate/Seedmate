@@ -163,7 +163,8 @@ build: no date, time or file path ends up in the firmware (the code has no
 stays in the `.elf`, not in the `.hex`), and every file the build needs is in
 git.
 
-On 2026-12-26 (`v2.0rc2`, not signed): the files as git gives them, written
+On 2026-12-26 (`v2.0rc2` as in commit 7a51f42, not signed; a later change of
+the sources gives other hashes): the files as git gives them, written
 once with CR LF line ends and once with LF (`core.autocrlf` true and false),
 the second in a folder whose path has a space, both built with the steps of
 this document from the makefile generator on, gave the same three files:
@@ -207,9 +208,10 @@ application since 2026-11-28 (one generated file, `plib_evic.c`, adds
 `-Wno-array-bounds`: its register arithmetic is a false positive at `-O2`).
 `bootloader/Makefile` must be in git: without it a clone cannot build.
 
-Built on 2026-12-26 after the backlight was left off while the display is set
-up (working tree, not a release; two copies, one in a folder whose path has a
-space, gave the same file). Before, on 2026-12-22, after the check of a healthy
+Built on 2026-12-27 after an app changed in the flash was no longer started
+(working tree, not a release; a copy in a folder whose path has a space gave
+the same file). Before, on 2026-12-26, after the backlight was left off while
+the display is set up, b6b70723...511aaa; on 2026-12-22, after the check of a healthy
 start was left without text (audit of 2026-12-22, OP-03), d4767e5a...7381d; on
 2026-12-21,
 after the lower case "l" of the shared font lost its base, 13edc293...6e807;
@@ -221,7 +223,7 @@ space, gave alike (2026-12-16, the new release key, 2f08a95d...464e;
 and 2026-12-09, the change to XC32 v6.00):
 
 ```
-b6b70723840b4a13d05094042fd0f721da4be2fcbba035fe772af8191b511aaa  bootloader.production.hex  (45,048 bytes)
+95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a  bootloader.production.hex  (45,212 bytes)
 ```
 
 The bootloader and the application of a release come from the same commit
@@ -268,7 +270,7 @@ of the release. Nothing secret is read: the device keeps no seed or key.
    (the user's preferences).
 
 The bootloader also checks the application area at every boot against the
-hash it recorded when it installed it (the bar at power on, audit IND-C2), but
+hash it recorded when it installed it (the bar at power on, audit IND-C2) and does not start it when it changed, but
 a unit that was tampered with could lie about that; reading it with a
 programmer does not depend on the unit.
 

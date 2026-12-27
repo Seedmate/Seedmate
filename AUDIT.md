@@ -42,7 +42,7 @@ Give the model these, in this order, before the code:
 3. `SW/docs/qa/dependability-analysis.md`: the failure modes and the
    hardware faults.
 4. `SW/docs/qa/software-requirements-specification.md`: what the firmware
-   must do (196 requirements) and how each is checked.
+   must do (199 requirements) and how each is checked.
 5. `SW/docs/security-audit.md` and `SW/docs/security-audit-independent_LLM.md`:
    the earlier audits, with every finding and its decision (sections 17 to 19
    of the first are the AI audits of December 2026).

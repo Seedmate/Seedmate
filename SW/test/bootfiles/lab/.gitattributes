@@ -1,0 +1,2 @@
+# Kept byte for byte, so their SHA-256 is the same in every clone
+*.hex -text

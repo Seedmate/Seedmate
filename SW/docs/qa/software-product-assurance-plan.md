@@ -2,11 +2,11 @@
 
 | Document | SM-SPAP |
 |---|---|
-| Issue | 1.2 (approved) |
-| Date | 2026-12-18 |
+| Issue | 1.3 (approved) |
+| Date | 2026-12-27 |
 | Software item | Seedmate Lynx application firmware and bootloader |
 | Criticality category | B (section 4) |
-| Status | Issue 1.0 approved by the project owner on 2026-11-25, issue 1.1 on 2026-12-17, issue 1.2 on 2026-12-18; a change raises the issue (1.2, 1.3...; 2.0 for a change of criticality or of the deviations) |
+| Status | Issue 1.0 approved by the project owner on 2026-11-25, issue 1.1 on 2026-12-17, issue 1.2 on 2026-12-18; issue 1.3 on 2026-12-27; a change raises the issue (1.4, 1.5...; 2.0 for a change of criticality or of the deviations) |
 
 Structure after the DRD of the SPAP, ECSS-Q-ST-80C Rev.2 Annex B. Where this
 plan refers to a requirement of a standard it gives its identifier, e.g.
@@ -39,7 +39,7 @@ It is not a certification: no independent body has assessed it.
 | RD2 | NIST SP 800-218 v1.1, Secure Software Development Framework |
 | RD3 | BIP32, BIP39, BIP44, BIP48, BIP49, BIP67, BIP84, BIP85, BIP86, BIP143, BIP146, BIP173, BIP174, BIP340, BIP341, BIP350, BIP370, BIP371, BIP380, BIP389; SLIP-0132; RFC 1924, RFC 2104, RFC 6979, RFC 8018, RFC 8554; FIPS 180-4, FIPS 197, NIST SP 800-38D; BCR-2020-005, BCR-2020-006, BCR-2020-007, BCR-2020-010, BCR-2020-012, BCR-2020-015; BBQr; SeedQR; Krux KEF; NIP-06, NIP-19; EFF Short Wordlist 1 |
 | RD4 | `SW/CLAUDE.md`, the project rules and the description of every function |
-| RD5 | `SW/docs/security-audit.md` and `SW/docs/security-audit-independent_LLM.md`, the security audits |
+| RD5 | `SW/docs/security-audit.md` and `SW/docs/security-audit-independent_LLM.md`, the security audits; the AI audits of December 2026 as delivered (`SW/docs/security-audit-Neon-2026-12-16.md`, `SW/docs/security-audit_carbon.md`, `SW/docs/security-audit-skill-2026-12-20/`, `SW/docs/security-audit_opus5_6.md`), with their decisions in sections 17 to 19 of the first |
 
 ## 3. Terms
 
@@ -342,7 +342,7 @@ standards and where its evidence is.
 |---|---|---|
 | 1 | This plan; the SRS and the HWRS with methods; the traceability matrices generated and checked by a script; the clause by clause tailoring matrix; the security and the dependability analyses | Done: the v1.0 documentation baseline approved on 2026-12-17 (plan and HWRS issue 1.1, SRS, tailoring matrix, the two analyses, the reuse file and the acceptance procedure issue 1.0); the tailoring matrix keeps D7, D8 and its open rows as proposals to decide |
 | 2 | Static analysis (MISRA C:2012) and code coverage of the host benches | Done on 2026-12-14 and 2026-12-15: coverage report (`SW/test/coverage/`), MISRA compliance record (`SW/docs/misra.md`, deviations approved on 2026-12-15) |
-| 3 | Verification report and validation report generated per firmware release, and per hardware revision its qualification report and the acceptance records of its units (HWRS 5.9), each listing the deviations and waivers it keeps; NCR register | Started on 2026-12-16: the reuse file (`software-reuse-file.md`), the register of field security reports and the draft procedure of the acceptance test (`manufacturing-acceptance-procedure.md`); the reports and the NCR register not started |
+| 3 | Verification report and validation report generated per firmware release, and per hardware revision its qualification report and the acceptance records of its units (HWRS 5.9), each listing the deviations and waivers it keeps; NCR register | Started on 2026-12-16: the reuse file (`software-reuse-file.md`), the register of field security reports and the procedure of the acceptance test (`manufacturing-acceptance-procedure.md`, approved on 2026-12-17; its current limits and the fixture to set with the first batch); the reports and the NCR register not started |
 | 4 | Third party ISVV (5.2), which closes D1 for its scope | Open: no third party review yet; open to anyone, or to a contractor the project owner engages |
 
 ## 11. Approval
@@ -352,6 +352,7 @@ standards and where its evidence is.
 | Project owner | Approved, issue 1.0 | 2026-11-25 |
 | Project owner | Approved, issue 1.1 (v1.0 documentation baseline) | 2026-12-17 |
 | Project owner | Approved, issue 1.2 (corrections of the documentation review) | 2026-12-18 |
+| Project owner | Approved, issue 1.3 (brought up to date) | 2026-12-27 |
 
 ## 12. Change record
 
@@ -361,3 +362,4 @@ standards and where its evidence is.
 | 1.1 | 2026-11-28 | After the independent QA review (`qa-documents-review.md`, findings QA-08, QA-10, QA-11, QA-15, QA-16, QA-17): software item named Seedmate Lynx; specifications added to RD3; reviews of the documents in 6.2; reports of independent reviewers kept in their language (6.2); delivery as `UPDATE.HEX` and `UPDATE.SIG`, one index per file (6.4), SPR handled as an NCR and the open work in `SW/docs/pending.md` (6.5); the whole reuse list (6.6); `-Wall -Werror` and the reproducible build stated for the application and the bootloader (7.3); host benches pass before a change is reported (7.4); every function described in `SW/CLAUDE.md` (D5); phase 3 covers hardware revisions. The process rules SR-QUA-001, SR-MNT-001, SR-MNT-002 and SR-CFG-002 moved here from the SRS (6.4, 6.5, 7.4, D5). Deviations unchanged. On 2026-12-15: the security analysis and the dependability analysis added (6.2, 6.3, phase 1), phase 2 recorded as done (10). On 2026-12-16: the reuse file, the user support and security report policy, the register of field security reports and the acceptance procedure added to the records of 6.2, and the user manual named as it is. |
 | 1.1 (approved) | 2026-12-17 | Approved by the project owner on 2026-12-17 as part of the v1.0 documentation baseline, published ahead of the device tests for the audit campaign of `AUDIT.md`; what the device tests change raises the issue. |
 | 1.2 | 2026-12-18 | After the documentation review (`SW/docs/documentation-review-2026-12-17.md`; dispositions in `SW/docs/documentation-review-dispositions.md`), approved by the project owner on 2026-12-18: the approval table brought up to date; the traceability matrices named as generated by `SW/test/qa/trace.py` (DOC-07). |
+| 1.3 | 2026-12-27 | Brought up to date, no rule or deviation changed: the AI audits of December 2026 in RD5; the acceptance procedure no longer a draft (section 10, phase 3). Approved by the project owner on 2026-12-27. |

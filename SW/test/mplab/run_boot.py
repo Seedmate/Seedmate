@@ -6,7 +6,7 @@
 Calls the binary's own SHA-256 (one block, many blocks, several calls) and
 checks with it, and with the public key in the binary, the newest release
 signature of ../../signatures (the folder of the highest index of the key in
-use; none yet after the key of 2026-12-16 until the first signing) by the
+use) by the
 algorithm of boot_lms.c compiled here, and one with a bit changed.
 
 What the simulator cannot judge (found on 2026-12-11):

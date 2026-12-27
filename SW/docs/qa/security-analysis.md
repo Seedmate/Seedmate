@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Item | Seedmate Lynx firmware: application and bootloader |
-| Issue | 1.6 (approved by the project owner on 2026-12-25) |
-| Date | 2026-12-25 |
-| Status | Awaiting the project owner |
+| Issue | 1.8 |
+| Date | 2026-12-27 |
+| Status | Issue 1.8 approved by the project owner on 2026-12-27 |
 
 ## 1. Purpose and scope
 
@@ -35,7 +35,7 @@ section 6. The analysis is updated as section 11 says.
 |---|---|
 | AD1 | ECSS-E-ST-40C Rev.1, clauses 5.11 |
 | AD2 | ECSS-Q-ST-80C Rev.2, clause 6.2.9 |
-| RD5 | Security audits: `SW/docs/security-audit.md` (with the decisions on the AI audits of December 2026, sections 17 to 19), `SW/docs/security-audit-independent_LLM.md` |
+| RD5 | Security audits: `SW/docs/security-audit.md` (with the decisions on the AI audits of December 2026, sections 17 to 19), `SW/docs/security-audit-independent_LLM.md`; those AI audits as delivered: `SW/docs/security-audit-Neon-2026-12-16.md`, `SW/docs/security-audit_carbon.md`, `SW/docs/security-audit-skill-2026-12-20/`, `SW/docs/security-audit_opus5_6.md` |
 | SPAP | `software-product-assurance-plan.md` |
 | SRS | `software-requirements-specification.md` |
 | HWRS | `hardware-requirements-specification.md` |
@@ -162,14 +162,14 @@ what stays after it, and is accepted by the project owner's decision named.
 |---|---|---|---|---|---|---|
 | R-01 | A PSBT makes the device sign a payment other than the one shown (change to a foreign key, hidden output, fee inflated) | T-1, EP-1 | A / 1 | Every key claimed ours derived again (SR-SIG-006); change only when ours in the mode signed (SR-SIG-007); every destination, the fee and warnings shown before SIGN (SR-SIG-008, SR-SIG-009); multisig change and inputs checked against the descriptor (SR-MS-007, SR-SIG-016) | Hostile PSBT test suite, 200 hostile PSBTs and the 20 invalid BIP174 vectors in 11 modes, frozen outcomes (SR-SIG-013); simulator `hostile.txt`, `ms_attack.txt`, `ms_other.txt` | None known. The user must read the address on screen (E-3) |
 | R-02 | Fee attack on segwit v0 inputs without their previous tx | T-1, EP-1 | A / 1 | Previous tx required except taproot (SR-SIG-005, IND-H7); with the setting SIGN WITHOUT PREV TX on, "AMOUNTS NOT VERIFIED" in yellow | `OWN-segwit_no_prev_tx`, `single+prevtx` mode | With the setting on, the user accepts unverified amounts (owner, 2026-12-01) |
-| R-03 | Malformed input overflows a buffer or loops (code execution, crash, stack overflow) | T-1, EP-1..EP-7 | A / 1 | Bounds before every copy (SR-SEC-008); CompactSize and CBOR counts checked (SR-MS-004, SR-SIG-002); sector budgets (SR-SD-007); stack guard (SR-RES-002); no dynamic memory, no recursion, no VLA (SR-RES-003, SR-QUA-003) | Fuzz HOST-10 with undefined behaviour traps; `scan_fuzz.py`; monkey HOST-13; MISRA HOST-16; call graph stack 7,328 of 8,768 B | None known; the stack guard wipes the memory and stops the device |
+| R-03 | Malformed input overflows a buffer or loops (code execution, crash, stack overflow) | T-1, EP-1..EP-7 | A / 1 | Bounds before every copy (SR-SEC-008); CompactSize and CBOR counts checked (SR-MS-004, SR-SIG-002); sector budgets (SR-SD-007); stack guard (SR-RES-002); no dynamic memory, no recursion, no VLA (SR-RES-003, SR-QUA-003) | Fuzz HOST-10 with undefined behaviour traps; `scan_fuzz.py`; monkey HOST-13; MISRA HOST-16; call graph stack 7,304 of 8,776 B | None known; the stack guard wipes the memory and stops the device |
 | R-04 | A QR code reconfigures the scanner (e.g. to transcode bytes, change the output) | T-1, EP-5 | A / 1 (a Compact SeedQR read as another seed) | Setting codes closed before every scan, RAW OUTPUT set and read back (SR-QR-005); seed QR with bytes over 0x7F refused while RAW is not confirmed | `faults.txt` (`scan noraw`), device test QR-07 | An older sensor without RAW OUTPUT: refusal on screen |
 | R-05 | A descriptor with a foreign key makes change go to another wallet | T-1, EP-3 | A / 1 | Our key must be in it (SR-MS-002); review with fingerprints and receive address 0 (SR-MS-003) | `test_descriptor.c`, `ms_refusals.txt` | The user compares address 0 with the coordinator, which may be the one that lies, and on the device of every other cosigner, as the user manual says |
 | R-06 | A secret stays in RAM after UNLOAD, AUTO UNLOAD or a return to the main menu | T-3, T-6 | A / 2 | Wipes of every copy (SR-SEC-002, SR-SEC-003); stack wipe at every return to the main menu; AUTO UNLOAD (SR-SET-005) | `ram_flows.py`, `idle_sweep.py`, `run_binary.py ram` (HOST-07) | Data remanence in SRAM after power off is not addressed (no secret is kept by design, E-2) |
 | R-07 | Seed or key read from flash | T-2 | A / 2 | No secret ever written to flash (SR-SEC-001); settings only (SR-SET-001) | Review; `check_ram.py` finds no secret in the settings file | None: there is nothing to read |
 | R-08 | Thief uses a loaded seed | T-3 | A / 2 | AUTO UNLOAD (10 minutes by default, SR-SET-005); no PIN | `idle.txt`, `idle_sweep.py` | Accepted: a loaded seed is on screen two presses away (owner, IND-H9 decision, 2026-11-23); the user unloads it |
 | R-09 | Side channel or glitch extracts a key while signing | T-6 | A / 3 | Constant time nonce inverse, curve multiplication, AES, HMAC and tag comparisons (SR-SEC-009); the fault handler and any processor exception wipe the RAM and stop (SR-REL-002, SR-REL-004); signature verified before release (SR-SIG-010) | HOST-15 (timing on the binary); review | Accepted: no protection against power or EM analysis (owner, 2026-11-23, audit section 16): an attacker with a probe in the device while it is in use would rather read the display bus, where the words pass in clear |
-| R-10 | Modified firmware installed (evil maid, supply chain, malicious update) | T-5, T-7, EP-7 | A / 2 | Hash of the file shown and LMS signature verified (SR-BL-003, SR-BL-004); "UNOFFICIAL FIRMWARE" at every boot of an unsigned app (SR-BL-006); app hash checked at every boot (SR-BL-012); flash locked before the jump (SR-BL-007, SR-SEC-006); reproducible build (SR-CFG-001) | bootflow bench, BOOT tests, HOST-08, `build_twice.sh` | A replaced bootloader (programmer, case open) is not detected by the device: the transparent case, the published photographs and the comparison of the flash with the build are the user's checks (HR-ARC-006, HR-ARC-007, IND-C1, owner 2026-12-05) |
+| R-10 | Modified firmware installed (evil maid, supply chain, malicious update) | T-5, T-7, EP-7 | A / 2 | Hash of the file shown and LMS signature verified (SR-BL-003, SR-BL-004); "UNOFFICIAL FIRMWARE" at every boot of an unsigned app (SR-BL-006); app hash checked at every boot, and an app that changed not started (SR-BL-012); flash locked before the jump (SR-BL-007, SR-SEC-006); reproducible build (SR-CFG-001) | bootflow bench, BOOT tests, HOST-08, `build_twice.sh` | A replaced bootloader, or an app changed together with its record or with the record erased ("NO RECORD") (programmer, case open), is not stopped by the device: the transparent case, the published photographs and the comparison of the flash with the build are the user's checks (HR-ARC-006, HR-ARC-007, IND-C1, owner 2026-12-05) |
 | R-11 | Old firmware with a known bug installed | T-5, EP-7 | A / 2 | Signature and hash shown; no anti-rollback by decision (SR-BL-011) | BOOT tests | Accepted (owner, IND-H3, 2026-11-20): the user must be able to go back |
 | R-12 | A test signature valid on units sold | T-7 | A / 3 | New release key for 2.0, test signatures not valid on delivered units (SR-CFG-005, IND-H3): made on 2026-12-16, in `boot_lms.c`, the old key retired to `signatures/old_keys/` | `test_lms.js` (the key of `SIGNATURES.md` is the bootloader's, the retired one is not); no unit was delivered before the new key, so none trusts the retired one | None; the key's words are protected as section 9 says |
 | R-13 | Signing key leaked or an index used twice | T-7, AS-7 | A / 3 | 24 words only (IND-M5); `lms_sign.html` refuses an index without its row or used for another file (IND-H16); offline signing computer, live system without persistence (SIG) | `test_lms.js` HOST-03 | Depends on the owner following SIG (section 9) |
@@ -245,7 +245,7 @@ plain words, with the advice to restore a backup once with another tool:
 
 | Id | Recommendation | Status |
 |---|---|---|
-| REC-01 | Generate the release LMS key and put its public key in `boot_lms.c` before units ship (R-12) | Closed on 2026-12-16 (key made, bootloader rebuilt, `2f08a95d...464e`); the signing of the first release candidate with it remains (`pending.md`); no unit was delivered with the retired key, so its device test (BOOT-20) was removed on 2026-12-19 |
+| REC-01 | Generate the release LMS key and put its public key in `boot_lms.c` before units ship (R-12) | Closed on 2026-12-16 (key made, bootloader rebuilt, `2f08a95d...464e`); the first release candidate signed with it on 2026-12-26 (index 0, v2.0rc1); no unit was delivered with the retired key, so its device test (BOOT-20) was removed on 2026-12-19 |
 | REC-02 | Carry section 10 into the user manual | Closed: user manual, section "Staying safe" (2026-12-16) |
 | REC-03 | Keep a register of field security reports (section 11) | Started: `field-security-reports.md` (2026-12-16); a first version from public reports on similar devices is to research (`pending.md`) |
 | REC-04 | Add media sanitisation and its record to the signing procedure (section 9) | Open: owner's decision |
@@ -295,6 +295,9 @@ to a risk here:
 | Project owner | Approved, issue 1.3 (decisions on the audit of 2026-12-22) | 2026-12-22 |
 | Project owner | Approved, issue 1.4 (the last decisions on the same audit) | 2026-12-23 |
 | Project owner | Approved, issue 1.5 (FORMAT FILES CARD) | 2026-12-23 |
+| Project owner | Approved, issue 1.6 (CLONE SEED CARD) | 2026-12-25 |
+| Project owner | Approved, issue 1.7 (brought up to date) | 2026-12-27 |
+| Project owner | Approved, issue 1.8 (a changed application is not started) | 2026-12-27 |
 
 ## 15. Change record
 
@@ -309,3 +312,5 @@ to a risk here:
 | 1.4 | 2026-12-22 | R-05: address 0 compared on every other cosigner's device (OP-25); R-09: a processor exception wipes the RAM too (SR-REL-004). Approved by the owner on 2026-12-23. |
 | 1.5 | 2026-12-23 | R-18: FORMAT FILES CARD (SR-SD-011) and the card changed at its question; R-03: the size of the stack. Approved by the owner on 2026-12-23. |
 | 1.6 | 2026-12-25 | R-16 and R-18: CLONE SEED CARD (SR-SD-012); two cards with the same vault get different vault IDs, and their nonces are hashes of the counter and the text, so entries written later on each never share one with another text. Approved by the project owner on 2026-12-25. |
+| 1.7 | 2026-12-27 | Brought up to date, no risk or measure changed: the approval of issue 1.6 in its table, the stack figures of R-03, REC-01 (the first release candidate is signed), the audits of December 2026 named in RD5. Approved by the project owner on 2026-12-27. |
+| 1.8 | 2026-12-27 | R-10: an app changed in the flash is not started (SR-BL-012, decided by the owner on 2026-12-27); what someone with a programmer can still do said in full. Approved by the project owner on 2026-12-27. |

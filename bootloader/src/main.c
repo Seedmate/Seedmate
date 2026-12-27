@@ -241,17 +241,21 @@ static bool state_write(const uint8_t hash[32], const uint8_t flash[32], bool of
 // unit: words here would say what the device is before the decoy game of the
 // app is on screen, and only the units with it would be the odd ones if they
 // were silent alone (audit of 2026-12-22, OP-03). Otherwise (the flash changed
-// since: a programmer, a fault) a red warning; OK still starts it, as an
-// unofficial app
-static void app_check(void) {
+// since: a programmer, a fault) it returns false after a red warning, and the
+// app is not started: OK goes on to the update, which writes it again (decided
+// on 2026-12-27; an app of the user's own leaves its right record when it is
+// installed from the card, and none when a programmer writes the whole chip)
+static bool app_check(void) {
     uint8_t h[32];
     ui_init();
     flash_hash(h);
-    if (memcmp(h, (const void *)&BOOT_STATE[10], sizeof(h)) == 0) return;
+    if (memcmp(h, (const void *)&BOOT_STATE[10], sizeof(h)) == 0) return true;
     ui_screen("");
     ui_text(14, "APP CHANGED IN FLASH", UI_RED);
+    ui_text(26, "REINSTALL IT FROM SD", UI_WHITE);
     ui_grid(false, true);
     (void)wait_ok_back(false);
+    return false;
 }
 
 // Shown at every boot of an app without a valid signature. OK starts it.
@@ -403,15 +407,15 @@ int main(void)
     // MAGIC WORD CHECK (SHARED MEMORY)
     // =========================================================================
     // Update if the main application requested it, if OK + BACK are held,
-    // or if there is no app to start (factory state, failed update)
+    // if there is no app to start (factory state, failed update), or if the
+    // app is not the one that was installed
     bool forced = forced_update_requested();
     check_page(HEXFLASH_APP_PHYS_RESET);
     check_page(BOOT_STATE_PHYS);
     bool no_app = app_missing();
-    if (!forced && !no_app && *UPDATE_FLAG_ADDR != MAGIC_WORD_UPDATE) {
+    if (!forced && !no_app && *UPDATE_FLAG_ADDR != MAGIC_WORD_UPDATE && (!state_known() || app_check())) {
         // No update requested: the application starts, after a warning if it
         // was not installed with a valid signature
-        if (state_known()) app_check();
         if (!state_official()) warn_unofficial();
 #if BOOT_ECC_TEST
         tear_state_page();

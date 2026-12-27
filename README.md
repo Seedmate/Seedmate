@@ -30,6 +30,17 @@ backup each session, and nothing secret is ever written to the device.
 > design has been verified independently. Every known risk and every problem
 > found is public, and new reviewers are welcome: see [AUDIT.md](AUDIT.md).
 
+## How you use it
+
+1. Switch it on and load your seed from your own backup: typed, by QR code or
+   from an SD card. Or create a new one.
+2. Export the public key once, by QR code or file, to a wallet such as Sparrow.
+   That wallet watches the balance and prepares the transactions.
+3. To spend, scan the transaction (or read it from a card), check every
+   destination, the change and the fee on the device, and sign.
+4. The signed transaction goes back by QR code or card, and the wallet sends it.
+5. Unload the seed or switch off: the device holds no secret again.
+
 ## Why Seedmate
 
 - **Stateless by design.** No seed, key or passphrase is ever stored on the
@@ -48,8 +59,8 @@ backup each session, and nothing secret is ever written to the device.
   the published photographs and design files without opening the device.
 - **No intermediaries.** Each unit is shipped directly by the maker, with no
   reseller or warehouse in between.
-- **Your entropy.** Seeds come from coins, dice, cards or words you pick
-  yourself, with statistical checks of the input; every method can be
+- **Your entropy.** Seeds come from coins, dice, cards or words drawn at
+  random, with statistical checks of coins, dice and cards; every method can be
   reproduced with other tools, so you never have to take the device's word
   for it. With coins, raw dice and cards the bits are shown as you enter
   them and map straight to the words, so you can check the seed by hand
@@ -67,16 +78,16 @@ backup each session, and nothing secret is ever written to the device.
   SeedSigner and Krux, so third party tools can check them.
 - **Verifiable firmware.** Updates are signed with a post-quantum hash based
   signature (LMS, RFC 8554). The bootloader shows the SHA-256 of the file
-  before it installs, checks the app at every boot and locks the flash
-  before starting it. The build is reproducible, and the flash is left
+  before it installs, checks the app at every boot, does not start one that
+  changed, and locks the flash before starting it. The build is reproducible, and the flash is left
   readable on purpose, so anyone can compare a unit with the published build.
 - **Verified like flight software.** Developed under a quality programme
   after the ECSS space software standards (criticality B): a written
-  specification of 194 requirements, each with how it is verified and
-  validated; 184 formal device tests; benches that compare every result with
-  published test vectors or an independent implementation; security and
-  dependability analyses; and an open call for independent review, with a
-  reward ([AUDIT.md](AUDIT.md)). Details in [How it is verified](#how-it-is-verified).
+  specification where every requirement says how it is verified and
+  validated; a catalogue of about 200 device tests; benches that compare
+  results with published test vectors or an independent implementation;
+  security and dependability analyses; and an open call for independent
+  review, with a reward ([AUDIT.md](AUDIT.md)). Details in [How it is verified](#how-it-is-verified).
 - **Open.** Firmware, bootloader, schematics, PCB, enclosure, the test
   benches and the quality records are all in this repository.
 
@@ -128,6 +139,9 @@ test battery. The test seed is the public "abandon ... about".</sub>
   mnemonic to playing cards; all of them, the encrypted backups, the SD
   slots and the vault can be recovered without the device with the [offline backup page](https://seedmate.github.io/Seedmate_HTML_backup/),
   which also publishes the specification of every format with test vectors.
+- SD cards prepared on the device, without a computer: a card for seeds
+  (INITIALIZE CARD), a copy of it, seeds and vault, on a second card
+  (CLONE SEED CARD), and a FAT32 card for files (FORMAT FILES CARD).
 
 **Wallet and signing**
 - Single sig Native SegWit (BIP84), Nested SegWit (BIP49), Taproot key path
@@ -139,6 +153,8 @@ test battery. The test seed is the public "abandon ... about".</sub>
 - PSBT (BIP174) from animated QR (UR crypto-psbt, BBQr) or the SD card; the
   signed PSBT goes out as an animated QR or a file, for Sparrow and other
   coordinators.
+- A PSBT for another account, script type or network offers to switch the
+  wallet, showing the old and the new path, instead of only failing.
 - Addresses with QR, on-device address check (SCAN ADDRESS), xpub export as
   text, UR crypto-account or a wallet descriptor file, and the multisig
   descriptor exported again as an animated UR QR or a file.
@@ -163,8 +179,8 @@ reference for every value the device shows.
 
 | What | How much | Where |
 |---|---|---|
-| Requirements | 198, each with its verification and validation method | [SRS](SW/docs/qa/software-requirements-specification.md) |
-| Device tests | 190 for real units, plus 7 with other wallets and tools | [catalogue](SW/docs/validation/firmware_validation.html) |
+| Requirements | 199, each with its verification and validation method | [SRS](SW/docs/qa/software-requirements-specification.md) |
+| Device tests | 191 for real units, plus 7 with other wallets and tools | [catalogue](SW/docs/validation/firmware_validation.html) |
 | Host benches | 48 on a PC, each against published vectors or an independent implementation | [index](SW/docs/validation/host_benches.md) |
 | Hostile PSBTs | 200 crafted cases and the 20 invalid BIP174 vectors, in 11 wallet modes | `SW/test/psbt/test_malicious.c` |
 | Firmware simulator | 173 scripts, 855 screens compared; card, scanner, power and battery faults injected | `SW/test/sim/` |
@@ -172,7 +188,7 @@ reference for every value the device shows.
 | Mutation tests | 3,899 mutants of the signing code, 84 % detected, every survivor classified (2026-12-15) | [record](SW/docs/validation/mutation_tests.md) |
 | Code coverage | 96.8 % of the lines of the device binary (measured on 2026-12-14) | `SW/test/coverage/` |
 | Static analysis | MISRA C:2012 compliance record, risky rules reviewed one by one | [misra.md](SW/docs/misra.md) |
-| Secrets in RAM | Searched for after 44 flows and 1,581 interrupted screens | HOST-07 in the catalogue |
+| Secrets in RAM | Searched for after 44 flows and 1,581 interrupted screens (2026-12-23) | HOST-07 in the catalogue |
 | Analyses | Security (assets, attackers, 26 risks) and dependability (31 failure modes, hardware faults) | [security](SW/docs/qa/security-analysis.md), [dependability](SW/docs/qa/dependability-analysis.md) |
 | Audits | The project's own security passes and five AI audits, every finding with its decision | [record](SW/docs/security-audit.md), [independent LLM](SW/docs/security-audit-independent_LLM.md), [Neon](SW/docs/security-audit-Neon-2026-12-16.md), [Carbon](SW/docs/security-audit_carbon.md), [skill](SW/docs/security-audit-skill-2026-12-20/report.md), [Opus 5.6](SW/docs/security-audit_opus5_6.md) |
 | Reproducible build | The same `UPDATE.HEX` from any clone | [procedure](SW/docs/reproducible-build.md) |

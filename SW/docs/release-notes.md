@@ -1,6 +1,6 @@
 # Seedmate firmware - release notes
 
-## v2.0rc2 (release candidate 2, in progress; this build of 2026-12-26)
+## v2.0rc2 (release candidate 2, in progress; this build of 2026-12-27)
 
 Changes since v2.0rc1 (application `afbf7d52...9019`, signed with index 0 on
 2026-12-26, `signatures/000_2026-12-26_v2.0rc1/`):
@@ -8,6 +8,10 @@ Changes since v2.0rc1 (application `afbf7d52...9019`, signed with index 0 on
 - The screen no longer flashes white at power-on, nor when the application
   starts after the bootloader: the backlight is lit once the display is black
   (application and bootloader).
+- CREATE > STOPWATCH: the entry is no longer named "TEST ONLY"; it is still off
+  from the factory, and its warnings stay.
+- Bootloader: an app that changed in the flash since it was installed is not
+  started any more; OK leads to the update from the SD card.
 
 A release candidate of the firmware for Seedmate Lynx (v2 hardware,
 PIC32MM0256GPM036). It turns the offline seed calculator into an offline
@@ -110,7 +114,8 @@ it finds goes into the next candidate.
   warning that still allows other firmware), the whole file checked before
   the flash is touched; it reads FAT16 and FAT32 cards. At every boot it
   checks that the app in the flash is still the one it installed, with a bar
-  and no text when all is right, so the decoy game is not given away. The bootloader and
+  and no text when all is right, so the decoy game is not given away; an app that changed is not started, only
+  installed again. The bootloader and
   the app are write protected while the app runs, and the bootloader itself
   is only ever written with a programmer.
 - AUTO UNLOAD wipes everything after a time without a key (10 minutes from
@@ -143,11 +148,11 @@ it finds goes into the next candidate.
 
 - SHA-256 of `UPDATE.HEX` (`BIP39_MCC.X.production.hex`) built from the
   sources of this release:
-  `8cf41556d2f8dfcf316ae4cd8f4daa3d42dda5dc5ca8d1642e0444cbaa22e913`.
+  `cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b`.
 - Built with XC32 v6.00, `-Os` and link time optimization (the bootloader
   `-O2`).
-- Flash 227,127 B of 243,712 (93.2 %), RAM 23,932 B of 32,768 (73.1 %), no heap, stack 8,776 B.
+- Flash 227,119 B of 243,712 (93.2 %), RAM 23,932 B of 32,768 (73.1 %), no heap, stack 8,776 B.
 - Bootloader (programmed at manufacturing; FAT32 and the boot check of the app):
   SHA-256 of `bootloader.production.hex`
-  `b6b70723840b4a13d05094042fd0f721da4be2fcbba035fe772af8191b511aaa`, with the release key of 2026-12-16 (`signatures/SIGNATURES.md`; the key of 2026-11-11, which signed only test builds, is retired to `signatures/old_keys/`).
+  `95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a`, with the release key of 2026-12-16 (`signatures/SIGNATURES.md`; the key of 2026-11-11, which signed only test builds, is retired to `signatures/old_keys/`).
 - Signature: not signed yet (to be recorded in `signatures/SIGNATURES.md`).

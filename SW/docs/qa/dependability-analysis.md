@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Item | Seedmate Lynx firmware: application and bootloader, on the Lynx board |
-| Issue | 1.5 (approved by the project owner on 2026-12-25) |
-| Date | 2026-12-25 |
-| Status | Awaiting the project owner |
+| Issue | 1.7 |
+| Date | 2026-12-27 |
+| Status | Issue 1.7 approved by the project owner on 2026-12-27 |
 
 ## 1. Purpose and scope
 
@@ -122,7 +122,7 @@ words: why the failure matters and why the provision is enough.
 | FM-26 | Any screen | Stack overflow | Deep call path, large local variables | Memory corrupted | II | Stack sized from the call graph and measured; guard stops the device (SR-RES-002); no recursion, no arrays sized at run time (SR-RES-003, SR-QUA-003) | `stack_paths.py`, MISRA and `-Wvla` (HOST-16), fuzz (HOST-10), monkey (HOST-13); SEC-02, SEC-04 |
 | FM-27 | Screens | Warning hidden under the button grid | Layout | User signs without seeing a warning | II | WARNINGS page when they do not fit; nothing drawn in the grid (SR-OPR-005) | `screen_rules.py`, `text_fit.py` (HOST-12); SIG-09 |
 | FM-28 | Update | Interrupted update | Power cut, card removed | No app; the bootloader runs again and retries | III | Whole file checked first (SR-BL-002); reset block written last (SR-BL-005) | Bootflow bench; BOOT-13 |
-| FM-29 | Update | Wrong image installed | Corrupt file | Device runs a broken app | III | Hash shown and checked again while writing (SR-BL-003); every double word read back (SR-BL-010); app hash at every boot (SR-BL-012) | Bootflow bench, BOOT tests |
+| FM-29 | Update | Wrong image installed | Corrupt file | Device runs a broken app | III | Hash shown and checked again while writing (SR-BL-003); every double word read back (SR-BL-010); app hash at every boot, an app that changed not started (SR-BL-012) | Bootflow bench, BOOT tests |
 | FM-30 | Update | Bootloader or settings page erased | Defect in the address checks | Device needs a programmer, or settings lost | III | Records outside the app area refused (SR-BL-002); settings page never touched (SR-BL-008) | `check_pass1.c` (bootfiles bench) |
 | FM-31 | Recovery tool | A wrong seed reported as found | Defect | User "corrects" a good backup into a wrong one | II | Found only when the derived address equals the scanned one (SR-TOOL-004); address and path shown (SR-TOOL-006) | `test_recovery.c` against an independent search; TOOL-08..TOOL-10 |
 
@@ -377,7 +377,7 @@ there is, they would overwrite other data. Several measures, each checked:
   traps.
 
 **FM-27, a warning hidden under the button grid.** Every screenshot of the
-simulator (812) is checked for anything drawn in the grid area, and
+simulator (855 on 2026-12-27) is checked for anything drawn in the grid area, and
 the sources for texts that would not fit; when the warnings of a signature
 do not fit above the grid, a WARNINGS page lists them before SIGN.
 
@@ -387,7 +387,8 @@ leaves the current app working. It writes the app's start address last, so
 an update cut by a power loss leaves no app that can start, and the
 bootloader runs again and retries. It refuses any record outside the app
 area, which protects the bootloader itself and the settings page. It hashes
-the app at every boot and warns when it changed.
+the app at every boot and, when it changed, does not start it: it says so and
+leads to the update from the SD card.
 
 **FM-31, the recovery tool reports a wrong seed.** SEED RECOVERY declares a
 seed found only when the address it derives equals the address the user
@@ -408,7 +409,7 @@ and how bad the result is after that (the category of section 1).
 | HS-03 | Supply | Measurement fails | Gives 0, which never blocks; SETTINGS says "BATTERY NOT MEASURED" in red | IV | SR-REL-003 | Review of `battery_mv()`, simulator |
 | HS-04 | Program flash | Uncorrectable error in the settings page | Erases the page and restarts with the defaults, "SETTINGS RESET" | IV | SR-SET-006 | SET-08 |
 | HS-05 | Program flash | Uncorrectable error in the app's reset page or the bootloader's state page | The bootloader erases it and restarts, or "FLASH READ ERROR" | III | SR-BL-013 | BOOT-24 |
-| HS-06 | Program flash | Bits changed in the app area | App hash at every boot, "APP CHANGED IN FLASH" | III | SR-BL-012 | BOOT-22 |
+| HS-06 | Program flash | Bits changed in the app area | App hash at every boot, "APP CHANGED IN FLASH": not started, installed again from the SD card | III | SR-BL-012 | BOOT-22 |
 | HS-07 | RAM | Corruption by a fault or a glitch | A comparison of an authentication tag that does not end as it must wipes the RAM and stops with "FAULT DETECTED"; signatures verified before release | III | SR-REL-002, SR-SIG-010 | `fault_stop.txt`, `run_binary.py ram` (HOST-07) |
 | HS-08 | SD card | Removed, changed, answering garbage, write refused, slow | CRC on every command and block, sent again when wrong (a card that does not take it works without); sector budgets, 500 ms write timeout, every write read back, marker and vault ID checked again, the reason on screen | III | SR-SD-007, SR-SD-008, SR-SD-009, SR-SD-010, SR-VLT-004 | `sd_faults.py` (HOST-09), `sd_crc.txt`; SD-12 |
 | HS-09 | SD card | The card's controller keeps old copies | Said on screen after WIPE ALL CARD | II residual, accepted (SSA R-19) | SR-SD-002 | SD-02 |
@@ -472,7 +473,7 @@ checked against an implementation written apart from the firmware.
 
 | Id | Recommendation | Status |
 |---|---|---|
-| DR-REC-01 | Measure the deepest stack on the device (SEC-02) at every release, since the call graph is an estimate | Closed: SEC-02 is part of the validation of every release (`firmware_validation.html`, SEC-02 rev 6) |
+| DR-REC-01 | Measure the deepest stack on the device (SEC-02) at every release, since the call graph is an estimate | Closed: SEC-02 is part of the validation of every release (`firmware_validation.html`, SEC-02) |
 | DR-REC-02 | Check the display, the activity LED and the power LED in the acceptance test of every unit (HS-15 to HS-18) | Closed: in the acceptance procedure (`manufacturing-acceptance-procedure.md`, steps 4, 5, 7 and 9) |
 | DR-REC-03 | Ask users in the manual to check a backup once by restoring it with another tool (FM-01, FM-06..FM-10) | Closed: user manual, section "Staying safe" |
 | DR-REC-04 | If the vault ever had a separate map of used records per key, a record of another key could be reused (FM-18) | Closed: the map is common to every key by design (`docs/vault.md`), and `test_vault.c` checks it |
@@ -497,6 +498,9 @@ checked against an implementation written apart from the firmware.
 | Project owner | Approved, issue 1.2 (decisions on the audit of 2026-12-22) | 2026-12-22 |
 | Project owner | Approved, issue 1.3 (the last decisions on the same audit) | 2026-12-23 |
 | Project owner | Approved, issue 1.4 (FORMAT FILES CARD) | 2026-12-23 |
+| Project owner | Approved, issue 1.5 (CLONE SEED CARD) | 2026-12-25 |
+| Project owner | Approved, issue 1.6 (brought up to date) | 2026-12-27 |
+| Project owner | Approved, issue 1.7 (a changed application is not started) | 2026-12-27 |
 
 ## 9. Change record
 
@@ -510,3 +514,5 @@ checked against an implementation written apart from the firmware.
 | 1.3 | 2026-12-22 | HS-08: the CRC of the SD card (SR-SD-010); HS-19 new: a processor exception wipes the memory and says so (SR-REL-004); FM-05: the CRC there too; FM-09: a share taken for the seed (SR-SSS-009); FM-21: the vault records in the erase warnings; the stack and screenshot figures brought up to date (audit of 2026-12-22, `SW/docs/security-audit.md` section 19). Approved by the owner on 2026-12-23. |
 | 1.4 | 2026-12-23 | FM-20 and FM-21: FORMAT FILES CARD (SR-SD-011), which refuses a card with seeds or a vault. Approved by the owner on 2026-12-23. |
 | 1.5 | 2026-12-25 | FM-06, FM-20 and FM-21: CLONE SEED CARD (SR-SD-012). Approved by the project owner on 2026-12-25. |
+| 1.6 | 2026-12-27 | Brought up to date, no failure mode or provision changed: the approval of issue 1.5 in its table, the number of screenshots (FM-27), SEC-02 named without its revision. Approved by the project owner on 2026-12-27. |
+| 1.7 | 2026-12-27 | FM-28 to FM-30 and HS-06: an app changed in the flash is not started (SR-BL-012, decided by the owner on 2026-12-27). Approved by the project owner on 2026-12-27. |
