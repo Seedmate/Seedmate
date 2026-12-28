@@ -427,13 +427,13 @@ const TESTS = [
       { do: 'Re-insert the Files card with UPDATE.HEX + UPDATE.SIG and press OK to retry and complete the update.' },
       { check: 'Once the card is re-inserted, the retry verifies the signature and completes installation as green "OFFICIAL FIRMWARE".' }
     ] },
-  { id: 'BOOT-13', sec: 'BOOT', rev: 3, req: 'SR-BL-005', title: 'Power cut during an update',
+  { id: 'BOOT-13', sec: 'BOOT', rev: 4, req: 'SR-BL-005', title: 'Power cut during an update',
     about: 'Verifies that losing battery power during flash erase or flash programming cannot leave the device booting corrupted code or falsely claiming an incomplete flash is official.',
     flow: [
       { do: 'Start a signed firmware update, press OK to confirm, and switch the power off halfway through "WRITING THE NEW APP".' },
       { do: 'Switch the power back on (without holding any keys) and observe what happens.' },
       { check: 'On power-on after an interrupted erase or write, the bootloader detects the missing app reset block and enters update mode automatically ("NO APP INSTALLED", audit B1) — it never crashes or boots half-written code.' },
-      { do: 'Hold OK + BACK at power-on (or press OK with the update card inserted) to finish the update; then repeat the test once cutting power immediately when "ERASING THE APP" first appears.' },
+      { do: 'With the update card in the slot, no keys to hold: with no app the update opens by itself; press OK to confirm and let it finish. Then repeat the test once cutting power immediately when "ERASING THE APP" first appears.' },
       { check: 'Completing the update with the Files card restores normal official operation in both cases.' }
     ] },
   { id: 'BOOT-14', sec: 'BOOT', rev: 3, req: 'SR-BL-006', title: 'Unit programmed with the PICkit (factory state)', need: 'PICkit programmer',
@@ -454,15 +454,18 @@ const TESTS = [
       { do: 'Power on first without an SD card, press OK on the error, then insert a Files card with UPDATE.HEX + UPDATE.SIG and press OK.' },
       { check: 'Without a card it reports "NO APP: OK RETRIES"; once the card is inserted and OK is pressed, the firmware installs and boots normally.' }
     ] },
-  { id: 'BOOT-16', sec: 'BOOT', rev: 3, req: 'SR-BL-007 SR-SEC-006', title: 'Flash write protection', need: 'PICkit (last step only)',
-    about: 'Verifies hardware NVM write-protection (NVMPWP / BWP registers): at every boot the bootloader locks both boot flash and the entire application flash up to 0x1D03F800 so a bug in the app could never overwrite itself or the bootloader, while keeping the 2 KB settings page writable. The last step and its check, the negative test, need a PICkit; the rest works on any unit.',
+  { id: 'BOOT-16', sec: 'BOOT', rev: 4, req: 'SR-BL-007 SR-SEC-006', title: 'Flash write protection', need: 'PICkit + lab file SW/test/bootfiles/lab/BOOT-16.unified.hex (last steps only)',
+    about: 'Verifies hardware NVM write-protection (NVMPWP / BWP registers): at every boot the bootloader locks both boot flash and the entire application flash up to 0x1D03F800 so a bug in the app could never overwrite itself or the bootloader, while keeping the 2 KB settings page writable. The lab steps at the end, the negative test, need a PICkit; the rest works on any unit.',
     flow: [
       { do: 'Boot normally and open SETTINGS > MCU SERIAL NUMBER.' },
       { check: 'On production hardware SETTINGS > MCU SERIAL NUMBER displays green "FLASH LOCK OK" (confirming boot flash and program flash below the settings page are hardware-locked, audit B2/B3).' },
       { do: 'Go back, change a setting (for example SETTINGS > AUTO UNLOAD), confirm, power off and back on, and check that the setting persisted.' },
       { check: 'Changing a setting succeeds with green "SETTING SAVED" (never red "SETTING NOT SAVED / FLASH WRITE FAILED") and persists across reboots because the settings page sits just above the locked boundary.' },
-      { do: '(Lab step with PICkit) Flash a modified test bootloader that locks flash only below 0x1D003000, boot into SETTINGS > MCU SERIAL NUMBER to verify detection, then re-flash the production bootloader.' },
-      { check: 'With that intentionally incomplete test bootloader, the screen shows red "FLASH NOT LOCKED", proving the diagnostic actively checks the hardware registers.' }
+      { do: '(Lab step with PICkit) In MPLAB IPE, choose the device PIC32MM0256GPM036, load SW/test/bootfiles/lab/BOOT-16.unified.hex and press Program (whole chip erased). The file holds the application and a test bootloader that locks the program flash only below 0x1D003000. Disconnect the PICkit, then switch the device off and on.' },
+      { do: 'Press OK on "WARNING / UNOFFICIAL FIRMWARE / NO RECORD" (normal after the PICkit) and open SETTINGS > MCU SERIAL NUMBER.' },
+      { check: 'With that intentionally incomplete test bootloader, the screen shows red "FLASH NOT LOCKED", proving the diagnostic actively checks the hardware registers.' },
+      { do: '(Lab step with PICkit) Program the normal file, bootloader/dist/default/production/bootloader.production.unified.hex, in the same way. Switch off and on, press OK on the warning and open SETTINGS > MCU SERIAL NUMBER.' },
+      { check: 'Green "FLASH LOCK OK" again.' }
     ] },
   { id: 'BOOT-17', sec: 'BOOT', rev: 4, req: 'SR-BL-002', title: 'Random code with valid addresses',
     about: 'Tests worst-case recovery: if a user forces installation of an unsigned HEX file containing random garbage instructions at valid application addresses, hardware flash-locking protects the bootloader and OK + BACK recovers the device.',
@@ -539,14 +542,18 @@ const TESTS = [
       { do: 'Once inside the new app, trigger SETTINGS > UPDATE FIRMWARE once more to verify the RAM handoff flag at 0x80007FF8 enters update mode reliably.' },
       { check: 'Triggering SETTINGS > UPDATE FIRMWARE from the running app reliably signals the bootloader via the reserved RAM address 0x80007FF8.' }
     ] },
-  { id: 'BOOT-24', sec: 'BOOT', rev: 2, req: 'SR-BL-013', title: 'Flash page that cannot be read at start (power cut during an update)', need: 'PICkit + bootloader test build (BOOT_ECC_TEST 1 in bootloader/src/main.c)',
-    about: 'Every start reads the page of the app reset block and the state page of the bootloader; a power cut during an update can leave in them 8 bytes the ECC of the flash cannot correct, whose reading raises an exception. Checks on the real chip that the bootloader gets out of it: the test build leaves such bytes in the state page at every start of the app.',
+  { id: 'BOOT-24', sec: 'BOOT', rev: 3, req: 'SR-BL-013', title: 'Flash page that cannot be read at start (power cut during an update)', need: 'PICkit + lab file SW/test/bootfiles/lab/BOOT-24.unified.hex',
+    about: 'Every start reads the page of the app reset block and the state page of the bootloader; a power cut during an update can leave in them 8 bytes the ECC of the flash cannot correct, whose reading raises an exception. Checks on the real chip that the bootloader gets out of it: the lab file damages its state page when OK is pressed on the warning, 8 bytes at a time with other values each time, and reads them at once, so the exception is seen on the screen and the next start finds the page damaged. The application is never reached with this file.',
     flow: [
-      { do: 'Program with the PICkit the unified hex of a bootloader built with BOOT_ECC_TEST set to 1 (ready made: SW/test/bootfiles/lab/BOOT-24.unified.hex). Switch on, and press OK on each warning until the app starts.' },
-      { check: 'The bytes are written just before the app starts; their check may already show red "FLASH READ ERROR", where OK restarts the device.' },
-      { do: 'Switch off and on again and follow the screens. Repeat three times.' },
-      { check: 'Every start reaches "WARNING / UNOFFICIAL FIRMWARE / NO RECORD" (the unreadable state page was erased) and OK goes on; the device never stays black, stopped, or restarting without end.' },
-      { do: 'Program the normal unified hex again and install the signed update from SD.' },
+      { do: '(Lab step with PICkit) Program SW/test/bootfiles/lab/BOOT-24.unified.hex (whole chip erased). Disconnect the PICkit, then switch the device off and on.' },
+      { check: 'The screen shows "WARNING / UNOFFICIAL FIRMWARE / NO RECORD".' },
+      { do: 'Press OK.' },
+      { check: 'Red "FLASH READ ERROR": the chip raises the exception on the damaged bytes. If the application starts instead, the damage raised no exception and the test proves nothing: mark this check as failed and write it in the note.' },
+      { do: 'Without pressing any key, switch off and on.' },
+      { check: 'The device reaches "WARNING / UNOFFICIAL FIRMWARE / NO RECORD" by itself: the start found the page damaged, erased it and started again.' },
+      { do: 'Press OK ("FLASH READ ERROR" again), then OK once more, which restarts the device. Repeat three times.' },
+      { check: 'Every restart reaches the same warning; the device never stays black, stopped, or restarting without end.' },
+      { do: '(Lab step with PICkit) Program the normal file, bootloader/dist/default/production/bootloader.production.unified.hex, and install the signed update from the SD card (as in BOOT-03).' },
       { check: 'The normal bootloader and the signed update work as before (the bar with no text, then the start screen).' }
     ] },
   { id: 'BOOT-25', sec: 'BOOT', app: true, rev: 1, req: 'SR-BL-014', title: 'No white flash at power-on or before the logo',

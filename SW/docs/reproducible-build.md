@@ -181,6 +181,16 @@ The same day the owner of the project built it on another computer, from the
 .zip of GitHub and with the tools of the table above: the same three hashes.
 So the computer does not matter either.
 
+On 2026-12-28 the owner repeated it on another computer with the state of
+commit ee2a492 (`v2.0rc2`, not signed), and it gave again the same files as
+the working tree:
+
+```
+cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b  BIP39_MCC.X.production.hex
+95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a  bootloader.production.hex
+15d072243918e7dc36973681e45e4f5a3e24932e6cf93665274eae433229f036  bootloader.production.unified.hex
+```
+
 On 2026-12-09, after the change to XC32 v6.00 with `-Os` and link time
 optimization (working tree, not a release): the project folder, a copy of it
 in another folder, and a copy in a folder whose path has a space gave the

@@ -1,6 +1,6 @@
 # Seedmate firmware - release notes
 
-## v2.0rc2 (release candidate 2, in progress; this build of 2026-12-27)
+## v2.0rc2 (release candidate 2, build of 2026-12-27)
 
 Changes since v2.0rc1 (application `afbf7d52...9019`, signed with index 0 on
 2026-12-26, `signatures/000_2026-12-26_v2.0rc1/`):
@@ -155,4 +155,4 @@ it finds goes into the next candidate.
 - Bootloader (programmed at manufacturing; FAT32 and the boot check of the app):
   SHA-256 of `bootloader.production.hex`
   `95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a`, with the release key of 2026-12-16 (`signatures/SIGNATURES.md`; the key of 2026-11-11, which signed only test builds, is retired to `signatures/old_keys/`).
-- Signature: not signed yet (to be recorded in `signatures/SIGNATURES.md`).
+- Signature: index 1 of the release key (`signatures/SIGNATURES.md`).

@@ -717,7 +717,8 @@ Benches: 1,121,008 cut writes and 20,000 cut erases of the settings page;
 4,889 power cuts of the update flow that leave unreadable double-words (2,408
 pages erased by the exception, always the old application whole, the new one
 whole or none). These are models: the exception has not been seen on the chip,
-which is what device tests SET-08 and BOOT-24 are for.
+which is what device tests SET-08 and BOOT-24 are for. (2026-12-27: seen on the
+chip with the lab file of BOOT-24, and the bootloader recovered.)
 
 `catalogue_texts.py` (it skipped the B85 tests, the texts of several lines and
 the signing page: fixed) left one real difference: B85-01 and SR-B85-005 want

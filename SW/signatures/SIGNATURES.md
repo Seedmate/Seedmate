@@ -140,3 +140,4 @@ The first row is the first release candidate signed with this key.
 | Index | Date | Version | Language | SHA-256 of UPDATE.HEX | Notes |
 |---|---|---|---|---|---|
 | 0 | 2026-12-26 | v2.0rc1 | English | AFBF7D52D13F7276A9EFC5FBFCAEF80C1F851AB7F7A68C4E60EC928297949019 | Release candidate 1 |
+| 1 | 2026-12-28 | v2.0rc2 | English | CDBEA0D317A25C0EF11024D2336F865C9E68994B108A0F7FD1AEC05364746B4B | Release candidate 2 |
