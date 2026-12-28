@@ -1,0 +1,1065 @@
+{
+ "format": "seedmate-validation-1",
+ "device": "Seedmate Lynx (PIC32MM0256GPM036)",
+ "session": {
+  "version": "v2.0rc2",
+  "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+  "bootloader": "boot 1.0",
+  "tester": "project owner",
+  "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a"
+ },
+ "updated": "2026-12-28T17:40:38.034Z",
+ "results": {
+  "SET-02": [
+   {
+    "status": "pass",
+    "version": "v2.0rc1",
+    "sha256": "4637ea4ef5e6a9ebd966eb3b4571d04f05b8564413d5189fde2ced29ba477668",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "e19cc1bb584bb76aeebcc2ed4bee3e1a57d098e83d68649c4cfb085075fdd7c9",
+    "tester": "project owner",
+    "date": "2026-12-19T09:30:50.180Z",
+    "date_local": "2026-12-19 10:30 UTC+01:00",
+    "rev": 2,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "4": "pass"
+    }
+   }
+  ],
+  "SET-03": [
+   {
+    "status": "pass",
+    "version": "v2.0rc1",
+    "sha256": "4637ea4ef5e6a9ebd966eb3b4571d04f05b8564413d5189fde2ced29ba477668",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "e19cc1bb584bb76aeebcc2ed4bee3e1a57d098e83d68649c4cfb085075fdd7c9",
+    "tester": "project owner",
+    "date": "2026-12-19T09:34:29.445Z",
+    "date_local": "2026-12-19 10:34 UTC+01:00",
+    "rev": 2,
+    "note": "",
+    "checks": {
+     "3": "pass",
+     "5": "pass",
+     "7": "pass"
+    }
+   }
+  ],
+  "SET-01": [
+   {
+    "status": "pass",
+    "version": "v2.0rc1",
+    "sha256": "4637ea4ef5e6a9ebd966eb3b4571d04f05b8564413d5189fde2ced29ba477668",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "e19cc1bb584bb76aeebcc2ed4bee3e1a57d098e83d68649c4cfb085075fdd7c9",
+    "tester": "project owner",
+    "date": "2026-12-19T09:34:53.750Z",
+    "date_local": "2026-12-19 10:34 UTC+01:00",
+    "rev": 8,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "4": "pass"
+    }
+   }
+  ],
+  "SET-05": [
+   {
+    "status": "pass",
+    "version": "v2.0rc1",
+    "sha256": "4637ea4ef5e6a9ebd966eb3b4571d04f05b8564413d5189fde2ced29ba477668",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "e19cc1bb584bb76aeebcc2ed4bee3e1a57d098e83d68649c4cfb085075fdd7c9",
+    "tester": "project owner",
+    "date": "2026-12-19T09:39:38.670Z",
+    "date_local": "2026-12-19 10:39 UTC+01:00",
+    "rev": 4,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "4": "pass",
+     "5": "pass",
+     "7": "pass"
+    }
+   }
+  ],
+  "SET-06": [
+   {
+    "status": "pass",
+    "version": "v2.0rc1",
+    "sha256": "4637ea4ef5e6a9ebd966eb3b4571d04f05b8564413d5189fde2ced29ba477668",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "e19cc1bb584bb76aeebcc2ed4bee3e1a57d098e83d68649c4cfb085075fdd7c9",
+    "tester": "project owner",
+    "date": "2026-12-19T09:40:52.620Z",
+    "date_local": "2026-12-19 10:40 UTC+01:00",
+    "rev": 4,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "3": "pass",
+     "4": "pass"
+    }
+   }
+  ],
+  "SET-07": [
+   {
+    "status": "pass",
+    "version": "v2.0rc1",
+    "sha256": "4637ea4ef5e6a9ebd966eb3b4571d04f05b8564413d5189fde2ced29ba477668",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "e19cc1bb584bb76aeebcc2ed4bee3e1a57d098e83d68649c4cfb085075fdd7c9",
+    "tester": "project owner",
+    "date": "2026-12-19T09:51:31.423Z",
+    "date_local": "2026-12-19 10:51 UTC+01:00",
+    "rev": 2,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "4": "pass",
+     "6": "pass"
+    }
+   }
+  ],
+  "PWR-01": [
+   {
+    "status": "pass",
+    "version": "v2.0rc1",
+    "sha256": "4637ea4ef5e6a9ebd966eb3b4571d04f05b8564413d5189fde2ced29ba477668",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "e19cc1bb584bb76aeebcc2ed4bee3e1a57d098e83d68649c4cfb085075fdd7c9",
+    "tester": "project owner",
+    "date": "2026-12-19T09:57:24.379Z",
+    "date_local": "2026-12-19 10:57 UTC+01:00",
+    "rev": 1,
+    "note": "3.27V (screen) 3.31V (multimeter)",
+    "checks": {
+     "2": "pass",
+     "4": "pass"
+    }
+   }
+  ],
+  "NEW-01": [
+   {
+    "status": "pass",
+    "version": "v2.0rc1",
+    "sha256": "4637ea4ef5e6a9ebd966eb3b4571d04f05b8564413d5189fde2ced29ba477668",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "e19cc1bb584bb76aeebcc2ed4bee3e1a57d098e83d68649c4cfb085075fdd7c9",
+    "tester": "project owner",
+    "date": "2026-12-20T06:56:01.232Z",
+    "date_local": "2026-12-20 07:56 UTC+01:00",
+    "rev": 1,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "4": "pass",
+     "6": "pass"
+    }
+   }
+  ],
+  "NEW-02": [
+   {
+    "status": "pass",
+    "version": "v2.0rc1",
+    "sha256": "4637ea4ef5e6a9ebd966eb3b4571d04f05b8564413d5189fde2ced29ba477668",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "e19cc1bb584bb76aeebcc2ed4bee3e1a57d098e83d68649c4cfb085075fdd7c9",
+    "tester": "project owner",
+    "date": "2026-12-20T06:57:44.923Z",
+    "date_local": "2026-12-20 07:57 UTC+01:00",
+    "rev": 1,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "4": "pass"
+    }
+   }
+  ],
+  "NEW-03": [
+   {
+    "status": "pass",
+    "version": "v2.0rc1",
+    "sha256": "4637ea4ef5e6a9ebd966eb3b4571d04f05b8564413d5189fde2ced29ba477668",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "e19cc1bb584bb76aeebcc2ed4bee3e1a57d098e83d68649c4cfb085075fdd7c9",
+    "tester": "project owner",
+    "date": "2026-12-20T07:00:24.549Z",
+    "date_local": "2026-12-20 08:00 UTC+01:00",
+    "rev": 3,
+    "note": "",
+    "checks": {
+     "3": "pass",
+     "5": "pass"
+    }
+   }
+  ],
+  "NEW-04": [
+   {
+    "status": "pass",
+    "version": "v2.0rc1",
+    "sha256": "4637ea4ef5e6a9ebd966eb3b4571d04f05b8564413d5189fde2ced29ba477668",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "e19cc1bb584bb76aeebcc2ed4bee3e1a57d098e83d68649c4cfb085075fdd7c9",
+    "tester": "project owner",
+    "date": "2026-12-20T07:04:57.628Z",
+    "date_local": "2026-12-20 08:04 UTC+01:00",
+    "rev": 2,
+    "note": "",
+    "checks": {
+     "5": "pass",
+     "7": "pass"
+    }
+   }
+  ],
+  "LOAD-01": [
+   {
+    "status": "pass",
+    "version": "v2.0rc1",
+    "sha256": "626825b90d3d90653449563001e96d740d12c27b433a4602324b2e65bcb5b027",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "e19cc1bb584bb76aeebcc2ed4bee3e1a57d098e83d68649c4cfb085075fdd7c9",
+    "tester": "project owner",
+    "date": "2026-12-21T16:26:47.150Z",
+    "date_local": "2026-12-21 17:26 UTC+01:00",
+    "rev": 4,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "4": "pass",
+     "6": "pass"
+    }
+   }
+  ],
+  "WAL-02": [
+   {
+    "status": "pass",
+    "version": "v2.0rc1",
+    "sha256": "626825b90d3d90653449563001e96d740d12c27b433a4602324b2e65bcb5b027",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "e19cc1bb584bb76aeebcc2ed4bee3e1a57d098e83d68649c4cfb085075fdd7c9",
+    "tester": "project owner",
+    "date": "2026-12-21T16:59:30.545Z",
+    "date_local": "2026-12-21 17:59 UTC+01:00",
+    "rev": 2,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "4": "pass",
+     "5": "pass",
+     "6": "pass",
+     "7": "pass"
+    }
+   }
+  ],
+  "BOOT-01": [
+   {
+    "status": "pass",
+    "version": "v2.0rc1",
+    "sha256": "caa966f2ca982c8a6357974c165909d8aa0b3842ff577177059b29c109763205",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "d4767e5ac9b0eb495b90a4cc32bba287baa921ccc7373d93bf1f31bfd0a7381d",
+    "tester": "project owner",
+    "date": "2026-12-26T08:13:58.141Z",
+    "date_local": "2026-12-26 09:13 UTC+01:00",
+    "rev": 2,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "4": "pass",
+     "6": "pass"
+    }
+   },
+   {
+    "status": "pass",
+    "version": "v2.0rc1",
+    "sha256": "afbf7d52d13f7276a9efc5fbfcaef80c1f851ab7f7a68c4e60ec928297949019",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "d4767e5ac9b0eb495b90a4cc32bba287baa921ccc7373d93bf1f31bfd0a7381d",
+    "tester": "project owner",
+    "date": "2026-12-26T08:30:24.290Z",
+    "date_local": "2026-12-26 09:30 UTC+01:00",
+    "rev": 2,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "4": "pass",
+     "6": "pass"
+    }
+   },
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-27T20:12:41.068Z",
+    "date_local": "2026-12-27 21:12 UTC+01:00",
+    "rev": 2,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "4": "pass",
+     "6": "pass"
+    }
+   }
+  ],
+  "BOOT-02": [
+   {
+    "status": "pass",
+    "version": "v2.0rc1",
+    "sha256": "afbf7d52d13f7276a9efc5fbfcaef80c1f851ab7f7a68c4e60ec928297949019",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "d4767e5ac9b0eb495b90a4cc32bba287baa921ccc7373d93bf1f31bfd0a7381d",
+    "tester": "project owner",
+    "date": "2026-12-26T08:30:48.067Z",
+    "date_local": "2026-12-26 09:30 UTC+01:00",
+    "rev": 3,
+    "note": "",
+    "checks": {
+     "3": "pass",
+     "5": "pass",
+     "6": "pass"
+    }
+   },
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-27T20:14:55.399Z",
+    "date_local": "2026-12-27 21:14 UTC+01:00",
+    "rev": 3,
+    "note": "",
+    "checks": {
+     "3": "pass",
+     "5": "pass",
+     "6": "pass"
+    }
+   }
+  ],
+  "BOOT-03": [
+   {
+    "status": "pass",
+    "version": "v2.0rc1",
+    "sha256": "afbf7d52d13f7276a9efc5fbfcaef80c1f851ab7f7a68c4e60ec928297949019",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "d4767e5ac9b0eb495b90a4cc32bba287baa921ccc7373d93bf1f31bfd0a7381d",
+    "tester": "project owner",
+    "date": "2026-12-26T09:27:20.322Z",
+    "date_local": "2026-12-26 10:27 UTC+01:00",
+    "rev": 4,
+    "note": "",
+    "checks": {
+     "4": "pass",
+     "5": "pass",
+     "7": "pass",
+     "9": "pass"
+    }
+   },
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-27T20:15:24.841Z",
+    "date_local": "2026-12-27 21:15 UTC+01:00",
+    "rev": 4,
+    "note": "",
+    "checks": {
+     "4": "pass",
+     "5": "pass",
+     "7": "pass",
+     "9": "pass"
+    }
+   }
+  ],
+  "BOOT-04": [
+   {
+    "status": "pass",
+    "version": "v2.0rc1",
+    "sha256": "afbf7d52d13f7276a9efc5fbfcaef80c1f851ab7f7a68c4e60ec928297949019",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "d4767e5ac9b0eb495b90a4cc32bba287baa921ccc7373d93bf1f31bfd0a7381d",
+    "tester": "project owner",
+    "date": "2026-12-26T09:39:41.613Z",
+    "date_local": "2026-12-26 10:39 UTC+01:00",
+    "rev": 5,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "4": "pass",
+     "6": "pass",
+     "8": "pass",
+     "10": "pass",
+     "12": "pass"
+    }
+   },
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-27T20:15:56.530Z",
+    "date_local": "2026-12-27 21:15 UTC+01:00",
+    "rev": 5,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "4": "pass",
+     "6": "pass",
+     "8": "pass",
+     "10": "pass",
+     "12": "pass"
+    }
+   }
+  ],
+  "BOOT-05": [
+   {
+    "status": "pass",
+    "version": "v2.0rc1",
+    "sha256": "afbf7d52d13f7276a9efc5fbfcaef80c1f851ab7f7a68c4e60ec928297949019",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "d4767e5ac9b0eb495b90a4cc32bba287baa921ccc7373d93bf1f31bfd0a7381d",
+    "tester": "project owner",
+    "date": "2026-12-26T09:41:02.768Z",
+    "date_local": "2026-12-26 10:41 UTC+01:00",
+    "rev": 1,
+    "note": "",
+    "checks": {
+     "4": "pass"
+    }
+   },
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-27T20:16:05.042Z",
+    "date_local": "2026-12-27 21:16 UTC+01:00",
+    "rev": 1,
+    "note": "",
+    "checks": {
+     "4": "pass"
+    }
+   }
+  ],
+  "BOOT-06": [
+   {
+    "status": "pass",
+    "version": "v2.0rc1",
+    "sha256": "afbf7d52d13f7276a9efc5fbfcaef80c1f851ab7f7a68c4e60ec928297949019",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "d4767e5ac9b0eb495b90a4cc32bba287baa921ccc7373d93bf1f31bfd0a7381d",
+    "tester": "project owner",
+    "date": "2026-12-26T09:58:38.505Z",
+    "date_local": "2026-12-26 10:58 UTC+01:00",
+    "rev": 3,
+    "note": "",
+    "checks": {
+     "4": "pass",
+     "5": "pass",
+     "6": "pass"
+    }
+   },
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-27T20:24:31.185Z",
+    "date_local": "2026-12-27 21:24 UTC+01:00",
+    "rev": 3,
+    "note": "",
+    "checks": {
+     "4": "pass",
+     "5": "pass",
+     "6": "pass"
+    }
+   }
+  ],
+  "BOOT-07": [
+   {
+    "status": "pass",
+    "version": "v2.0rc1",
+    "sha256": "afbf7d52d13f7276a9efc5fbfcaef80c1f851ab7f7a68c4e60ec928297949019",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "d4767e5ac9b0eb495b90a4cc32bba287baa921ccc7373d93bf1f31bfd0a7381d",
+    "tester": "project owner",
+    "date": "2026-12-26T10:01:09.184Z",
+    "date_local": "2026-12-26 11:01 UTC+01:00",
+    "rev": 1,
+    "note": "",
+    "checks": {
+     "4": "pass"
+    }
+   },
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-27T20:26:13.227Z",
+    "date_local": "2026-12-27 21:26 UTC+01:00",
+    "rev": 1,
+    "note": "",
+    "checks": {
+     "4": "pass"
+    }
+   }
+  ],
+  "BOOT-08": [
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "8cf41556d2f8dfcf316ae4cd8f4daa3d42dda5dc5ca8d1642e0444cbaa22e913",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "b6b70723840b4a13d05094042fd0f721da4be2fcbba035fe772af8191b511aaa",
+    "tester": "project owner",
+    "date": "2026-12-26T11:34:48.530Z",
+    "date_local": "2026-12-26 12:34 UTC+01:00",
+    "rev": 2,
+    "note": "",
+    "checks": {
+     "2": "pass"
+    }
+   },
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-27T20:26:52.434Z",
+    "date_local": "2026-12-27 21:26 UTC+01:00",
+    "rev": 2,
+    "note": "",
+    "checks": {
+     "2": "pass"
+    }
+   }
+  ],
+  "BOOT-09": [
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "8cf41556d2f8dfcf316ae4cd8f4daa3d42dda5dc5ca8d1642e0444cbaa22e913",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "b6b70723840b4a13d05094042fd0f721da4be2fcbba035fe772af8191b511aaa",
+    "tester": "project owner",
+    "date": "2026-12-26T12:36:21.005Z",
+    "date_local": "2026-12-26 13:36 UTC+01:00",
+    "rev": 3,
+    "note": "Done in a different computer, downloading zip form github, windows powershell",
+    "checks": {
+     "2": "pass",
+     "4": "pass"
+    }
+   },
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-28T10:03:19.600Z",
+    "date_local": "2026-12-28 11:03 UTC+01:00",
+    "rev": 3,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "4": "pass"
+    }
+   }
+  ],
+  "BOOT-10": [
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "8cf41556d2f8dfcf316ae4cd8f4daa3d42dda5dc5ca8d1642e0444cbaa22e913",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "b6b70723840b4a13d05094042fd0f721da4be2fcbba035fe772af8191b511aaa",
+    "tester": "project owner",
+    "date": "2026-12-27T09:28:03.749Z",
+    "date_local": "2026-12-27 10:28 UTC+01:00",
+    "rev": 2,
+    "note": "",
+    "checks": {
+     "4": "pass",
+     "5": "pass"
+    }
+   },
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-27T20:32:01.956Z",
+    "date_local": "2026-12-27 21:32 UTC+01:00",
+    "rev": 2,
+    "note": "",
+    "checks": {
+     "4": "pass",
+     "5": "pass"
+    }
+   }
+  ],
+  "BOOT-11": [
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "8cf41556d2f8dfcf316ae4cd8f4daa3d42dda5dc5ca8d1642e0444cbaa22e913",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "b6b70723840b4a13d05094042fd0f721da4be2fcbba035fe772af8191b511aaa",
+    "tester": "project owner",
+    "date": "2026-12-27T09:34:33.139Z",
+    "date_local": "2026-12-27 10:34 UTC+01:00",
+    "rev": 1,
+    "note": "",
+    "checks": {
+     "2": "pass"
+    }
+   },
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-27T20:33:12.457Z",
+    "date_local": "2026-12-27 21:33 UTC+01:00",
+    "rev": 1,
+    "note": "",
+    "checks": {
+     "2": "pass"
+    }
+   }
+  ],
+  "BOOT-12": [
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "8cf41556d2f8dfcf316ae4cd8f4daa3d42dda5dc5ca8d1642e0444cbaa22e913",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "b6b70723840b4a13d05094042fd0f721da4be2fcbba035fe772af8191b511aaa",
+    "tester": "project owner",
+    "date": "2026-12-27T09:38:39.684Z",
+    "date_local": "2026-12-27 10:38 UTC+01:00",
+    "rev": 2,
+    "note": "",
+    "checks": {
+     "3": "pass",
+     "5": "pass",
+     "7": "pass"
+    }
+   },
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-27T20:35:00.618Z",
+    "date_local": "2026-12-27 21:35 UTC+01:00",
+    "rev": 2,
+    "note": "",
+    "checks": {
+     "3": "pass",
+     "5": "pass",
+     "7": "pass"
+    }
+   }
+  ],
+  "BOOT-13": [
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "8cf41556d2f8dfcf316ae4cd8f4daa3d42dda5dc5ca8d1642e0444cbaa22e913",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "b6b70723840b4a13d05094042fd0f721da4be2fcbba035fe772af8191b511aaa",
+    "tester": "project owner",
+    "date": "2026-12-27T09:41:32.731Z",
+    "date_local": "2026-12-27 10:41 UTC+01:00",
+    "rev": 3,
+    "note": "",
+    "checks": {
+     "3": "pass",
+     "5": "pass"
+    }
+   },
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-27T20:38:21.746Z",
+    "date_local": "2026-12-27 21:38 UTC+01:00",
+    "rev": 4,
+    "note": "",
+    "checks": {
+     "3": "pass",
+     "5": "pass"
+    }
+   }
+  ],
+  "BOOT-14": [
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "8cf41556d2f8dfcf316ae4cd8f4daa3d42dda5dc5ca8d1642e0444cbaa22e913",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "b6b70723840b4a13d05094042fd0f721da4be2fcbba035fe772af8191b511aaa",
+    "tester": "project owner",
+    "date": "2026-12-27T09:51:09.078Z",
+    "date_local": "2026-12-27 10:51 UTC+01:00",
+    "rev": 3,
+    "note": "",
+    "checks": {
+     "3": "pass",
+     "6": "pass"
+    }
+   },
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-27T20:43:01.822Z",
+    "date_local": "2026-12-27 21:43 UTC+01:00",
+    "rev": 3,
+    "note": "",
+    "checks": {
+     "3": "pass",
+     "6": "pass"
+    }
+   }
+  ],
+  "BOOT-15": [
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "8cf41556d2f8dfcf316ae4cd8f4daa3d42dda5dc5ca8d1642e0444cbaa22e913",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "b6b70723840b4a13d05094042fd0f721da4be2fcbba035fe772af8191b511aaa",
+    "tester": "project owner",
+    "date": "2026-12-27T09:53:18.703Z",
+    "date_local": "2026-12-27 10:53 UTC+01:00",
+    "rev": 1,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "4": "pass"
+    }
+   },
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-27T20:45:35.418Z",
+    "date_local": "2026-12-27 21:45 UTC+01:00",
+    "rev": 1,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "4": "pass"
+    }
+   }
+  ],
+  "BOOT-16": [
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "8cf41556d2f8dfcf316ae4cd8f4daa3d42dda5dc5ca8d1642e0444cbaa22e913",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "b6b70723840b4a13d05094042fd0f721da4be2fcbba035fe772af8191b511aaa",
+    "tester": "project owner",
+    "date": "2026-12-27T12:25:15.326Z",
+    "date_local": "2026-12-27 13:25 UTC+01:00",
+    "rev": 3,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "4": "pass",
+     "6": "pass"
+    }
+   },
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-27T20:53:24.298Z",
+    "date_local": "2026-12-27 21:53 UTC+01:00",
+    "rev": 4,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "4": "pass",
+     "7": "pass",
+     "9": "pass"
+    }
+   }
+  ],
+  "BOOT-17": [
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "8cf41556d2f8dfcf316ae4cd8f4daa3d42dda5dc5ca8d1642e0444cbaa22e913",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "b6b70723840b4a13d05094042fd0f721da4be2fcbba035fe772af8191b511aaa",
+    "tester": "project owner",
+    "date": "2026-12-27T12:46:02.530Z",
+    "date_local": "2026-12-27 13:46 UTC+01:00",
+    "rev": 4,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "4": "pass",
+     "6": "pass"
+    }
+   },
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-27T20:56:32.850Z",
+    "date_local": "2026-12-27 21:56 UTC+01:00",
+    "rev": 4,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "4": "pass",
+     "6": "pass"
+    }
+   }
+  ],
+  "BOOT-18": [
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "8cf41556d2f8dfcf316ae4cd8f4daa3d42dda5dc5ca8d1642e0444cbaa22e913",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "b6b70723840b4a13d05094042fd0f721da4be2fcbba035fe772af8191b511aaa",
+    "tester": "project owner",
+    "date": "2026-12-27T13:15:34.561Z",
+    "date_local": "2026-12-27 14:15 UTC+01:00",
+    "rev": 6,
+    "note": "",
+    "checks": {
+     "7": "pass",
+     "8": "pass"
+    }
+   },
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-28T10:32:57.737Z",
+    "date_local": "2026-12-28 11:32 UTC+01:00",
+    "rev": 6,
+    "note": "",
+    "checks": {
+     "7": "pass",
+     "8": "pass"
+    }
+   }
+  ],
+  "BOOT-21": [
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "8cf41556d2f8dfcf316ae4cd8f4daa3d42dda5dc5ca8d1642e0444cbaa22e913",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "b6b70723840b4a13d05094042fd0f721da4be2fcbba035fe772af8191b511aaa",
+    "tester": "project owner",
+    "date": "2026-12-27T15:48:55.336Z",
+    "date_local": "2026-12-27 16:48 UTC+01:00",
+    "rev": 1,
+    "note": "",
+    "checks": {
+     "3": "pass",
+     "5": "pass",
+     "7": "pass"
+    }
+   },
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-28T10:34:44.969Z",
+    "date_local": "2026-12-28 11:34 UTC+01:00",
+    "rev": 1,
+    "note": "",
+    "checks": {
+     "3": "pass",
+     "5": "pass",
+     "7": "pass"
+    }
+   }
+  ],
+  "BOOT-22": [
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-27T17:57:20.175Z",
+    "date_local": "2026-12-27 18:57 UTC+01:00",
+    "rev": 6,
+    "note": "",
+    "checks": {
+     "3": "pass",
+     "5": "pass",
+     "7": "pass",
+     "9": "pass",
+     "11": "pass",
+     "13": "pass",
+     "15": "pass",
+     "17": "pass"
+    }
+   }
+  ],
+  "BOOT-23": [
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-27T18:05:08.421Z",
+    "date_local": "2026-12-27 19:05 UTC+01:00",
+    "rev": 2,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "4": "pass",
+     "6": "pass",
+     "8": "pass"
+    }
+   }
+  ],
+  "BOOT-24": [
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-27T19:34:58.500Z",
+    "date_local": "2026-12-27 20:34 UTC+01:00",
+    "rev": 3,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "4": "pass",
+     "6": "pass",
+     "8": "pass",
+     "10": "pass"
+    }
+   }
+  ],
+  "BOOT-25": [
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-27T19:38:19.434Z",
+    "date_local": "2026-12-27 20:38 UTC+01:00",
+    "rev": 1,
+    "note": "no official firmware",
+    "checks": {
+     "2": "pass",
+     "4": "pass",
+     "6": "pass"
+    }
+   },
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-28T17:40:38.034Z",
+    "date_local": "2026-12-28 18:40 UTC+01:00",
+    "rev": 1,
+    "note": "",
+    "checks": {
+     "2": "pass",
+     "4": "pass",
+     "6": "pass"
+    }
+   }
+  ],
+  "BOOT-19": [
+   {
+    "status": "pass",
+    "version": "v2.0rc2",
+    "sha256": "cdbea0d317a25c0ef11024d2336f865c9e68994b108a0f7fd1aec05364746b4b",
+    "bootloader": "boot 1.0",
+    "bootloader_sha256": "95ea180ec9e5c6a9f325236224c638a7c3106630a41d27446b86d834beaa6d4a",
+    "tester": "project owner",
+    "date": "2026-12-28T17:35:47.688Z",
+    "date_local": "2026-12-28 18:35 UTC+01:00",
+    "rev": 4,
+    "note": "",
+    "checks": {
+     "3": "pass",
+     "5": "pass"
+    }
+   }
+  ]
+ },
+ "checks": {
+  "SD-12": {
+   "2": "pass"
+  }
+ },
+ "notes": {}
+}

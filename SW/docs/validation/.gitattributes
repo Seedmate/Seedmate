@@ -1,0 +1,4 @@
+# The report of a bootloader release prints the SHA-256 of its results file:
+# git must not change the line endings of either.
+validation_results_*.json -text
+*.pdf -text
