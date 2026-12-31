@@ -1,5 +1,5 @@
 # OPSEC > OBFUSCATION of the seed "ozone drill grab fiber curtain grace pudding thank cruise elder
-# eight picnic" (read as a SeedQR), the value of device test OPS-04:
+# eight picnic" (read as a SeedQR), the value of device test OPSEC-02:
 # NOT OPERATOR: gesture rug one prevent six once fan cage slender reward ribbon food
 key OK
 key DOWN

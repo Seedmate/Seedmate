@@ -236,7 +236,7 @@ static void gen_word_pick(void) {
         item_start();
         fputs("{\"words\": [", out);
         for (int i = 0; i < count; i++) {
-            int w = (t < 2) ? (i == count - 1 ? 2047 : 0) : (int)(lcg() % 2048);   // NEW-06, NEW-08
+            int w = (t < 2) ? (i == count - 1 ? 2047 : 0) : (int)(lcg() % 2048);   // SEED-02
             fprintf(out, "%s%d", i ? "," : "", w);
             write_11bit_value(data_array_256b, i + 1, w);
         }

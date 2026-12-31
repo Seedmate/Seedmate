@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Item | Seedmate Lynx firmware and bootloader |
-| Issue | 1.1 (approved) |
-| Date | 2026-12-18 |
+| Issue | 1.2 (approved) |
+| Date | 2026-12-31 |
 | Status | Approved; checked again at every release |
 
 ## 1. Purpose
@@ -82,7 +82,7 @@ data, S4 the rest.
 | Class | S2 |
 | Upstream and version | trezor-crypto `crypto/shamir.c` and `memzero.c` (based on https://github.com/dsprenkels/sss); compared with trezor-firmware main on 2026-12-16 |
 | Changes | The GF(256) helpers are no longer `static` (the split in `main.c` uses them); `shamir_interpolate()` takes `uint8_t **`; fixed arrays of `SHAMIR_MAX_SHARE_COUNT` instead of arrays sized at run time, with the count checked first (IND-M10, MISRA rule 18.8). `memzero.c` is identical |
-| Verification | The backup bench (the backup page reproduces the split), `check_shamir.py` (Lagrange interpolation in Python on the shares the device saved), OPS-01, OPS-02, OPS-08 |
+| Verification | The backup bench (the backup page reproduces the split), `check_shamir.py` (Lagrange interpolation in Python on the shares the device saved), OPSEC-01, SPEC-02 |
 | Licence | MIT |
 | Known issues | None |
 
@@ -256,6 +256,7 @@ component is added, removed, changed or moved to another upstream version.
 |---|---|---|
 | Project owner | Approved, issue 1.0 (v1.0 documentation baseline) | 2026-12-17 |
 | Project owner | Approved, issue 1.1 (approval table) | 2026-12-18 |
+| Project owner | Approved, issue 1.2 (the new names of the device tests) | 2026-12-31 |
 
 ## 9. Change record
 
@@ -264,3 +265,4 @@ component is added, removed, changed or moved to another upstream version.
 | 0.1 | 2026-12-16 | First issue: the components of SPAP 6.6, the compiler, the data; comparison with upstream; advisories procedure. |
 | 1.0 | 2026-12-17 | Approved by the project owner on 2026-12-17 as part of the v1.0 documentation baseline, published ahead of the device tests for the audit campaign of `AUDIT.md`; what the device tests change raises the issue. It is checked again at every release (SPAP 6.6). |
 | 1.1 | 2026-12-18 | After the documentation review (`SW/docs/documentation-review-2026-12-17.md`; dispositions in `SW/docs/documentation-review-dispositions.md`), approved by the project owner on 2026-12-18: approval table added (DOC-17). |
+| 1.2 | 2026-12-31 | The device tests named by their names of 2026-12-31 (the tests of the application joined into fewer and longer ones, with one check for each result; the table of old names is in `SW/docs/validation/firmware_validation.html`); no component changed. Approved by the project owner on 2026-12-31. |

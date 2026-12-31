@@ -7,7 +7,7 @@ formats: SEEDS seed slots from slot 2 on (the abandon seed; "ozone drill grab
 entropy counted up, 12 and 24 words in turn) and NOTES notes in the
 vault of the abandon seed ("NOTE 001"...), sealed by the reference of
 ../vault/gen_vault.py. For clone_passes.txt, and to write on a test card for
-the device test SD-17 (every seed on it is a public test seed).
+the device test CARD-02 (every seed on it is a public test seed).
 
 Usage: python clone_card.py OUT SEEDS NOTES
 """

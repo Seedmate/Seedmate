@@ -1,5 +1,5 @@
 # OPSEC > OBFUSCATION > 1 WORD XOR with the word "satoshi", on the ozone seed
-# of device test OPS-04 (read as a SeedQR): capable work surface turn matter
+# of device test OPSEC-02 (read as a SeedQR): capable work surface turn matter
 # sure banner gaze mesh wealth wet brick.
 key OK
 key DOWN

@@ -1,5 +1,5 @@
 # OPSEC > OBFUSCATION > CIRCULAR SHIFT, left 5, of the ozone seed of device
-# test OPS-04 (read as a SeedQR): speed frown power regular sheriff push
+# test OPSEC-02 (read as a SeedQR): speed frown power regular sheriff push
 # polar web never trouble teach plunge.
 key OK
 key DOWN

@@ -1,5 +1,5 @@
 # Requirements (SRS): SR-ENT-001, SR-ENT-003
-# Raw dice with deletions: the sequence of dice.txt (NEW-03), but three rolls of
+# Raw dice with deletions: the sequence of dice.txt (SEED-01), but three rolls of
 # face 2 are entered after the 30th and deleted by holding BACK (one at 800 ms,
 # then one every 300 ms). The seed must be the one of dice.txt, "abandon" x11
 # "actual".

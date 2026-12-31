@@ -198,7 +198,7 @@ CASES = [
     (replace(replace(ABANDON12, 0, 'zoo'), 5, 'zoo'), ABANDON12, '', 2, False, 0, 0, 0, 0, -1, 0, 0),
     # The right words with the wrong passphrase: not found
     (LEGAL, LEGAL, 'WRONG', 2, False, 0, 0, 0, 0, -1, 0, 0),
-    # The cases of the device tests TOOL-08 to TOOL-10 (firmware_validation.html)
+    # The cases of the device test TOOLS-02 (firmware_validation.html)
     (replace(ABANDON12, 0, 'absent'), ABANDON12, '', 2, False, 0, 0, 4, 4, 2, 0, 0),
     (swap(ABANDON12, 1, 11), ABANDON12, '', 1, False, 0, -1, 0, 0, 1, 1, 11),
     (replace(ABANDON24, 0, 'zoo'), ABANDON24, '', 3, False, 0, 0, 0, 0, 3, 0, 0),

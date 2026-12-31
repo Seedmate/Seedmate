@@ -139,8 +139,8 @@ for (const v of V.triple) {
     const w = SM.mnemonic(t.all).words.join(' ');
     eq(SM.mnemonic(t.first).words.concat(SM.mnemonic(t.second).words).join(' '), w, 'the two halves are the 24 words');
 }
-// The case of device test NEW-08
-eq(SM.mnemonic(SM.triple(new Uint8Array(32)).second).words.join(' '), 'abandon '.repeat(10) + 'able gloom', 'NEW-08, words 13 to 24');
+// The case of device test SEED-02
+eq(SM.mnemonic(SM.triple(new Uint8Array(32)).second).words.join(' '), 'abandon '.repeat(10) + 'able gloom', 'SEED-02, words 13 to 24');
 
 // ---- Shamir: the same shares as the firmware for the same coefficients, and
 // every subset of k shares gives the secret back

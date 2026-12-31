@@ -2,8 +2,8 @@
 
 | Document | SM-TAILOR |
 |---|---|
-| Issue | 1.2 (approved) |
-| Date | 2026-12-27 |
+| Issue | 1.3 (approved) |
+| Date | 2026-12-31 |
 | Applies to | `software-product-assurance-plan.md` (SPAP), issue 1.3, section 9 |
 | Standards | AD1 ECSS-E-ST-40C Rev.1 and AD2 ECSS-Q-ST-80C Rev.2 (30 April 2025), category B |
 
@@ -372,7 +372,7 @@ rows.
 | 6.3.5.20a | 0720196 | Validation on the flight model with the delivered version | Y | Applied | Device tests on a production board with the release binary (SPAP 3) |
 | 6.3.5.21a | 0720197 | Test documentation organised for maintenance | Y | Applied | Validation catalogue and benches kept current (project rule 8) |
 | 6.3.5.22a | 0720198 | Testing as an activity of its own | Y | Applied | SPAP 6.1, steps 2 and 4 |
-| 6.3.5.23a | 0720199 | Test resources identified early | Y | Applied | Validation catalogue lists the equipment (example: bench supply of PWR-02) |
+| 6.3.5.23a | 0720199 | Test resources identified early | Y | Applied | Validation catalogue lists the equipment (example: bench supply of DEV-04) |
 | 6.3.5.24a | 0720200 | Test tools planned | Y | Applied | Benches and test pages in the repository (SW/test, SW/tools) |
 | 6.3.5.25a | 0720201 | Test procedures reviewed before testing | Y | Applied | Test readiness review (SPAP 6.1) |
 | 6.3.5.26a | 0720202 | Validation of the complete product in conditions of use | Y | Applied | Device tests in real use (SPAP 3) |
@@ -806,6 +806,7 @@ rows.
 | Project owner | Approved, issue 1.0 (v1.0 documentation baseline) | 2026-12-17 |
 | Project owner | Approved, issue 1.1 (corrections of the documentation review) | 2026-12-18 |
 | Project owner | Approved, issue 1.2 (brought up to date) | 2026-12-27 |
+| Project owner | Approved, issue 1.3 (the new names of the device tests) | 2026-12-31 |
 
 ## 9. Change record
 
@@ -816,3 +817,4 @@ rows.
 | 1.0 | 2026-12-17 | Approved by the project owner on 2026-12-17 as part of the v1.0 documentation baseline, published ahead of the device tests for the audit campaign of `AUDIT.md`; what the device tests change raises the issue. The rows "Proposed D7" and "Proposed D8" and the rows "Open" are approved as what they say: proposals and open points still to decide, not deviations granted. |
 | 1.1 | 2026-12-18 | After the documentation review (`SW/docs/documentation-review-2026-12-17.md`; dispositions in `SW/docs/documentation-review-dispositions.md`), approved by the project owner on 2026-12-18: the 8 rows "Planned, phase 1" (traceability by `SW/test/qa/trace.py`, the SRS approved) and the 12 rows "Planned, phase 2" (MISRA, coverage) Applied with their evidence, and row 0860786 with the register of field security reports (DOC-07, DOC-18); row 0720106 says how the generated files are edited (DOC-06); row 0860098 150 of 186 validation methods T; the user manual named as SPAP 6.1 names it; approval table added. |
 | 1.2 | 2026-12-27 | Brought up to date, no status changed: the SPAP issue it applies to, and the security and dependability analyses, approved and no longer drafts (section 4). Approved by the project owner on 2026-12-27. |
+| 1.3 | 2026-12-31 | The device tests named by their names of 2026-12-31 (the tests of the application joined into fewer and longer ones, with one check for each result; the table of old names is in `SW/docs/validation/firmware_validation.html`); no status changed. Approved by the project owner on 2026-12-31. |

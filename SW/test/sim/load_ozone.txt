@@ -1,5 +1,5 @@
 # From the main menu with the cursor on its first entry: the ozone seed of
-# device test OPS-04, read as a SeedQR; ends on the words screen
+# device test OPSEC-02, read as a SeedQR; ends on the words screen
 key DOWN
 key OK
 key DOWN

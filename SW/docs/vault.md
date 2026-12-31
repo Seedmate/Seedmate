@@ -2,7 +2,7 @@
 
 Implemented (section 12); this document describes the firmware as it is
 (brought up to date on 2026-12-06, audit IND-L5; the header copy of
-2026-12-12 and the corrections of the documentation review of 2026-12-18). Device tests VLT-* and MS-08.
+2026-12-12 and the corrections of the documentation review of 2026-12-18). Device tests VAULT-01 and WALLET-03.
 
 The vault keeps small secrets on the seed SD card (notes, logins, card data,
 passphrases, multisig wallets), encrypted with a key that only the loaded seed
@@ -470,8 +470,8 @@ working between steps.
 10. *(done, saved from NEW ENTRY > MULTISIG DESCRIPTOR, see section 7)* **DESCRIPTOR** entries: SAVE TO VAULT on the descriptor review, one or two
     records through `buffer`, listed in both modes; in single sig the switch to
     multisig is offered first; always through `descriptor_check_and_load()`.
-11. *(done: `CLAUDE.md`, this document, device tests VLT-* and MS-08; to run
+11. *(done: `CLAUDE.md`, this document, device tests VAULT-01 and WALLET-03; to run
     on real cards: timings, full vault, two passphrases on one card, card
     swapped with the vault open)* **Documentation and device tests**.
-12. *(done on 2026-12-23, bench `test/backup/`, device test COMP-07)* The vault in
+12. *(done on 2026-12-23, bench `test/backup/`, device test OPSEC-02)* The vault in
     the offline HTML backup page.

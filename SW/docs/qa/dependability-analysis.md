@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Item | Seedmate Lynx firmware: application and bootloader, on the Lynx board |
-| Issue | 1.7 |
-| Date | 2026-12-27 |
-| Status | Issue 1.7 approved by the project owner on 2026-12-27 |
+| Issue | 1.8 |
+| Date | 2026-12-31 |
+| Status | Issue 1.8 approved by the project owner on 2026-12-31 |
 
 ## 1. Purpose and scope
 
@@ -77,7 +77,7 @@ The tests are of two kinds, and the tables name both:
   Python implementations, other wallets' tools.
 - Device tests run by a person on a real unit, with the steps and the
   expected values in `SW/docs/validation/firmware_validation.html` (ids such
-  as NEW-05, SEC-02).
+  as SEED-02, WALLET-04).
 
 ## 3. Functional SFMEA
 
@@ -94,18 +94,18 @@ words: why the failure matters and why the provision is enough.
 
 | Id | Function | Failure mode | Cause | Effect | Cat | Prevention (requirement) | Verification |
 |---|---|---|---|---|---|---|---|
-| FM-01 | Seed creation | The seed is not the one the user's coins, dice or cards give | Defect in the bit mapping or the hash | The user cannot rebuild the seed from the same input elsewhere | II | Every source reproducible by the backup page and other tools (SR-ENT-010, SR-ENT-011, SR-ENT-013) | Backup bench, `check_spec.py`; device tests NEW-01, NEW-03, NEW-05, NEW-06, NEW-07, NEW-09, NEW-12 |
-| FM-02 | Seed creation | Low entropy accepted | Unfair dice, cards not shuffled | Predictable seed | II | Entropy check warns (SR-ENT-008) | `test_entropy_check.c`; NEW-04 |
-| FM-03 | Seed creation | Bits of a previous flow mixed in | Counter not reset | Wrong seed or memory overrun | II | Count and history reset before drawing, wipes on entry (SR-ENT-015) | Monkey on the undefined behaviour build, `dice.txt`; NEW-13 |
-| FM-04 | Transcript | The user copies a word wrongly | User error | The backup does not restore | II | VERIFY TRANSCRIPT asked before the wallet (SR-SEED-006, SR-SEED-007) | `transcript*.txt`; NEW-11 |
-| FM-05 | Seed load | A QR or a slot loads another seed than the one it holds | Scanner changing bytes; a wrong bit on the way from the card | Wrong wallet in use | II | RAW OUTPUT set and checked, bytes over 0x7F refused otherwise (SR-QR-005); Compact SeedQR only with its end (SR-SEED-003); every block of the card checked by its CRC (SR-SD-010) | `faults.txt`, `sd_crc.txt`, QR tests; LOAD-05 |
-| FM-06 | Backup to SD slot | Slot written wrong, success shown | Card fault, write lost | Backup unusable | II | Read back and decoded before "WRITE SUCCESS" (SR-BAK-004); a cloned card read again whole and compared before its marker is written (SR-SD-012) | `sd_faults.py` (HOST-09), `test_sdclone.c`; BAK-02, SD-16 |
+| FM-01 | Seed creation | The seed is not the one the user's coins, dice or cards give | Defect in the bit mapping or the hash | The user cannot rebuild the seed from the same input elsewhere | II | Every source reproducible by the backup page and other tools (SR-ENT-010, SR-ENT-011, SR-ENT-013) | Backup bench, `check_spec.py`; device tests SEED-01, SEED-02 |
+| FM-02 | Seed creation | Low entropy accepted | Unfair dice, cards not shuffled | Predictable seed | II | Entropy check warns (SR-ENT-008) | `test_entropy_check.c`; SEED-01 |
+| FM-03 | Seed creation | Bits of a previous flow mixed in | Counter not reset | Wrong seed or memory overrun | II | Count and history reset before drawing, wipes on entry (SR-ENT-015) | Monkey on the undefined behaviour build, `dice.txt`; SEED-02 |
+| FM-04 | Transcript | The user copies a word wrongly | User error | The backup does not restore | II | VERIFY TRANSCRIPT asked before the wallet (SR-SEED-006, SR-SEED-007) | `transcript*.txt`; SEED-05 |
+| FM-05 | Seed load | A QR or a slot loads another seed than the one it holds | Scanner changing bytes; a wrong bit on the way from the card | Wrong wallet in use | II | RAW OUTPUT set and checked, bytes over 0x7F refused otherwise (SR-QR-005); Compact SeedQR only with its end (SR-SEED-003); every block of the card checked by its CRC (SR-SD-010) | `faults.txt`, `sd_crc.txt`, QR tests; SEED-04 |
+| FM-06 | Backup to SD slot | Slot written wrong, success shown | Card fault, write lost | Backup unusable | II | Read back and decoded before "WRITE SUCCESS" (SR-BAK-004); a cloned card read again whole and compared before its marker is written (SR-SD-012) | `sd_faults.py` (HOST-09), `test_sdclone.c`; SEED-05, CARD-02 |
 | FM-07 | Backup to SD slot | Another seed overwritten | The user picks a used slot | Seed lost if it was the only copy | II | "SLOT n IS IN USE" asked first (SR-BAK-006) | `sd.txt` |
 | FM-08 | KEF backup | Encrypted backup cannot be opened | Defect, card fault | Backup unusable | II | Opened again and compared before it is offered (SR-BAK-005); slot read back | `test_kef.c` against Krux vectors, `kef*.txt` |
-| FM-09 | Shamir split | Shares do not recombine, or one is taken for the seed | Defect, k over n; shares of two splits mixed; a share opened as a wallet | Seed not recoverable from the shares | II | k <= n (SR-SSS-002); the user told to label them, 30 minutes to copy them (SR-SSS-008); WALLET says that a share is one (SR-SSS-009); shares readable by the backup page (SR-SSS-006); merge checked in Python | Backup bench, `shamir*.txt`, `check_shamir.py`; OPS-01, OPS-02, OPS-10 |
-| FM-10 | Shamir, obfuscation, cards | Result cannot be undone without this device | Defect, or this device lost | Backup unusable | II | Each format published, reproduced by the backup page and by code written from the specification alone (SR-SSS-006, SR-OBF-003, SR-CRD-004) | Backup bench, `check_spec.py`; OPS-01, OPS-04, OPS-05, OPS-08 |
-| FM-11 | Wallet keys | Keys of another seed shown | Keys kept from an earlier seed | Funds received on addresses of a seed the user does not hold | II | Cache bound to a hash of the seed and passphrase, checked at every entry (SR-WAL-003) | `bip85_wallet.txt`, `passphrase.txt`, `ram_flows.py`; SEC-01, DER-01, WAL-10 |
-| FM-12 | Addresses | Wrong address shown | Defect in derivation or encoding | Funds sent to an address nobody controls | II | Checked against published addresses and an independent derivation; SCAN ADDRESS (SR-WAL-006) | `addresses.txt`, `check_address.py`, `dryrun/verify.py`; WAL-02..WAL-05 |
+| FM-09 | Shamir split | Shares do not recombine, or one is taken for the seed | Defect, k over n; shares of two splits mixed; a share opened as a wallet | Seed not recoverable from the shares | II | k <= n (SR-SSS-002); the user told to label them, 30 minutes to copy them (SR-SSS-008); WALLET says that a share is one (SR-SSS-009); shares readable by the backup page (SR-SSS-006); merge checked in Python | Backup bench, `shamir*.txt`, `check_shamir.py`; OPSEC-01, DEV-02 |
+| FM-10 | Shamir, obfuscation, cards | Result cannot be undone without this device | Defect, or this device lost | Backup unusable | II | Each format published, reproduced by the backup page and by code written from the specification alone (SR-SSS-006, SR-OBF-003, SR-CRD-004) | Backup bench, `check_spec.py`; OPSEC-01, OPSEC-02, SPEC-02 |
+| FM-11 | Wallet keys | Keys of another seed shown | Keys kept from an earlier seed | Funds received on addresses of a seed the user does not hold | II | Cache bound to a hash of the seed and passphrase, checked at every entry (SR-WAL-003) | `bip85_wallet.txt`, `passphrase.txt`, `ram_flows.py`; DEV-02, WALLET-02 |
+| FM-12 | Addresses | Wrong address shown | Defect in derivation or encoding | Funds sent to an address nobody controls | II | Checked against published addresses and an independent derivation; SCAN ADDRESS (SR-WAL-006) | `addresses.txt`, `check_address.py`, `dryrun/verify.py`; WALLET-01 |
 | FM-13 | Signing | Signs something other than what was shown | Defect in the plan or the viewer | Funds lost | II | SSA R-01; every key claimed ours derived again (SR-SIG-006) | Hostile PSBT test suite (SR-SIG-013) |
 | FM-14 | Signing | Invalid signature released | Defect, hardware fault | Transaction refused by the network, no loss | III | Every signature verified before release, "SIGNATURE CHECK FAILED" (SR-SIG-010) | `test_sign.c`, `check_signed.py` |
 | FM-15 | Signing | Signature leaks the key | Defect in the nonce (RFC 6979) | Key computable from two signatures | II | Deterministic nonces, byte-identical to an independent signer (SR-SIG-010, SR-SIG-015) | `test_sign.c` vectors |
@@ -113,18 +113,18 @@ words: why the failure matters and why the provision is enough.
 | FM-17 | Vault | Entry unreadable after a power cut | Write cut | Entry lost (the seed is not) | III | Header copy, nonces recorded first, read back (SR-REL-001, SR-VLT-003) | `power_cuts.py` (HOST-11) |
 | FM-18 | Vault | Entry of another passphrase overwritten | Shared map of used records | That entry lost | III | The map is common to every key, so a record in use is never reused (SR-VLT-008) | `test_vault.c` |
 | FM-19 | SD file save | Signed PSBT written wrong | Card fault | Wallet refuses it; sign again | IV | Read back and compared, removed if wrong (SR-SD-008) | `sd_faults.py` |
-| FM-20 | SD writes | Seed card treated as a file card, or the other way | Card changed between check and write | Seeds erased | II | Card marker checked again after the confirmation (SR-SEC-004, SR-BAK-007); CLONE SEED CARD tells its two cards by their content in every pass (SR-SD-012) | `card_swap.txt`, `format_refused.txt`; SD-04, SD-14, SD-18 |
-| FM-21 | INITIALIZE / WIPE | Seeds erased by mistake | User error | Seeds lost if no other copy | II | Seeds counted and named in red, and the vault records in use; explicit confirmation with its own key, BACK cancels (SR-SD-001, SR-SD-002); FORMAT FILES CARD refuses a card with the marker, a seed or a vault (SR-SD-011), and CLONE SEED CARD one with seeds or a vault as its copy (SR-SD-012) | `init_card.txt`, `wipe.txt`, `format_refused.txt`; SD-01, SD-02, SD-14, SD-18 |
-| FM-22 | Settings | Setting lost or changed | Power cut in a write | A setting back to its default (the defaults are the safe ones) | IV | Log with complements, defaults on a blank page, ECC recovery (SR-SET-004, SR-SET-006) | `test_settings.c`; SET-08 |
+| FM-20 | SD writes | Seed card treated as a file card, or the other way | Card changed between check and write | Seeds erased | II | Card marker checked again after the confirmation (SR-SEC-004, SR-BAK-007); CLONE SEED CARD tells its two cards by their content in every pass (SR-SD-012) | `card_swap.txt`, `format_refused.txt`; CARD-01, CARD-04, CARD-02 |
+| FM-21 | INITIALIZE / WIPE | Seeds erased by mistake | User error | Seeds lost if no other copy | II | Seeds counted and named in red, and the vault records in use; explicit confirmation with its own key, BACK cancels (SR-SD-001, SR-SD-002); FORMAT FILES CARD refuses a card with the marker, a seed or a vault (SR-SD-011), and CLONE SEED CARD one with seeds or a vault as its copy (SR-SD-012) | `init_card.txt`, `wipe.txt`, `format_refused.txt`; CARD-01, CARD-04, CARD-02 |
+| FM-22 | Settings | Setting lost or changed | Power cut in a write | A setting back to its default (the defaults are the safe ones) | IV | Log with complements, defaults on a blank page, ECC recovery (SR-SET-004, SR-SET-006) | `test_settings.c`; SPEC-01 |
 | FM-23 | AUTO UNLOAD | Fires in an operation and leaves a write half done | Long wait | As FM-17 | III | Fires only while a key is awaited; writes never wait for a key (SR-SET-005) | `idle_sweep.py`, `idle_scan.txt` |
-| FM-24 | Wipes | A secret left in RAM after UNLOAD | Missing wipe | Seed or key readable by whoever gets the device on | II | Every copy wiped, dead stack wiped, at every return to the main menu (SR-SEC-002, SR-SEC-003) | `check_ram.py`, `ram_flows.py`, `idle_sweep.py`, `run_binary.py ram` (HOST-07); SEC-01, SEC-03 |
+| FM-24 | Wipes | A secret left in RAM after UNLOAD | Missing wipe | Seed or key readable by whoever gets the device on | II | Every copy wiped, dead stack wiped, at every return to the main menu (SR-SEC-002, SR-SEC-003) | `check_ram.py`, `ram_flows.py`, `idle_sweep.py`, `run_binary.py ram` (HOST-07); DEV-02 |
 | FM-25 | Any screen | Device hangs | Removed card, silent scanner | The user powers off; nothing lost | IV | Sector budgets (SR-SD-007), timeouts (SR-SD-009); every wait calls `app_tasks()` | `sd_faults.py`, `scan_faults.py`, monkey (HOST-13) |
-| FM-26 | Any screen | Stack overflow | Deep call path, large local variables | Memory corrupted | II | Stack sized from the call graph and measured; guard stops the device (SR-RES-002); no recursion, no arrays sized at run time (SR-RES-003, SR-QUA-003) | `stack_paths.py`, MISRA and `-Wvla` (HOST-16), fuzz (HOST-10), monkey (HOST-13); SEC-02, SEC-04 |
-| FM-27 | Screens | Warning hidden under the button grid | Layout | User signs without seeing a warning | II | WARNINGS page when they do not fit; nothing drawn in the grid (SR-OPR-005) | `screen_rules.py`, `text_fit.py` (HOST-12); SIG-09 |
+| FM-26 | Any screen | Stack overflow | Deep call path, large local variables | Memory corrupted | II | Stack sized from the call graph and measured; guard stops the device (SR-RES-002); no recursion, no arrays sized at run time (SR-RES-003, SR-QUA-003) | `stack_paths.py`, MISRA and `-Wvla` (HOST-16), fuzz (HOST-10), monkey (HOST-13); WALLET-04, SPEC-01 |
+| FM-27 | Screens | Warning hidden under the button grid | Layout | User signs without seeing a warning | II | WARNINGS page when they do not fit; nothing drawn in the grid (SR-OPR-005) | `screen_rules.py`, `text_fit.py` (HOST-12); SIGN-04 |
 | FM-28 | Update | Interrupted update | Power cut, card removed | No app; the bootloader runs again and retries | III | Whole file checked first (SR-BL-002); reset block written last (SR-BL-005) | Bootflow bench; BOOT-13 |
 | FM-29 | Update | Wrong image installed | Corrupt file | Device runs a broken app | III | Hash shown and checked again while writing (SR-BL-003); every double word read back (SR-BL-010); app hash at every boot, an app that changed not started (SR-BL-012) | Bootflow bench, BOOT tests |
 | FM-30 | Update | Bootloader or settings page erased | Defect in the address checks | Device needs a programmer, or settings lost | III | Records outside the app area refused (SR-BL-002); settings page never touched (SR-BL-008) | `check_pass1.c` (bootfiles bench) |
-| FM-31 | Recovery tool | A wrong seed reported as found | Defect | User "corrects" a good backup into a wrong one | II | Found only when the derived address equals the scanned one (SR-TOOL-004); address and path shown (SR-TOOL-006) | `test_recovery.c` against an independent search; TOOL-08..TOOL-10 |
+| FM-31 | Recovery tool | A wrong seed reported as found | Defect | User "corrects" a good backup into a wrong one | II | Found only when the derived address equals the scanned one (SR-TOOL-004); address and path shown (SR-TOOL-006) | `test_recovery.c` against an independent search; TOOLS-02 |
 
 ### 3.3 Explanation of each failure mode
 
@@ -138,11 +138,11 @@ dice or cards typed into the backup tool page, into Ian Coleman's BIP39 tool
 or into code written only from the published specification must give the
 same 12 or 24 words. The backup bench runs the firmware's own functions and
 the page's code on the same inputs and compares them; `check_spec.py`
-implements the formats from the specification alone. On the device, NEW-01
-(all heads gives a known seed), NEW-03 (raw dice), NEW-05 (dice string,
-checked by hand with an independent SHA-256), NEW-06 (random word pick),
-NEW-07 (poker cards), NEW-09 (stopwatch) and NEW-12 (coins, dice and cards
-against Ian Coleman's tool) give known words for known inputs.
+implements the formats from the specification alone. On the device, SEED-01
+(all heads gives a known seed; raw dice; poker cards; coins, dice and cards
+against Ian Coleman's tool) and SEED-02 (dice string, checked by hand with
+an independent SHA-256; random word pick; stopwatch) give known words for
+known inputs.
 
 **FM-02, low entropy accepted.** Loaded dice or a deck that was not shuffled
 make a seed easier to guess. The firmware cannot make the user's source
@@ -157,7 +157,7 @@ counter. In the simulator's dry run, a counter left by a 24 word flow made a
 later 12 word flow write past a small buffer (found by the build with the
 compiler's undefined behaviour traps). The counter is now reset before the
 screen is drawn and the history of rolls is wiped on entry and on leaving;
-NEW-13 checks that coins and dice start empty after another entropy flow.
+SEED-02 checks that coins and dice start empty after another entropy flow.
 
 **FM-04, a word copied wrongly.** The commonest way to lose a seed is a word
 written wrongly on paper. Before a new seed is used as a wallet, VERIFY
@@ -233,8 +233,8 @@ happen, for these reasons, each visible in `main.c`:
 
 The simulator loads a BIP85 child after the parent's wallet
 (`bip85_wallet.txt`) and changes passphrases (`passphrase.txt`) and checks
-the addresses against an independent derivation; device tests SEC-01 (a new
-seed shows only its own fingerprint and xpub), DER-01 and WAL-10 do the same
+the addresses against an independent derivation; device tests DEV-02 (a new
+seed shows only its own fingerprint and xpub) and WALLET-02 do the same
 on a unit.
 
 **FM-12, a wrong address.** Every address type the device shows (legacy,
@@ -341,7 +341,7 @@ menu, at UNLOAD SEED and at AUTO UNLOAD. This is shown by searching memory:
   those flows.
 - `run_binary.py ram` repeats the search on the binary built for the
   device, run on Microchip's MCU simulator, after two signatures.
-- On a unit, SEC-01 and SEC-03 check that nothing of a session survives
+- On a unit, DEV-02 checks that nothing of a session survives
   UNLOAD and UPDATE FIRMWARE.
 
 RAM loses its content when the power is off; the device writes no secret to
@@ -366,12 +366,12 @@ there is, they would overwrite other data. Several measures, each checked:
   of stack).
 - By measurement on the device: at power on the free stack is filled with a
   pattern, and SETTINGS > MCU SERIAL NUMBER shows the deepest point reached.
-  SEC-02 runs the heaviest flows (multisig and taproot signing, a compressed
+  WALLET-04 runs the heaviest flows (multisig and taproot signing, a compressed
   BBQr PSBT, a descriptor by QR) and records it: 6,304 B and 6,476 B in the
   last measurement, below the call graph estimate.
 - At run time: the lowest stack word is checked at every key wait and every
   progress step; if it lost its pattern, the device wipes the variables and the stack,
-  stops with "STACK OVERFLOW" and accepts no key. SEC-04 forces this on a test build.
+  stops with "STACK OVERFLOW" and accepts no key. SPEC-01 forces this on a test build.
 - By test: the fuzz bench (HOST-10) and the random key bench (HOST-13) run
   with the compiler's checks of array bounds and undefined behaviour as
   traps.
@@ -404,15 +404,15 @@ and how bad the result is after that (the category of section 1).
 
 | Id | Interface (HWRS 4.2) | Hardware failure | What the software does | Cat after it | Requirement | Verification |
 |---|---|---|---|---|---|---|
-| HS-01 | Supply | Cells low, regulator drops out, the supply voltage falls | Measures the supply; "LOW BATT" under 3.10 V; refuses every SD write under 2.95 V before it starts, and names a write refused in the middle | III (FM-17 at most) | SR-REL-003, HR-PWR-006 | `battery.txt`; PWR-01..PWR-04 |
-| HS-02 | Supply | Power cut at any instant | Vault and slots: header copy and read back; settings: log and ECC recovery; update: reset block last | III | SR-REL-001, SR-SET-004, SR-SET-006, SR-BL-005 | `power_cuts.py`, `test_settings.c`, bootflow bench; PWR-05 |
+| HS-01 | Supply | Cells low, regulator drops out, the supply voltage falls | Measures the supply; "LOW BATT" under 3.10 V; refuses every SD write under 2.95 V before it starts, and names a write refused in the middle | III (FM-17 at most) | SR-REL-003, HR-PWR-006 | `battery.txt`; DEV-04 |
+| HS-02 | Supply | Power cut at any instant | Vault and slots: header copy and read back; settings: log and ECC recovery; update: reset block last | III | SR-REL-001, SR-SET-004, SR-SET-006, SR-BL-005 | `power_cuts.py`, `test_settings.c`, bootflow bench; DEV-04 |
 | HS-03 | Supply | Measurement fails | Gives 0, which never blocks; SETTINGS says "BATTERY NOT MEASURED" in red | IV | SR-REL-003 | Review of `battery_mv()`, simulator |
-| HS-04 | Program flash | Uncorrectable error in the settings page | Erases the page and restarts with the defaults, "SETTINGS RESET" | IV | SR-SET-006 | SET-08 |
+| HS-04 | Program flash | Uncorrectable error in the settings page | Erases the page and restarts with the defaults, "SETTINGS RESET" | IV | SR-SET-006 | SPEC-01 |
 | HS-05 | Program flash | Uncorrectable error in the app's reset page or the bootloader's state page | The bootloader erases it and restarts, or "FLASH READ ERROR" | III | SR-BL-013 | BOOT-24 |
 | HS-06 | Program flash | Bits changed in the app area | App hash at every boot, "APP CHANGED IN FLASH": not started, installed again from the SD card | III | SR-BL-012 | BOOT-22 |
 | HS-07 | RAM | Corruption by a fault or a glitch | A comparison of an authentication tag that does not end as it must wipes the RAM and stops with "FAULT DETECTED"; signatures verified before release | III | SR-REL-002, SR-SIG-010 | `fault_stop.txt`, `run_binary.py ram` (HOST-07) |
-| HS-08 | SD card | Removed, changed, answering garbage, write refused, slow | CRC on every command and block, sent again when wrong (a card that does not take it works without); sector budgets, 500 ms write timeout, every write read back, marker and vault ID checked again, the reason on screen | III | SR-SD-007, SR-SD-008, SR-SD-009, SR-SD-010, SR-VLT-004 | `sd_faults.py` (HOST-09), `sd_crc.txt`; SD-12 |
-| HS-09 | SD card | The card's controller keeps old copies | Said on screen after WIPE ALL CARD | II residual, accepted (SSA R-19) | SR-SD-002 | SD-02 |
+| HS-08 | SD card | Removed, changed, answering garbage, write refused, slow | CRC on every command and block, sent again when wrong (a card that does not take it works without); sector budgets, 500 ms write timeout, every write read back, marker and vault ID checked again, the reason on screen | III | SR-SD-007, SR-SD-008, SR-SD-009, SR-SD-010, SR-VLT-004 | `sd_faults.py` (HOST-09), `sd_crc.txt`; CARD-04 |
+| HS-09 | SD card | The card's controller keeps old copies | Said on screen after WIPE ALL CARD | II residual, accepted (SSA R-19) | SR-SD-002 | CARD-01 |
 | HS-10 | QR scanner | Silent, not set up, wrong speed | Falls back to triggering each read, timeouts, the reason on screen; BACK always cancels | IV | SR-QR-003, SR-INS-001 | `faults.txt`, `scan_faults.py` |
 | HS-11 | QR scanner | Line errors (overrun, framing, parity) | The code is refused, never stored with a wrong byte | IV | SR-QR-004 | `scan_error.txt` |
 | HS-12 | QR scanner | Changes bytes (factory setting) | RAW OUTPUT set and read back; seed QR with bytes over 0x7F refused otherwise | IV | SR-QR-005 | `faults.txt` (`scan noraw`) |
@@ -473,7 +473,7 @@ checked against an implementation written apart from the firmware.
 
 | Id | Recommendation | Status |
 |---|---|---|
-| DR-REC-01 | Measure the deepest stack on the device (SEC-02) at every release, since the call graph is an estimate | Closed: SEC-02 is part of the validation of every release (`firmware_validation.html`, SEC-02) |
+| DR-REC-01 | Measure the deepest stack on the device (WALLET-04) at every release, since the call graph is an estimate | Closed: WALLET-04 is part of the validation of every release (`firmware_validation.html`) |
 | DR-REC-02 | Check the display, the activity LED and the power LED in the acceptance test of every unit (HS-15 to HS-18) | Closed: in the acceptance procedure (`manufacturing-acceptance-procedure.md`, steps 4, 5, 7 and 9) |
 | DR-REC-03 | Ask users in the manual to check a backup once by restoring it with another tool (FM-01, FM-06..FM-10) | Closed: user manual, section "Staying safe" |
 | DR-REC-04 | If the vault ever had a separate map of used records per key, a record of another key could be reused (FM-18) | Closed: the map is common to every key by design (`docs/vault.md`), and `test_vault.c` checks it |
@@ -501,6 +501,7 @@ checked against an implementation written apart from the firmware.
 | Project owner | Approved, issue 1.5 (CLONE SEED CARD) | 2026-12-25 |
 | Project owner | Approved, issue 1.6 (brought up to date) | 2026-12-27 |
 | Project owner | Approved, issue 1.7 (a changed application is not started) | 2026-12-27 |
+| Project owner | Approved, issue 1.8 (the new names of the device tests) | 2026-12-31 |
 
 ## 9. Change record
 
@@ -516,3 +517,4 @@ checked against an implementation written apart from the firmware.
 | 1.5 | 2026-12-25 | FM-06, FM-20 and FM-21: CLONE SEED CARD (SR-SD-012). Approved by the project owner on 2026-12-25. |
 | 1.6 | 2026-12-27 | Brought up to date, no failure mode or provision changed: the approval of issue 1.5 in its table, the number of screenshots (FM-27), SEC-02 named without its revision. Approved by the project owner on 2026-12-27. |
 | 1.7 | 2026-12-27 | FM-28 to FM-30 and HS-06: an app changed in the flash is not started (SR-BL-012, decided by the owner on 2026-12-27). Approved by the project owner on 2026-12-27. |
+| 1.8 | 2026-12-31 | The device tests named by their names of 2026-12-31 (the tests of the application joined into fewer and longer ones, with one check for each result; the table of old names is in `SW/docs/validation/firmware_validation.html`); no failure mode or provision changed. Approved by the project owner on 2026-12-31. |

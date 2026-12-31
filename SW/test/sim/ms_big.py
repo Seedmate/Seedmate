@@ -1,5 +1,5 @@
 # Requirements (SRS): SR-MS-001, SR-MS-007
-# The files of ms_big.txt (device test MS-12): a 4 of 7 sortedmulti descriptor and a 2 of 3 unsorted multi() one, from BIP39 test mnemonics,
+# The files of ms_big.txt (device test WALLET-04): a 4 of 7 sortedmulti descriptor and a 2 of 3 unsorted multi() one, from BIP39 test mnemonics,
 # with their receive address 0 computed here (independent of the firmware). Run from test/sim: python ms_big.py OUT_FOLDER.
 import hashlib, hmac, os, sys
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'out/ms12'

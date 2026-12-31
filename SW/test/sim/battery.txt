@@ -1,6 +1,6 @@
-# Battery: at 3.00 V the main menu warns (device test PWR-02) and SETTINGS >
+# Battery: at 3.00 V the main menu warns (device test DEV-04) and SETTINGS >
 # MCU SERIAL NUMBER shows the voltage in yellow; at 2.90 V nothing is written
-# to the card (PWR-03).
+# to the card (the same test).
 battery 3000
 card blank 8
 key OK

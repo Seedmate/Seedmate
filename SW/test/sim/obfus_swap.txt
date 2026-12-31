@@ -1,5 +1,5 @@
 # OPSEC > OBFUSCATION of the seed "ozone drill grab fiber curtain grace pudding thank cruise elder
-# eight picnic" (read as a SeedQR), the value of device test OPS-04:
+# eight picnic" (read as a SeedQR), the value of device test OPSEC-02:
 # BYTE SWAP: mass visa first play protect couple desert grief year essence cruel dash
 key OK
 key DOWN

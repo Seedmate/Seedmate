@@ -15,7 +15,7 @@ is the Python of sign_abandon.py. Writes:
                          the nLockTime is the first from 870000 that hits the case
   high_r_vectors.h     - that PSBT, the same signed by this signer, and the key,
                          for test_sign.c (the firmware must sign byte-identically)
-Prints the expected r and s for the device test (SIG-16).
+Prints the expected r and s for the device test (SIGN-01).
 """
 import runpy, struct, base64
 

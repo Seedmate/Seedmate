@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Item | Seedmate Lynx firmware: application and bootloader |
-| Issue | 1.8 |
-| Date | 2026-12-27 |
-| Status | Issue 1.8 approved by the project owner on 2026-12-27 |
+| Issue | 1.9 |
+| Date | 2026-12-31 |
+| Status | Issue 1.9 approved by the project owner on 2026-12-31 |
 
 ## 1. Purpose and scope
 
@@ -163,7 +163,7 @@ what stays after it, and is accepted by the project owner's decision named.
 | R-01 | A PSBT makes the device sign a payment other than the one shown (change to a foreign key, hidden output, fee inflated) | T-1, EP-1 | A / 1 | Every key claimed ours derived again (SR-SIG-006); change only when ours in the mode signed (SR-SIG-007); every destination, the fee and warnings shown before SIGN (SR-SIG-008, SR-SIG-009); multisig change and inputs checked against the descriptor (SR-MS-007, SR-SIG-016) | Hostile PSBT test suite, 200 hostile PSBTs and the 20 invalid BIP174 vectors in 11 modes, frozen outcomes (SR-SIG-013); simulator `hostile.txt`, `ms_attack.txt`, `ms_other.txt` | None known. The user must read the address on screen (E-3) |
 | R-02 | Fee attack on segwit v0 inputs without their previous tx | T-1, EP-1 | A / 1 | Previous tx required except taproot (SR-SIG-005, IND-H7); with the setting SIGN WITHOUT PREV TX on, "AMOUNTS NOT VERIFIED" in yellow | `OWN-segwit_no_prev_tx`, `single+prevtx` mode | With the setting on, the user accepts unverified amounts (owner, 2026-12-01) |
 | R-03 | Malformed input overflows a buffer or loops (code execution, crash, stack overflow) | T-1, EP-1..EP-7 | A / 1 | Bounds before every copy (SR-SEC-008); CompactSize and CBOR counts checked (SR-MS-004, SR-SIG-002); sector budgets (SR-SD-007); stack guard (SR-RES-002); no dynamic memory, no recursion, no VLA (SR-RES-003, SR-QUA-003) | Fuzz HOST-10 with undefined behaviour traps; `scan_fuzz.py`; monkey HOST-13; MISRA HOST-16; call graph stack 7,304 of 8,776 B | None known; the stack guard wipes the memory and stops the device |
-| R-04 | A QR code reconfigures the scanner (e.g. to transcode bytes, change the output) | T-1, EP-5 | A / 1 (a Compact SeedQR read as another seed) | Setting codes closed before every scan, RAW OUTPUT set and read back (SR-QR-005); seed QR with bytes over 0x7F refused while RAW is not confirmed | `faults.txt` (`scan noraw`), device test QR-07 | An older sensor without RAW OUTPUT: refusal on screen |
+| R-04 | A QR code reconfigures the scanner (e.g. to transcode bytes, change the output) | T-1, EP-5 | A / 1 (a Compact SeedQR read as another seed) | Setting codes closed before every scan, RAW OUTPUT set and read back (SR-QR-005); seed QR with bytes over 0x7F refused while RAW is not confirmed | `faults.txt` (`scan noraw`), device test SCAN-01 | An older sensor without RAW OUTPUT: refusal on screen |
 | R-05 | A descriptor with a foreign key makes change go to another wallet | T-1, EP-3 | A / 1 | Our key must be in it (SR-MS-002); review with fingerprints and receive address 0 (SR-MS-003) | `test_descriptor.c`, `ms_refusals.txt` | The user compares address 0 with the coordinator, which may be the one that lies, and on the device of every other cosigner, as the user manual says |
 | R-06 | A secret stays in RAM after UNLOAD, AUTO UNLOAD or a return to the main menu | T-3, T-6 | A / 2 | Wipes of every copy (SR-SEC-002, SR-SEC-003); stack wipe at every return to the main menu; AUTO UNLOAD (SR-SET-005) | `ram_flows.py`, `idle_sweep.py`, `run_binary.py ram` (HOST-07) | Data remanence in SRAM after power off is not addressed (no secret is kept by design, E-2) |
 | R-07 | Seed or key read from flash | T-2 | A / 2 | No secret ever written to flash (SR-SEC-001); settings only (SR-SET-001) | Review; `check_ram.py` finds no secret in the settings file | None: there is nothing to read |
@@ -178,12 +178,12 @@ what stays after it, and is accepted by the project owner's decision named.
 | R-16 | Unencrypted SD slot read | T-4 | A / 2 | Off by default; yellow warning before use (SR-BAK-002 for SeedQR, `print_sd_warning()`); CLONE SEED CARD copies such slots only with that setting on, and says that the copy opens the same wallets (SR-SD-012) | SET tests, BAK tests | Accepted: the user chooses it knowing it is obfuscation only |
 | R-17 | KEF backup brute forced | T-4 | A / 2 | 100,000 iterations by default and a protection level shown (IND-H13); the key is the user's | `test_kef.c` | Krux format kept (4 byte tag, v15): compatibility (owner, 2026-12-05); a weak key is the user's risk |
 | R-18 | Card swapped between check and write (seed written to a file card or file to a seed card) | T-4, EP-6 | B / 2 | Marker checked again after the confirmation (IND-H14, SR-SEC-004, SR-BAK-007); FORMAT FILES CARD looks for the marker, seeds and a vault again after its question (SR-SD-011); CLONE SEED CARD the same for the copy, then tells each card by its content in every pass (SR-SD-012) | `card_swap.txt`, `format_refused.txt`, `clone_refused.txt`, `test_sdclone.c` | None known |
-| R-19 | Old copies left in the card's flash after WIPE ALL CARD | T-4 | A / 2 | The screen says so in yellow, "DESTROY IT TO BE SURE" (IND-M13, SR-SD-002) | SD-02 | Accepted: SPI cannot reach the card's spare blocks |
+| R-19 | Old copies left in the card's flash after WIPE ALL CARD | T-4 | A / 2 | The screen says so in yellow, "DESTROY IT TO BE SURE" (IND-M13, SR-SD-002) | CARD-01 | Accepted: SPI cannot reach the card's spare blocks |
 | R-20 | Weak or predictable entropy | T-5 (biased dice), firmware bug | A / 1 | The user's entropy only, reproducible elsewhere (SR-ENT-010, SR-ENT-011, SR-ENT-013); entropy check warns (SR-ENT-008); no hardware RNG used for seeds, and the values that only need to be unique hashed from the key press pool, timers and a counter (SR-ENT-014) | `test_entropy_check.c`, backup bench, `check_spec.py` | The user's source is the user's responsibility; a hardware noise source is noted for a future board (`pending.md`, not decided) |
 | R-21 | Shamir shares predictable from the key press pool | T-1/T-5 | A / 2 | Coefficients hash the secret, the core timer and the pool (SR-SSS-004, IND-C3); the KEF IV and the vault ID hash the pool too (SR-ENT-014) | backup bench | None known |
 | R-22 | A seed leaked through a QR code shown by mistake | T-8 (camera) | A / 2 | SeedQR off by default and red warning (SR-BAK-002); red warning before a text QR that is a seed (SR-QR-007) | `text_qr_seed.txt`, `vault_seed_note.txt` | The user decides to show it |
 | R-23 | Secret sent to the scanner | EP-5 | A / 1 | The firmware sends only setting commands (SR-IF-001) | Review of `gm861_*`; simulator scanner model | None known |
-| R-24 | Settings page corrupted to change behaviour (e.g. SIGN WITHOUT PREV TX on) | T-2 with a programmer, power cut | B / 2 | Record with complements and checks (SR-SET-004); ECC error recovered to defaults (SR-SET-006); the setting is shown in SETTINGS | `test_settings.c`, SET-08 | A programmer can write any setting, as it can write any firmware (R-10) |
+| R-24 | Settings page corrupted to change behaviour (e.g. SIGN WITHOUT PREV TX on) | T-2 with a programmer, power cut | B / 2 | Record with complements and checks (SR-SET-004); ECC error recovered to defaults (SR-SET-006); the setting is shown in SETTINGS | `test_settings.c`, SPEC-01 | A programmer can write any setting, as it can write any firmware (R-10) |
 | R-25 | Device identified as a bitcoin device | T-8 | C / 1 | No name or logo in view (HR-ARC-009); decoy game (SR-DEC-001); a healthy start draws a bar and no text (SR-BL-012) | HW inspection, `decoy_*.txt`, `test/bootflow`, BOOT-02 | Accepted. With an unofficial firmware the bootloader warns at every start, so the decoy hides nothing: the warning matters more (owner, 2026-12-22) |
 | R-26 | Real wallet or personal data published in the repository | T-7 | A / 1 (privacy) | SR-SEC-007; project rules 5 and 10; metadata checked before a binary goes in | Review before every commit | Depends on the review |
 
@@ -298,6 +298,7 @@ to a risk here:
 | Project owner | Approved, issue 1.6 (CLONE SEED CARD) | 2026-12-25 |
 | Project owner | Approved, issue 1.7 (brought up to date) | 2026-12-27 |
 | Project owner | Approved, issue 1.8 (a changed application is not started) | 2026-12-27 |
+| Project owner | Approved, issue 1.9 (the new names of the device tests) | 2026-12-31 |
 
 ## 15. Change record
 
@@ -314,3 +315,4 @@ to a risk here:
 | 1.6 | 2026-12-25 | R-16 and R-18: CLONE SEED CARD (SR-SD-012); two cards with the same vault get different vault IDs, and their nonces are hashes of the counter and the text, so entries written later on each never share one with another text. Approved by the project owner on 2026-12-25. |
 | 1.7 | 2026-12-27 | Brought up to date, no risk or measure changed: the approval of issue 1.6 in its table, the stack figures of R-03, REC-01 (the first release candidate is signed), the audits of December 2026 named in RD5. Approved by the project owner on 2026-12-27. |
 | 1.8 | 2026-12-27 | R-10: an app changed in the flash is not started (SR-BL-012, decided by the owner on 2026-12-27); what someone with a programmer can still do said in full. Approved by the project owner on 2026-12-27. |
+| 1.9 | 2026-12-31 | The device tests named by their names of 2026-12-31 (the tests of the application joined into fewer and longer ones, with one check for each result; the table of old names is in `SW/docs/validation/firmware_validation.html`); no risk or measure changed. Approved by the project owner on 2026-12-31. |

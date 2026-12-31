@@ -84,7 +84,8 @@ backup each session, and nothing secret is ever written to the device.
 - **Verified like flight software.** Developed under a quality programme
   after the ECSS space software standards (criticality B): a written
   specification where every requirement says how it is verified and
-  validated; a catalogue of about 200 device tests; benches that compare
+  validated; about 1,400 checks on the real device, each one recorded as
+  pass or fail; 855 simulator screens compared on every run; benches that compare
   results with published test vectors or an independent implementation;
   security and dependability analyses; and an open call for independent
   review, with a reward ([AUDIT.md](AUDIT.md)). Details in [How it is verified](#how-it-is-verified).
@@ -180,7 +181,7 @@ reference for every value the device shows.
 | What | How much | Where |
 |---|---|---|
 | Requirements | 199, each with its verification and validation method | [SRS](SW/docs/qa/software-requirements-specification.md) |
-| Device tests | 191 for real units, plus 7 with other wallets and tools | [catalogue](SW/docs/validation/firmware_validation.html) |
+| Device tests | 1,399 checks on real units, in 62 tests, each check recorded as pass or fail; other wallets included | [catalogue](SW/docs/validation/firmware_validation.html) |
 | Host benches | 48 on a PC, each against published vectors or an independent implementation | [index](SW/docs/validation/host_benches.md) |
 | Hostile PSBTs | 200 crafted cases and the 20 invalid BIP174 vectors, in 11 wallet modes | `SW/test/psbt/test_malicious.c` |
 | Firmware simulator | 173 scripts, 855 screens compared; card, scanner, power and battery faults injected | `SW/test/sim/` |
